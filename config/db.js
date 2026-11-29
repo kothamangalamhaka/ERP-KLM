@@ -1,6 +1,9 @@
 // config/db.js
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 require('dotenv').config();
+
+// Keep PostgreSQL DATE (OID 1082) as raw 'YYYY-MM-DD' string to prevent UTC 1-day shift
+types.setTypeParser(1082, (val) => val);
 
 const pool = new Pool({
     user: process.env.DB_USER,
