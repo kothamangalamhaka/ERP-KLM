@@ -201,6 +201,12 @@ class OwnerDocDeletePayload(BaseModel):
     file_url: Optional[str] = None
 
 
+class OwnerInfoUpdatePayload(BaseModel):
+    owner_key: str
+    vat_no: Optional[str] = ""
+    crn: Optional[str] = ""
+
+
 class SectionDocUploadPayload(BaseModel):
     section_key: str
     owner_key: str
@@ -485,6 +491,73 @@ def delete_ishtimara(payload: IshtimaraDeletePayload, user=Depends(require_dir_e
         return {"success": True, "plate_key": plate_key}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to delete Ishtimara: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.post("/owner-info/update")
+def update_owner_vat_crn(payload: OwnerInfoUpdatePayload, user=Depends(require_dir_editor)):
+    owner_key = " ".join(str(payload.owner_key or "").split()).upper()
+    if not owner_key or owner_key == "(NO OWNER)":
+        raise HTTPException(status_code=400, detail="Cannot update VAT No / CRN for blank owner.")
+
+    vat_val = str(payload.vat_no or "").strip()
+    crn_val = str(payload.crn or "").strip()
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("SELECT id, record_data FROM erp_records WHERE deleted_at IS NULL")
+        rows = cur.fetchall()
+
+        updated_count = 0
+        for rec in rows:
+            d = dict(rec.get("record_data") or {})
+            raw_owner = ""
+            for k in ("OWNER NAME", "OWNER"):
+                if d.get(k) and str(d.get(k)).strip():
+                    raw_owner = str(d.get(k)).strip()
+                    break
+            if not raw_owner:
+                for dk, dv in d.items():
+                    if dk.replace(" ", "").upper() in {"OWNERNAME", "OWNER"} and str(dv or "").strip():
+                        raw_owner = str(dv).strip()
+                        break
+
+            row_owner_key = " ".join((raw_owner or "(No Owner)").split()).upper()
+            if row_owner_key != owner_key:
+                continue
+
+            vat_key = next((k for k in d.keys() if k.replace(" ", "").upper() == "VATNO"), "VAT No")
+            crn_key = next((k for k in d.keys() if k.replace(" ", "").upper() in {"CRN", "CRNO"}), "CRN")
+            d[vat_key] = vat_val
+            d[crn_key] = crn_val
+
+            cur.execute(
+                "UPDATE erp_records SET record_data = %s::jsonb WHERE id = %s",
+                (json.dumps(d), rec["id"]),
+            )
+            updated_count += 1
+
+        if updated_count == 0:
+            raise HTTPException(status_code=404, detail="No matching records found in Master Database.")
+
+        conn.commit()
+        bump_sync_version()
+        return {"success": True, "updated_count": updated_count}
+    except HTTPException:
+        if conn:
+            conn.rollback()
+        raise
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to update Master Database: {str(e)}")
     finally:
         if cur:
             cur.close()

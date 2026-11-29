@@ -16,6 +16,7 @@ from fastapi.responses import Response
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.datavalidation import DataValidation
 
 router = APIRouter(
     prefix="/py/mubarak-vat-customers",
@@ -948,7 +949,7 @@ def export_mubarak_vat_excel(
                 s_headers.extend(["Agath", "RFQ", "PO", "VAT Conf", "Final Conf"])
                 s_widths.extend([12, 12, 12, 12, 12])
             s_headers.extend(["Payment Status", "Final Verification", "Notes", "Plate No", "Audit Trail"])
-            s_widths.extend([16, 18, 34, 24, 44])
+            s_widths.extend([19, 21, 34, 24, 44])
 
             # Title Row
             target_ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(s_headers))
@@ -1067,6 +1068,23 @@ def export_mubarak_vat_excel(
                 target_ws.column_dimensions[get_column_letter(idx)].width = width
 
             last_row = max(3, len(sheet_records) + 3)
+            if len(sheet_records) > 0:
+                pay_ltr = get_column_letter(s_headers.index("Payment Status") + 1)
+                ver_ltr = get_column_letter(s_headers.index("Final Verification") + 1)
+                dv_pay = DataValidation(
+                    type="list",
+                    formula1='"Paid,Pending,Partially Paid,Not Paid"',
+                    allow_blank=True,
+                )
+                dv_ver = DataValidation(
+                    type="list",
+                    formula1='"Not Verified,Verified"',
+                    allow_blank=True,
+                )
+                target_ws.add_data_validation(dv_pay)
+                target_ws.add_data_validation(dv_ver)
+                dv_pay.add(f"{pay_ltr}4:{pay_ltr}{last_row}")
+                dv_ver.add(f"{ver_ltr}4:{ver_ltr}{last_row}")
             target_ws.auto_filter.ref = f"A3:{get_column_letter(len(s_headers))}{last_row}"
             target_ws.freeze_panes = "A4"
 

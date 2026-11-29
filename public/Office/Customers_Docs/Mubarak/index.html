@@ -151,18 +151,20 @@
       .kpi-strip {
         display: flex;
         flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-bottom: 12px;
+        align-items: center;
+        gap: 6px;
       }
       .kpi-pill {
-        background: var(--surface);
+        background: var(--bg);
         border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 6px 14px;
+        border-radius: 6px;
+        padding: 4px 10px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
         font-size: 12px;
         font-weight: 600;
-        box-shadow: var(--card-shadow);
+        white-space: nowrap;
       }
       .kpi-pill span {
         font-weight: 700;
@@ -546,9 +548,20 @@
 
     <div id="mainApp" style="display: none;">
     <div class="header-bar">
-      <h5>
-        <i class="fa-solid fa-clipboard-check me-2 text-primary"></i>Customers Verification
-      </h5>
+      <div class="kpi-strip">
+        <div class="kpi-pill">
+          Total: <span id="kpiTotal">0</span>
+        </div>
+        <div class="kpi-pill">
+          Running: <span id="kpiRunning" class="text-success">0</span>
+        </div>
+        <div class="kpi-pill">
+          Verified: <span id="kpiVerified" class="text-warning">0</span>
+        </div>
+        <div class="kpi-pill">
+          Not Verified: <span id="kpiPending" class="text-secondary">0</span>
+        </div>
+      </div>
 
       <div class="ribbon-controls">
         <div class="period-group">
@@ -644,17 +657,7 @@
       </div>
     </div>
 
-    <div class="kpi-strip">
-      <div class="kpi-pill">
-        Total Active in Period: <span id="kpiTotal">0</span>
-      </div>
-      <div class="kpi-pill">
-        Verified: <span id="kpiVerified" class="text-warning">0</span>
-      </div>
-      <div class="kpi-pill">
-        Not Verified: <span id="kpiPending" class="text-secondary">0</span>
-      </div>
-    </div>
+    
 
     <div class="table-card">
       <div class="table-responsive">
@@ -1034,8 +1037,10 @@
       }
 
       function updateKPIs(rows) {
+        const running = rows.filter((r) => String(r.status).toLowerCase() === "active").length;
         const verified = rows.filter((r) => r.final_status === "Verified").length;
         document.getElementById("kpiTotal").textContent = rows.length;
+        document.getElementById("kpiRunning").textContent = running;
         document.getElementById("kpiVerified").textContent = verified;
         document.getElementById("kpiPending").textContent = rows.length - verified;
       }
