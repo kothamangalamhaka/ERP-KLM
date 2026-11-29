@@ -1469,6 +1469,14 @@
         >
           🌙
         </button>
+        <button
+          class="btn-action"
+          onclick="goHomeAndLogout()"
+          style="background: #ef4444"
+          title="Logout &amp; Go to Main Portal"
+        >
+          🏠 Home
+        </button>
       </div>
     </div>
 
@@ -1766,6 +1774,31 @@
           window.location.href = "../index.html";
         }
       }
+
+      function goHomeAndLogout() {
+        sessionStorage.removeItem("vatTrackerCode");
+        vatCode = "";
+        if (typeof evtSource !== "undefined" && evtSource) {
+          evtSource.close();
+        }
+        window.location.replace("/");
+      }
+
+      window.addEventListener("pageshow", (event) => {
+        const storedCode = sessionStorage.getItem("vatTrackerCode") || "";
+        if (event.persisted || !storedCode) {
+          if (!storedCode) {
+            vatCode = "";
+            rawData = [];
+            selectedSupplier = null;
+            const listEl = document.getElementById("supplierList");
+            if (listEl) listEl.innerHTML = "";
+            const tablesEl = document.getElementById("tablesContainer");
+            if (tablesEl) tablesEl.innerHTML = "";
+            document.getElementById("loginModal").style.display = "flex";
+          }
+        }
+      });
 
       function switchYear(step) {
         const select = document.getElementById("yearSelect");
@@ -3275,11 +3308,13 @@
                 s.supplier.trim().toLowerCase() ===
                 data.supplier.trim().toLowerCase(),
             );
+            const incomingLf = String(data.ledger_folio || "").trim().toLowerCase();
             if (targetSupplier) {
               const targetSite = targetSupplier.sites.find(
                 (site) =>
                   site.site_first_name.trim().toLowerCase() ===
-                  data.site_first_name.trim().toLowerCase(),
+                    data.site_first_name.trim().toLowerCase() &&
+                  String(site.ledger_folio || "").trim().toLowerCase() === incomingLf,
               );
               if (targetSite && targetSite.billing[data.month_index]) {
                 targetSite.billing[data.month_index].quick_dice = data.value;
@@ -3295,8 +3330,14 @@
               if (!isEditMode) {
                 renderSiteTables(targetSupplier);
               } else {
-                const inputSelector = `input[data-site="${escapeQuotes(data.site_first_name)}"][data-month="${data.month_index}"]`;
-                const targetInput = document.querySelector(inputSelector);
+                const matchingInputs = Array.from(
+                  document.querySelectorAll(
+                    `input[data-site="${escapeQuotes(data.site_first_name)}"][data-month="${data.month_index}"]`,
+                  ),
+                );
+                const targetInput = matchingInputs.find(
+                  (inp) => String(inp.dataset.lf || "").trim().toLowerCase() === incomingLf,
+                );
                 if (targetInput && document.activeElement !== targetInput) {
                   targetInput.value = data.value;
                   handleLiveHighlight(targetInput);

@@ -447,7 +447,7 @@ router.get("/data", verifyAccessCode, async (req, res) => {
 
                 if (!isVatVeh && vehicleMonthLf === currentCardLf) {
                   // ഒരേ സൈറ്റ് നെയിം ഡ്യൂപ്ലിക്കേറ്റ് ആവാതിരിക്കാനും വ്യത്യസ്ത സൈറ്റുകൾ കൂട്ടിയെടുക്കാനും കീ പ്ലേറ്റും സൈറ്റും ചേർക്കുന്നു
-                  const uniqueRowKey = `${resolvedPlateKey}_${e.clean_site_name}`;
+                  const uniqueRowKey = `${resolvedPlateKey}_${e.clean_site_name}_${vehicleMonthLf}`;
                   if (!processedPlates.has(uniqueRowKey)) {
                     processedPlates.add(uniqueRowKey);
                     monthTsTotal += parseFloat(e.row_total || 0);

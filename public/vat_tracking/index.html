@@ -1734,11 +1734,19 @@
           this.innerText = newValue;
 
           if (newValue !== currentValue) {
+            const targetLf = currentYear >= 2027 ? String(ledger_folio || "").trim().toLowerCase() : "";
             const grp = rawData.find(
               (g) => g.company === company && g.supplier === supplier,
             );
+            let sit = null;
             if (grp) {
-              const sit = grp.sites.find((s) => s.site_name === site_name);
+              sit = grp.sites.find((s) => {
+                if (s.site_name !== site_name) return false;
+                if (currentYear >= 2027 && targetLf) {
+                  return String(s.ledger_folio || "").trim().toLowerCase() === targetLf;
+                }
+                return true;
+              });
               if (sit) sit.billing[month_index][field] = newValue;
             }
 
@@ -1754,6 +1762,9 @@
                   p.company === company &&
                   p.supplier === supplier &&
                   p.site_name === site_name &&
+                  (currentYear < 2027 ||
+                    String(p.ledger_folio || "").trim().toLowerCase() ===
+                      String(cleanLfToPass || "").trim().toLowerCase()) &&
                   p.month_index === month_index &&
                   p.field === field,
               );
@@ -2144,9 +2155,16 @@
           }
 
           group.sites.forEach((st) => {
-            const existingSite = consolidatedSuppliers[supKey].sites.find(
-              (s) => s.site_name === st.site_name,
-            );
+            const existingSite = consolidatedSuppliers[supKey].sites.find((s) => {
+              if (s.site_name !== st.site_name) return false;
+              if (currentYear >= 2027) {
+                return (
+                  String(s.ledger_folio || "").trim().toLowerCase() ===
+                  String(st.ledger_folio || "").trim().toLowerCase()
+                );
+              }
+              return true;
+            });
             if (!existingSite) {
               consolidatedSuppliers[supKey].sites.push(
                 JSON.parse(JSON.stringify(st)),

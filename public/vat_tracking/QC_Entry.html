@@ -1446,8 +1446,33 @@
       function logoutQcPortal() {
         sessionStorage.removeItem("vatTrackerCode");
         vatCode = "";
-        window.location.href = "../index.html";
+        window.location.replace("../index.html");
       }
+
+      window.addEventListener("pageshow", (event) => {
+        const storedCode = sessionStorage.getItem("vatTrackerCode") || "";
+        if (event.persisted || !storedCode) {
+          if (!storedCode) {
+            vatCode = "";
+            rawData = [];
+            consolidatedSuppliers = {};
+            selectedSupplierKey = null;
+            const listEl = document.getElementById("ownerListContainer");
+            if (listEl) listEl.innerHTML = "";
+            const qcHead = document.getElementById("qcHead");
+            if (qcHead) qcHead.innerHTML = "";
+            const qcBody = document.getElementById("qcBody");
+            if (qcBody) qcBody.innerHTML = "";
+            const infoCard = document.getElementById("supplierInfoCard");
+            if (infoCard) infoCard.style.display = "none";
+            const qcTable = document.getElementById("qcTable");
+            if (qcTable) qcTable.style.display = "none";
+            const noSel = document.getElementById("noSelectionNotice");
+            if (noSel) noSel.style.display = "block";
+            document.getElementById("loginModal").style.display = "flex";
+          }
+        }
+      });
 
       function switchYear(step) {
         const select = document.getElementById("yearSelect");
@@ -1939,7 +1964,14 @@
         if (!selectedSupplierKey) return;
         const supData = consolidatedSuppliers[selectedSupplierKey];
         if (!supData) return;
-        const site = supData.sites.find((s) => s.site_name === siteName);
+        const inputLf = (inputEl?.dataset?.lf || "").trim().toLowerCase();
+        const site = supData.sites.find((s) => {
+          const sMatch = s.site_name === siteName;
+          if (currentYear >= 2027 && inputLf) {
+            return sMatch && (s.ledger_folio || "").trim().toLowerCase() === inputLf;
+          }
+          return sMatch;
+        });
         if (site && site.billing[monthIdx]) {
           site.billing[monthIdx].quick_dice = val;
         }
@@ -2739,13 +2771,18 @@
             const data = JSON.parse(event.data);
             if (data.year !== currentYear) return;
 
+            const incomingLf = String(data.ledger_folio || "").trim().toLowerCase();
             // 1. Update In-Memory Cache
             if (consolidatedSuppliers[data.supplier]) {
-              const site = consolidatedSuppliers[data.supplier].sites.find(
-                (s) =>
+              const site = consolidatedSuppliers[data.supplier].sites.find((s) => {
+                const sMatch =
                   s.site_name.trim().toLowerCase() ===
-                  data.site_name.trim().toLowerCase(),
-              );
+                  data.site_name.trim().toLowerCase();
+                if (currentYear >= 2027 && incomingLf) {
+                  return sMatch && (s.ledger_folio || "").trim().toLowerCase() === incomingLf;
+                }
+                return sMatch;
+              });
               if (site && site.billing[data.month_index]) {
                 site.billing[data.month_index][data.field] = data.value;
               }
@@ -2760,9 +2797,17 @@
               if (!isEditMode) {
                 renderTable(consolidatedSuppliers[selectedSupplierKey]);
               } else {
-                const targetInput = document.querySelector(
-                  `input[data-site="${escapeQuotes(data.site_name)}"][data-month="${data.month_index}"][data-field="${data.field}"], textarea[data-site="${escapeQuotes(data.site_name)}"][data-month="${data.month_index}"][data-field="${data.field}"]`,
+                const matchingInputs = Array.from(
+                  document.querySelectorAll(
+                    `input[data-site="${escapeQuotes(data.site_name)}"][data-month="${data.month_index}"][data-field="${data.field}"], textarea[data-site="${escapeQuotes(data.site_name)}"][data-month="${data.month_index}"][data-field="${data.field}"]`,
+                  ),
                 );
+                const targetInput =
+                  currentYear >= 2027 && incomingLf
+                    ? matchingInputs.find(
+                        (inp) => String(inp.dataset.lf || "").trim().toLowerCase() === incomingLf,
+                      )
+                    : matchingInputs[0];
                 if (targetInput && document.activeElement !== targetInput) {
                   targetInput.value = data.value;
                   if (data.field === "quick_dice") {
