@@ -919,6 +919,15 @@
         document.getElementById("vatAccessCode").focus();
       }
 
+      window.addEventListener("pageshow", (event) => {
+        const storedCode = sessionStorage.getItem("vatTrackerCode") || "";
+        if (!storedCode) {
+          vatCode = "";
+          document.getElementById("loginModal").style.display = "flex";
+          if (event.persisted) window.location.reload();
+        }
+      });
+
       async function fetchData() {
         currentYear = document.getElementById("yearFilter").value;
         document.getElementById("tableBody").innerHTML =
