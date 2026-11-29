@@ -6,17 +6,13 @@ const jwt = require("jsonwebtoken"); // Added jsonwebtoken to fix the error
 // Corrected DB connection path based on your server.js setup
 const pool = require("../config/db");
 
-async function ensureFaceDescriptorColumn() {
-  await pool.query(
-    `ALTER TABLE employloguser ADD COLUMN IF NOT EXISTS face_descriptor TEXT`,
-  );
-}
+
 
 // User Signup (Status: Pending) - Password Hashed + Optional Face Descriptor
 router.post("/signup", async (req, res) => {
   const { username, password, faceDescriptor } = req.body;
   try {
-    await ensureFaceDescriptorColumn();
+    
     // Hash the password before saving
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -92,7 +88,7 @@ router.post("/reset-face-data", async (req, res) => {
     });
   }
   try {
-    await ensureFaceDescriptorColumn();
+    
     const result = await pool.query(
       `SELECT id, password FROM employloguser WHERE username = $1`,
       [username],

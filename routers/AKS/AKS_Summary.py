@@ -23,22 +23,7 @@ def get_db_connection():
         port=os.getenv("DB_PORT", "5432")
     )
 
-def init_aks_summary_columns():
-    conn = get_db_connection()
-    cur = conn.cursor()
-    cur.execute("""
-        ALTER TABLE equipment_aks_details ADD COLUMN IF NOT EXISTS asset_type VARCHAR(100) DEFAULT '';
-        ALTER TABLE equipment_aks_details ADD COLUMN IF NOT EXISTS model VARCHAR(100) DEFAULT '';
-        ALTER TABLE equipment_aks_details ADD COLUMN IF NOT EXISTS make VARCHAR(100) DEFAULT '';
-    """)
-    conn.commit()
-    cur.close()
-    conn.close()
 
-try:
-    init_aks_summary_columns()
-except Exception as e:
-    print(f"AKS Summary Table init note: {e}")
 
 class AKSSummaryCellUpdate(BaseModel):
     equipment_id: int

@@ -6,16 +6,7 @@ const multer = require("multer");
 const { PDFDocument, PDFName } = require("pdf-lib");
 const router = express.Router();
 
-async function ensureDnFaceTable() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS debit_note_faces (
-      id SERIAL PRIMARY KEY,
-      face_descriptor JSONB NOT NULL,
-      device_label TEXT,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-}
+
 
 function euclideanDistance(desc1, desc2) {
   if (
@@ -455,7 +446,7 @@ router.post("/api/face/register", async (req, res) => {
       });
     }
 
-    await ensureDnFaceTable();
+    
     await pool.query(
       `INSERT INTO debit_note_faces (face_descriptor, device_label) VALUES ($1::jsonb, $2)`,
       [JSON.stringify(faceDescriptor), deviceLabel || "Authorized Face"],
@@ -482,7 +473,7 @@ router.post("/api/face/verify", async (req, res) => {
       });
     }
 
-    await ensureDnFaceTable();
+    
     const facesRes = await pool.query(
       "SELECT id, face_descriptor FROM debit_note_faces",
     );

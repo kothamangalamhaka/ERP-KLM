@@ -23,41 +23,7 @@ def get_db_connection():
         port=os.getenv("DB_PORT", "5432")
     )
 
-def init_aks_table():
-    conn = get_db_connection()
-    cur = conn.cursor()
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS equipment_aks_details (
-            equipment_id INT PRIMARY KEY REFERENCES equipments(id) ON DELETE CASCADE,
-            off_site_insurance NUMERIC(12, 2) DEFAULT 0,
-            on_site_insurance NUMERIC(12, 2) DEFAULT 0,
-            off_site_mtc NUMERIC(12, 2) DEFAULT 0,
-            work_assign_site VARCHAR(255) DEFAULT '',
-            reached_site_date DATE,
-            site_first_month_mtc NUMERIC(12, 2) DEFAULT 0,
-            site_second_month_mtc NUMERIC(12, 2) DEFAULT 0,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );
-        ALTER TABLE equipment_aks_details ADD COLUMN IF NOT EXISTS off_site_insurance NUMERIC(12, 2) DEFAULT 0;
-        ALTER TABLE equipment_aks_details ADD COLUMN IF NOT EXISTS on_site_insurance NUMERIC(12, 2) DEFAULT 0;
-        DO $$
-        BEGIN
-            IF EXISTS (
-                SELECT 1 FROM information_schema.columns 
-                WHERE table_name = 'equipment_aks_details' AND column_name = 'insurance_cost'
-            ) THEN
-                UPDATE equipment_aks_details SET off_site_insurance = insurance_cost WHERE off_site_insurance = 0 OR off_site_insurance IS NULL;
-            END IF;
-        END $$;
-    """)
-    conn.commit()
-    cur.close()
-    conn.close()
 
-try:
-    init_aks_table()
-except Exception as e:
-    print(f"AKS Table init note: {e}")
 
 class AKSCellUpdate(BaseModel):
     equipment_id: int

@@ -348,36 +348,11 @@ router.post("/api/save-invoice-record", async (req, res) => {
 });
 
 // 7. Customers / Suppliers Management Endpoints
-async function ensureSupplierTableSchema() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS e_invoice_suppliers (
-      id SERIAL PRIMARY KEY,
-      customer_code VARCHAR(50) UNIQUE,
-      customer_name VARCHAR(255) NOT NULL,
-      nickname VARCHAR(255),
-      vat_number VARCHAR(100),
-      is_deleted BOOLEAN DEFAULT FALSE,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  await pool.query(
-    `ALTER TABLE e_invoice_suppliers ADD COLUMN IF NOT EXISTS customer_code VARCHAR(50) UNIQUE`,
-  );
-  await pool.query(
-    `ALTER TABLE e_invoice_suppliers ADD COLUMN IF NOT EXISTS nickname VARCHAR(255)`,
-  );
-  await pool.query(
-    `ALTER TABLE e_invoice_suppliers ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE`,
-  );
-  await pool.query(
-    `ALTER TABLE e_invoice_suppliers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`,
-  );
-}
+
 
 router.get("/api/suppliers", async (req, res) => {
   try {
-    await ensureSupplierTableSchema();
+    
     const result = await pool.query(
       "SELECT * FROM e_invoice_suppliers WHERE is_deleted = FALSE ORDER BY id DESC",
     );
@@ -389,7 +364,7 @@ router.get("/api/suppliers", async (req, res) => {
 
 router.post("/api/save-supplier", async (req, res) => {
   try {
-    await ensureSupplierTableSchema();
+    
     const { id, customer_name, nickname, vat_number } = req.body;
     if (!customer_name || !customer_name.trim()) {
       return res.json({ success: false, message: "Customer name is required" });
@@ -433,7 +408,7 @@ router.post("/api/save-supplier", async (req, res) => {
 
 router.post("/api/delete-supplier", async (req, res) => {
   try {
-    await ensureSupplierTableSchema();
+    
     const { id } = req.body;
     if (!id)
       return res.json({ success: false, message: "Customer ID required" });
