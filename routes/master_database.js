@@ -2530,7 +2530,7 @@ module.exports = function (pool, middlewares, helpers) {
 
       // Super Admin പാസ്സ്‌വേർഡ് ശരിയാണോ എന്ന് നോക്കുന്നു
       const adminRes = await pool.query(
-        "SELECT password FROM users WHERE username = $1 AND role = 'Super Admin'",
+        "SELECT password_hash FROM users WHERE username = $1 AND role = 'Super Admin'",
         [req.user.username],
       );
       if (adminRes.rows.length === 0)
@@ -2538,7 +2538,7 @@ module.exports = function (pool, middlewares, helpers) {
 
       const isValid = await bcrypt.compare(
         adminPassword,
-        adminRes.rows[0].password,
+        adminRes.rows[0].password_hash,
       );
       if (!isValid)
         return res.json({
