@@ -53,6 +53,198 @@ module.exports = function (pool, middlewares, helpers) {
     MOBILIZING: "mobilizing",
   };
 
+  function notifyCustomerDirectorySync() {
+    axios
+      .post("http://127.0.0.1:8001/py/customer-directory/notify-sync")
+      .catch(() => {});
+  }
+
+  function findDataKey(obj, normTargets, fallbackKey) {
+    if (!obj || typeof obj !== "object") return fallbackKey;
+    const found = Object.keys(obj).find((k) =>
+      normTargets.includes(k.replace(/[^A-Z0-9]/gi, "").toUpperCase()),
+    );
+    return found || fallbackKey;
+  }
+
+  async function syncProjectAndOwnerFields(
+    dbClient,
+    rowObj,
+    { syncSite = true, syncOwner = true } = {},
+  ) {
+    if (!rowObj || typeof rowObj !== "object") return {};
+    const extraUpdates = {};
+
+    if (syncSite) {
+      const siteCol = findDataKey(rowObj, ["SITE", "SITENAME"], "SITE");
+      const rawSite = String(rowObj[siteCol] || "").replace(/\s+/g, " ").trim();
+      const siteKey = rawSite.toUpperCase();
+      const projCol = findDataKey(rowObj, ["PROJECTNAME"], "Project Name");
+
+      let resolvedProj = "";
+      if (siteKey) {
+        const spRes = await dbClient.query(
+          "SELECT project_name FROM site_project_mappings WHERE site_key = $1 LIMIT 1",
+          [siteKey],
+        );
+        if (spRes.rows.length > 0) {
+          resolvedProj = spRes.rows[0].project_name || "";
+        }
+      }
+      rowObj[projCol] = resolvedProj;
+      extraUpdates[projCol] = resolvedProj;
+    }
+
+    if (syncOwner) {
+      const ownerCol = findDataKey(rowObj, ["OWNERNAME", "OWNER"], "OWNER NAME");
+      const rawOwner = String(rowObj[ownerCol] || "").replace(/\s+/g, " ").trim();
+      const ownerKey = rawOwner.toUpperCase();
+      const vatCol = findDataKey(rowObj, ["VATNO"], "VAT No");
+      const crnCol = findDataKey(rowObj, ["CRN", "CRNO"], "CRN");
+
+      let resolvedVat = "";
+      let resolvedCrn = "";
+
+      if (ownerKey && ownerKey !== "(NO OWNER)") {
+        const ownerRes = await dbClient.query(
+          `
+          SELECT
+            COALESCE(NULLIF(TRIM(record_data->>'VAT No'), ''), NULLIF(TRIM(record_data->>'VAT NO'), ''), '') AS vat_no,
+            COALESCE(NULLIF(TRIM(record_data->>'CRN'), ''), NULLIF(TRIM(record_data->>'CR NO'), ''), '') AS crn
+          FROM erp_records
+          WHERE deleted_at IS NULL
+            AND UPPER(REGEXP_REPLACE(TRIM(COALESCE(record_data->>'OWNER NAME', record_data->>'OWNER', '')), '\\s+', ' ', 'g')) = $1
+          ORDER BY (
+            CASE WHEN COALESCE(
+              NULLIF(TRIM(record_data->>'VAT No'), ''),
+              NULLIF(TRIM(record_data->>'VAT NO'), ''),
+              NULLIF(TRIM(record_data->>'CRN'), ''),
+              NULLIF(TRIM(record_data->>'CR NO'), ''),
+              ''
+            ) <> '' THEN 0 ELSE 1 END
+          ), id DESC
+          LIMIT 1
+          `,
+          [ownerKey],
+        );
+        if (ownerRes.rows.length > 0) {
+          resolvedVat = ownerRes.rows[0].vat_no || "";
+          resolvedCrn = ownerRes.rows[0].crn || "";
+        }
+
+        try {
+          await dbClient.query(
+            `
+            INSERT INTO customer_directory_owners (owner_key, vendor_num)
+            SELECT $1, COALESCE((SELECT MAX(vendor_num) FROM customer_directory_owners), 0) + 1
+            WHERE NOT EXISTS (SELECT 1 FROM customer_directory_owners WHERE owner_key = $1)
+            `,
+            [ownerKey],
+          );
+        } catch (e) {
+          // Ignore if directory table not present
+        }
+      }
+
+      rowObj[vatCol] = resolvedVat;
+      rowObj[crnCol] = resolvedCrn;
+      extraUpdates[vatCol] = resolvedVat;
+      extraUpdates[crnCol] = resolvedCrn;
+    }
+
+    return extraUpdates;
+  }
+
+  router.get("/site-projects", verifyToken, async (req, res) => {
+    try {
+      const mapRes = await pool.query(
+        "SELECT id, site_key, site_display, project_name, updated_by, to_char(updated_at, 'YYYY-MM-DD HH24:MI') AS updated_at FROM site_project_mappings ORDER BY site_display ASC",
+      );
+      const sitesRes = await pool.query(
+        `
+        SELECT DISTINCT TRIM(COALESCE(record_data->>'SITE', record_data->>'Site', site, '')) AS site_name
+        FROM erp_records
+        WHERE deleted_at IS NULL
+          AND TRIM(COALESCE(record_data->>'SITE', record_data->>'Site', site, '')) <> ''
+        ORDER BY site_name ASC
+        `,
+      );
+      res.json({
+        success: true,
+        mappings: mapRes.rows,
+        sites: sitesRes.rows.map((r) => r.site_name),
+      });
+    } catch (error) {
+      handleError(res, error, req.user.role, "GET_SITE_PROJECTS");
+    }
+  });
+
+  router.post("/site-projects/save", verifyToken, async (req, res) => {
+    if (!["Admin", "Super Admin"].includes(req.user.role)) {
+      return res.status(403).json({ success: false, message: "Admin access required." });
+    }
+    const rawSite = String(req.body.site_name || "").replace(/\s+/g, " ").trim();
+    const projectName = String(req.body.project_name || "").trim();
+    if (!rawSite || !projectName) {
+      return res.status(400).json({ success: false, message: "Site Name and Project Name are required." });
+    }
+    const siteKey = rawSite.toUpperCase();
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `
+        INSERT INTO site_project_mappings (site_key, site_display, project_name, updated_by, updated_at)
+        VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+        ON CONFLICT (site_key) DO UPDATE SET
+          site_display = EXCLUDED.site_display,
+          project_name = EXCLUDED.project_name,
+          updated_by = EXCLUDED.updated_by,
+          updated_at = CURRENT_TIMESTAMP
+        `,
+        [siteKey, rawSite, projectName, req.user.username],
+      );
+
+      await client.query(
+        `
+        UPDATE erp_records
+        SET record_data = jsonb_set(
+              COALESCE(record_data, '{}'::jsonb),
+              '{Project Name}',
+              to_jsonb($1::text),
+              true
+            ),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE deleted_at IS NULL
+          AND UPPER(REGEXP_REPLACE(TRIM(COALESCE(record_data->>'SITE', record_data->>'Site', site, '')), '\\s+', ' ', 'g')) = $2
+        `,
+        [projectName, siteKey],
+      );
+
+      await client.query("COMMIT");
+      notifyCustomerDirectorySync();
+      res.json({ success: true });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      handleError(res, error, req.user.role, "SAVE_SITE_PROJECT");
+    } finally {
+      client.release();
+    }
+  });
+
+  router.post("/site-projects/delete", verifyToken, async (req, res) => {
+    if (!["Admin", "Super Admin"].includes(req.user.role)) {
+      return res.status(403).json({ success: false, message: "Admin access required." });
+    }
+    try {
+      await pool.query("DELETE FROM site_project_mappings WHERE id = $1", [req.body.id]);
+      res.json({ success: true });
+    } catch (error) {
+      handleError(res, error, req.user.role, "DELETE_SITE_PROJECT");
+    }
+  });
+
   // ==========================================
   // 🛠️ SHARED UTILITY FUNCTIONS (Leak-Free & LIVE)
   // ==========================================
@@ -1136,6 +1328,15 @@ module.exports = function (pool, middlewares, helpers) {
         let payload = { [colName]: newValue };
         let simulatedRow = { ...currentData, ...payload };
 
+        const colNormEdit = String(colName || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+        if (["SITE", "SITENAME", "OWNER", "OWNERNAME"].includes(colNormEdit)) {
+          const syncedFields = await syncProjectAndOwnerFields(client, simulatedRow, {
+            syncSite: ["SITE", "SITENAME"].includes(colNormEdit),
+            syncOwner: ["OWNER", "OWNERNAME"].includes(colNormEdit),
+          });
+          Object.assign(payload, syncedFields);
+        }
+
         let calculatedUpdates = calculateDependentFields(simulatedRow);
         Object.assign(payload, calculatedUpdates);
 
@@ -1154,6 +1355,7 @@ module.exports = function (pool, middlewares, helpers) {
       );
 
       await client.query("COMMIT");
+      notifyCustomerDirectorySync();
 
       // 🟢 ISOLATED CHECK: Batch Timer ON aanenkil buffer-lekk, allengil Fire-and-forget live alert (Zero UI Lag)
       if (changeLogs.length > 0) {
@@ -1265,10 +1467,13 @@ module.exports = function (pool, middlewares, helpers) {
 
       await autoClosePreviousRecord(pool, plate, wsValNew);
 
+      await syncProjectAndOwnerFields(pool, rowDataObj, { syncSite: true, syncOwner: true });
+
       await pool.query(
         "INSERT INTO erp_records (sn, plate_number, site, record_data) VALUES ($1, $2, $3, $4)",
         [sn, plate, site, rowDataObj],
       );
+      notifyCustomerDirectorySync();
       await pool.query(
         "INSERT INTO activity_logs (username, action, details) VALUES ($1, 'ADD_ROW', $2)",
         [req.user.username, JSON.stringify({ plate: plate, site: site })],
@@ -1390,6 +1595,8 @@ module.exports = function (pool, middlewares, helpers) {
         let calculatedUpdates = calculateDependentFields(rowObj);
         Object.assign(rowObj, calculatedUpdates);
 
+        await syncProjectAndOwnerFields(client, rowObj, { syncSite: true, syncOwner: true });
+
         await client.query(
           "INSERT INTO erp_records (sn, plate_number, site, record_data) VALUES ($1, $2, $3, $4)",
           [sn, plate, site, rowObj],
@@ -1401,6 +1608,7 @@ module.exports = function (pool, middlewares, helpers) {
         [req.user.username, JSON.stringify({ count: newRows.length })],
       );
       await client.query("COMMIT");
+      notifyCustomerDirectorySync();
 
       await sendActivityTelegramMessage(
         `➕ <b>EXCEL PASTE: ${newRows.length} NEW ROWS ADDED</b>\n<b>Added by:</b> @${req.user.username}`,

@@ -275,6 +275,12 @@ function buildUserMenu() {
       `<a href="./admin/index.html" class="user-dropdown-item"><span class="material-icons" style="font-size:16px; color:var(--primary);">admin_panel_settings</span> Admin Console</a><a href="./log/index.html" class="user-dropdown-item"><span class="material-icons" style="font-size:16px; color:#14b8a6;">history</span> View Logs</a><button class="user-dropdown-item" onclick="runLegacyMigration()"><span class="material-icons" style="font-size:16px; color:#f59e0b;">sync_alt</span> Sync Legacy Logs</button><a href="./recycle_bin.html" class="user-dropdown-item"><span class="material-icons" style="font-size:16px; color:var(--danger);">delete_sweep</span> Recycle Bin</a><div class="user-dropdown-divider"></div>`,
     );
   }
+  if (currentUser.role === "Admin" || currentUser.role === "Super Admin") {
+    menu.insertAdjacentHTML(
+      "beforeend",
+      `<button class="user-dropdown-item" onclick="openSiteProjectsModal()"><span class="material-icons" style="font-size:16px; color:#8b5cf6;">work</span> Project Names</button>`,
+    );
+  }
   if (currentUser.role !== "Viewer") {
     menu.insertAdjacentHTML(
       "beforeend",
@@ -3542,6 +3548,11 @@ function openAddEntryModal(dbId = null, clone = false) {
     "INFORMATIONRECEIVEDBY",
     "LAST LOG SHEET AVAILABLE ON",
     "LASTLOGSHEETAVAILABLEON",
+    "VAT NO",
+    "CRN",
+    "CR NO",
+    "PROJECT NAME",
+    "PROJECTNAME",
   ];
 
   // നോർമലൈസേഷൻ ഹെൽപ്പർ (Spaces, punctuations നീക്കം ചെയ്ത് താരതമ്യം ചെയ്യാൻ)
@@ -3580,6 +3591,7 @@ function openAddEntryModal(dbId = null, clone = false) {
     "EQTUVEXPIREDATE",
     "EQTUVEXPIRE",
     "REMARK",
+    "PROJECTNAME",
   ];
 
   const section2Keys = [
@@ -4500,6 +4512,10 @@ function attachEditListeners() {
         "OD WRK END",
         "DRIVER STATUS REMARK",
         "DRIVER NAME",
+        "VAT NO",
+        "CRN",
+        "CR NO",
+        "PROJECT NAME",
       ];
       if (strictReadOnlyCols.includes(colUpper)) {
         return showToast(
@@ -4871,8 +4887,8 @@ $(document).on(
           let colName = $targetTd.data("colname");
           if (!colName) return;
 
-          let colUpper = String(colName).toUpperCase();
-          if (colUpper === "SN" || colUpper === "DAYS WORKED") return;
+          let colUpper = String(colName).replace(/\s+/g, " ").trim().toUpperCase();
+          if (["SN", "DAYS WORKED", "VAT NO", "CRN", "CR NO", "PROJECT NAME"].includes(colUpper)) return;
           if (
             globalLockedCols.includes(colName) &&
             currentUser.role !== "Super Admin"
@@ -4940,8 +4956,8 @@ $(document).on(
           let targetColIdx = startColIdx + cIdx;
           let colName = cachedHeaders[targetColIdx];
           if (colName) {
-            let colUpper = String(colName).toUpperCase();
-            if (colUpper !== "SN" && colUpper !== "DAYS WORKED") {
+            let colUpper = String(colName).replace(/\s+/g, " ").trim().toUpperCase();
+            if (!["SN", "DAYS WORKED", "VAT NO", "CRN", "CR NO", "PROJECT NAME"].includes(colUpper)) {
               let val = cellText.trim();
               if (colUpper === "PLATE NUMBER") val = formatPlateNumber(val);
               newRowData[colName] = val;
@@ -5352,6 +5368,130 @@ function closeBatchTelegramModal() {
 }
 
 // ==========================================
+async function openSiteProjectsModal() {
+  const modal = document.getElementById("siteProjectsModal");
+  if (!modal) return;
+  modal.style.display = "flex";
+  await loadSiteProjectsTable();
+}
+
+function closeSiteProjectsModal() {
+  const modal = document.getElementById("siteProjectsModal");
+  if (modal) modal.style.display = "none";
+}
+
+async function loadSiteProjectsTable() {
+  const tbody = document.getElementById("spTableBody");
+  const sel = document.getElementById("spSiteSelect");
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:12px;">Loading...</td></tr>';
+  try {
+    const res = await fetch("/api/site-projects", {
+      headers: { Authorization: `Bearer ${localStorage.getItem("erpToken")}` },
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || "Failed to load");
+
+    const mappedKeys = new Set(
+      (data.mappings || []).map((m) => String(m.site_key || "").toUpperCase()),
+    );
+    const unmappedSites = Array.from(new Set(data.sites || []))
+      .filter((s) => !mappedKeys.has(String(s || "").replace(/\s+/g, " ").trim().toUpperCase()))
+      .sort((a, b) => a.localeCompare(b));
+    sel.innerHTML =
+      '<option value="">Select Site Name</option>' +
+      unmappedSites.map((s) => `<option value="${s.replace(/"/g, "&quot;")}">${s}</option>`).join("");
+
+    const rows = data.mappings || [];
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:12px; color:#64748b;">No site project mappings saved yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows
+      .map(
+        (m, i) => `
+        <tr>
+          <td style="padding:7px 8px; border:1px solid var(--border, #cbd5e1); text-align:center;">${i + 1}</td>
+          <td style="padding:7px 8px; border:1px solid var(--border, #cbd5e1); font-weight:600;">${m.site_display}</td>
+          <td style="padding:7px 8px; border:1px solid var(--border, #cbd5e1);">${m.project_name}</td>
+          <td style="padding:7px 8px; border:1px solid var(--border, #cbd5e1); text-align:center;">${m.updated_by || "-"}</td>
+          <td style="padding:7px 8px; border:1px solid var(--border, #cbd5e1); text-align:center; white-space:nowrap;">
+            <button type="button" onclick='editSiteProjectRow(${JSON.stringify(m.site_display)}, ${JSON.stringify(m.project_name)})' style="border:none; background:transparent; cursor:pointer; font-size:14px;" title="Edit">✏️</button>
+            <button type="button" onclick="deleteSiteProjectRow(${m.id})" style="border:none; background:transparent; cursor:pointer; font-size:14px;" title="Delete">🗑️</button>
+          </td>
+        </tr>`,
+      )
+      .join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:12px; color:#dc2626;">${err.message}</td></tr>`;
+  }
+}
+
+function editSiteProjectRow(siteName, projectName) {
+  const sel = document.getElementById("spSiteSelect");
+  const hasOpt = Array.from(sel.options).some((o) => o.value === siteName);
+  if (!hasOpt) {
+    const opt = document.createElement("option");
+    opt.value = siteName;
+    opt.textContent = siteName;
+    sel.appendChild(opt);
+  }
+  sel.value = siteName;
+  document.getElementById("spProjectInput").value = projectName;
+  document.getElementById("spProjectInput").focus();
+}
+
+async function saveSiteProjectMapping(e) {
+  e.preventDefault();
+  const site_name = document.getElementById("spSiteSelect").value.trim();
+  const project_name = document.getElementById("spProjectInput").value.trim();
+  if (!site_name || !project_name) return;
+  try {
+    const res = await fetch("/api/site-projects/save", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("erpToken")}`,
+      },
+      body: JSON.stringify({ site_name, project_name }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.message || "Save failed");
+    document.getElementById("spProjectInput").value = "";
+    showToast(`Project Name updated for ${site_name}`, "success");
+    await loadSiteProjectsTable();
+    fetchData(true);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function deleteSiteProjectRow(id) {
+  const result = await Swal.fire({
+    title: "Delete Mapping?",
+    text: "Remove this Site -> Project Name mapping?",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonText: "Delete",
+  });
+  if (!result.isConfirmed) return;
+  try {
+    const res = await fetch("/api/site-projects/delete", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("erpToken")}`,
+      },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.message || "Delete failed");
+    showToast("Mapping deleted.", "success");
+    await loadSiteProjectsTable();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
 // 🧮 ISOLATED RECALCULATE DAYS WORKED TRIGGER
 // ==========================================
 async function recalculateAllDaysWorked() {

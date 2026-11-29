@@ -368,6 +368,12 @@ def get_bootstrap_data(user=Depends(verify_jwt_user)):
             conn.close()
 
 
+@router.post("/notify-sync")
+def notify_sync_internal():
+    bump_sync_version()
+    return {"success": True, "v": SYNC_VERSION}
+
+
 @router.get("/version")
 def get_directory_version(user=Depends(verify_jwt_user)):
     return {"success": True, "v": SYNC_VERSION}
