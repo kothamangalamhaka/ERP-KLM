@@ -1046,7 +1046,7 @@ async function exportCurrentViewExcel() {
   setExportingState(true);
   try {
     const workbook = new ExcelJS.Workbook();
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const dateStr = new Date().toLocaleDateString("en-CA");
     let filename = `Owner_Site_Period_${dateStr}.xlsx`;
 
     if (isVatSplitView) {
@@ -1435,7 +1435,7 @@ async function exportAllExcel() {
     });
 
     const buffer = await workbook.xlsx.writeBuffer();
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const dateStr = new Date().toLocaleDateString("en-CA");
     saveAs(
       new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

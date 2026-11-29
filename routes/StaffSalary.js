@@ -16,7 +16,7 @@ router.get("/data", verifyAuth, async (req, res) => {
 
     const startDate = `${month_year}-01`;
     const [year, month] = month_year.split("-");
-    const endDate = new Date(year, month, 0).toISOString().split("T")[0];
+    const endDate = new Date(Number(year), Number(month), 0).toLocaleDateString("en-CA");
 
     const empQuery = `
             SELECT id, name, designation as current_desig, category, joining_date, released_date

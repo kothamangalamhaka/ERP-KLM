@@ -2268,7 +2268,7 @@ async function submitPlateChangeFromModal() {
     .toUpperCase();
   const changeDate =
     document.getElementById("plDateInput").value ||
-    new Date().toISOString().split("T")[0];
+    new Date().toLocaleDateString("en-CA");
   const reason = document.getElementById("plReasonInput").value.trim();
 
   if (!newPlate) {
@@ -3690,7 +3690,7 @@ async function editPlateNo() {
     "Enter reason (e.g., Istimara renewal, Plate replacement):",
   );
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = new Date().toLocaleDateString("en-CA");
   const changeDate =
     (await customPrompt(
       "Effective Change Date (YYYY-MM-DD)",

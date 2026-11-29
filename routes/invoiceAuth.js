@@ -5,7 +5,10 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const nodemailer = require("nodemailer");
 
-const JWT_SECRET = process.env.JWT_SECRET || "fallback_secret";
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET === "fallback_secret") {
+  throw new Error("CRITICAL SECURITY ERROR: JWT_SECRET must be set in .env");
+}
 
 // 1. Token Verification Middleware
 const verifyInvoiceToken = async (req, res, next) => {

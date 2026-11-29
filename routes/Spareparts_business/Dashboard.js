@@ -70,7 +70,9 @@ router.get("/summary", verifySpUser, async (req, res) => {
         in_no: v.in_no,
         chassis_no: v.chassis_no,
         purchase_date: v.purchase_date
-          ? v.purchase_date.toISOString().split("T")[0]
+          ? typeof v.purchase_date === "string"
+            ? v.purchase_date.split("T")[0]
+            : v.purchase_date.toLocaleDateString("en-CA")
           : "",
         vehicle_type: v.vehicle_type || "",
         costs: vCosts,

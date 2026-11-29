@@ -307,7 +307,7 @@ router.post("/api/save-invoice-record", async (req, res) => {
     const validInvoiceDate =
       invoice_date && String(invoice_date).trim() !== "------"
         ? invoice_date
-        : new Date().toISOString().split("T")[0];
+        : new Date().toLocaleDateString("en-CA");
 
     const result = await pool.query(
       `INSERT INTO generated_e_invoices 

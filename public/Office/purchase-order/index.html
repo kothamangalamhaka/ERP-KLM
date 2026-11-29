@@ -2044,7 +2044,7 @@
       }
 
       function resetNewPO() {
-        const today = new Date().toISOString().split("T")[0];
+        const today = new Date().toLocaleDateString("en-CA");
         document.getElementById("dispPoDate").innerText = today;
         document.getElementById("modalPoDate").value = today;
         document.getElementById("dispVendorName").innerText = "-";

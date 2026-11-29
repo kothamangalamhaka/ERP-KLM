@@ -738,7 +738,7 @@ function exportAllOwnersExcel() {
 
   XLSX.writeFile(
     wb,
-    `Debit_Notes_All_Owners_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    `Debit_Notes_All_Owners_${new Date().toLocaleDateString("en-CA")}.xlsx`,
   );
   showStatus("✓ All Owners Exported", "saved");
 }

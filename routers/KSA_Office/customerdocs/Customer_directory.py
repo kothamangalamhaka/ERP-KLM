@@ -33,7 +33,9 @@ def bump_sync_version():
             except Exception:
                 pass
 
-JWT_SECRET = os.getenv("JWT_SECRET", "mubarak-vat-secret-key-change-me")
+JWT_SECRET = os.getenv("JWT_SECRET")
+if not JWT_SECRET or JWT_SECRET == "fallback_secret":
+    raise RuntimeError("CRITICAL SECURITY ERROR: JWT_SECRET must be explicitly set in .env")
 JWT_ALGO = "HS256"
 
 PUBLIC_ROOT = "/home/fefei/ERP_System/public"

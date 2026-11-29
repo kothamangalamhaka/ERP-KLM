@@ -2541,7 +2541,7 @@ function renderTable(response, preserveState = true) {
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `Master_Data_Base_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            a.download = `Master_Data_Base_${new Date().toLocaleDateString("en-CA")}.xlsx`;
             document.body.appendChild(a);
             a.click();
             a.remove();

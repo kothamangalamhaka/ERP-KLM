@@ -3587,8 +3587,8 @@
             activeSites = [
               {
                 site_name: naLabel,
-                work_start_date: monthStart.toISOString().split("T")[0],
-                work_end_date: monthEnd.toISOString().split("T")[0],
+                work_start_date: monthStart.toLocaleDateString("en-CA"),
+                work_end_date: monthEnd.toLocaleDateString("en-CA"),
                 rate: lastSiteLog ? lastSiteLog.rate || "-" : "-",
                 field_co: lastSiteLog ? lastSiteLog.field_co || "-" : "-",
                 site_co: lastSiteLog ? lastSiteLog.site_co || "-" : "-",

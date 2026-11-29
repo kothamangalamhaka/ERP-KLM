@@ -636,7 +636,7 @@ router.post("/api/update-owner-log", verifyEditor, async (req, res) => {
       );
     } else {
       if (calculatedStatus === "Running") {
-        let prevEnd = finalStartDate || new Date().toISOString().split("T")[0];
+        let prevEnd = finalStartDate || new Date().toLocaleDateString("en-CA");
         await client.query(
           `UPDATE vehicle_owner_log 
            SET status = 'Released', 
@@ -1392,7 +1392,7 @@ router.post("/api/update-site-log", verifyEditor, async (req, res) => {
     // 1. Site end ആയാൽ (Released / Replaced / work_end_date ഉണ്ടെങ്കിൽ) ആ സൈറ്റിന്റെ active rate log-ഉം ക്ലോസ് ചെയ്യുന്നു
     if (work_end_date || status === "Released" || status === "Replaced") {
       const siteEndDateVal =
-        work_end_date || new Date().toISOString().split("T")[0];
+        work_end_date || new Date().toLocaleDateString("en-CA");
       await client.query(
         `UPDATE vehicle_rate_log 
          SET work_end_date = $1::date, 
@@ -2248,10 +2248,40 @@ router.post("/api/db/add-row", verifyEditor, async (req, res) => {
   }
 });
 
+const PROTECTED_TS_COLS = new Set([
+  "id",
+  "sn",
+  "plate_no",
+  "owner_name",
+  "site_name",
+  "driver_name",
+  "mobile",
+  "company",
+  "status",
+  "vat",
+  "ledger_folio",
+  "created_at",
+  "updated_at",
+  "deleted_at",
+]);
+
+function validateTsColumnName(raw, allowUpper = false) {
+  const cleaned = String(raw || "").trim();
+  const normalized = allowUpper
+    ? cleaned.replace(/[^a-zA-Z0-9_]/g, "")
+    : cleaned.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,50}$/.test(normalized)) {
+    throw new Error("Invalid column name.");
+  }
+  return normalized;
+}
+
 router.post("/api/db/add-column", verifySuperAdmin, async (req, res) => {
   try {
-    const { col_name } = req.body;
-    const cleanCol = col_name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+    const cleanCol = validateTsColumnName(req.body?.col_name, false);
+    if (PROTECTED_TS_COLS.has(cleanCol.toLowerCase())) {
+      return res.status(400).json({ success: false, message: "Reserved column name." });
+    }
     await pool.query(
       `ALTER TABLE timesheet_vehicles ADD COLUMN "${cleanCol}" VARCHAR(255)`,
     );
@@ -2268,9 +2298,14 @@ router.post("/api/db/add-column", verifySuperAdmin, async (req, res) => {
 
 router.post("/api/db/rename-column", verifySuperAdmin, async (req, res) => {
   try {
-    const { old_name, new_name } = req.body;
-    const cleanOld = old_name.replace(/[^a-zA-Z0-9_]/g, "");
-    const cleanNew = new_name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+    const cleanOld = validateTsColumnName(req.body?.old_name, true);
+    const cleanNew = validateTsColumnName(req.body?.new_name, false);
+    if (
+      PROTECTED_TS_COLS.has(cleanOld.toLowerCase()) ||
+      PROTECTED_TS_COLS.has(cleanNew.toLowerCase())
+    ) {
+      return res.status(400).json({ success: false, message: "Cannot rename core system columns." });
+    }
     await pool.query(
       `ALTER TABLE timesheet_vehicles RENAME COLUMN "${cleanOld}" TO "${cleanNew}"`,
     );
@@ -2287,8 +2322,10 @@ router.post("/api/db/rename-column", verifySuperAdmin, async (req, res) => {
 
 router.post("/api/db/delete-column", verifySuperAdmin, async (req, res) => {
   try {
-    const { col_name } = req.body;
-    const cleanCol = col_name.replace(/[^a-zA-Z0-9_]/g, "");
+    const cleanCol = validateTsColumnName(req.body?.col_name, true);
+    if (PROTECTED_TS_COLS.has(cleanCol.toLowerCase())) {
+      return res.status(400).json({ success: false, message: "Cannot delete core system columns." });
+    }
     await pool.query(
       `ALTER TABLE timesheet_vehicles DROP COLUMN "${cleanCol}"`,
     );
@@ -2679,7 +2716,7 @@ router.post("/api/db/update-plate-no", verifyEditor, async (req, res) => {
     const newPlate = new_plate_no.replace(/\s+/g, " ").trim().toUpperCase();
     const effectiveDate = change_date
       ? change_date
-      : new Date().toISOString().split("T")[0];
+      : new Date().toLocaleDateString("en-CA");
     const username = req.user ? req.user.username : "Editor";
 
     if (oldPlate === newPlate)

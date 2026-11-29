@@ -3746,7 +3746,7 @@
           parseToYyyyMmDd(
             document.getElementById("dateDisplay")?.innerText.trim(),
           ) ||
-          new Date().toISOString().split("T")[0];
+          new Date().toLocaleDateString("en-CA");
         let url = `/e-invoice/api/next-invoice-no?invoice_date=${encodeURIComponent(dateToUse)}`;
         if (compId) url += `&company_id=${compId}`;
 

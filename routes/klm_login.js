@@ -2,7 +2,10 @@ const express = require("express");
 const router = express.Router();
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "klm_super_secure_secret_key_2026";
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET === "fallback_secret") {
+  throw new Error("CRITICAL SECURITY ERROR: JWT_SECRET must be set in .env");
+}
 
 // Environment variable or default fallback for KLM Admin Password
 const KLM_ADMIN_PASS = process.env.KLM_ADMIN_PASS;

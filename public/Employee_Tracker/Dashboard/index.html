@@ -2649,7 +2649,7 @@
         const fileSuffix = withPhoto ? "With_Photos" : "Data";
         saveAs(
           blob,
-          `Employee_Directory_${fileSuffix}_${new Date().toISOString().split("T")[0]}.xlsx`,
+          `Employee_Directory_${fileSuffix}_${new Date().toLocaleDateString("en-CA")}.xlsx`,
         );
         showToast("Excel exported successfully!");
       }

@@ -2779,7 +2779,7 @@
           new Blob([buf], {
             type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           }),
-          `Customer_Directory_${new Date().toISOString().slice(0, 10)}.xlsx`,
+          `Customer_Directory_${new Date().toLocaleDateString("en-CA")}.xlsx`,
         );
         showToast("Excel exported successfully.");
       }

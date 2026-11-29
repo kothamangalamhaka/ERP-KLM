@@ -1190,7 +1190,7 @@
         });
         saveAs(
           blob,
-          `Employee_Expiry_Tracker_${new Date().toISOString().split("T")[0]}.xlsx`,
+          `Employee_Expiry_Tracker_${new Date().toLocaleDateString("en-CA")}.xlsx`,
         );
         showToast("📊 Excel exported successfully!");
       }
@@ -1217,7 +1217,7 @@
           "display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:2px solid #0f172a; font-family:Inter,sans-serif;";
         titleBar.innerHTML = `
           <div style="font-size:18px; font-weight:800; color:#0f172a;">Employee Tracker — ${titleLabel} Report</div>
-          <div style="font-size:12px; font-weight:600; color:#475569;">Date: ${formatUIDate(new Date().toISOString().split("T")[0])} | Total: ${currentRenderedRows.length}</div>
+          <div style="font-size:12px; font-weight:600; color:#475569;">Date: ${formatUIDate(new Date().toLocaleDateString("en-CA"))} | Total: ${currentRenderedRows.length}</div>
         `;
 
         const clonedTable = table.cloneNode(true);
@@ -1293,7 +1293,7 @@
           );
           const safeName = titleLabel.replace(/[^a-zA-Z0-9_-]+/g, "_");
           pdf.save(
-            `Employee_${safeName}_${new Date().toISOString().split("T")[0]}.pdf`,
+            `Employee_${safeName}_${new Date().toLocaleDateString("en-CA")}.pdf`,
           );
         } catch (err) {
           alert("PDF Export Error: " + err.message);
@@ -1326,7 +1326,7 @@
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");
                   a.href = url;
-                  a.download = `Employee_Expiry_HD_${new Date().toISOString().split("T")[0]}.png`;
+                  a.download = `Employee_Expiry_HD_${new Date().toLocaleDateString("en-CA")}.png`;
                   document.body.appendChild(a);
                   a.click();
                   document.body.removeChild(a);

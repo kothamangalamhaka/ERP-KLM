@@ -147,7 +147,7 @@ function performBackupAndDispatch(triggerType) {
       );
     }
 
-    const dateStr = new Date().toISOString().split("T")[0];
+    const dateStr = new Date().toLocaleDateString("en-CA");
     const fileName = `Haka_ERP_Full_Backup_${dateStr}_${Date.now()}.sql`;
     const backupPath = path.join(__dirname, "..", "backups", fileName);
 

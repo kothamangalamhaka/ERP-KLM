@@ -149,6 +149,9 @@ app.use("/py", async (req, res) => {
       method: req.method,
       headers: {
         "Content-Type": "application/json",
+        ...(req.headers.authorization
+          ? { Authorization: req.headers.authorization }
+          : {}),
         ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
       },
     };
@@ -279,7 +282,7 @@ async function generateAndSendBackup(customEmail = null) {
   await transporter.sendMail({
     from: `"ERP Backup" <${process.env.EMAIL_USER}>`,
     to: recipientEmails,
-    subject: `ERP Full Backup - ${new Date().toISOString().split("T")[0]}`,
+    subject: `ERP Full Backup - ${new Date().toLocaleDateString("en-CA")}`,
     text: `Full Backup attached including Master Data and Driver Logs.`,
     attachments: [{ filename: `ERP_Backup.xlsx`, content: buffer }],
   });

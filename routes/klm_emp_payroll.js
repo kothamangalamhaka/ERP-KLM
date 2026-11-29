@@ -5,7 +5,10 @@ const jwt = require("jsonwebtoken");
 const nodemailer = require("nodemailer");
 const { verifyToken } = require("../middlewares/auth");
 
-const JWT_SECRET = process.env.JWT_SECRET || "fallback_secret_key_change_this";
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || JWT_SECRET === "fallback_secret") {
+  throw new Error("CRITICAL SECURITY ERROR: JWT_SECRET must be set in .env");
+}
 
 // In-memory OTP storage
 let activeOtpStore = { otp: null, expiresAt: 0 };

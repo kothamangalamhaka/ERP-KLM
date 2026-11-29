@@ -447,7 +447,7 @@
           const downloadUrl = window.URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = downloadUrl;
-          a.download = `E_Invoices_Detailed_${new Date().toISOString().slice(0, 10)}.xlsx`;
+          a.download = `E_Invoices_Detailed_${new Date().toLocaleDateString("en-CA")}.xlsx`;
           document.body.appendChild(a);
           a.click();
           a.remove();

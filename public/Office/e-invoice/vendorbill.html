@@ -3710,7 +3710,7 @@
 
       async function fetchNextNumber(compId) {
         const dateToUse =
-          currentInvoiceDate || new Date().toISOString().split("T")[0];
+          currentInvoiceDate || new Date().toLocaleDateString("en-CA");
         let url = `/vendor-bill/api/next-invoice-no?invoice_date=${encodeURIComponent(dateToUse)}`;
         if (compId) url += `&company_id=${compId}`;
 
@@ -4091,7 +4091,7 @@
         const sellerName = comp.company_name_en || "Company";
         const vatNumber = comp.vat_number || "";
         const billDate =
-          currentInvoiceDate || new Date().toISOString().split("T")[0];
+          currentInvoiceDate || new Date().toLocaleDateString("en-CA");
         const grandTotal =
           document.getElementById("sumGrandTotal")?.innerText || "0.00";
         const vatTotal =
