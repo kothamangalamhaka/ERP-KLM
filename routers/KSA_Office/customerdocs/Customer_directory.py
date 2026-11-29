@@ -1,0 +1,804 @@
+import os
+import re
+import json
+import base64
+from typing import Optional
+import jwt
+import psycopg2
+from psycopg2.extras import RealDictCursor
+from pydantic import BaseModel
+import asyncio
+import time
+from datetime import datetime
+from fastapi import APIRouter, HTTPException, Header, Depends
+from fastapi.responses import Response, StreamingResponse
+
+router = APIRouter(
+    prefix="/py/customer-directory",
+    tags=["Customer Directory"],
+)
+
+SYNC_VERSION = str(int(time.time() * 1000))
+SSE_CLIENTS: set = set()
+MAIN_LOOP: Optional[asyncio.AbstractEventLoop] = None
+
+
+def bump_sync_version():
+    global SYNC_VERSION
+    SYNC_VERSION = str(int(time.time() * 1000))
+    if MAIN_LOOP and SSE_CLIENTS:
+        for q in list(SSE_CLIENTS):
+            try:
+                MAIN_LOOP.call_soon_threadsafe(q.put_nowait, SYNC_VERSION)
+            except Exception:
+                pass
+
+JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_ALGO = "HS256"
+
+PUBLIC_ROOT = "/home/fefei/ERP_System/public"
+ISHTIMARA_DIR = os.path.join(PUBLIC_ROOT, "uploads", "Customer_Docs", "Ishtimaras")
+DOCS_DIR = os.path.join(PUBLIC_ROOT, "uploads", "Customer_Docs", "Directory_Docs")
+os.makedirs(ISHTIMARA_DIR, exist_ok=True)
+os.makedirs(DOCS_DIR, exist_ok=True)
+
+ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
+MAX_FILE_BYTES = 20 * 1024 * 1024  # 20 MB
+
+SINGLE_SECTION_DOC_COLS = {
+    "agth": "agth_doc",
+    "rfq": "rfq_doc",
+    "po": "po_doc",
+    "vat_conf": "vat_conf_doc",
+    "final_conf": "final_conf_doc",
+}
+
+OWNER_SINGLE_DOC_COLS = {
+    "vat_doc": "vat_doc",
+    "crn_doc": "crn_doc",
+}
+
+
+def get_db_connection():
+    return psycopg2.connect(
+        dbname=os.getenv("DB_NAME"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASS"),
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=os.getenv("DB_PORT", "5432"),
+    )
+
+
+def verify_jwt_user(authorization: Optional[str] = Header(None)):
+    if authorization and authorization.startswith("Bearer ") and JWT_SECRET:
+        token = authorization.split(" ", 1)[1].strip()
+        try:
+            return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
+        except Exception:
+            pass
+    # Setup / Draft mode fallback (Login will be enforced in final build)
+    return {"role": "Admin", "username": "SetupUser", "site": ""}
+
+
+def sanitize_filename_part(val: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_\- ]", "_", str(val or "")).strip()
+    cleaned = re.sub(r"\s+", "_", cleaned)
+    return cleaned or "Unknown"
+
+
+def normalize_plate_key(plate: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(plate or "").strip().upper())
+
+
+def safe_resolve_public_path(rel_url: Optional[str]) -> Optional[str]:
+    if not rel_url or not str(rel_url).strip():
+        return None
+    clean_rel = str(rel_url).strip().lstrip("/")
+    if not clean_rel.startswith("uploads/Customer_Docs/"):
+        return None
+    full_path = os.path.realpath(os.path.join(PUBLIC_ROOT, clean_rel))
+    allowed_root = os.path.realpath(os.path.join(PUBLIC_ROOT, "uploads", "Customer_Docs"))
+    if not full_path.startswith(allowed_root + os.sep):
+        return None
+    return full_path if os.path.isfile(full_path) else None
+
+
+def decode_and_validate_file(file_b64: str, filename: str):
+    if not file_b64 or not filename:
+        raise HTTPException(status_code=400, detail="File data and filename are required.")
+    ext = os.path.splitext(os.path.basename(filename))[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type '{ext}'. Allowed: PDF, PNG, JPG, JPEG, WEBP.",
+        )
+
+    raw_b64 = file_b64.split(",", 1)[1] if "," in file_b64 else file_b64
+    try:
+        file_bytes = base64.b64decode(raw_b64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 file content.")
+
+    if len(file_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(file_bytes) > MAX_FILE_BYTES:
+        raise HTTPException(status_code=400, detail="File exceeds 20 MB limit.")
+
+    if ext == ".pdf" and not file_bytes.startswith(b"%PDF"):
+        raise HTTPException(status_code=400, detail="Invalid PDF file header.")
+    if ext == ".png" and not file_bytes.startswith(b"\x89PNG"):
+        raise HTTPException(status_code=400, detail="Invalid PNG file header.")
+    if ext in {".jpg", ".jpeg"} and not file_bytes.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(status_code=400, detail="Invalid JPEG file header.")
+
+    return file_bytes, ext
+
+
+def delete_file_safely(rel_url: Optional[str]):
+    full_path = safe_resolve_public_path(rel_url)
+    if full_path and os.path.isfile(full_path):
+        try:
+            os.remove(full_path)
+        except OSError:
+            pass
+
+
+class IshtimaraUploadPayload(BaseModel):
+    plate_no: str
+    filename: str
+    file_base64: str
+
+
+class IshtimaraDeletePayload(BaseModel):
+    plate_no: str
+
+
+class OwnerDocUploadPayload(BaseModel):
+    owner_key: str
+    doc_type: str
+    filename: str
+    file_base64: str
+    label: Optional[str] = ""
+
+
+class OwnerDocDeletePayload(BaseModel):
+    owner_key: str
+    doc_type: str
+    file_url: Optional[str] = None
+
+
+class SectionDocUploadPayload(BaseModel):
+    section_key: str
+    owner_key: str
+    company_key: str
+    site_key: str
+    section_num: int = 1
+    doc_type: str
+    filename: str
+    file_base64: str
+    label: Optional[str] = ""
+
+
+class SectionDocDeletePayload(BaseModel):
+    section_key: str
+    doc_type: str
+    file_url: Optional[str] = None
+
+
+@router.get("/bootstrap")
+def get_bootstrap_data(user=Depends(verify_jwt_user)):
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+
+        role = str(user.get("role") or "")
+        user_site = str(user.get("site") or "")
+
+        if role in {"Admin", "Super Admin", "Viewer"}:
+            cur.execute("""
+                SELECT id, sn, plate_number, site, record_data
+                FROM erp_records
+                WHERE deleted_at IS NULL
+                ORDER BY sn ASC
+            """)
+        else:
+            cur.execute(
+                """
+                SELECT id, sn, plate_number, site, record_data
+                FROM erp_records
+                WHERE deleted_at IS NULL
+                  AND TRIM(LOWER(COALESCE(record_data->>'Site', site, ''))) = TRIM(LOWER(%s))
+                ORDER BY sn ASC
+                """,
+                (user_site,),
+            )
+        mdb_records = cur.fetchall()
+
+        cur.execute("""
+            SELECT owner_key, vendor_num, vat_doc, crn_doc, COALESCE(other_docs, '[]'::jsonb) AS other_docs
+            FROM customer_directory_owners
+        """)
+        owner_docs_rows = cur.fetchall()
+        owner_docs_map = {}
+        max_vendor_num = 0
+        for r in owner_docs_rows:
+            v_num = r.get("vendor_num")
+            if v_num and v_num > max_vendor_num:
+                max_vendor_num = v_num
+            vat_doc = r["vat_doc"] if safe_resolve_public_path(r["vat_doc"]) else None
+            crn_doc = r["crn_doc"] if safe_resolve_public_path(r["crn_doc"]) else None
+            other_docs = [
+                d for d in (r.get("other_docs") or [])
+                if safe_resolve_public_path(d.get("file_url"))
+            ]
+            owner_docs_map[r["owner_key"]] = {
+                "vendor_num": v_num,
+                "vat_doc": vat_doc,
+                "crn_doc": crn_doc,
+                "other_docs": other_docs,
+            }
+
+        # Assign permanent sequential vendor_num (1, 2, 3...) to any owner missing one
+        mdb_owner_keys = set()
+        for rec in mdb_records:
+            d = rec.get("record_data") or {}
+            raw_owner = ""
+            for k in ["OWNER NAME", "OWNER"]:
+                if d.get(k) and str(d.get(k)).strip():
+                    raw_owner = str(d.get(k)).strip()
+                    break
+            if not raw_owner:
+                for dk, dv in d.items():
+                    if dk.replace(" ", "").upper() in {"OWNERNAME", "OWNER"} and str(dv or "").strip():
+                        raw_owner = str(dv).strip()
+                        break
+            owner_key = " ".join((raw_owner or "(No Owner)").split()).upper()
+            mdb_owner_keys.add(owner_key)
+
+        vendor_assigned = False
+        for o_key in sorted(mdb_owner_keys):
+            existing = owner_docs_map.get(o_key)
+            if not existing or not existing.get("vendor_num"):
+                max_vendor_num += 1
+                cur.execute(
+                    """
+                    INSERT INTO customer_directory_owners (owner_key, vendor_num)
+                    VALUES (%s, %s)
+                    ON CONFLICT (owner_key) DO UPDATE SET
+                        vendor_num = COALESCE(customer_directory_owners.vendor_num, EXCLUDED.vendor_num)
+                    RETURNING vendor_num
+                    """,
+                    (o_key, max_vendor_num),
+                )
+                assigned_num = cur.fetchone()["vendor_num"]
+                if o_key not in owner_docs_map:
+                    owner_docs_map[o_key] = {
+                        "vendor_num": assigned_num,
+                        "vat_doc": None,
+                        "crn_doc": None,
+                        "other_docs": [],
+                    }
+                else:
+                    owner_docs_map[o_key]["vendor_num"] = assigned_num
+                vendor_assigned = True
+
+        if vendor_assigned:
+            conn.commit()
+
+        cur.execute("""
+            SELECT section_key, agth_doc, rfq_doc, po_doc, vat_conf_doc,
+                   COALESCE(fathoora_docs, '[]'::jsonb) AS fathoora_docs,
+                   final_conf_doc
+            FROM customer_directory_sections
+        """)
+        section_docs_rows = cur.fetchall()
+        section_docs_map = {}
+        for r in section_docs_rows:
+            fathoora_docs = [
+                d for d in (r.get("fathoora_docs") or [])
+                if safe_resolve_public_path(d.get("file_url"))
+            ]
+            section_docs_map[r["section_key"]] = {
+                "agth_doc": r["agth_doc"] if safe_resolve_public_path(r["agth_doc"]) else None,
+                "rfq_doc": r["rfq_doc"] if safe_resolve_public_path(r["rfq_doc"]) else None,
+                "po_doc": r["po_doc"] if safe_resolve_public_path(r["po_doc"]) else None,
+                "vat_conf_doc": r["vat_conf_doc"] if safe_resolve_public_path(r["vat_conf_doc"]) else None,
+                "fathoora_docs": fathoora_docs,
+                "final_conf_doc": r["final_conf_doc"] if safe_resolve_public_path(r["final_conf_doc"]) else None,
+            }
+
+        cur.execute("""
+            SELECT plate_key, plate_display, file_url, original_filename, updated_at
+            FROM customer_directory_ishtimaras
+        """)
+        ish_rows = cur.fetchall()
+        ishtimara_map = {}
+        for r in ish_rows:
+            if safe_resolve_public_path(r.get("file_url")):
+                ishtimara_map[r["plate_key"]] = {
+                    "plate_key": r["plate_key"],
+                    "plate_display": r["plate_display"],
+                    "file_url": r["file_url"],
+                    "original_filename": r["original_filename"],
+                    "updated_at": r["updated_at"].isoformat() if r.get("updated_at") else None,
+                }
+
+        return {
+            "success": True,
+            "records": mdb_records,
+            "owner_docs": owner_docs_map,
+            "section_docs": section_docs_map,
+            "ishtimaras": ishtimara_map,
+            "max_vendor_num": max_vendor_num,
+            "sync_version": SYNC_VERSION,
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to load directory data: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.get("/version")
+def get_directory_version(user=Depends(verify_jwt_user)):
+    return {"success": True, "v": SYNC_VERSION}
+
+
+@router.get("/events")
+async def directory_live_events():
+    global MAIN_LOOP
+    MAIN_LOOP = asyncio.get_running_loop()
+    queue: asyncio.Queue = asyncio.Queue()
+    SSE_CLIENTS.add(queue)
+
+    async def event_stream():
+        try:
+            yield f"data: {json.dumps({'v': SYNC_VERSION})}\n\n"
+            while True:
+                try:
+                    new_v = await asyncio.wait_for(queue.get(), timeout=25.0)
+                    yield f"data: {json.dumps({'v': new_v})}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": keepalive\n\n"
+        finally:
+            SSE_CLIENTS.discard(queue)
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.post("/ishtimara/upload")
+def upload_ishtimara(payload: IshtimaraUploadPayload, user=Depends(verify_jwt_user)):
+    plate_display = str(payload.plate_no or "").strip()
+    plate_key = normalize_plate_key(plate_display)
+    if not plate_key:
+        raise HTTPException(status_code=400, detail="Valid Plate No is required.")
+
+    file_bytes, ext = decode_and_validate_file(payload.file_base64, payload.filename)
+    safe_plate = sanitize_filename_part(plate_display)
+    target_filename = f"{safe_plate}{ext}"
+    target_path = os.path.join(ISHTIMARA_DIR, target_filename)
+    rel_url = f"/uploads/Customer_Docs/Ishtimaras/{target_filename}"
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+
+        cur.execute(
+            "SELECT file_url FROM customer_directory_ishtimaras WHERE plate_key = %s",
+            (plate_key,),
+        )
+        old_row = cur.fetchone()
+        if old_row and old_row.get("file_url") and old_row["file_url"] != rel_url:
+            delete_file_safely(old_row["file_url"])
+
+        with open(target_path, "wb") as f:
+            f.write(file_bytes)
+
+        username = str(user.get("username") or "User")
+        cur.execute(
+            """
+            INSERT INTO customer_directory_ishtimaras
+                (plate_key, plate_display, file_url, original_filename, uploaded_by, updated_at)
+            VALUES (%s, %s, %s, %s, %s, NOW())
+            ON CONFLICT (plate_key) DO UPDATE SET
+                plate_display = EXCLUDED.plate_display,
+                file_url = EXCLUDED.file_url,
+                original_filename = EXCLUDED.original_filename,
+                uploaded_by = EXCLUDED.uploaded_by,
+                updated_at = NOW()
+            """,
+            (plate_key, plate_display, rel_url, os.path.basename(payload.filename), username),
+        )
+        conn.commit()
+        bump_sync_version()
+        return {
+            "success": True,
+            "plate_key": plate_key,
+            "file_url": rel_url,
+            "original_filename": os.path.basename(payload.filename),
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Ishtimara upload failed: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.post("/ishtimara/delete")
+def delete_ishtimara(payload: IshtimaraDeletePayload, user=Depends(verify_jwt_user)):
+    plate_key = normalize_plate_key(payload.plate_no)
+    if not plate_key:
+        raise HTTPException(status_code=400, detail="Valid Plate No is required.")
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute(
+            "SELECT file_url FROM customer_directory_ishtimaras WHERE plate_key = %s",
+            (plate_key,),
+        )
+        row = cur.fetchone()
+        if row and row.get("file_url"):
+            delete_file_safely(row["file_url"])
+        cur.execute("DELETE FROM customer_directory_ishtimaras WHERE plate_key = %s", (plate_key,))
+        conn.commit()
+        bump_sync_version()
+        return {"success": True, "plate_key": plate_key}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete Ishtimara: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.post("/owner-doc/upload")
+def upload_owner_doc(payload: OwnerDocUploadPayload, user=Depends(verify_jwt_user)):
+    owner_key = str(payload.owner_key or "").strip().upper()
+    if not owner_key:
+        raise HTTPException(status_code=400, detail="Owner key is required.")
+    if payload.doc_type not in {"vat_doc", "crn_doc", "other_doc"}:
+        raise HTTPException(status_code=400, detail="Invalid owner document type.")
+
+    file_bytes, ext = decode_and_validate_file(payload.file_base64, payload.filename)
+    owner_folder = os.path.join(DOCS_DIR, "owners", sanitize_filename_part(owner_key))
+    os.makedirs(owner_folder, exist_ok=True)
+    ts = datetime.now().strftime("%Y%m%d%H%M%S")
+    target_name = f"{payload.doc_type}_{ts}{ext}"
+    target_path = os.path.join(owner_folder, target_name)
+    rel_url = f"/uploads/Customer_Docs/Directory_Docs/owners/{sanitize_filename_part(owner_key)}/{target_name}"
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        username = str(user.get("username") or "User")
+
+        with open(target_path, "wb") as f:
+            f.write(file_bytes)
+
+        if payload.doc_type in OWNER_SINGLE_DOC_COLS:
+            col = OWNER_SINGLE_DOC_COLS[payload.doc_type]
+            cur.execute(
+                f"SELECT {col} AS old_url FROM customer_directory_owners WHERE owner_key = %s",
+                (owner_key,),
+            )
+            old_row = cur.fetchone()
+            if old_row and old_row.get("old_url"):
+                delete_file_safely(old_row["old_url"])
+
+            cur.execute(
+                f"""
+                INSERT INTO customer_directory_owners (owner_key, {col}, updated_by, updated_at)
+                VALUES (%s, %s, %s, NOW())
+                ON CONFLICT (owner_key) DO UPDATE SET
+                    {col} = EXCLUDED.{col},
+                    updated_by = EXCLUDED.updated_by,
+                    updated_at = NOW()
+                """,
+                (owner_key, rel_url, username),
+            )
+            conn.commit()
+            bump_sync_version()
+            return {"success": True, "file_url": rel_url}
+        else:
+            cur.execute(
+                "SELECT COALESCE(other_docs, '[]'::jsonb) AS other_docs FROM customer_directory_owners WHERE owner_key = %s",
+                (owner_key,),
+            )
+            row = cur.fetchone()
+            existing = list(row["other_docs"]) if row and row.get("other_docs") else []
+            existing.append({
+                "label": (payload.label or os.path.basename(payload.filename)).strip(),
+                "file_url": rel_url,
+                "filename": os.path.basename(payload.filename),
+                "uploaded_at": datetime.now().isoformat(),
+            })
+            cur.execute(
+                """
+                INSERT INTO customer_directory_owners (owner_key, other_docs, updated_by, updated_at)
+                VALUES (%s, %s::jsonb, %s, NOW())
+                ON CONFLICT (owner_key) DO UPDATE SET
+                    other_docs = EXCLUDED.other_docs,
+                    updated_by = EXCLUDED.updated_by,
+                    updated_at = NOW()
+                """,
+                (owner_key, json.dumps(existing), username),
+            )
+            conn.commit()
+            bump_sync_version()
+            return {"success": True, "other_docs": existing}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Owner doc upload failed: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.post("/owner-doc/delete")
+def delete_owner_doc(payload: OwnerDocDeletePayload, user=Depends(verify_jwt_user)):
+    owner_key = str(payload.owner_key or "").strip().upper()
+    if not owner_key:
+        raise HTTPException(status_code=400, detail="Owner key is required.")
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        username = str(user.get("username") or "User")
+
+        if payload.doc_type in OWNER_SINGLE_DOC_COLS:
+            col = OWNER_SINGLE_DOC_COLS[payload.doc_type]
+            cur.execute(f"SELECT {col} AS old_url FROM customer_directory_owners WHERE owner_key = %s", (owner_key,))
+            row = cur.fetchone()
+            if row and row.get("old_url"):
+                delete_file_safely(row["old_url"])
+            cur.execute(
+                f"UPDATE customer_directory_owners SET {col} = NULL, updated_by = %s, updated_at = NOW() WHERE owner_key = %s",
+                (username, owner_key),
+            )
+            conn.commit()
+            bump_sync_version()
+            return {"success": True}
+        elif payload.doc_type == "other_doc":
+            cur.execute(
+                "SELECT COALESCE(other_docs, '[]'::jsonb) AS other_docs FROM customer_directory_owners WHERE owner_key = %s",
+                (owner_key,),
+            )
+            row = cur.fetchone()
+            existing = list(row["other_docs"]) if row and row.get("other_docs") else []
+            updated = [d for d in existing if d.get("file_url") != payload.file_url]
+            if payload.file_url:
+                delete_file_safely(payload.file_url)
+            cur.execute(
+                "UPDATE customer_directory_owners SET other_docs = %s::jsonb, updated_by = %s, updated_at = NOW() WHERE owner_key = %s",
+                (json.dumps(updated), username, owner_key),
+            )
+            conn.commit()
+            bump_sync_version()
+            return {"success": True, "other_docs": updated}
+        else:
+            raise HTTPException(status_code=400, detail="Invalid doc_type.")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Delete failed: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.post("/section-doc/upload")
+def upload_section_doc(payload: SectionDocUploadPayload, user=Depends(verify_jwt_user)):
+    section_key = str(payload.section_key or "").strip().upper()
+    if not section_key:
+        raise HTTPException(status_code=400, detail="Section key is required.")
+    if payload.doc_type not in SINGLE_SECTION_DOC_COLS and payload.doc_type != "fathoora":
+        raise HTTPException(status_code=400, detail="Invalid section document type.")
+
+    file_bytes, ext = decode_and_validate_file(payload.file_base64, payload.filename)
+    sec_folder = os.path.join(DOCS_DIR, "sections", sanitize_filename_part(section_key)[:80])
+    os.makedirs(sec_folder, exist_ok=True)
+    ts = datetime.now().strftime("%Y%m%d%H%M%S")
+    target_name = f"{payload.doc_type}_{ts}{ext}"
+    target_path = os.path.join(sec_folder, target_name)
+    rel_url = f"/uploads/Customer_Docs/Directory_Docs/sections/{sanitize_filename_part(section_key)[:80]}/{target_name}"
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        username = str(user.get("username") or "User")
+
+        with open(target_path, "wb") as f:
+            f.write(file_bytes)
+
+        if payload.doc_type in SINGLE_SECTION_DOC_COLS:
+            col = SINGLE_SECTION_DOC_COLS[payload.doc_type]
+            cur.execute(
+                f"SELECT {col} AS old_url FROM customer_directory_sections WHERE section_key = %s",
+                (section_key,),
+            )
+            old_row = cur.fetchone()
+            if old_row and old_row.get("old_url"):
+                delete_file_safely(old_row["old_url"])
+
+            cur.execute(
+                f"""
+                INSERT INTO customer_directory_sections
+                    (section_key, owner_key, company_key, site_key, section_num, {col}, updated_by, updated_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
+                ON CONFLICT (section_key) DO UPDATE SET
+                    {col} = EXCLUDED.{col},
+                    updated_by = EXCLUDED.updated_by,
+                    updated_at = NOW()
+                """,
+                (
+                    section_key,
+                    payload.owner_key.strip().upper(),
+                    payload.company_key.strip().upper(),
+                    payload.site_key.strip().upper(),
+                    payload.section_num,
+                    rel_url,
+                    username,
+                ),
+            )
+            conn.commit()
+            bump_sync_version()
+            return {"success": True, "file_url": rel_url}
+        else:
+            cur.execute(
+                "SELECT COALESCE(fathoora_docs, '[]'::jsonb) AS fathoora_docs FROM customer_directory_sections WHERE section_key = %s",
+                (section_key,),
+            )
+            row = cur.fetchone()
+            existing = list(row["fathoora_docs"]) if row and row.get("fathoora_docs") else []
+            existing.append({
+                "label": (payload.label or os.path.basename(payload.filename)).strip(),
+                "file_url": rel_url,
+                "filename": os.path.basename(payload.filename),
+                "uploaded_at": datetime.now().isoformat(),
+            })
+            cur.execute(
+                """
+                INSERT INTO customer_directory_sections
+                    (section_key, owner_key, company_key, site_key, section_num, fathoora_docs, updated_by, updated_at)
+                VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, NOW())
+                ON CONFLICT (section_key) DO UPDATE SET
+                    fathoora_docs = EXCLUDED.fathoora_docs,
+                    updated_by = EXCLUDED.updated_by,
+                    updated_at = NOW()
+                """,
+                (
+                    section_key,
+                    payload.owner_key.strip().upper(),
+                    payload.company_key.strip().upper(),
+                    payload.site_key.strip().upper(),
+                    payload.section_num,
+                    json.dumps(existing),
+                    username,
+                ),
+            )
+            conn.commit()
+            bump_sync_version()
+            return {"success": True, "fathoora_docs": existing}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Section doc upload failed: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.post("/section-doc/delete")
+def delete_section_doc(payload: SectionDocDeletePayload, user=Depends(verify_jwt_user)):
+    section_key = str(payload.section_key or "").strip().upper()
+    if not section_key:
+        raise HTTPException(status_code=400, detail="Section key is required.")
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        username = str(user.get("username") or "User")
+
+        if payload.doc_type in SINGLE_SECTION_DOC_COLS:
+            col = SINGLE_SECTION_DOC_COLS[payload.doc_type]
+            cur.execute(f"SELECT {col} AS old_url FROM customer_directory_sections WHERE section_key = %s", (section_key,))
+            row = cur.fetchone()
+            if row and row.get("old_url"):
+                delete_file_safely(row["old_url"])
+            cur.execute(
+                f"UPDATE customer_directory_sections SET {col} = NULL, updated_by = %s, updated_at = NOW() WHERE section_key = %s",
+                (username, section_key),
+            )
+            conn.commit()
+            bump_sync_version()
+            return {"success": True}
+        elif payload.doc_type == "fathoora":
+            cur.execute(
+                "SELECT COALESCE(fathoora_docs, '[]'::jsonb) AS fathoora_docs FROM customer_directory_sections WHERE section_key = %s",
+                (section_key,),
+            )
+            row = cur.fetchone()
+            existing = list(row["fathoora_docs"]) if row and row.get("fathoora_docs") else []
+            updated = [d for d in existing if d.get("file_url") != payload.file_url]
+            if payload.file_url:
+                delete_file_safely(payload.file_url)
+            cur.execute(
+                "UPDATE customer_directory_sections SET fathoora_docs = %s::jsonb, updated_by = %s, updated_at = NOW() WHERE section_key = %s",
+                (json.dumps(updated), username, section_key),
+            )
+            conn.commit()
+            bump_sync_version()
+            return {"success": True, "fathoora_docs": updated}
+        else:
+            raise HTTPException(status_code=400, detail="Invalid doc_type.")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Delete failed: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.get("/file")
+def serve_directory_file(url: str, download: bool = False, user=Depends(verify_jwt_user)):
+    full_path = safe_resolve_public_path(url)
+    if not full_path:
+        raise HTTPException(status_code=404, detail="File not found.")
+    ext = os.path.splitext(full_path)[1].lower()
+    media_map = {
+        ".pdf": "application/pdf",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+    }
+    media_type = media_map.get(ext, "application/octet-stream")
+    with open(full_path, "rb") as f:
+        data = f.read()
+    disp = "attachment" if download else "inline"
+    filename = os.path.basename(full_path)
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={"Content-Disposition": f'{disp}; filename="{filename}"'},
+    )

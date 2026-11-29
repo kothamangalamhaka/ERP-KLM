@@ -161,6 +161,34 @@ app.use("/py", async (req, res) => {
     const pyRes = await fetch(url, options);
     const contentType = pyRes.headers.get("content-type") || "";
 
+    // 🟢 തിരികെ വരുന്നത് SSE (Live Sync) സ്ട്രീം ആണെങ്കിൽ
+    if (contentType.includes("text/event-stream")) {
+      res.status(pyRes.status);
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
+      if (typeof res.flushHeaders === "function") res.flushHeaders();
+      if (pyRes.body && typeof pyRes.body.pipe === "function") {
+        pyRes.body.pipe(res);
+        req.on("close", () => {
+          if (typeof pyRes.body.destroy === "function") pyRes.body.destroy();
+        });
+      } else if (pyRes.body && typeof pyRes.body.getReader === "function") {
+        const reader = pyRes.body.getReader();
+        req.on("close", () => reader.cancel().catch(() => {}));
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          res.write(value);
+        }
+        res.end();
+      } else {
+        res.end();
+      }
+      return;
+    }
+
     // 🟢 തിരികെ വരുന്നത് JSON ഡാറ്റ ആണെങ്കിൽ
     if (contentType.includes("application/json")) {
       const data = await pyRes.json();

@@ -34,6 +34,7 @@ from routers.biometric_unlocking.face_unlocking import router as face_unlocking_
 from routers.KSA_Office.Vat_customer_docs import router as vat_customer_docs_router
 from routers.KSA_Office.non_Vat_customer_docs import router as non_vat_customer_docs_router
 from routers.KSA_Office.customerdocs.mubarak import router as mubarak_vat_customers_router
+from routers.KSA_Office.customerdocs.Customer_directory import router as customer_directory_router
 from routers.Spareparts_business.export_dashboard import router as sp_export_dashboard_router
 from routers.Spareparts_business.Export_list import router as sp_export_list_router
 from routers.Spareparts_business.export_stock import router as sp_export_stock_router
@@ -75,6 +76,7 @@ app.include_router(face_unlocking_router)
 app.include_router(vat_customer_docs_router)
 app.include_router(non_vat_customer_docs_router)
 app.include_router(mubarak_vat_customers_router)
+app.include_router(customer_directory_router)
 app.include_router(sp_export_dashboard_router)
 app.include_router(sp_export_list_router)
 app.include_router(sp_export_stock_router)

@@ -1,0 +1,2591 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer Directory | Haka ERP</title>
+    <script src="/node_xlsx_scripts/exceljs.min.js"></script>
+    <script src="/node_xlsx_scripts/FileSaver.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Inter";
+        font-weight: 400;
+        font-display: swap;
+        src: url("/webfonts/Inter-Regular.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Inter";
+        font-weight: 500;
+        font-display: swap;
+        src: url("/webfonts/Inter-Medium.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Inter";
+        font-weight: 600;
+        font-display: swap;
+        src: url("/webfonts/Inter-SemiBold.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Inter";
+        font-weight: 700;
+        font-display: swap;
+        src: url("/webfonts/Inter-Bold.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Material Icons";
+        font-style: normal;
+        font-weight: 400;
+        font-display: block;
+        src: url("/webfonts/material-icons.woff2") format("woff2");
+      }
+      .material-icons {
+        font-family: "Material Icons";
+        font-weight: normal;
+        font-style: normal;
+        font-size: 20px;
+        line-height: 1;
+        display: inline-block;
+        white-space: nowrap;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      :root {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #cbd5e1;
+        --accent: #0f766e;
+        --accent-soft: #ccfbf1;
+        --primary: #2563eb;
+        --danger: #dc2626;
+        --success: #15803d;
+        --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      }
+
+      body.dark-mode {
+        --bg: #0b1329;
+        --surface: #131f37;
+        --surface-alt: #0f172a;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #233554;
+        --accent: #14b8a6;
+        --accent-soft: #134e4a;
+        --primary: #3b82f6;
+        --danger: #ef4444;
+        --success: #22c55e;
+        --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        box-shadow: var(--shadow);
+      }
+
+      .brand-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .brand-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .brand-title h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .vat-ribbon {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .ribbon-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .ribbon-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .ribbon-btn.active {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent);
+      }
+
+      .ribbon-btn .cnt {
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 11px;
+        background: rgba(15, 23, 42, 0.12);
+      }
+
+      .ribbon-btn.active .cnt {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+      }
+
+      .filter-select {
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        outline: none;
+        max-width: 170px;
+      }
+
+      .custom-dd {
+        position: relative;
+        display: inline-block;
+      }
+
+      .custom-dd-btn {
+        height: 32px;
+        min-width: 148px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .custom-dd-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .custom-dd-menu {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        min-width: 175px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+        padding: 4px;
+        display: none;
+        z-index: 80;
+      }
+
+      .custom-dd-menu.open {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .custom-dd-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        padding: 6px 9px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .custom-dd-item:hover,
+      .custom-dd-item.active {
+        background: var(--surface-alt);
+        color: var(--accent);
+      }
+
+      .dd-cnt {
+        padding: 1px 7px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(15, 23, 42, 0.1);
+        color: var(--muted);
+      }
+
+      body.dark-mode .dd-cnt {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .search-expand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 3px 6px;
+      }
+
+      .search-expand-wrap input {
+        width: 0;
+        opacity: 0;
+        padding: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 12.5px;
+        transition: width 0.2s ease, opacity 0.2s ease;
+      }
+
+      .search-expand-wrap.open input {
+        width: 190px;
+        opacity: 1;
+        padding: 3px 4px;
+      }
+
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        cursor: pointer;
+        font-size: 15px;
+      }
+
+      .icon-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .action-btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+      }
+
+      .action-btn.excel {
+        background: #16a34a;
+        border-color: #15803d;
+        color: #ffffff;
+      }
+
+      .main-wrap {
+        flex: 1;
+        padding: 16px;
+      }
+
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 14px;
+      }
+
+      .customer-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        cursor: pointer;
+        transition: transform 0.15s ease, border-color 0.15s ease;
+      }
+
+      .customer-card.card-active {
+        border: 2px solid #16a34a;
+      }
+
+      .customer-card.card-released {
+        border: 2px solid #dc2626;
+      }
+
+      .customer-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      }
+
+      .section-group-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 14px 0 8px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .section-group-title.active-title {
+        color: #16a34a;
+      }
+
+      .section-group-title.released-title {
+        color: #dc2626;
+      }
+
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 8px;
+      }
+
+      .card-owner {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 700;
+        word-break: break-word;
+      }
+
+      .card-badges {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+
+      .badge {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .badge-vat-yes {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .badge-vat-partial {
+        background: #f3e8ff;
+        color: #6b21a8;
+      }
+      .badge-vat-no {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .badge-vat-blank {
+        background: #e2e8f0;
+        color: #475569;
+      }
+      .badge-sites {
+        background: rgba(37, 99, 235, 0.12);
+        color: var(--primary);
+      }
+
+      .card-meta {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .card-meta strong {
+        color: var(--text);
+      }
+
+      .mini-table-wrap {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--surface-alt);
+      }
+
+      .mini-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+
+      .mini-table th {
+        background: rgba(15, 23, 42, 0.07);
+        color: var(--muted);
+        text-align: left;
+        padding: 5px 6px;
+        font-size: 10px;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+
+      body.dark-mode .mini-table th {
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .mini-table td {
+        padding: 5px 6px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 120px;
+      }
+
+      .mini-table tr:last-child td {
+        border-bottom: none;
+      }
+
+      .card-docs-footer {
+        display: flex;
+        gap: 6px;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px dashed var(--border);
+      }
+
+      .doc-pill {
+        flex: 1;
+        text-align: center;
+        padding: 5px 6px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--muted);
+      }
+
+      .doc-pill.uploaded {
+        background: #dcfce7;
+        color: #166534;
+        border-color: #86efac;
+      }
+
+      body.dark-mode .doc-pill.uploaded {
+        background: #064e3b;
+        color: #6ee7b7;
+        border-color: #047857;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.65);
+        z-index: 200;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-box {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        width: 100%;
+        max-width: 1280px;
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+      }
+
+      .modal-box.sm {
+        max-width: 440px;
+      }
+
+      .modal-box.md {
+        max-width: 780px;
+      }
+
+      .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-alt);
+      }
+
+      .modal-head h2 {
+        margin: 0;
+        font-size: 15.5px;
+        font-weight: 700;
+      }
+
+      .modal-body {
+        padding: 16px;
+        overflow: auto;
+        flex: 1;
+      }
+
+      .modal-foot {
+        padding: 10px 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        background: var(--surface-alt);
+      }
+
+      .ishtimara-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+
+      .ishtimara-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      @media (max-width: 1200px) {
+        .ishtimara-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 860px) {
+        .ishtimara-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 600px) {
+        .ishtimara-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 400px) {
+        .ishtimara-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .ish-card {
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        border-radius: 8px;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .ish-plate {
+        font-size: 12.5px;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .ish-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+
+      .emoji-btn {
+        border: 1px solid transparent;
+        background: transparent;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+
+      .emoji-btn:hover {
+        background: var(--surface);
+        border-color: var(--border);
+      }
+
+      .pending-link {
+        color: var(--danger);
+        font-size: 11.5px;
+        font-weight: 700;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 2px 4px;
+        text-decoration: none;
+      }
+
+      .pending-link:hover {
+        opacity: 0.78;
+      }
+
+      .owner-doc-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-alt);
+      }
+
+      .doc-slot-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .detail-table-wrap {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: auto;
+      }
+
+      .detail-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      .detail-table th {
+        position: sticky;
+        top: 0;
+        background: #0f172a;
+        color: #ffffff;
+        padding: 8px 10px;
+        text-align: left;
+        font-size: 11.5px;
+        white-space: nowrap;
+        border: 1px solid #334155;
+      }
+
+      .detail-table td {
+        padding: 7px 10px;
+        border: 1px solid var(--border);
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+
+      .cell-doc-btn {
+        padding: 3px 7px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--danger);
+        cursor: pointer;
+      }
+
+      .cell-doc-btn.ok {
+        background: #dcfce7;
+        color: #166534;
+        border-color: #86efac;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 999;
+        background: #0f172a;
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+
+      .toast.show {
+        opacity: 1;
+      }
+
+      .toast.error {
+        background: #dc2626;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-left">
+        <div class="brand-title">
+          <button
+            class="icon-btn"
+            type="button"
+            onclick="window.history.back()"
+            title="Back"
+          >
+            <span class="material-icons">arrow_back</span>
+          </button>
+          <h1>Customer Directory</h1>
+        </div>
+
+        <nav class="vat-ribbon" aria-label="VAT Status Filter">
+          <button class="ribbon-btn active" type="button" data-vat="ALL">
+            All <span class="cnt" id="cntAll">0</span>
+          </button>
+          <button class="ribbon-btn" type="button" data-vat="YES">
+            VAT <span class="cnt" id="cntYes">0</span>
+          </button>
+          <button class="ribbon-btn" type="button" data-vat="NO">
+            Non-VAT <span class="cnt" id="cntNo">0</span>
+          </button>
+          <button class="ribbon-btn" type="button" data-vat="PARTIAL">
+            Partial <span class="cnt" id="cntPartial">0</span>
+          </button>
+          <button class="ribbon-btn" type="button" data-vat="BLANK">
+            Blank <span class="cnt" id="cntBlank">0</span>
+          </button>
+        </nav>
+
+        <select id="companyFilter" class="filter-select" title="Filter by Company">
+          <option value="ALL">All Companies</option>
+        </select>
+
+        <select id="siteFilter" class="filter-select" title="Filter by Site">
+          <option value="ALL">All Sites</option>
+        </select>
+
+        <div class="custom-dd" id="statusDropdown">
+          <button type="button" class="custom-dd-btn" id="statusFilterBtn" aria-haspopup="true" aria-expanded="false">
+            <span id="statusBtnLabel">All Status</span>
+            <span style="display:inline-flex;align-items:center;gap:4px">
+              <span class="dd-cnt" id="statusBtnCount">0</span>
+              <span class="material-icons" style="font-size:16px">arrow_drop_down</span>
+            </span>
+          </button>
+          <div class="custom-dd-menu" id="statusFilterMenu" role="menu"></div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="search-expand-wrap" id="searchWrap">
+          <button
+            class="icon-btn"
+            type="button"
+            id="btnSearchToggle"
+            title="Search"
+            style="border: none; width: 26px; height: 26px"
+          >
+            <span class="material-icons" style="font-size: 18px">search</span>
+          </button>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Owner, site, plate, VAT, CRN..."
+            autocomplete="off"
+          />
+          <button
+            class="icon-btn"
+            type="button"
+            id="btnClearSearch"
+            title="Clear search"
+            style="display: none; border: none; width: 24px; height: 24px"
+          >
+            <span class="material-icons" style="font-size: 16px">close</span>
+          </button>
+        </div>
+
+        <button class="action-btn primary" type="button" onclick="openIshtimaraModal()">
+          <span class="material-icons" style="font-size: 16px">directions_car</span>
+          Ishtimara
+        </button>
+
+        <button class="action-btn excel" type="button" onclick="exportDirectoryExcel()">
+          <span class="material-icons" style="font-size: 16px">table_view</span>
+          Export Excel
+        </button>
+
+        <button class="icon-btn" type="button" id="btnThemeToggle" onclick="toggleTheme()" title="Toggle Theme">
+          🌙
+        </button>
+
+        <button class="icon-btn" type="button" onclick="loadBootstrap()" title="Refresh">
+          <span class="material-icons" style="font-size: 18px">refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-wrap">
+      <div class="cards-grid" id="cardsGrid">
+        <div>Loading Customer Directory...</div>
+      </div>
+    </main>
+
+    <input type="file" id="hiddenFileInput" accept=".pdf,.png,.jpg,.jpeg,.webp" style="display: none" />
+
+    <!-- Ishtimara Manager Modal -->
+    <div class="modal-backdrop" id="ishtimaraModal">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2>Ishtimara Manager (Unique Plate Numbers)</h2>
+          <button class="icon-btn" type="button" onclick="closeModal('ishtimaraModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="ishtimara-toolbar">
+            <input
+              type="text"
+              id="ishSearchInput"
+              class="filter-select"
+              style="max-width: 260px; width: 100%"
+              placeholder="Search plate number..."
+              oninput="renderIshtimaraGrid()"
+            />
+            <select id="ishStatusFilter" class="filter-select" onchange="renderIshtimaraGrid()">
+              <option value="ALL">All Plates</option>
+              <option value="UPLOADED">Uploaded Only</option>
+              <option value="PENDING">Pending Only</option>
+            </select>
+            <span id="ishStats" style="font-size: 12.5px; font-weight: 600; color: var(--muted)"></span>
+          </div>
+          <div class="ishtimara-grid" id="ishtimaraGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer Detail Modal -->
+    <div class="modal-backdrop" id="detailModal">
+      <div class="modal-box">
+        <div class="modal-head">
+          <div>
+            <h2 id="detailOwnerTitle">Customer</h2>
+            <div id="detailOwnerMeta" style="font-size: 12px; color: var(--muted); margin-top: 2px"></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span id="detailVatBadge" class="badge"></span>
+            <button class="icon-btn" type="button" onclick="closeModal('detailModal')">✕</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="owner-doc-bar" id="detailOwnerDocsBar"></div>
+          <div id="detailSectionsContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section Ishtimaras Modal -->
+    <div class="modal-backdrop" id="sectionIshModal">
+      <div class="modal-box md">
+        <div class="modal-head">
+          <h2 id="sectionIshTitle">Section Ishtimaras</h2>
+          <button class="icon-btn" type="button" onclick="closeModal('sectionIshModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="sectionIshList" class="ishtimara-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-Doc Modal (Other Docs / Fathoora) -->
+    <div class="modal-backdrop" id="multiDocModal">
+      <div class="modal-box md">
+        <div class="modal-head">
+          <h2 id="multiDocTitle">Documents</h2>
+          <button class="icon-btn" type="button" onclick="closeModal('multiDocModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div style="margin-bottom: 12px">
+            <button class="action-btn primary" type="button" id="btnMultiDocUpload">+ Upload New File</button>
+          </div>
+          <div id="multiDocList" style="display: flex; flex-direction: column; gap: 8px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Document Preview Modal -->
+    <div class="modal-backdrop" id="previewModal">
+      <div class="modal-box" style="height: 88vh">
+        <div class="modal-head">
+          <h2 id="previewTitle">Document Preview</h2>
+          <button class="icon-btn" type="button" onclick="closePreviewModal()">✕</button>
+        </div>
+        <div class="modal-body" id="previewBody" style="padding: 0; display: flex; align-items: center; justify-content: center; background: #0f172a"></div>
+      </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div class="modal-backdrop" id="confirmModal" style="z-index: 300">
+      <div class="modal-box sm">
+        <div class="modal-head">
+          <h2 id="confirmTitle">Confirm Action</h2>
+          <button class="icon-btn" type="button" onclick="resolveConfirm(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <p id="confirmMessage" style="margin: 0; font-size: 13.5px; line-height: 1.5"></p>
+        </div>
+        <div class="modal-foot">
+          <button class="action-btn" type="button" onclick="resolveConfirm(false)">Cancel</button>
+          <button class="action-btn primary" type="button" id="confirmOkBtn" onclick="resolveConfirm(true)">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+      const authToken = localStorage.getItem("erpToken") || "";
+      let authUser = null;
+      try {
+        authUser = JSON.parse(localStorage.getItem("erpUser") || "null");
+      } catch {
+        authUser = null;
+      }
+
+      const API_BASE = "/py/customer-directory";
+      let rawRecords = [];
+      let ownerDocsMap = {};
+      let sectionDocsMap = {};
+      let ishtimaraMap = {};
+      let allCustomers = [];
+      let uniquePlates = [];
+      let maxVendorNum = 0;
+      let selectedVat = "ALL";
+
+      function formatVendorCode(num) {
+        if (!num) return "";
+        const padLen = Math.max(2, String(Math.max(maxVendorNum, allCustomers.length, 1)).length);
+        return `VDN${String(num).padStart(padLen, "0")}`;
+      }
+      let selectedCompany = "ALL";
+      let selectedSite = "ALL";
+      let selectedStatus = "ALL";
+      let searchTerm = "";
+      let activeDetailOwnerKey = null;
+      let activeSectionIshContext = null;
+      let lastSyncVersion = "";
+      let isSyncChecking = false;
+      let confirmResolver = null;
+      let pendingUploadHandler = null;
+      let currentPreviewBlobUrl = null;
+      let toastTimer = null;
+
+      const MONTH_MAP = {
+        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+        jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+      };
+
+      function escapeHtml(val) {
+        return String(val ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function normalizePlateKey(plate) {
+        return String(plate || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      }
+
+      function getField(data, aliases) {
+        if (!data || typeof data !== "object") return "";
+        for (const a of aliases) {
+          if (data[a] !== undefined && data[a] !== null && String(data[a]).trim() !== "") {
+            return String(data[a]).trim();
+          }
+        }
+        const norm = aliases.map((x) => x.replace(/\s+/g, "").toUpperCase());
+        for (const k of Object.keys(data)) {
+          if (norm.includes(k.replace(/\s+/g, "").toUpperCase()) && String(data[k] || "").trim() !== "") {
+            return String(data[k]).trim();
+          }
+        }
+        return "";
+      }
+
+      function parseDateMs(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return null;
+        const mmm = s.match(/^(\d{1,2})[-/\s]([A-Za-z]{3})[-/\s](\d{4})$/);
+        if (mmm) {
+          const mon = MONTH_MAP[mmm[2].toLowerCase()];
+          if (mon !== undefined) return new Date(parseInt(mmm[3], 10), mon, parseInt(mmm[1], 10)).getTime();
+        }
+        const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+        if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10)).getTime();
+        const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        if (dmy) return new Date(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10)).getTime();
+        const p = Date.parse(s);
+        return Number.isNaN(p) ? null : p;
+      }
+
+      function splitSiteItemsIntoSections(siteObj) {
+        if (siteObj.items.length <= 1) return [{ ...siteObj, sectionNum: 1 }];
+        const dated = [];
+        const undated = [];
+        siteObj.items.forEach((it) => {
+          const startMs = parseDateMs(it.workStart);
+          const endMs = it.lastWorking ? parseDateMs(it.lastWorking) : Infinity;
+          if (startMs === null) undated.push(it);
+          else dated.push({ ...it, startMs, endMs: endMs === null ? Infinity : endMs });
+        });
+        if (dated.length === 0) return [{ ...siteObj, sectionNum: 1 }];
+        dated.sort((a, b) => (a.startMs !== b.startMs ? a.startMs - b.startMs : a.endMs - b.endMs));
+        const sections = [];
+        let cur = [dated[0]];
+        let maxEnd = dated[0].endMs;
+        for (let i = 1; i < dated.length; i++) {
+          const it = dated[i];
+          if (maxEnd !== Infinity && it.startMs > maxEnd) {
+            sections.push(cur);
+            cur = [it];
+            maxEnd = it.endMs;
+          } else {
+            cur.push(it);
+            if (it.endMs > maxEnd) maxEnd = it.endMs;
+          }
+        }
+        sections.push(cur);
+        if (undated.length > 0) sections[sections.length - 1].push(...undated);
+        return sections.map((secItems, idx) => ({
+          ...siteObj,
+          items: secItems,
+          sectionNum: idx + 1,
+        }));
+      }
+
+      function showToast(msg, isError = false) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.className = isError ? "toast show error" : "toast show";
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+      }
+
+      function applySavedTheme() {
+        const saved = localStorage.getItem("customerDirectoryTheme");
+        const isDark = saved === "dark";
+        document.body.classList.toggle("dark-mode", isDark);
+        document.getElementById("btnThemeToggle").textContent = isDark ? "☀" : "🌙";
+      }
+
+      function toggleTheme() {
+        const isDark = !document.body.classList.contains("dark-mode");
+        document.body.classList.toggle("dark-mode", isDark);
+        localStorage.setItem("customerDirectoryTheme", isDark ? "dark" : "light");
+        document.getElementById("btnThemeToggle").textContent = isDark ? "☀" : "🌙";
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+
+      function askConfirm(title, message) {
+        return new Promise((resolve) => {
+          confirmResolver = resolve;
+          document.getElementById("confirmTitle").textContent = title;
+          document.getElementById("confirmMessage").textContent = message;
+          openModal("confirmModal");
+        });
+      }
+
+      function resolveConfirm(result) {
+        closeModal("confirmModal");
+        if (confirmResolver) {
+          confirmResolver(result);
+          confirmResolver = null;
+        }
+      }
+
+      function pickFileAndReadBase64(onFileReady) {
+        const input = document.getElementById("hiddenFileInput");
+        input.value = "";
+        pendingUploadHandler = onFileReady;
+        input.click();
+      }
+
+      document.getElementById("hiddenFileInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !pendingUploadHandler) return;
+        const handler = pendingUploadHandler;
+        pendingUploadHandler = null;
+        const reader = new FileReader();
+        reader.onload = () => handler(file.name, reader.result);
+        reader.readAsDataURL(file);
+      });
+
+      async function apiFetch(path, options = {}) {
+        const headers = {
+          "Content-Type": "application/json",
+          ...(options.headers || {}),
+        };
+        if (authToken) headers.Authorization = `Bearer ${authToken}`;
+        const res = await fetch(`${API_BASE}${path}`, {
+          ...options,
+          headers,
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.detail || json.error || "Request failed");
+        }
+        return json;
+      }
+
+      async function loadBootstrap(silent = false) {
+        try {
+          const res = await apiFetch("/bootstrap");
+          rawRecords = res.records || [];
+          ownerDocsMap = res.owner_docs || {};
+          sectionDocsMap = res.section_docs || {};
+          ishtimaraMap = res.ishtimaras || {};
+          maxVendorNum = res.max_vendor_num || 0;
+          lastSyncVersion = res.sync_version || "";
+          buildCustomersAndPlates();
+          populateDropdowns();
+          renderCards();
+          if (activeDetailOwnerKey && document.getElementById("detailModal").classList.contains("open")) {
+            renderDetailModal(activeDetailOwnerKey);
+          }
+          if (document.getElementById("ishtimaraModal").classList.contains("open")) {
+            renderIshtimaraGrid();
+          }
+          if (activeSectionIshContext && document.getElementById("sectionIshModal").classList.contains("open")) {
+            openSectionIshtimaras(activeSectionIshContext.plates, activeSectionIshContext.siteName);
+          }
+          if (silent) {
+            showToast("Updated live from another user.");
+          }
+        } catch (err) {
+          if (!silent) {
+            document.getElementById("cardsGrid").innerHTML = `<div style="color:var(--danger)">${escapeHtml(err.message)}</div>`;
+            showToast(err.message, true);
+          }
+        }
+      }
+
+      let liveEventSource = null;
+
+      function connectLiveSyncSSE() {
+        if (liveEventSource) {
+          liveEventSource.close();
+          liveEventSource = null;
+        }
+        liveEventSource = new EventSource(`${API_BASE}/events`);
+        liveEventSource.onmessage = async (event) => {
+          try {
+            const payload = JSON.parse(event.data || "{}");
+            if (payload.v && lastSyncVersion && payload.v !== lastSyncVersion) {
+              await loadBootstrap(true);
+            } else if (payload.v && !lastSyncVersion) {
+              lastSyncVersion = payload.v;
+            }
+          } catch {
+            // Ignore malformed keepalive/event
+          }
+        };
+        liveEventSource.onerror = () => {
+          if (liveEventSource) {
+            liveEventSource.close();
+            liveEventSource = null;
+          }
+          setTimeout(connectLiveSyncSSE, 3000);
+        };
+      }
+
+      function normalizeVat(raw) {
+        const v = String(raw || "").trim().toUpperCase();
+        if (v === "YES" || v === "NO" || v === "PARTIAL") return v;
+        return "BLANK";
+      }
+
+      function buildCustomersAndPlates() {
+        const plateSet = new Map();
+        const ownerMap = new Map();
+
+        rawRecords.forEach((rec) => {
+          const d = rec.record_data || {};
+          const owner = getField(d, ["OWNER NAME", "OWNER"]) || "(No Owner)";
+          const ownerKey = owner.replace(/\s+/g, " ").trim().toUpperCase();
+          const company = getField(d, ["COMPANY"]) || "-";
+          const site = getField(d, ["SITE", "SITE NAME"]) || rec.site || "(No Site)";
+          const plate = getField(d, ["PLATE NUMBER", "PLATE NO"]) || rec.plate_number || "";
+          const workStart = getField(d, ["WORK START"]) || "-";
+          const lastWorking = getField(d, ["LAST WORKING DAY"]) || "";
+          const vatCat = normalizeVat(getField(d, ["VAT BILL OR NOT", "VAT BILL STATUS"]));
+          const vatNo = getField(d, ["VAT No", "VAT NO"]);
+          const crn = getField(d, ["CRN", "CR NO"]);
+          const projectName = getField(d, ["Project Name", "PROJECT NAME"]);
+
+          if (plate) {
+            const pKey = normalizePlateKey(plate);
+            if (pKey && !plateSet.has(pKey)) plateSet.set(pKey, plate.trim());
+          }
+
+          if (!ownerMap.has(ownerKey)) {
+            ownerMap.set(ownerKey, {
+              ownerKey,
+              owner,
+              vatNo: vatNo || "",
+              crn: crn || "",
+              vatSet: new Set(),
+              sitesMap: new Map(),
+            });
+          }
+
+          const entry = ownerMap.get(ownerKey);
+          if (!entry.vatNo && vatNo) entry.vatNo = vatNo;
+          if (!entry.crn && crn) entry.crn = crn;
+          entry.vatSet.add(vatCat);
+
+          const siteKey = `${company.toUpperCase()}__${site.toUpperCase()}`;
+          if (!entry.sitesMap.has(siteKey)) {
+            entry.sitesMap.set(siteKey, {
+              company,
+              companyKey: company.toUpperCase(),
+              site,
+              siteKey: site.toUpperCase(),
+              projectName: projectName || "",
+              items: [],
+            });
+          }
+          const sObj = entry.sitesMap.get(siteKey);
+          if (!sObj.projectName && projectName) sObj.projectName = projectName;
+          sObj.items.push({
+            plate,
+            plateKey: normalizePlateKey(plate),
+            workStart,
+            lastWorking,
+            period: `${workStart} - ${lastWorking || "Running"}`,
+            vatCat,
+          });
+        });
+
+        uniquePlates = Array.from(plateSet.entries())
+          .map(([plateKey, plateDisplay]) => ({ plateKey, plateDisplay }))
+          .sort((a, b) => a.plateDisplay.localeCompare(b.plateDisplay, undefined, { numeric: true }));
+
+        allCustomers = Array.from(ownerMap.values())
+          .map((c) => {
+            let overallVat = "BLANK";
+            if (c.vatSet.size === 1) {
+              overallVat = Array.from(c.vatSet)[0];
+            } else if (c.vatSet.has("PARTIAL") || (c.vatSet.has("YES") && c.vatSet.has("NO"))) {
+              overallVat = "PARTIAL";
+            } else if (c.vatSet.has("YES")) {
+              overallVat = "YES";
+            } else if (c.vatSet.has("NO")) {
+              overallVat = "NO";
+            }
+
+            const sortedSites = Array.from(c.sitesMap.values()).sort(
+              (a, b) => a.company.localeCompare(b.company) || a.site.localeCompare(b.site),
+            );
+            const sections = sortedSites.flatMap((s) =>
+              splitSiteItemsIntoSections(s).map((sec) => ({
+                ...sec,
+                sectionKey: `${c.ownerKey}||${sec.companyKey}||${sec.siteKey}||${sec.sectionNum}`,
+              })),
+            );
+            const vNum = ownerDocsMap[c.ownerKey]?.vendor_num || 0;
+            return {
+              ownerKey: c.ownerKey,
+              owner: c.owner,
+              vendorNum: vNum,
+              vendorCode: "",
+              vatNo: c.vatNo || "N/A",
+              crn: c.crn || "N/A",
+              overallVat,
+              vatSet: c.vatSet,
+              sections,
+            };
+          })
+          .sort((a, b) => a.owner.localeCompare(b.owner));
+
+        allCustomers.forEach((c) => {
+          c.vendorCode = formatVendorCode(c.vendorNum);
+        });
+
+        updateCounts();
+      }
+
+      function updateCounts() {
+        const q = searchTerm.trim().toLowerCase();
+        const scoped = allCustomers.filter((c) => {
+          if (selectedCompany !== "ALL" && !c.sections.some((s) => s.company === selectedCompany)) return false;
+          if (selectedSite !== "ALL" && !c.sections.some((s) => s.site === selectedSite)) return false;
+          if (selectedStatus !== "ALL") {
+            const hasActive = c.sections.some((s) => getSectionPeriodAndStatus(s).status === "Active");
+            if (selectedStatus === "ACTIVE" && !hasActive) return false;
+            if (selectedStatus === "RELEASED" && hasActive) return false;
+          }
+          if (!q) return true;
+          return (
+            c.owner.toLowerCase().includes(q) ||
+            (c.vendorCode || "").toLowerCase().includes(q) ||
+            c.vatNo.toLowerCase().includes(q) ||
+            c.crn.toLowerCase().includes(q) ||
+            c.sections.some(
+              (s) =>
+                s.company.toLowerCase().includes(q) ||
+                s.site.toLowerCase().includes(q) ||
+                (s.projectName || "").toLowerCase().includes(q) ||
+                s.items.some((i) => i.plate.toLowerCase().includes(q)),
+            )
+          );
+        });
+
+        document.getElementById("cntAll").textContent = scoped.length;
+        document.getElementById("cntYes").textContent = scoped.filter((c) => c.overallVat === "YES").length;
+        document.getElementById("cntNo").textContent = scoped.filter((c) => c.overallVat === "NO").length;
+        document.getElementById("cntPartial").textContent = scoped.filter((c) => c.overallVat === "PARTIAL").length;
+        document.getElementById("cntBlank").textContent = scoped.filter((c) => c.overallVat === "BLANK").length;
+      }
+
+      function populateDropdowns() {
+        const compSel = document.getElementById("companyFilter");
+        const siteSel = document.getElementById("siteFilter");
+        const statusMenu = document.getElementById("statusFilterMenu");
+        const companies = new Set();
+        const sites = new Set();
+
+        const vatScopedCustomers = allCustomers.filter(
+          (c) => selectedVat === "ALL" || c.overallVat === selectedVat,
+        );
+
+        vatScopedCustomers.forEach((c) => {
+          c.sections.forEach((s) => {
+            if (s.company && s.company !== "-") companies.add(s.company);
+          });
+        });
+
+        const prevComp = selectedCompany;
+        compSel.innerHTML = `<option value="ALL">All Companies</option>` +
+          Array.from(companies).sort().map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        compSel.value = companies.has(prevComp) ? prevComp : "ALL";
+        selectedCompany = compSel.value;
+
+        vatScopedCustomers.forEach((c) => {
+          c.sections.forEach((s) => {
+            if (selectedCompany === "ALL" || s.company === selectedCompany) {
+              if (s.site) sites.add(s.site);
+            }
+          });
+        });
+
+        const prevSite = selectedSite;
+        siteSel.innerHTML = `<option value="ALL">All Sites</option>` +
+          Array.from(sites).sort().map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+        siteSel.value = sites.has(prevSite) ? prevSite : "ALL";
+        selectedSite = siteSel.value;
+
+        const scopedForStatus = vatScopedCustomers.filter((c) => {
+          if (selectedCompany !== "ALL" && !c.sections.some((s) => s.company === selectedCompany)) return false;
+          if (selectedSite !== "ALL" && !c.sections.some((s) => s.site === selectedSite)) return false;
+          return true;
+        });
+
+        let activeCount = 0;
+        let releasedCount = 0;
+        scopedForStatus.forEach((c) => {
+          const hasActive = c.sections.some((s) => getSectionPeriodAndStatus(s).status === "Active");
+          if (hasActive) activeCount++;
+          else releasedCount++;
+        });
+
+        const statusOptions = [
+          { value: "ALL", label: "All Status", count: scopedForStatus.length },
+          { value: "ACTIVE", label: "Active", count: activeCount },
+          { value: "RELEASED", label: "Released", count: releasedCount },
+        ];
+        if (!["ALL", "ACTIVE", "RELEASED"].includes(selectedStatus)) {
+          selectedStatus = "ALL";
+        }
+        const activeOpt = statusOptions.find((o) => o.value === selectedStatus) || statusOptions[0];
+        document.getElementById("statusBtnLabel").textContent = activeOpt.label;
+        document.getElementById("statusBtnCount").textContent = activeOpt.count;
+
+        statusMenu.innerHTML = statusOptions
+          .map(
+            (opt) => `
+              <button
+                type="button"
+                class="custom-dd-item ${opt.value === selectedStatus ? "active" : ""}"
+                data-status-val="${opt.value}"
+              >
+                <span>${opt.label}</span>
+                <span class="dd-cnt">${opt.count}</span>
+              </button>
+            `,
+          )
+          .join("");
+
+        statusMenu.querySelectorAll(".custom-dd-item").forEach((item) => {
+          item.addEventListener("click", () => {
+            selectedStatus = item.getAttribute("data-status-val") || "ALL";
+            statusMenu.classList.remove("open");
+            document.getElementById("statusFilterBtn").setAttribute("aria-expanded", "false");
+            populateDropdowns();
+            renderCards();
+          });
+        });
+      }
+
+      function getFilteredCustomers() {
+        const q = searchTerm.trim().toLowerCase();
+        return allCustomers.filter((c) => {
+          if (selectedVat !== "ALL" && c.overallVat !== selectedVat) return false;
+          if (selectedCompany !== "ALL" && !c.sections.some((s) => s.company === selectedCompany)) return false;
+          if (selectedSite !== "ALL" && !c.sections.some((s) => s.site === selectedSite)) return false;
+          if (selectedStatus !== "ALL") {
+            const hasActive = c.sections.some((s) => getSectionPeriodAndStatus(s).status === "Active");
+            if (selectedStatus === "ACTIVE" && !hasActive) return false;
+            if (selectedStatus === "RELEASED" && hasActive) return false;
+          }
+          if (!q) return true;
+          return (
+            c.owner.toLowerCase().includes(q) ||
+            (c.vendorCode || "").toLowerCase().includes(q) ||
+            c.vatNo.toLowerCase().includes(q) ||
+            c.crn.toLowerCase().includes(q) ||
+            c.sections.some(
+              (s) =>
+                s.company.toLowerCase().includes(q) ||
+                s.site.toLowerCase().includes(q) ||
+                (s.projectName || "").toLowerCase().includes(q) ||
+                s.items.some((i) => i.plate.toLowerCase().includes(q)),
+            )
+          );
+        });
+      }
+
+      function renderCards() {
+        updateCounts();
+        const grid = document.getElementById("cardsGrid");
+        const list = getFilteredCustomers();
+        if (list.length === 0) {
+          grid.innerHTML = `<div style="color: var(--muted)">No matching customers found.</div>`;
+          return;
+        }
+
+        const vatBadgeClass = {
+          YES: "badge-vat-yes",
+          PARTIAL: "badge-vat-partial",
+          NO: "badge-vat-no",
+          BLANK: "badge-vat-blank",
+        };
+        const vatLabel = {
+          YES: "VAT",
+          PARTIAL: "Partial",
+          NO: "Non-VAT",
+          BLANK: "Blank",
+        };
+
+        grid.innerHTML = list.map((c) => {
+          const oDocs = ownerDocsMap[c.ownerKey] || {};
+          const enrichedSections = c.sections.map((s) => ({
+            ...s,
+            _meta: getSectionPeriodAndStatus(s),
+          }));
+          const hasActive = enrichedSections.some((s) => s._meta.status === "Active");
+          const cardStatusClass = hasActive ? "card-active" : "card-released";
+
+          const sortedPreviewSections = [
+            ...enrichedSections.filter((s) => s._meta.status === "Active"),
+            ...enrichedSections.filter((s) => s._meta.status !== "Active"),
+          ];
+
+          const previewRows = sortedPreviewSections.slice(0, 4).map((s) => {
+            const plates = Array.from(new Set(s.items.map((i) => i.plateKey).filter(Boolean)));
+            const uploadedCount = plates.filter((pk) => Boolean(ishtimaraMap[pk])).length;
+            return `
+              <tr>
+                <td>${escapeHtml(s.company)}</td>
+                <td>${escapeHtml(s.sectionNum > 1 ? `${s.sectionNum}. ${s.site}` : s.site)}</td>
+                <td>${escapeHtml(s.projectName || "-")}</td>
+                <td>${escapeHtml(s._meta.period)}</td>
+                <td>${uploadedCount}/${plates.length}</td>
+              </tr>
+            `;
+          }).join("");
+
+          const moreRow = c.sections.length > 4
+            ? `<tr><td colspan="5" style="text-align:center;color:var(--muted)">+${c.sections.length - 4} more sections</td></tr>`
+            : "";
+
+          const metaHtml = c.overallVat === "NO"
+            ? ""
+            : `
+              <div class="card-meta">
+                <div>VAT No: <strong>${escapeHtml(c.vatNo)}</strong></div>
+                <div>CRN: <strong>${escapeHtml(c.crn)}</strong></div>
+              </div>
+            `;
+
+          return `
+            <article class="customer-card ${cardStatusClass}" onclick="openDetailModal('${escapeHtml(c.ownerKey)}')">
+              <div class="card-head">
+                <h3 class="card-owner">${escapeHtml(c.owner)}</h3>
+                <div class="card-badges">
+                  ${c.vendorCode ? `<span class="badge" style="background:rgba(15,118,110,0.14);color:var(--accent)">${escapeHtml(c.vendorCode)}</span>` : ""}
+                  <span class="badge ${vatBadgeClass[c.overallVat]}">${vatLabel[c.overallVat]}</span>
+                  <span class="badge badge-sites">${c.sections.length} Sec</span>
+                </div>
+              </div>
+              ${metaHtml}
+              <div class="mini-table-wrap">
+                <table class="mini-table">
+                  <thead>
+                    <tr>
+                      <th>Company</th>
+                      <th>Site</th>
+                      <th>Project</th>
+                      <th>Period</th>
+                      <th>Ish</th>
+                    </tr>
+                  </thead>
+                  <tbody>${previewRows}${moreRow}</tbody>
+                </table>
+              </div>
+              <div class="card-docs-footer">
+                <div class="doc-pill ${oDocs.vat_doc ? "uploaded" : ""}">VAT Doc</div>
+                <div class="doc-pill ${oDocs.crn_doc ? "uploaded" : ""}">CRN Doc</div>
+                <div class="doc-pill ${(oDocs.other_docs || []).length ? "uploaded" : ""}">Other (${(oDocs.other_docs || []).length})</div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function openIshtimaraModal() {
+        renderIshtimaraGrid();
+        openModal("ishtimaraModal");
+      }
+
+      function renderIshtimaraGrid() {
+        const grid = document.getElementById("ishtimaraGrid");
+        const q = (document.getElementById("ishSearchInput").value || "").trim().toLowerCase();
+        const statusFilter = document.getElementById("ishStatusFilter").value;
+
+        let filtered = uniquePlates
+          .filter((p) => {
+            const uploaded = Boolean(ishtimaraMap[p.plateKey]);
+            if (statusFilter === "UPLOADED" && !uploaded) return false;
+            if (statusFilter === "PENDING" && uploaded) return false;
+            if (q && !p.plateDisplay.toLowerCase().includes(q)) return false;
+            return true;
+          })
+          .sort((a, b) => {
+            const aUp = Boolean(ishtimaraMap[a.plateKey]) ? 1 : 0;
+            const bUp = Boolean(ishtimaraMap[b.plateKey]) ? 1 : 0;
+            if (aUp !== bUp) return aUp - bUp;
+            return a.plateDisplay.localeCompare(b.plateDisplay, undefined, { numeric: true });
+          });
+
+        const totalUploaded = uniquePlates.filter((p) => Boolean(ishtimaraMap[p.plateKey])).length;
+        document.getElementById("ishStats").textContent = `${totalUploaded} Uploaded / ${uniquePlates.length - totalUploaded} Pending (Total: ${uniquePlates.length})`;
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div style="color:var(--muted)">No matching plate numbers.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map((p) => {
+          const info = ishtimaraMap[p.plateKey];
+          if (info) {
+            return `
+              <div class="ish-card">
+                <span class="ish-plate" title="${escapeHtml(p.plateDisplay)}">${escapeHtml(p.plateDisplay)}</span>
+                <span class="ish-actions">
+                  <button class="emoji-btn" type="button" title="View" onclick="previewProtectedFile('${escapeHtml(info.file_url)}', 'Ishtimara - ${escapeHtml(p.plateDisplay)}')">👁️</button>
+                  <button class="emoji-btn" type="button" title="Download" onclick="downloadProtectedFile('${escapeHtml(info.file_url)}')">⬇️</button>
+                  <button class="emoji-btn" type="button" title="Replace" onclick="replaceIshtimara('${escapeHtml(p.plateDisplay)}')">🔄</button>
+                  <button class="emoji-btn" type="button" title="Delete" onclick="deleteIshtimara('${escapeHtml(p.plateDisplay)}')">🗑️</button>
+                </span>
+              </div>
+            `;
+          }
+          return `
+            <div class="ish-card">
+              <span class="ish-plate" title="${escapeHtml(p.plateDisplay)}">${escapeHtml(p.plateDisplay)}</span>
+              <button class="pending-link" type="button" onclick="uploadIshtimara('${escapeHtml(p.plateDisplay)}')">Pending</button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function uploadIshtimara(plateDisplay) {
+        pickFileAndReadBase64(async (filename, b64) => {
+          try {
+            await apiFetch("/ishtimara/upload", {
+              method: "POST",
+              body: JSON.stringify({ plate_no: plateDisplay, filename, file_base64: b64 }),
+            });
+            showToast(`Ishtimara uploaded for ${plateDisplay}`);
+            await loadBootstrap();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      }
+
+      async function replaceIshtimara(plateDisplay) {
+        const ok = await askConfirm("Replace Ishtimara", `Replace existing Ishtimara file for Plate No "${plateDisplay}"?`);
+        if (!ok) return;
+        uploadIshtimara(plateDisplay);
+      }
+
+      async function deleteIshtimara(plateDisplay) {
+        const ok = await askConfirm("Delete Ishtimara", `Delete Ishtimara file for Plate No "${plateDisplay}"?`);
+        if (!ok) return;
+        try {
+          await apiFetch("/ishtimara/delete", {
+            method: "POST",
+            body: JSON.stringify({ plate_no: plateDisplay }),
+          });
+          showToast(`Ishtimara deleted for ${plateDisplay}`);
+          await loadBootstrap();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      }
+
+      function openDetailModal(ownerKey) {
+        activeDetailOwnerKey = ownerKey;
+        renderDetailModal(ownerKey);
+        openModal("detailModal");
+      }
+
+      function renderDetailModal(ownerKey) {
+        const customer = allCustomers.find((c) => c.ownerKey === ownerKey);
+        if (!customer) return;
+
+        document.getElementById("detailOwnerTitle").textContent = customer.vendorCode
+          ? `${customer.owner} (${customer.vendorCode})`
+          : customer.owner;
+        document.getElementById("detailOwnerMeta").textContent =
+          customer.overallVat === "NO"
+            ? "Non-VAT Vendor"
+            : `VAT No: ${customer.vatNo}  •  CRN: ${customer.crn}`;
+
+        const vatBadgeClassMap = {
+          YES: "badge badge-vat-yes",
+          PARTIAL: "badge badge-vat-partial",
+          NO: "badge badge-vat-no",
+          BLANK: "badge badge-vat-blank",
+        };
+        const vatLabelMap = {
+          YES: "VAT",
+          PARTIAL: "Partial",
+          NO: "Non-VAT",
+          BLANK: "Blank",
+        };
+        const detailBadge = document.getElementById("detailVatBadge");
+        if (detailBadge) {
+          detailBadge.className = vatBadgeClassMap[customer.overallVat] || "badge badge-vat-blank";
+          detailBadge.textContent = vatLabelMap[customer.overallVat] || "Blank";
+        }
+
+        const oDocs = ownerDocsMap[ownerKey] || {};
+        const renderOwnerSingleSlot = (label, docType, url) => {
+          if (url) {
+            return `
+              <div class="doc-slot-chip">
+                <span style="color:var(--success)">✓ ${label}</span>
+                <button class="emoji-btn" type="button" onclick="previewProtectedFile('${escapeHtml(url)}', '${escapeHtml(label)}')">👁️</button>
+                <button class="emoji-btn" type="button" onclick="downloadProtectedFile('${escapeHtml(url)}')">⬇️</button>
+                <button class="emoji-btn" type="button" onclick="replaceOwnerDoc('${escapeHtml(ownerKey)}', '${docType}', '${escapeHtml(label)}')">🔄</button>
+                <button class="emoji-btn" type="button" onclick="deleteOwnerDoc('${escapeHtml(ownerKey)}', '${docType}', '${escapeHtml(label)}')">🗑️</button>
+              </div>
+            `;
+          }
+          return `
+            <div class="doc-slot-chip">
+              <span>${label}:</span>
+              <button class="pending-link" type="button" onclick="uploadOwnerDoc('${escapeHtml(ownerKey)}', '${docType}')">Upload</button>
+            </div>
+          `;
+        };
+
+        const otherCount = (oDocs.other_docs || []).length;
+        document.getElementById("detailOwnerDocsBar").innerHTML =
+          renderOwnerSingleSlot("VAT Doc", "vat_doc", oDocs.vat_doc) +
+          renderOwnerSingleSlot("CRN Doc", "crn_doc", oDocs.crn_doc) +
+          `<div class="doc-slot-chip">
+            <span>Other Docs (${otherCount})</span>
+            <button class="cell-doc-btn ${otherCount ? "ok" : ""}" type="button" onclick="openOwnerOtherDocs('${escapeHtml(ownerKey)}')">Manage</button>
+          </div>`;
+
+        const buildSectionTableHtml = (title, titleClass, sections) => {
+          const rowsHtml = sections.map((s, idx) => {
+            const sDocs = sectionDocsMap[s.sectionKey] || {};
+            const plates = Array.from(new Set(s.items.map((i) => i.plate).filter(Boolean)));
+            const uploadedCount = plates.filter((p) => Boolean(ishtimaraMap[normalizePlateKey(p)])).length;
+            const { period } = getSectionPeriodAndStatus(s);
+
+            const renderSecSingle = (docType, url) => {
+              if (url) {
+                return `
+                  <span class="ish-actions">
+                    <button class="emoji-btn" type="button" onclick="previewProtectedFile('${escapeHtml(url)}', '${docType.toUpperCase()}')">👁️</button>
+                    <button class="emoji-btn" type="button" onclick="downloadProtectedFile('${escapeHtml(url)}')">⬇️</button>
+                    <button class="emoji-btn" type="button" onclick="replaceSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">🔄</button>
+                    <button class="emoji-btn" type="button" onclick="deleteSectionDoc('${escapeHtml(s.sectionKey)}', '${docType}')">🗑️</button>
+                  </span>
+                `;
+              }
+              return `<button class="pending-link" type="button" onclick="uploadSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">Pending</button>`;
+            };
+
+            const fathooraCount = (sDocs.fathoora_docs || []).length;
+
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${escapeHtml(s.company)}</td>
+                <td>${escapeHtml(s.sectionNum > 1 ? `${s.sectionNum}. ${s.site}` : s.site)}</td>
+                <td>${escapeHtml(s.projectName || "-")}</td>
+                <td>${escapeHtml(period)}</td>
+                <td>
+                  <button class="cell-doc-btn ${uploadedCount === plates.length && plates.length > 0 ? "ok" : ""}" type="button"
+                    onclick='openSectionIshtimaras(${JSON.stringify(plates)}, ${JSON.stringify(s.site)})'>
+                    ${uploadedCount}/${plates.length} Plates
+                  </button>
+                </td>
+                <td>${renderSecSingle("agth", sDocs.agth_doc)}</td>
+                <td>${renderSecSingle("rfq", sDocs.rfq_doc)}</td>
+                <td>${renderSecSingle("po", sDocs.po_doc)}</td>
+                <td>${renderSecSingle("vat_conf", sDocs.vat_conf_doc)}</td>
+                <td>
+                  <button class="cell-doc-btn ${fathooraCount ? "ok" : ""}" type="button"
+                    onclick="openSectionFathoora('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum})">
+                    ${fathooraCount ? `View (${fathooraCount})` : "Upload"}
+                  </button>
+                </td>
+                <td>${renderSecSingle("final_conf", sDocs.final_conf_doc)}</td>
+              </tr>
+            `;
+          }).join("");
+
+          return `
+            <div class="section-group-title ${titleClass}">${title} (${sections.length})</div>
+            <div class="detail-table-wrap">
+              <table class="detail-table">
+                <thead>
+                  <tr>
+                    <th>SN</th>
+                    <th>Company</th>
+                    <th>Site Name</th>
+                    <th>Project Name</th>
+                    <th>Period</th>
+                    <th>Ishtimara</th>
+                    <th>Agth</th>
+                    <th>RFQ</th>
+                    <th>PO</th>
+                    <th>VAT Conf</th>
+                    <th>Fathoora</th>
+                    <th>Final Conf</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          `;
+        };
+
+        const activeSections = customer.sections.filter((s) => getSectionPeriodAndStatus(s).status === "Active");
+        const releasedSections = customer.sections.filter((s) => getSectionPeriodAndStatus(s).status !== "Active");
+
+        let containerHtml = "";
+        if (activeSections.length > 0) {
+          containerHtml += buildSectionTableHtml("● Active Sites", "active-title", activeSections);
+        }
+        if (releasedSections.length > 0) {
+          containerHtml += buildSectionTableHtml("● Released Sites", "released-title", releasedSections);
+        }
+        if (!containerHtml) {
+          containerHtml = `<div style="color:var(--muted)">No site sections found.</div>`;
+        }
+        document.getElementById("detailSectionsContainer").innerHTML = containerHtml;
+      }
+
+      function openSectionIshtimaras(plates, siteName) {
+        activeSectionIshContext = { plates, siteName };
+        document.getElementById("sectionIshTitle").textContent = `Ishtimaras — ${siteName}`;
+        const list = document.getElementById("sectionIshList");
+        if (!plates || plates.length === 0) {
+          list.innerHTML = `<div style="color:var(--muted)">No plates in this section.</div>`;
+        } else {
+          const sortedPlates = [...plates].sort((a, b) => {
+            const aUp = Boolean(ishtimaraMap[normalizePlateKey(a)]) ? 1 : 0;
+            const bUp = Boolean(ishtimaraMap[normalizePlateKey(b)]) ? 1 : 0;
+            if (aUp !== bUp) return aUp - bUp;
+            return a.localeCompare(b, undefined, { numeric: true });
+          });
+          list.innerHTML = sortedPlates.map((p) => {
+            const info = ishtimaraMap[normalizePlateKey(p)];
+            if (info) {
+              return `
+                <div class="ish-card">
+                  <span class="ish-plate">${escapeHtml(p)}</span>
+                  <span class="ish-actions">
+                    <button class="emoji-btn" type="button" onclick="previewProtectedFile('${escapeHtml(info.file_url)}', 'Ishtimara - ${escapeHtml(p)}')">👁️</button>
+                    <button class="emoji-btn" type="button" onclick="downloadProtectedFile('${escapeHtml(info.file_url)}')">⬇️</button>
+                  </span>
+                </div>
+              `;
+            }
+            return `
+              <div class="ish-card">
+                <span class="ish-plate">${escapeHtml(p)}</span>
+                <button class="pending-link" type="button" onclick="uploadIshtimara('${escapeHtml(p)}')">Pending</button>
+              </div>
+            `;
+          }).join("");
+        }
+        openModal("sectionIshModal");
+      }
+
+      function uploadOwnerDoc(ownerKey, docType) {
+        pickFileAndReadBase64(async (filename, b64) => {
+          try {
+            await apiFetch("/owner-doc/upload", {
+              method: "POST",
+              body: JSON.stringify({ owner_key: ownerKey, doc_type: docType, filename, file_base64: b64 }),
+            });
+            showToast("Document uploaded.");
+            await loadBootstrap();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      }
+
+      async function replaceOwnerDoc(ownerKey, docType, label) {
+        if (!(await askConfirm("Replace Document", `Replace ${label}?`))) return;
+        uploadOwnerDoc(ownerKey, docType);
+      }
+
+      async function deleteOwnerDoc(ownerKey, docType, label) {
+        if (!(await askConfirm("Delete Document", `Delete ${label}?`))) return;
+        try {
+          await apiFetch("/owner-doc/delete", {
+            method: "POST",
+            body: JSON.stringify({ owner_key: ownerKey, doc_type: docType }),
+          });
+          showToast("Document deleted.");
+          await loadBootstrap();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      }
+
+      function openOwnerOtherDocs(ownerKey) {
+        document.getElementById("multiDocTitle").textContent = "Other Documents";
+        const docs = (ownerDocsMap[ownerKey] || {}).other_docs || [];
+        document.getElementById("btnMultiDocUpload").onclick = () => {
+          pickFileAndReadBase64(async (filename, b64) => {
+            try {
+              await apiFetch("/owner-doc/upload", {
+                method: "POST",
+                body: JSON.stringify({ owner_key: ownerKey, doc_type: "other_doc", filename, file_base64: b64 }),
+              });
+              showToast("Other document uploaded.");
+              await loadBootstrap();
+              openOwnerOtherDocs(ownerKey);
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        };
+        renderMultiDocList(docs, async (fileUrl) => {
+          if (!(await askConfirm("Delete File", "Delete this document?"))) return;
+          await apiFetch("/owner-doc/delete", {
+            method: "POST",
+            body: JSON.stringify({ owner_key: ownerKey, doc_type: "other_doc", file_url: fileUrl }),
+          });
+          await loadBootstrap();
+          openOwnerOtherDocs(ownerKey);
+        });
+        openModal("multiDocModal");
+      }
+
+      function uploadSectionDoc(sectionKey, ownerKey, companyKey, siteKey, sectionNum, docType) {
+        pickFileAndReadBase64(async (filename, b64) => {
+          try {
+            await apiFetch("/section-doc/upload", {
+              method: "POST",
+              body: JSON.stringify({
+                section_key: sectionKey,
+                owner_key: ownerKey,
+                company_key: companyKey,
+                site_key: siteKey,
+                section_num: sectionNum,
+                doc_type: docType,
+                filename,
+                file_base64: b64,
+              }),
+            });
+            showToast("Section document uploaded.");
+            await loadBootstrap();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      }
+
+      async function replaceSectionDoc(sectionKey, ownerKey, companyKey, siteKey, sectionNum, docType) {
+        if (!(await askConfirm("Replace Document", `Replace ${docType.toUpperCase()} document?`))) return;
+        uploadSectionDoc(sectionKey, ownerKey, companyKey, siteKey, sectionNum, docType);
+      }
+
+      async function deleteSectionDoc(sectionKey, docType) {
+        if (!(await askConfirm("Delete Document", `Delete ${docType.toUpperCase()} document?`))) return;
+        try {
+          await apiFetch("/section-doc/delete", {
+            method: "POST",
+            body: JSON.stringify({ section_key: sectionKey, doc_type: docType }),
+          });
+          showToast("Document deleted.");
+          await loadBootstrap();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      }
+
+      function openSectionFathoora(sectionKey, ownerKey, companyKey, siteKey, sectionNum) {
+        document.getElementById("multiDocTitle").textContent = "Fathoora Documents";
+        const docs = (sectionDocsMap[sectionKey] || {}).fathoora_docs || [];
+        document.getElementById("btnMultiDocUpload").onclick = () => {
+          pickFileAndReadBase64(async (filename, b64) => {
+            try {
+              await apiFetch("/section-doc/upload", {
+                method: "POST",
+                body: JSON.stringify({
+                  section_key: sectionKey,
+                  owner_key: ownerKey,
+                  company_key: companyKey,
+                  site_key: siteKey,
+                  section_num: sectionNum,
+                  doc_type: "fathoora",
+                  filename,
+                  file_base64: b64,
+                }),
+              });
+              showToast("Fathoora uploaded.");
+              await loadBootstrap();
+              openSectionFathoora(sectionKey, ownerKey, companyKey, siteKey, sectionNum);
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        };
+        renderMultiDocList(docs, async (fileUrl) => {
+          if (!(await askConfirm("Delete Fathoora", "Delete this Fathoora file?"))) return;
+          await apiFetch("/section-doc/delete", {
+            method: "POST",
+            body: JSON.stringify({ section_key: sectionKey, doc_type: "fathoora", file_url: fileUrl }),
+          });
+          await loadBootstrap();
+          openSectionFathoora(sectionKey, ownerKey, companyKey, siteKey, sectionNum);
+        });
+        openModal("multiDocModal");
+      }
+
+      function renderMultiDocList(docs, onDelete) {
+        const container = document.getElementById("multiDocList");
+        if (!docs || docs.length === 0) {
+          container.innerHTML = `<div style="color:var(--muted); font-size:13px">No files uploaded yet.</div>`;
+          return;
+        }
+        container.innerHTML = docs.map((d, i) => `
+          <div class="ish-card">
+            <span class="ish-plate">${escapeHtml(d.label || d.filename || `File ${i + 1}`)}</span>
+            <span class="ish-actions">
+              <button class="emoji-btn" type="button" onclick="previewProtectedFile('${escapeHtml(d.file_url)}', '${escapeHtml(d.label || d.filename || "Document")}')">👁️</button>
+              <button class="emoji-btn" type="button" onclick="downloadProtectedFile('${escapeHtml(d.file_url)}')">⬇️</button>
+              <button class="emoji-btn" type="button" data-del-url="${escapeHtml(d.file_url)}">🗑️</button>
+            </span>
+          </div>
+        `).join("");
+        container.querySelectorAll("[data-del-url]").forEach((btn) => {
+          btn.addEventListener("click", () => onDelete(btn.getAttribute("data-del-url")));
+        });
+      }
+
+      async function fetchProtectedBlob(fileUrl) {
+        const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+        const res = await fetch(`${API_BASE}/file?url=${encodeURIComponent(fileUrl)}`, {
+          headers,
+        });
+        if (!res.ok) throw new Error("Unable to load file.");
+        return await res.blob();
+      }
+
+      async function previewProtectedFile(fileUrl, title) {
+        try {
+          const blob = await fetchProtectedBlob(fileUrl);
+          if (currentPreviewBlobUrl) URL.revokeObjectURL(currentPreviewBlobUrl);
+          currentPreviewBlobUrl = URL.createObjectURL(blob);
+          document.getElementById("previewTitle").textContent = title || "Preview";
+          const body = document.getElementById("previewBody");
+          if (blob.type.startsWith("image/")) {
+            body.innerHTML = `<img src="${currentPreviewBlobUrl}" style="max-width:100%;max-height:100%;object-fit:contain" />`;
+          } else {
+            body.innerHTML = `<iframe src="${currentPreviewBlobUrl}" style="width:100%;height:100%;border:none"></iframe>`;
+          }
+          openModal("previewModal");
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      }
+
+      function closePreviewModal() {
+        closeModal("previewModal");
+        document.getElementById("previewBody").innerHTML = "";
+        if (currentPreviewBlobUrl) {
+          URL.revokeObjectURL(currentPreviewBlobUrl);
+          currentPreviewBlobUrl = null;
+        }
+      }
+
+      async function downloadProtectedFile(fileUrl) {
+        try {
+          const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+          const res = await fetch(`${API_BASE}/file?url=${encodeURIComponent(fileUrl)}&download=true`, {
+            headers,
+          });
+          if (!res.ok) throw new Error("Download failed.");
+          const blob = await res.blob();
+          const filename = fileUrl.split("/").pop() || "document";
+          saveAs(blob, filename);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      }
+
+      function sanitizeExcelCell(v) {
+        const s = String(v ?? "");
+        return /^[=+@\t\r]/.test(s) || /^-[A-Za-z0-9(=]/.test(s) ? `'${s}` : s;
+      }
+
+      function getSectionPeriodAndStatus(section) {
+        const items = section.items || [];
+        if (items.length === 0) return { period: "", status: "Released" };
+        const start = items[0]?.workStart || "-";
+        const hasRunning = items.some((it) => !it.lastWorking || String(it.lastWorking).trim() === "");
+        if (hasRunning) {
+          return { period: `${start} - Running`, status: "Active" };
+        }
+        let latestItem = items[items.length - 1];
+        let latestMs = parseDateMs(latestItem.lastWorking) ?? -Infinity;
+        items.forEach((it) => {
+          const ms = parseDateMs(it.lastWorking);
+          if (ms !== null && ms > latestMs) {
+            latestMs = ms;
+            latestItem = it;
+          }
+        });
+        return {
+          period: `${start} - ${latestItem.lastWorking}`,
+          status: "Released",
+        };
+      }
+
+      function styleHeaderRowBlue(row) {
+        row.height = 24;
+        row.eachCell((cell) => {
+          cell.font = { name: "Inter", size: 10.5, bold: true, color: { argb: "FFFFFFFF" } };
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1D4ED8" } };
+          cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+          cell.border = {
+            top: { style: "thin", color: { argb: "FF000000" } },
+            left: { style: "thin", color: { argb: "FF000000" } },
+            bottom: { style: "thin", color: { argb: "FF000000" } },
+            right: { style: "thin", color: { argb: "FF000000" } },
+          };
+        });
+      }
+
+      async function exportDirectoryExcel() {
+        if (typeof ExcelJS === "undefined" || typeof saveAs === "undefined") {
+          showToast("Excel library not loaded.", true);
+          return;
+        }
+        const list = allCustomers;
+        const wb = new ExcelJS.Workbook();
+
+        // ===== TAB 1: MINI SUMMARY =====
+        const wsSum = wb.addWorksheet("Summary", {
+          views: [{ state: "frozen", ySplit: 1 }],
+        });
+        wsSum.mergeCells("A1:I1");
+        const sumTitle = wsSum.getCell("A1");
+        sumTitle.value = "Customer Directory — Analysis Summary";
+        sumTitle.font = { name: "Inter", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
+        sumTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1D4ED8" } };
+        sumTitle.alignment = { horizontal: "center", vertical: "middle" };
+        wsSum.getRow(1).height = 26;
+
+        let totalSections = 0;
+        let activeSections = 0;
+        let releasedSections = 0;
+        const vatCounts = { YES: 0, NO: 0, PARTIAL: 0, BLANK: 0 };
+        const compMap = new Map();
+        const plateKeysInList = new Set();
+
+        list.forEach((c) => {
+          vatCounts[c.overallVat] = (vatCounts[c.overallVat] || 0) + 1;
+          c.sections.forEach((s) => {
+            totalSections++;
+            const { status } = getSectionPeriodAndStatus(s);
+            if (status === "Active") activeSections++;
+            else releasedSections++;
+
+            const comp = s.company || "-";
+            if (!compMap.has(comp)) {
+              compMap.set(comp, {
+                vendors: new Set(),
+                sections: 0,
+                active: 0,
+                released: 0,
+                YES: 0,
+                NO: 0,
+                PARTIAL: 0,
+                BLANK: 0,
+              });
+            }
+            const cm = compMap.get(comp);
+            cm.vendors.add(c.ownerKey);
+            cm.sections++;
+            if (status === "Active") cm.active++;
+            else cm.released++;
+            cm[c.overallVat] = (cm[c.overallVat] || 0) + 1;
+
+            s.items.forEach((it) => {
+              if (it.plateKey) plateKeysInList.add(it.plateKey);
+            });
+          });
+        });
+
+        const uploadedPlatesCount = Array.from(plateKeysInList).filter((pk) => Boolean(ishtimaraMap[pk])).length;
+        const pendingPlatesCount = plateKeysInList.size - uploadedPlatesCount;
+
+        const overviewHeader = wsSum.addRow(["Metric", "Count", "Description"]);
+        styleHeaderRowBlue(overviewHeader);
+        const overviewData = [
+          ["Total Vendors", list.length, "Unique Vendors matching current filter"],
+          ["Total Site Sections", totalSections, "Total Site/Period sections across Vendors"],
+          ["Active Sites", activeSections, "Sections currently running on site"],
+          ["Released Sites", releasedSections, "Sections with all equipment released"],
+          ["VAT Vendors", vatCounts.YES, "Vendors with VAT status = VAT"],
+          ["Non-VAT Vendors", vatCounts.NO, "Vendors with VAT status = Non-VAT"],
+          ["Partial VAT Vendors", vatCounts.PARTIAL, "Vendors with mixed/partial VAT status"],
+          ["Blank VAT Vendors", vatCounts.BLANK, "Vendors with blank VAT status"],
+          ["Unique Plates", plateKeysInList.size, `${uploadedPlatesCount} Ishtimara Uploaded, ${pendingPlatesCount} Pending`],
+        ];
+        overviewData.forEach((rowVals) => {
+          const r = wsSum.addRow(rowVals);
+          r.height = 20;
+          r.eachCell((cell, colNum) => {
+            cell.font = { name: "Inter", size: 10, bold: colNum <= 2 };
+            cell.alignment = { horizontal: "center", vertical: "middle" };
+            cell.border = {
+              top: { style: "thin", color: { argb: "FFCBD5E1" } },
+              left: { style: "thin", color: { argb: "FFCBD5E1" } },
+              bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+              right: { style: "thin", color: { argb: "FFCBD5E1" } },
+            };
+          });
+        });
+
+        wsSum.addRow([]);
+        const compHeader = wsSum.addRow([
+          "SN",
+          "Company",
+          "Vendors",
+          "Sections",
+          "Active",
+          "Released",
+          "VAT",
+          "Non-VAT",
+          "Partial / Blank",
+        ]);
+        styleHeaderRowBlue(compHeader);
+
+        Array.from(compMap.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .forEach(([compName, st], idx) => {
+            const r = wsSum.addRow([
+              idx + 1,
+              sanitizeExcelCell(compName),
+              st.vendors.size,
+              st.sections,
+              st.active,
+              st.released,
+              st.YES,
+              st.NO,
+              `${st.PARTIAL} / ${st.BLANK}`,
+            ]);
+            r.height = 20;
+            r.eachCell((cell, colNum) => {
+              cell.font = { name: "Inter", size: 10, bold: colNum === 2 };
+              cell.alignment = { horizontal: "center", vertical: "middle" };
+              cell.border = {
+                top: { style: "thin", color: { argb: "FFCBD5E1" } },
+                left: { style: "thin", color: { argb: "FFCBD5E1" } },
+                bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+                right: { style: "thin", color: { argb: "FFCBD5E1" } },
+              };
+            });
+          });
+
+        wsSum.columns = [
+          { width: 22 },
+          { width: 18 },
+          { width: 42 },
+          { width: 12 },
+          { width: 12 },
+          { width: 12 },
+          { width: 12 },
+          { width: 12 },
+          { width: 16 },
+        ];
+
+        const usedSheetNames = new Set(["summary"]);
+        const getSafeSheetName = (raw) => {
+          let base = String(raw || "Sheet").replace(/[\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim() || "Sheet";
+          let cand = base.slice(0, 31);
+          let n = 2;
+          while (usedSheetNames.has(cand.toLowerCase())) {
+            const suf = ` (${n++})`;
+            cand = `${base.slice(0, 31 - suf.length)}${suf}`;
+          }
+          usedSheetNames.add(cand.toLowerCase());
+          return cand;
+        };
+
+        const addDirectoryDataSheet = (rawSheetName, targetCompany = null) => {
+          const ws = wb.addWorksheet(getSafeSheetName(rawSheetName), {
+            views: [{ state: "frozen", ySplit: 1 }],
+          });
+
+          const headers = [
+            "SN",
+            "Vendor Code",
+            "Vendor Name",
+            "VAT Status",
+            "VAT No",
+            "CRN",
+            "Company",
+            "Site Name",
+            "Project Name",
+            "Period",
+            "Status",
+            "Ishtimara",
+            "Pending Ishtimara",
+          ];
+          const headerRow = ws.addRow(headers);
+          styleHeaderRowBlue(headerRow);
+
+          const vatDisplayMap = {
+            YES: "VAT",
+            NO: "Non-VAT",
+            PARTIAL: "Partial",
+            BLANK: "",
+          };
+
+          let sn = 1;
+          let maxVendorLen = 22;
+          let maxSiteLen = 18;
+          let maxCompLen = 14;
+          let maxProjLen = 16;
+          let maxIshLen = 24;
+          let maxPendLen = 22;
+
+          list.forEach((c) => {
+            const matchingSections = targetCompany
+              ? c.sections.filter((s) => (s.company || "-") === targetCompany)
+              : c.sections;
+            if (matchingSections.length === 0) return;
+
+            const vatStatusVal = vatDisplayMap[c.overallVat] ?? "";
+            const vatNoVal = c.vatNo && c.vatNo !== "N/A" ? sanitizeExcelCell(c.vatNo) : "";
+            const crnVal = c.crn && c.crn !== "N/A" ? sanitizeExcelCell(c.crn) : "";
+            maxVendorLen = Math.max(maxVendorLen, c.owner.length + 4);
+
+            matchingSections.forEach((s) => {
+              const siteDisplay = s.sectionNum > 1 ? `${s.sectionNum}. ${s.site}` : s.site;
+              const projDisplay = s.projectName && s.projectName !== "-" ? sanitizeExcelCell(s.projectName) : "";
+              const compDisplay = s.company && s.company !== "-" ? sanitizeExcelCell(s.company) : "";
+              const { period, status } = getSectionPeriodAndStatus(s);
+
+              const seenPlates = new Map();
+              s.items.forEach((it) => {
+                if (it.plate && it.plateKey && !seenPlates.has(it.plateKey)) {
+                  seenPlates.set(it.plateKey, it.plate.trim());
+                }
+              });
+
+              const richParts = [];
+              const pendingPlates = [];
+              const allPlateList = Array.from(seenPlates.entries());
+
+              allPlateList.forEach(([pk, pText], pIdx) => {
+                const isUploaded = Boolean(ishtimaraMap[pk]);
+                const cleanPlate = sanitizeExcelCell(pText);
+                if (!isUploaded) pendingPlates.push(cleanPlate);
+                maxIshLen = Math.max(maxIshLen, cleanPlate.length + 5);
+                if (!isUploaded) {
+                  maxPendLen = Math.max(maxPendLen, cleanPlate.length + 5);
+                }
+                richParts.push({
+                  text: pIdx < allPlateList.length - 1 ? `${cleanPlate}\n` : cleanPlate,
+                  font: {
+                    name: "Inter",
+                    size: 10,
+                    bold: true,
+                    color: { argb: isUploaded ? "FF15803D" : "FFDC2626" },
+                  },
+                });
+              });
+
+              const pendText = pendingPlates.join("\n");
+
+              maxSiteLen = Math.max(maxSiteLen, siteDisplay.length + 4);
+              maxCompLen = Math.max(maxCompLen, compDisplay.length + 4);
+              maxProjLen = Math.max(maxProjLen, projDisplay.length + 4);
+
+              const r = ws.addRow([
+                sn++,
+                sanitizeExcelCell(c.vendorCode || ""),
+                sanitizeExcelCell(c.owner),
+                vatStatusVal,
+                vatNoVal,
+                crnVal,
+                compDisplay,
+                sanitizeExcelCell(siteDisplay),
+                projDisplay,
+                sanitizeExcelCell(period),
+                status,
+                "",
+                pendText,
+              ]);
+
+              if (richParts.length > 0) {
+                r.getCell(12).value = { richText: richParts };
+              }
+
+              const lineCount = Math.max(allPlateList.length, pendingPlates.length, 1);
+              r.height = Math.max(22, lineCount * 16 + 6);
+              r.eachCell((cell, colNum) => {
+                if (colNum !== 12) {
+                  cell.font = {
+                    name: "Inter",
+                    size: 10,
+                    bold: colNum === 2 || colNum === 3 || colNum === 11,
+                    color:
+                      colNum === 11
+                        ? { argb: status === "Active" ? "FF15803D" : "FF475569" }
+                        : colNum === 13 && pendText
+                          ? { argb: "FFDC2626" }
+                          : undefined,
+                  };
+                }
+                cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+                cell.border = {
+                  top: { style: "thin", color: { argb: "FFCBD5E1" } },
+                  left: { style: "thin", color: { argb: "FFCBD5E1" } },
+                  bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+                  right: { style: "thin", color: { argb: "FFCBD5E1" } },
+                };
+              });
+            });
+          });
+
+          ws.autoFilter = "A1:M1";
+          ws.columns = [
+            { width: 7 },
+            { width: 14 },
+            { width: Math.min(maxVendorLen, 36) },
+            { width: 12 },
+            { width: 18 },
+            { width: 15 },
+            { width: Math.min(maxCompLen, 20) },
+            { width: Math.min(maxSiteLen, 26) },
+            { width: Math.min(maxProjLen, 26) },
+            { width: 26 },
+            { width: 12 },
+            { width: maxIshLen },
+            { width: maxPendLen },
+          ];
+        };
+
+        // Tab 2: All Companies Combined
+        addDirectoryDataSheet("Customer Directory", null);
+
+        // Tab 3+: Individual Companies
+        Array.from(compMap.keys())
+          .filter((name) => name && name !== "-")
+          .sort((a, b) => a.localeCompare(b))
+          .forEach((compName) => {
+            addDirectoryDataSheet(compName, compName);
+          });
+
+        const buf = await wb.xlsx.writeBuffer();
+        saveAs(
+          new Blob([buf], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          }),
+          `Customer_Directory_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        );
+        showToast("Excel exported successfully.");
+      }
+
+      function init() {
+        applySavedTheme();
+        document.querySelectorAll(".vat-ribbon .ribbon-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".vat-ribbon .ribbon-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedVat = btn.getAttribute("data-vat") || "ALL";
+            populateDropdowns();
+            renderCards();
+          });
+        });
+        document.getElementById("companyFilter").addEventListener("change", (e) => {
+          selectedCompany = e.target.value;
+          populateDropdowns();
+          renderCards();
+        });
+        document.getElementById("siteFilter").addEventListener("change", (e) => {
+          selectedSite = e.target.value;
+          populateDropdowns();
+          renderCards();
+        });
+        const statusBtn = document.getElementById("statusFilterBtn");
+        const statusMenu = document.getElementById("statusFilterMenu");
+        const statusDropdown = document.getElementById("statusDropdown");
+
+        statusBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isOpen = statusMenu.classList.toggle("open");
+          statusBtn.setAttribute("aria-expanded", String(isOpen));
+        });
+
+        document.addEventListener("click", (e) => {
+          if (statusDropdown && !statusDropdown.contains(e.target)) {
+            statusMenu.classList.remove("open");
+            statusBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+        const searchWrap = document.getElementById("searchWrap");
+        const searchInput = document.getElementById("searchInput");
+        const btnClear = document.getElementById("btnClearSearch");
+        document.getElementById("btnSearchToggle").addEventListener("click", () => {
+          searchWrap.classList.toggle("open");
+          if (searchWrap.classList.contains("open")) searchInput.focus();
+        });
+        searchInput.addEventListener("input", (e) => {
+          searchTerm = e.target.value || "";
+          btnClear.style.display = searchTerm ? "inline-flex" : "none";
+          renderCards();
+        });
+        btnClear.addEventListener("click", () => {
+          searchInput.value = "";
+          searchTerm = "";
+          btnClear.style.display = "none";
+          renderCards();
+        });
+        loadBootstrap();
+        connectLiveSyncSSE();
+      }
+
+      init();
+    </script>
+  </body>
+</html>
