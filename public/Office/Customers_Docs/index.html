@@ -794,6 +794,133 @@
       .toast.error {
         background: #dc2626;
       }
+
+      /* Glassmorphism Login Overlay */
+      .auth-glass-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 900;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background:
+          radial-gradient(circle at 18% 20%, rgba(37, 99, 235, 0.28), transparent 45%),
+          radial-gradient(circle at 82% 80%, rgba(20, 184, 166, 0.26), transparent 45%),
+          rgba(15, 23, 42, 0.35);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+
+      .auth-glass-overlay.open {
+        display: flex;
+      }
+
+      .auth-glass-card {
+        width: 100%;
+        max-width: 390px;
+        padding: 26px 24px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.62);
+        backdrop-filter: blur(24px) saturate(160%);
+        -webkit-backdrop-filter: blur(24px) saturate(160%);
+        border: 1px solid rgba(255, 255, 255, 0.78);
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        color: var(--text);
+      }
+
+      body.dark-mode .auth-glass-card {
+        background: rgba(15, 23, 42, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .auth-glass-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .auth-glass-head h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .auth-glass-tabs {
+        display: flex;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.07);
+        margin-bottom: 16px;
+      }
+
+      body.dark-mode .auth-glass-tabs {
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      .auth-glass-tab {
+        flex: 1;
+        height: 32px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .auth-glass-tab.active {
+        background: var(--primary);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      }
+
+      .auth-glass-input {
+        width: 100%;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--text);
+        font-size: 13px;
+        outline: none;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+
+      body.dark-mode .auth-glass-input {
+        background: rgba(15, 23, 42, 0.6);
+        border-color: rgba(148, 163, 184, 0.25);
+      }
+
+      .auth-glass-input:focus {
+        border-color: var(--primary);
+      }
+
+      .auth-glass-submit {
+        height: 38px;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #2563eb, #0f766e);
+        color: #ffffff;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 4px;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+      }
+
+      .auth-glass-submit:hover {
+        opacity: 0.94;
+      }
     </style>
   </head>
   <body>
@@ -882,6 +1009,16 @@
           Ishtimara
         </button>
 
+        <button class="action-btn" type="button" style="background:#7c3aed;border-color:#6d28d9;color:#fff" onclick="window.location.href='/Office/Customers_Docs/Mubarak/index.html'">
+          <span class="material-icons" style="font-size: 16px">verified_user</span>
+          William
+        </button>
+
+        <button class="action-btn" type="button" id="btnSuperAdmin" style="display:none;background:#f59e0b;border-color:#d97706;color:#0f172a" onclick="window.location.href='/Office/Customers_Docs/Mubarak/admin.html'">
+          <span class="material-icons" style="font-size: 16px">admin_panel_settings</span>
+          Admin
+        </button>
+
         <button class="action-btn excel" type="button" onclick="exportDirectoryExcel()">
           <span class="material-icons" style="font-size: 16px">table_view</span>
           Export Excel
@@ -893,6 +1030,11 @@
 
         <button class="icon-btn" type="button" onclick="loadBootstrap()" title="Refresh">
           <span class="material-icons" style="font-size: 18px">refresh</span>
+        </button>
+
+        <button class="action-btn" type="button" onclick="logoutDirectory()" title="Logout" style="color:var(--danger);border-color:var(--danger)">
+          <span class="material-icons" style="font-size: 16px">logout</span>
+          <span id="loggedDirUser">Logout</span>
         </button>
       </div>
     </header>
@@ -1011,15 +1153,42 @@
       </div>
     </div>
 
+    <!-- Glassmorphism Login & Signup Overlay -->
+    <div class="auth-glass-overlay" id="dirAuthOverlay">
+      <div class="auth-glass-card">
+        <div class="auth-glass-head">
+          <h2>🔐 Customer Directory</h2>
+          <button class="icon-btn" type="button" id="btnAuthThemeToggle" onclick="toggleTheme()" title="Toggle Theme">🌙</button>
+        </div>
+        <div class="auth-glass-tabs">
+          <button type="button" class="auth-glass-tab active" id="dirTabLogin" onclick="switchDirAuthTab('login')">Login</button>
+          <button type="button" class="auth-glass-tab" id="dirTabSignup" onclick="switchDirAuthTab('signup')">Signup</button>
+        </div>
+        <div id="dirAuthMsg" style="display:none;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:12px"></div>
+        <form id="dirLoginForm" onsubmit="handleDirLogin(event)" style="display:flex;flex-direction:column;gap:10px">
+          <input type="text" id="dirLoginUser" class="auth-glass-input" placeholder="Username" required />
+          <input type="password" id="dirLoginPass" class="auth-glass-input" placeholder="Password" required />
+          <button type="submit" class="auth-glass-submit">Login</button>
+        </form>
+        <form id="dirSignupForm" onsubmit="handleDirSignup(event)" style="display:none;flex-direction:column;gap:10px">
+          <input type="text" id="dirSignUser" class="auth-glass-input" placeholder="Username" required />
+          <input type="text" id="dirSignName" class="auth-glass-input" placeholder="Full Name" />
+          <input type="password" id="dirSignPass" class="auth-glass-input" placeholder="Password" required />
+          <button type="submit" class="auth-glass-submit">Create Account</button>
+        </form>
+      </div>
+    </div>
+
     <div id="toast" class="toast"></div>
 
     <script>
-      const authToken = localStorage.getItem("erpToken") || "";
+      const TOKEN_KEY = "mubarak_vat_token";
+      const AUTH_API = "/py/mubarak-vat-customers";
+      let authToken = localStorage.getItem(TOKEN_KEY) || "";
       let authUser = null;
-      try {
-        authUser = JSON.parse(localStorage.getItem("erpUser") || "null");
-      } catch {
-        authUser = null;
+
+      function canEditDirectory() {
+        return Boolean(authUser && ["editor", "admin", "super_admin"].includes(authUser.role));
       }
 
       const API_BASE = "/py/customer-directory";
@@ -1147,14 +1316,20 @@
         const saved = localStorage.getItem("customerDirectoryTheme");
         const isDark = saved === "dark";
         document.body.classList.toggle("dark-mode", isDark);
-        document.getElementById("btnThemeToggle").textContent = isDark ? "☀" : "🌙";
+        const icon = isDark ? "☀" : "🌙";
+        document.getElementById("btnThemeToggle").textContent = icon;
+        const authIcon = document.getElementById("btnAuthThemeToggle");
+        if (authIcon) authIcon.textContent = icon;
       }
 
       function toggleTheme() {
         const isDark = !document.body.classList.contains("dark-mode");
         document.body.classList.toggle("dark-mode", isDark);
         localStorage.setItem("customerDirectoryTheme", isDark ? "dark" : "light");
-        document.getElementById("btnThemeToggle").textContent = isDark ? "☀" : "🌙";
+        const icon = isDark ? "☀" : "🌙";
+        document.getElementById("btnThemeToggle").textContent = icon;
+        const authIcon = document.getElementById("btnAuthThemeToggle");
+        if (authIcon) authIcon.textContent = icon;
       }
 
       function openModal(id) {
@@ -1205,10 +1380,16 @@
           ...(options.headers || {}),
         };
         if (authToken) headers.Authorization = `Bearer ${authToken}`;
-        const res = await fetch(`${API_BASE}${path}`, {
+        const sep = path.includes("?") ? "&" : "?";
+        const url = authToken ? `${API_BASE}${path}${sep}token=${encodeURIComponent(authToken)}` : `${API_BASE}${path}`;
+        const res = await fetch(url, {
           ...options,
           headers,
         });
+        if (res.status === 401) {
+          logoutDirectory();
+          throw new Error("Session expired. Please login again.");
+        }
         const json = await res.json();
         if (!res.ok || !json.success) {
           throw new Error(json.detail || json.error || "Request failed");
@@ -1255,7 +1436,7 @@
           liveEventSource.close();
           liveEventSource = null;
         }
-        liveEventSource = new EventSource(`${API_BASE}/events`);
+        liveEventSource = new EventSource(`${API_BASE}/events?token=${encodeURIComponent(authToken)}`);
         liveEventSource.onmessage = async (event) => {
           try {
             const payload = JSON.parse(event.data || "{}");
@@ -1674,6 +1855,7 @@
           return;
         }
 
+        const canEdit = canEditDirectory();
         grid.innerHTML = filtered.map((p) => {
           const info = ishtimaraMap[p.plateKey];
           if (info) {
@@ -1683,8 +1865,7 @@
                 <span class="ish-actions">
                   <button class="emoji-btn" type="button" title="View" onclick="previewProtectedFile('${escapeHtml(info.file_url)}', 'Ishtimara - ${escapeHtml(p.plateDisplay)}')">👁️</button>
                   <button class="emoji-btn" type="button" title="Download" onclick="downloadProtectedFile('${escapeHtml(info.file_url)}')">⬇️</button>
-                  <button class="emoji-btn" type="button" title="Replace" onclick="replaceIshtimara('${escapeHtml(p.plateDisplay)}')">🔄</button>
-                  <button class="emoji-btn" type="button" title="Delete" onclick="deleteIshtimara('${escapeHtml(p.plateDisplay)}')">🗑️</button>
+                  ${canEdit ? `<button class="emoji-btn" type="button" title="Replace" onclick="replaceIshtimara('${escapeHtml(p.plateDisplay)}')">🔄</button><button class="emoji-btn" type="button" title="Delete" onclick="deleteIshtimara('${escapeHtml(p.plateDisplay)}')">🗑️</button>` : ""}
                 </span>
               </div>
             `;
@@ -1692,7 +1873,7 @@
           return `
             <div class="ish-card">
               <span class="ish-plate" title="${escapeHtml(p.plateDisplay)}">${escapeHtml(p.plateDisplay)}</span>
-              <button class="pending-link" type="button" onclick="uploadIshtimara('${escapeHtml(p.plateDisplay)}')">Pending</button>
+              ${canEdit ? `<button class="pending-link" type="button" onclick="uploadIshtimara('${escapeHtml(p.plateDisplay)}')">Pending</button>` : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`}
             </div>
           `;
         }).join("");
@@ -1770,6 +1951,7 @@
           detailBadge.textContent = vatLabelMap[customer.overallVat] || "Blank";
         }
 
+        const canEdit = canEditDirectory();
         const oDocs = ownerDocsMap[ownerKey] || {};
         const renderOwnerSingleSlot = (label, docType, url) => {
           if (url) {
@@ -1778,15 +1960,14 @@
                 <span style="color:var(--success)">✓ ${label}</span>
                 <button class="emoji-btn" type="button" onclick="previewProtectedFile('${escapeHtml(url)}', '${escapeHtml(label)}')">👁️</button>
                 <button class="emoji-btn" type="button" onclick="downloadProtectedFile('${escapeHtml(url)}')">⬇️</button>
-                <button class="emoji-btn" type="button" onclick="replaceOwnerDoc('${escapeHtml(ownerKey)}', '${docType}', '${escapeHtml(label)}')">🔄</button>
-                <button class="emoji-btn" type="button" onclick="deleteOwnerDoc('${escapeHtml(ownerKey)}', '${docType}', '${escapeHtml(label)}')">🗑️</button>
+                ${canEdit ? `<button class="emoji-btn" type="button" onclick="replaceOwnerDoc('${escapeHtml(ownerKey)}', '${docType}', '${escapeHtml(label)}')">🔄</button><button class="emoji-btn" type="button" onclick="deleteOwnerDoc('${escapeHtml(ownerKey)}', '${docType}', '${escapeHtml(label)}')">🗑️</button>` : ""}
               </div>
             `;
           }
           return `
             <div class="doc-slot-chip">
               <span>${label}:</span>
-              <button class="pending-link" type="button" onclick="uploadOwnerDoc('${escapeHtml(ownerKey)}', '${docType}')">Upload</button>
+              ${canEdit ? `<button class="pending-link" type="button" onclick="uploadOwnerDoc('${escapeHtml(ownerKey)}', '${docType}')">Upload</button>` : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`}
             </div>
           `;
         };
@@ -1813,12 +1994,13 @@
                   <span class="ish-actions">
                     <button class="emoji-btn" type="button" onclick="previewProtectedFile('${escapeHtml(url)}', '${docType.toUpperCase()}')">👁️</button>
                     <button class="emoji-btn" type="button" onclick="downloadProtectedFile('${escapeHtml(url)}')">⬇️</button>
-                    <button class="emoji-btn" type="button" onclick="replaceSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">🔄</button>
-                    <button class="emoji-btn" type="button" onclick="deleteSectionDoc('${escapeHtml(s.sectionKey)}', '${docType}')">🗑️</button>
+                    ${canEdit ? `<button class="emoji-btn" type="button" onclick="replaceSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">🔄</button><button class="emoji-btn" type="button" onclick="deleteSectionDoc('${escapeHtml(s.sectionKey)}', '${docType}')">🗑️</button>` : ""}
                   </span>
                 `;
               }
-              return `<button class="pending-link" type="button" onclick="uploadSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">Pending</button>`;
+              return canEdit
+                ? `<button class="pending-link" type="button" onclick="uploadSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">Pending</button>`
+                : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`;
             };
 
             const fathooraCount = (sDocs.fathoora_docs || []).length;
@@ -1841,10 +2023,11 @@
                 <td>${renderSecSingle("po", sDocs.po_doc)}</td>
                 <td>${renderSecSingle("vat_conf", sDocs.vat_conf_doc)}</td>
                 <td>
-                  <button class="cell-doc-btn ${fathooraCount ? "ok" : ""}" type="button"
-                    onclick="openSectionFathoora('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum})">
-                    ${fathooraCount ? `View (${fathooraCount})` : "Upload"}
-                  </button>
+                  ${
+                    fathooraCount || canEdit
+                      ? `<button class="cell-doc-btn ${fathooraCount ? "ok" : ""}" type="button" onclick="openSectionFathoora('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum})">${fathooraCount ? `View (${fathooraCount})` : "Upload"}</button>`
+                      : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`
+                  }
                 </td>
                 <td>${renderSecSingle("final_conf", sDocs.final_conf_doc)}</td>
               </tr>
@@ -1922,7 +2105,7 @@
             return `
               <div class="ish-card">
                 <span class="ish-plate">${escapeHtml(p)}</span>
-                <button class="pending-link" type="button" onclick="uploadIshtimara('${escapeHtml(p)}')">Pending</button>
+                ${canEditDirectory() ? `<button class="pending-link" type="button" onclick="uploadIshtimara('${escapeHtml(p)}')">Pending</button>` : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`}
               </div>
             `;
           }).join("");
@@ -2077,6 +2260,9 @@
       }
 
       function renderMultiDocList(docs, onDelete) {
+        const canEdit = canEditDirectory();
+        const uploadBtn = document.getElementById("btnMultiDocUpload");
+        if (uploadBtn) uploadBtn.style.display = canEdit ? "inline-flex" : "none";
         const container = document.getElementById("multiDocList");
         if (!docs || docs.length === 0) {
           container.innerHTML = `<div style="color:var(--muted); font-size:13px">No files uploaded yet.</div>`;
@@ -2088,7 +2274,7 @@
             <span class="ish-actions">
               <button class="emoji-btn" type="button" onclick="previewProtectedFile('${escapeHtml(d.file_url)}', '${escapeHtml(d.label || d.filename || "Document")}')">👁️</button>
               <button class="emoji-btn" type="button" onclick="downloadProtectedFile('${escapeHtml(d.file_url)}')">⬇️</button>
-              <button class="emoji-btn" type="button" data-del-url="${escapeHtml(d.file_url)}">🗑️</button>
+              ${canEdit ? `<button class="emoji-btn" type="button" data-del-url="${escapeHtml(d.file_url)}">🗑️</button>` : ""}
             </span>
           </div>
         `).join("");
@@ -2099,7 +2285,7 @@
 
       async function fetchProtectedBlob(fileUrl) {
         const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-        const res = await fetch(`${API_BASE}/file?url=${encodeURIComponent(fileUrl)}`, {
+        const res = await fetch(`${API_BASE}/file?url=${encodeURIComponent(fileUrl)}&token=${encodeURIComponent(authToken)}`, {
           headers,
         });
         if (!res.ok) throw new Error("Unable to load file.");
@@ -2136,7 +2322,7 @@
       async function downloadProtectedFile(fileUrl) {
         try {
           const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-          const res = await fetch(`${API_BASE}/file?url=${encodeURIComponent(fileUrl)}&download=true`, {
+          const res = await fetch(`${API_BASE}/file?url=${encodeURIComponent(fileUrl)}&download=true&token=${encodeURIComponent(authToken)}`, {
             headers,
           });
           if (!res.ok) throw new Error("Download failed.");
@@ -2581,8 +2767,95 @@
           btnClear.style.display = "none";
           renderCards();
         });
-        loadBootstrap();
-        connectLiveSyncSSE();
+        initDirSession();
+      }
+
+      function switchDirAuthTab(tab) {
+        const isLogin = tab === "login";
+        document.getElementById("dirLoginForm").style.display = isLogin ? "flex" : "none";
+        document.getElementById("dirSignupForm").style.display = isLogin ? "none" : "flex";
+        document.getElementById("dirTabLogin").classList.toggle("active", isLogin);
+        document.getElementById("dirTabSignup").classList.toggle("active", !isLogin);
+        document.getElementById("dirAuthMsg").style.display = "none";
+      }
+
+      function showDirAuthMsg(msg, ok = false) {
+        const el = document.getElementById("dirAuthMsg");
+        el.style.display = "block";
+        el.style.background = ok ? "#dcfce7" : "#fee2e2";
+        el.style.color = ok ? "#166534" : "#991b1b";
+        el.textContent = msg;
+      }
+
+      async function handleDirLogin(e) {
+        e.preventDefault();
+        try {
+          const res = await fetch(`${AUTH_API}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: document.getElementById("dirLoginUser").value,
+              password: document.getElementById("dirLoginPass").value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Login failed");
+          authToken = data.token;
+          localStorage.setItem(TOKEN_KEY, authToken);
+          await initDirSession();
+        } catch (err) {
+          showDirAuthMsg(err.message);
+        }
+      }
+
+      async function handleDirSignup(e) {
+        e.preventDefault();
+        try {
+          const res = await fetch(`${AUTH_API}/auth/signup`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: document.getElementById("dirSignUser").value,
+              full_name: document.getElementById("dirSignName").value,
+              password: document.getElementById("dirSignPass").value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Signup failed");
+          showDirAuthMsg(data.message || "Waiting for Super Admin verification.", true);
+          document.getElementById("dirSignupForm").reset();
+        } catch (err) {
+          showDirAuthMsg(err.message);
+        }
+      }
+
+      function logoutDirectory() {
+        localStorage.removeItem(TOKEN_KEY);
+        authToken = "";
+        authUser = null;
+        if (liveEventSource) liveEventSource.close();
+        document.getElementById("dirAuthOverlay").classList.add("open");
+      }
+
+      async function initDirSession() {
+        authToken = localStorage.getItem(TOKEN_KEY) || "";
+        if (!authToken) {
+          document.getElementById("dirAuthOverlay").classList.add("open");
+          return;
+        }
+        try {
+          const res = await fetch(`${AUTH_API}/auth/me?token=${encodeURIComponent(authToken)}`);
+          if (!res.ok) throw new Error("Unauthorized");
+          authUser = (await res.json()).user;
+          document.getElementById("dirAuthOverlay").classList.remove("open");
+          document.getElementById("loggedDirUser").textContent = authUser.username;
+          document.getElementById("btnSuperAdmin").style.display =
+            authUser.role === "super_admin" ? "inline-flex" : "none";
+          loadBootstrap();
+          connectLiveSyncSSE();
+        } catch {
+          logoutDirectory();
+        }
       }
 
       init();

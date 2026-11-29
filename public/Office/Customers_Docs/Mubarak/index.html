@@ -214,6 +214,12 @@
         border-bottom: 1px solid var(--border);
         vertical-align: middle;
         color: var(--text);
+        font-weight: 500;
+        -webkit-font-smoothing: antialiased;
+      }
+      table.vat-table tbody td.period-cell {
+        white-space: nowrap !important;
+        width: 1%;
       }
       table.vat-table tbody tr:hover td {
         background-color: var(--row-hover);
@@ -328,17 +334,32 @@
         padding: 2px 6px;
       }
 
-      .notes-textarea {
+      .notes-inline {
         width: 100%;
-        min-width: 210px;
-        min-height: 32px;
-        resize: vertical;
-        font-size: 12px;
-        padding: 4px 8px;
-        border-radius: 6px;
-        border: 1px solid var(--border);
-        background: var(--surface);
+        min-width: 190px;
+        min-height: 22px;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.4;
+        padding: 3px 6px;
+        border: none;
+        background: transparent;
         color: var(--text);
+        outline: none;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .btn-audit-eye {
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+      .btn-audit-eye:hover {
+        background: var(--row-hover);
       }
 
       .save-toast {
@@ -532,7 +553,7 @@
       <div class="ribbon-controls">
         <div class="period-group">
           <label for="startPeriod">Start:</label>
-          <input type="date" id="startPeriod" value="2025-06-01" />
+          <input type="date" id="startPeriod" value="2023-01-01" />
         </div>
         <div class="period-group">
           <label for="endPeriod">End:</label>
@@ -588,18 +609,10 @@
 
         <button
           class="btn btn-info text-dark header-btn"
-          onclick="window.location.href = '/Office/Customers_Docs/VAT_Customers_Docs/index.html'"
-          title="Open VAT Customers Docs"
+          onclick="window.location.href = '/Office/Customers_Docs/index.html'"
+          title="Open Customer Directory"
         >
-          📁 VAT
-        </button>
-
-        <button
-          class="btn btn-secondary header-btn"
-          onclick="window.location.href = '/Office/Customers_Docs/Non_VAT_Customers_Docs/index.html'"
-          title="Open Non-VAT Customers Docs"
-        >
-          📁 Non-VAT
+          📁 Customer Directory
         </button>
 
         <a
@@ -689,6 +702,30 @@
     <div id="docCtxMenu" class="doc-ctx-menu"></div>
     <input type="file" id="docFileInput" accept=".png,.jpg,.jpeg,.pdf" style="display: none;" onchange="handleDocFileSelected(event)" />
 
+    <!-- Audit Trail Popup Modal -->
+    <div id="auditModal" class="doc-preview-backdrop" onclick="if(event.target===this) closeAuditModal()">
+      <div class="doc-preview-box" style="max-width: 860px; height: auto; max-height: 80vh;">
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+          <strong id="auditModalTitle" class="small">Audit Trail</strong>
+          <button class="btn-close btn-sm" onclick="closeAuditModal()"></button>
+        </div>
+        <div class="p-3" style="overflow: auto;">
+          <table class="table table-sm table-bordered mb-0" style="font-size: 12px;">
+            <thead>
+              <tr>
+                <th style="white-space:nowrap;">Time</th>
+                <th style="white-space:nowrap;">User Name</th>
+                <th style="white-space:nowrap;">Column Header</th>
+                <th>Old Data</th>
+                <th>New Data</th>
+              </tr>
+            </thead>
+            <tbody id="auditModalBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <!-- Document Preview Modal -->
     <div id="docPreviewModal" class="doc-preview-backdrop" onclick="if(event.target===this) closeDocPreview()">
       <div class="doc-preview-box">
@@ -718,6 +755,10 @@
 
       function getToken() {
         return localStorage.getItem(TOKEN_KEY) || "";
+      }
+
+      function canEditMubarak() {
+        return Boolean(currentUser && ["admin", "super_admin"].includes(currentUser.role));
       }
 
       function authHeaders() {
@@ -818,10 +859,11 @@
           document.getElementById("mainApp").style.display = "flex";
           document.getElementById("loggedUserLabel").textContent = currentUser.username;
           document.getElementById("adminNavBtn").style.display =
-            currentUser.role === "admin" || currentUser.role === "super_admin"
+            currentUser.role === "super_admin"
               ? "inline-flex"
               : "none";
           loadRecords();
+          connectMubarakLiveSSE();
         } catch {
           logoutUser();
         }
@@ -1028,6 +1070,7 @@
           i = j;
         }
 
+        const canEdit = canEditMubarak();
         tbody.innerHTML = rows
           .map((r, idx) => {
             const ctype = r.customer_type || "vat";
@@ -1038,12 +1081,7 @@
                 ? "status-text-released"
                 : "status-text-active";
             const auditHtml = (r.audit_trail || []).length
-              ? r.audit_trail
-                  .map(
-                    (a) =>
-                      `<div class="audit-item"><strong>${escapeHtml(a.created_at)}</strong> (${escapeHtml(a.changed_by)}): ${escapeHtml(a.action_summary)}</div>`
-                  )
-                  .join("")
+              ? `<button type="button" class="btn-audit-eye" onclick="openAuditModal('${ctype}', ${r.record_id})" title="View Audit Trail">👁️</button>`
               : '<span class="text-muted">-</span>';
 
             const plateHtml = (r.plate_nos || []).length
@@ -1067,8 +1105,8 @@
                 ${vendorCells}
                 <td class="${vClass}">${escapeHtml(r.site || "-")}</td>
                 <td class="text-center ${vClass}">${escapeHtml(r.company || "-")}</td>
-                <td class="text-center ${vClass}">${escapeHtml(r.start_period || "-")}</td>
-                <td class="text-center ${vClass}">${escapeHtml(r.end_period || "Running")}</td>
+                <td class="text-center period-cell ${vClass}">${escapeHtml(r.start_period || "-")}</td>
+                <td class="text-center period-cell ${vClass}">${escapeHtml(r.end_period || "Running")}</td>
                 <td class="text-center ${vClass}">
                   <span class="${statusClass}">${escapeHtml(r.status)}</span>
                 </td>
@@ -1086,9 +1124,9 @@
                             return `<td class="text-center ${vClass}"></td>`;
                           }
                           if (durl) {
-                            return `<td class="text-center ${vClass}"><span class="doc-badge doc-uploaded" onclick="openDocPreview('${escapeHtml(durl)}', '${escapeHtml(r.customer_name)} - ${dlabel}')" oncontextmenu="openDocCtxMenu(event, '${ctype}', ${r.record_id}, '${dtype}', '${dlabel}', true)" title="Tap to view, Right-click to Replace/Delete">Uploaded</span></td>`;
+                            return `<td class="text-center ${vClass}"><span class="doc-badge doc-uploaded" onclick="openDocPreview('${escapeHtml(durl)}', '${escapeHtml(r.customer_name)} - ${dlabel}')" ${canEdit ? `oncontextmenu="openDocCtxMenu(event, '${ctype}', ${r.record_id}, '${dtype}', '${dlabel}', true)" title="Tap to view, Right-click to Replace/Delete"` : `title="Tap to view"`}>Uploaded</span></td>`;
                           }
-                          return `<td class="text-center ${vClass}"><span class="doc-badge doc-pending" oncontextmenu="openDocCtxMenu(event, '${ctype}', ${r.record_id}, '${dtype}', '${dlabel}', false)" title="Right-click to Upload">Pending</span></td>`;
+                          return `<td class="text-center ${vClass}"><span class="doc-badge doc-pending" ${canEdit ? `oncontextmenu="openDocCtxMenu(event, '${ctype}', ${r.record_id}, '${dtype}', '${dlabel}', false)" title="Right-click to Upload"` : `style="cursor:default" title="Pending"`}>Pending</span></td>`;
                         })
                         .join("")
                     : ""
@@ -1096,6 +1134,7 @@
                 <td class="text-center ${vClass}">
                   <select
                     class="final-status-select"
+                    ${canEdit ? "" : "disabled"}
                     onchange="handlePaymentStatusChange('${ctype}', ${r.record_id}, this.value)"
                   >
                     <option value="Paid" ${r.payment_status === "Paid" ? "selected" : ""}>Paid</option>
@@ -1107,6 +1146,7 @@
                 <td class="text-center ${vClass}">
                   <select
                     class="final-status-select"
+                    ${canEdit ? "" : "disabled"}
                     onchange="handleStatusChange('${ctype}', ${r.record_id}, this.value)"
                   >
                     <option value="Not Verified" ${r.final_status !== "Verified" ? "selected" : ""}>Not Verified</option>
@@ -1114,19 +1154,18 @@
                   </select>
                 </td>
                 <td class="${vClass}">
-                  <textarea
-                    class="notes-textarea"
-                    rows="1"
-                    placeholder="Add note..."
-                    oninput="handleNotesInput('${ctype}', ${r.record_id}, this.value)"
+                  <div
+                    class="notes-inline"
+                    contenteditable="${canEdit ? "plaintext-only" : "false"}"
+                    oninput="handleNotesInput('${ctype}', ${r.record_id}, this.innerText)"
                     onblur="saveRow('${ctype}', ${r.record_id})"
-                  >${escapeHtml(r.notes)}</textarea>
+                  >${escapeHtml(r.notes)}</div>
                 </td>
                 <td class="${vClass}" style="white-space: nowrap;">
                   ${plateHtml}
                 </td>
-                <td class="${vClass}">
-                  <div class="audit-box" id="audit-${ctype}-${r.record_id}">${auditHtml}</div>
+                <td class="text-center ${vClass}" id="audit-${ctype}-${r.record_id}">
+                  ${auditHtml}
                 </td>
               </tr>
             `;
@@ -1181,8 +1220,7 @@
               method: "POST",
               headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              customer_type: rec.customer_type || "vat",
-              record_id: rec.record_id,
+              section_key: rec.section_key,
               payment_status: rec.payment_status || "Pending",
               final_status: rec.final_status || "Not Verified",
               notes: rec.notes || "",
@@ -1201,12 +1239,7 @@
             const auditEl = document.getElementById(`audit-${rec.customer_type}-${rec.record_id}`);
             if (auditEl) {
               auditEl.innerHTML = data.audit_trail.length
-                ? data.audit_trail
-                    .map(
-                      (a) =>
-                        `<div class="audit-item"><strong>${escapeHtml(a.created_at)}</strong> (${escapeHtml(a.changed_by)}): ${escapeHtml(a.action_summary)}</div>`
-                    )
-                    .join("")
+                ? `<button type="button" class="btn-audit-eye" onclick="openAuditModal('${rec.customer_type}', ${rec.record_id})" title="View Audit Trail">👁️</button>`
                 : '<span class="text-muted">-</span>';
             }
           }
@@ -1385,6 +1418,87 @@
       }
 
       // --- Document Preview & Right-Click Context Menu ---
+      function parseAuditSummary(summary) {
+        const parts = String(summary || "").split(" | ").map((s) => s.trim()).filter(Boolean);
+        const rows = [];
+        const colNameMap = {
+          Payment: "Payment Status",
+          Verification: "Final Verification",
+          Notes: "Notes",
+        };
+        parts.forEach((p) => {
+          let m = p.match(/^(Payment|Verification):\s*(.*?)\s*->\s*(.*)$/);
+          if (m) {
+            rows.push({ col: colNameMap[m[1]] || m[1], oldVal: m[2] || "-", newVal: m[3] || "-" });
+            return;
+          }
+          m = p.match(/^Notes:\s*'(.*)'\s*->\s*'(.*)'$/s);
+          if (m) {
+            rows.push({ col: "Notes", oldVal: m[1] || "-", newVal: m[2] || "-" });
+            return;
+          }
+          m = p.match(/^Notes:\s*'(.*)'$/s);
+          if (m) {
+            rows.push({ col: "Notes", oldVal: "-", newVal: m[1] || "-" });
+            return;
+          }
+          if (p === "Notes cleared") {
+            rows.push({ col: "Notes", oldVal: "-", newVal: "(Cleared)" });
+            return;
+          }
+          m = p.match(/^Doc (Uploaded|Replaced|Deleted):\s*(.+)$/);
+          if (m) {
+            const act = m[1];
+            rows.push({
+              col: m[2].trim(),
+              oldVal: act === "Uploaded" ? "Pending" : "Uploaded",
+              newVal: act === "Deleted" ? "Pending (Deleted)" : "Uploaded",
+            });
+            return;
+          }
+          rows.push({ col: "-", oldVal: "-", newVal: p });
+        });
+        return rows;
+      }
+
+      function openAuditModal(customerType, recordId) {
+        const rec = allRecords.find((r) => r.customer_type === customerType && r.record_id === recordId);
+        if (!rec) return;
+        document.getElementById("auditModalTitle").textContent = `Audit Trail — ${rec.customer_name} (${rec.site})`;
+        const tbody = document.getElementById("auditModalBody");
+        const flatRows = [];
+        (rec.audit_trail || []).forEach((a) => {
+          parseAuditSummary(a.action_summary).forEach((item) => {
+            flatRows.push({
+              time: a.created_at || "-",
+              user: a.changed_by || "-",
+              col: item.col,
+              oldVal: item.oldVal,
+              newVal: item.newVal,
+            });
+          });
+        });
+        tbody.innerHTML = flatRows.length
+          ? flatRows
+              .map(
+                (r) => `
+                <tr>
+                  <td style="white-space:nowrap;">${escapeHtml(r.time)}</td>
+                  <td style="white-space:nowrap;font-weight:600;">${escapeHtml(r.user)}</td>
+                  <td style="white-space:nowrap;font-weight:600;">${escapeHtml(r.col)}</td>
+                  <td>${escapeHtml(r.oldVal)}</td>
+                  <td>${escapeHtml(r.newVal)}</td>
+                </tr>`
+              )
+              .join("")
+          : '<tr><td colspan="5" class="text-center text-muted">No audit history.</td></tr>';
+        document.getElementById("auditModal").style.display = "flex";
+      }
+
+      function closeAuditModal() {
+        document.getElementById("auditModal").style.display = "none";
+      }
+
       function openDocPreview(url, title) {
         document.getElementById("docPreviewTitle").textContent = title;
         document.getElementById("docPreviewDownload").href = url;
@@ -1403,6 +1517,7 @@
       }
 
       function openDocCtxMenu(e, customerType, recordId, docType, docLabel, isUploaded) {
+        if (!canEditMubarak()) return;
         e.preventDefault();
         pendingDocAction = { customerType, recordId, docType, docLabel };
         const menu = document.getElementById("docCtxMenu");
@@ -1428,6 +1543,12 @@
       function handleDocFileSelected(e) {
         const file = e.target.files[0];
         if (!file || !pendingDocAction) return;
+        const recRef = allRecords.find(
+          (r) =>
+            r.customer_type === pendingDocAction.customerType &&
+            r.record_id === pendingDocAction.recordId,
+        );
+        if (!recRef) return;
         const reader = new FileReader();
         reader.onload = async () => {
           try {
@@ -1437,8 +1558,11 @@
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                  customer_type: pendingDocAction.customerType,
-                  record_id: pendingDocAction.recordId,
+                  section_key: recRef.section_key,
+                  owner_key: recRef.owner_key,
+                  company_key: recRef.company_key,
+                  site_key: recRef.site_key,
+                  section_num: recRef.section_num || 1,
                   doc_type: pendingDocAction.docType,
                   file_name: file.name,
                   file_base64: reader.result,
@@ -1472,8 +1596,7 @@
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                customer_type: pendingDocAction.customerType,
-                record_id: pendingDocAction.recordId,
+                section_key: allRecords.find((r) => r.customer_type === pendingDocAction.customerType && r.record_id === pendingDocAction.recordId)?.section_key || "",
                 doc_type: pendingDocAction.docType,
               }),
             }
@@ -1503,8 +1626,40 @@
         }
       });
 
+      let mubarakEventSource = null;
+      let mubarakSyncVer = "";
+
+      function connectMubarakLiveSSE() {
+        if (mubarakEventSource) {
+          mubarakEventSource.close();
+          mubarakEventSource = null;
+        }
+        mubarakEventSource = new EventSource(
+          `/py/customer-directory/events?token=${encodeURIComponent(getToken())}`,
+        );
+        mubarakEventSource.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data || "{}");
+            if (payload.v && mubarakSyncVer && payload.v !== mubarakSyncVer) {
+              loadRecords();
+            } else if (payload.v && !mubarakSyncVer) {
+              mubarakSyncVer = payload.v;
+            }
+          } catch {
+            // Ignore keepalive
+          }
+        };
+        mubarakEventSource.onerror = () => {
+          if (mubarakEventSource) {
+            mubarakEventSource.close();
+            mubarakEventSource = null;
+          }
+          setTimeout(connectMubarakLiveSSE, 3000);
+        };
+      }
+
       function exportExcel() {
-        const startDate = document.getElementById("startPeriod").value || "2025-06-01";
+        const startDate = document.getElementById("startPeriod").value || "2023-01-01";
         const endDate =
           document.getElementById("endPeriod").value ||
           new Date().toISOString().slice(0, 10);

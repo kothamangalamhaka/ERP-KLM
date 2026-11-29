@@ -165,7 +165,8 @@ app.use("/py", async (req, res) => {
     if (contentType.includes("text/event-stream")) {
       res.status(pyRes.status);
       res.setHeader("Content-Type", "text/event-stream");
-      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Content-Encoding", "identity");
       res.setHeader("Connection", "keep-alive");
       res.setHeader("X-Accel-Buffering", "no");
       if (typeof res.flushHeaders === "function") res.flushHeaders();

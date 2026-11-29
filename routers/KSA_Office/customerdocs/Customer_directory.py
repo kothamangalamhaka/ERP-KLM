@@ -10,7 +10,7 @@ from pydantic import BaseModel
 import asyncio
 import time
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, Header, Depends
+from fastapi import APIRouter, HTTPException, Query, Header, Depends
 from fastapi.responses import Response, StreamingResponse
 
 router = APIRouter(
@@ -33,7 +33,7 @@ def bump_sync_version():
             except Exception:
                 pass
 
-JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_SECRET = os.getenv("JWT_SECRET", "mubarak-vat-secret-key-change-me")
 JWT_ALGO = "HS256"
 
 PUBLIC_ROOT = "/home/fefei/ERP_System/public"
@@ -69,15 +69,49 @@ def get_db_connection():
     )
 
 
-def verify_jwt_user(authorization: Optional[str] = Header(None)):
-    if authorization and authorization.startswith("Bearer ") and JWT_SECRET:
-        token = authorization.split(" ", 1)[1].strip()
-        try:
-            return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
-        except Exception:
-            pass
-    # Setup / Draft mode fallback (Login will be enforced in final build)
-    return {"role": "Admin", "username": "SetupUser", "site": ""}
+def verify_jwt_user(
+    authorization: Optional[str] = Header(None),
+    token: Optional[str] = Query(default=None),
+):
+    raw_token = None
+    if authorization and authorization.startswith("Bearer "):
+        raw_token = authorization.split(" ", 1)[1].strip()
+    elif token:
+        raw_token = token.strip()
+    if not raw_token:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    try:
+        payload = jwt.decode(raw_token, JWT_SECRET, algorithms=[JWT_ALGO])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired. Please login again.")
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid authentication token.")
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute(
+            "SELECT id, username, full_name, role, is_verified FROM mubarak_vat_users WHERE id = %s",
+            (payload.get("user_id"),),
+        )
+        user = cur.fetchone()
+        if not user or not user["is_verified"]:
+            raise HTTPException(status_code=403, detail="Account not verified by Admin.")
+        return user
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+def require_dir_editor(user: dict = Depends(verify_jwt_user)):
+    if user.get("role") not in ("editor", "admin", "super_admin"):
+        raise HTTPException(status_code=403, detail="Editor or Admin access required.")
+    return user
 
 
 def sanitize_filename_part(val: str) -> str:
@@ -193,27 +227,12 @@ def get_bootstrap_data(user=Depends(verify_jwt_user)):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
 
-        role = str(user.get("role") or "")
-        user_site = str(user.get("site") or "")
-
-        if role in {"Admin", "Super Admin", "Viewer"}:
-            cur.execute("""
-                SELECT id, sn, plate_number, site, record_data
-                FROM erp_records
-                WHERE deleted_at IS NULL
-                ORDER BY sn ASC
-            """)
-        else:
-            cur.execute(
-                """
-                SELECT id, sn, plate_number, site, record_data
-                FROM erp_records
-                WHERE deleted_at IS NULL
-                  AND TRIM(LOWER(COALESCE(record_data->>'Site', site, ''))) = TRIM(LOWER(%s))
-                ORDER BY sn ASC
-                """,
-                (user_site,),
-            )
+        cur.execute("""
+            SELECT id, sn, plate_number, site, record_data
+            FROM erp_records
+            WHERE deleted_at IS NULL
+            ORDER BY sn ASC
+        """)
         mdb_records = cur.fetchall()
 
         cur.execute("""
@@ -349,7 +368,7 @@ def get_directory_version(user=Depends(verify_jwt_user)):
 
 
 @router.get("/events")
-async def directory_live_events():
+async def directory_live_events(user=Depends(verify_jwt_user)):
     global MAIN_LOOP
     MAIN_LOOP = asyncio.get_running_loop()
     queue: asyncio.Queue = asyncio.Queue()
@@ -379,7 +398,7 @@ async def directory_live_events():
 
 
 @router.post("/ishtimara/upload")
-def upload_ishtimara(payload: IshtimaraUploadPayload, user=Depends(verify_jwt_user)):
+def upload_ishtimara(payload: IshtimaraUploadPayload, user=Depends(require_dir_editor)):
     plate_display = str(payload.plate_no or "").strip()
     plate_key = normalize_plate_key(plate_display)
     if not plate_key:
@@ -443,7 +462,7 @@ def upload_ishtimara(payload: IshtimaraUploadPayload, user=Depends(verify_jwt_us
 
 
 @router.post("/ishtimara/delete")
-def delete_ishtimara(payload: IshtimaraDeletePayload, user=Depends(verify_jwt_user)):
+def delete_ishtimara(payload: IshtimaraDeletePayload, user=Depends(require_dir_editor)):
     plate_key = normalize_plate_key(payload.plate_no)
     if not plate_key:
         raise HTTPException(status_code=400, detail="Valid Plate No is required.")
@@ -474,7 +493,7 @@ def delete_ishtimara(payload: IshtimaraDeletePayload, user=Depends(verify_jwt_us
 
 
 @router.post("/owner-doc/upload")
-def upload_owner_doc(payload: OwnerDocUploadPayload, user=Depends(verify_jwt_user)):
+def upload_owner_doc(payload: OwnerDocUploadPayload, user=Depends(require_dir_editor)):
     owner_key = str(payload.owner_key or "").strip().upper()
     if not owner_key:
         raise HTTPException(status_code=400, detail="Owner key is required.")
@@ -562,7 +581,7 @@ def upload_owner_doc(payload: OwnerDocUploadPayload, user=Depends(verify_jwt_use
 
 
 @router.post("/owner-doc/delete")
-def delete_owner_doc(payload: OwnerDocDeletePayload, user=Depends(verify_jwt_user)):
+def delete_owner_doc(payload: OwnerDocDeletePayload, user=Depends(require_dir_editor)):
     owner_key = str(payload.owner_key or "").strip().upper()
     if not owner_key:
         raise HTTPException(status_code=400, detail="Owner key is required.")
@@ -618,7 +637,7 @@ def delete_owner_doc(payload: OwnerDocDeletePayload, user=Depends(verify_jwt_use
 
 
 @router.post("/section-doc/upload")
-def upload_section_doc(payload: SectionDocUploadPayload, user=Depends(verify_jwt_user)):
+def upload_section_doc(payload: SectionDocUploadPayload, user=Depends(require_dir_editor)):
     section_key = str(payload.section_key or "").strip().upper()
     if not section_key:
         raise HTTPException(status_code=400, detail="Section key is required.")
@@ -724,7 +743,7 @@ def upload_section_doc(payload: SectionDocUploadPayload, user=Depends(verify_jwt
 
 
 @router.post("/section-doc/delete")
-def delete_section_doc(payload: SectionDocDeletePayload, user=Depends(verify_jwt_user)):
+def delete_section_doc(payload: SectionDocDeletePayload, user=Depends(require_dir_editor)):
     section_key = str(payload.section_key or "").strip().upper()
     if not section_key:
         raise HTTPException(status_code=400, detail="Section key is required.")
