@@ -85,18 +85,51 @@
             placeholder="Search owner, site, plate..."
             autocomplete="off"
           />
+          <button
+            type="button"
+            id="btnClearSearch"
+            class="search-clear-btn"
+            title="Clear search"
+            style="display: none"
+          >
+            <span class="material-icons" style="font-size: 15px">close</span>
+          </button>
         </div>
 
-        <button
-          class="export-excel-btn"
-          type="button"
-          id="btnExportExcel"
-          onclick="exportVatNonVatExcel()"
-          title="Export VAT & Non-VAT Unique Owners & Plates to Excel"
-        >
-          <span class="material-icons" style="font-size: 16px">table_view</span>
-          Export Excel
-        </button>
+        <div class="export-dropdown" id="exportDropdown">
+          <button
+            class="export-excel-btn"
+            type="button"
+            id="btnExportExcel"
+            title="Export to Excel"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <span class="material-icons" style="font-size: 16px">table_view</span>
+            <span id="exportBtnLabel">Export Excel</span>
+            <span class="material-icons" style="font-size: 16px">arrow_drop_down</span>
+          </button>
+          <div class="export-menu" id="exportMenu" role="menu">
+            <button
+              type="button"
+              class="export-menu-item"
+              role="menuitem"
+              onclick="exportCurrentViewExcel()"
+            >
+              <span class="material-icons" style="font-size: 16px">filter_alt</span>
+              Export Current View
+            </button>
+            <button
+              type="button"
+              class="export-menu-item"
+              role="menuitem"
+              onclick="exportAllExcel()"
+            >
+              <span class="material-icons" style="font-size: 16px">library_books</span>
+              Export All Sheets
+            </button>
+          </div>
+        </div>
 
         <button
           class="icon-button"
@@ -129,15 +162,81 @@
           <thead>
             <tr>
               <th class="col-sn">SN</th>
-              <th class="col-owner">Owner Name</th>
-              <th class="col-site">Site Name</th>
-              <th class="col-plate">Plate No</th>
-              <th class="col-period">Period (Work Start - Last Working Day)</th>
+              <th class="col-owner">
+                <div class="table-header-content">
+                  <span>Owner Name</span>
+                  <button
+                    class="excel-filter-button"
+                    type="button"
+                    data-filter-col="owner"
+                    onclick="openExcelFilter(event, 'owner', 'Owner Name')"
+                    title="Excel-style filter"
+                  >
+                    <span class="material-icons">filter_list</span>
+                  </button>
+                </div>
+              </th>
+              <th class="col-site">
+                <div class="table-header-content">
+                  <span>Site Name</span>
+                  <button
+                    class="excel-filter-button"
+                    type="button"
+                    data-filter-col="site"
+                    onclick="openExcelFilter(event, 'site', 'Site Name')"
+                    title="Excel-style filter"
+                  >
+                    <span class="material-icons">filter_list</span>
+                  </button>
+                </div>
+              </th>
+              <th class="col-company">
+                <div class="table-header-content">
+                  <span>Company</span>
+                  <button
+                    class="excel-filter-button"
+                    type="button"
+                    data-filter-col="company"
+                    onclick="openExcelFilter(event, 'company', 'Company')"
+                    title="Excel-style filter"
+                  >
+                    <span class="material-icons">filter_list</span>
+                  </button>
+                </div>
+              </th>
+              <th class="col-plate">
+                <div class="table-header-content">
+                  <span>Plate No</span>
+                  <button
+                    class="excel-filter-button"
+                    type="button"
+                    data-filter-col="plate"
+                    onclick="openExcelFilter(event, 'plate', 'Plate No')"
+                    title="Excel-style filter"
+                  >
+                    <span class="material-icons">filter_list</span>
+                  </button>
+                </div>
+              </th>
+              <th class="col-period">
+                <div class="table-header-content">
+                  <span>Period (Work Start - Last Working Day)</span>
+                  <button
+                    class="excel-filter-button"
+                    type="button"
+                    data-filter-col="period"
+                    onclick="openExcelFilter(event, 'period', 'Period')"
+                    title="Excel-style filter"
+                  >
+                    <span class="material-icons">filter_list</span>
+                  </button>
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody id="periodTableBody">
             <tr>
-              <td colspan="5" class="empty-state">Loading data...</td>
+              <td colspan="6" class="empty-state">Loading data...</td>
             </tr>
           </tbody>
         </table>
@@ -189,6 +288,47 @@
     <footer class="company-bottom-bar" id="companyBottomBar" aria-label="Companies">
       <span class="company-loading">Loading companies...</span>
     </footer>
+
+    <div class="excel-filter-popup" id="excelFilterPopup">
+      <div class="excel-filter-title" id="excelFilterTitle">Filter</div>
+      <div class="excel-sort-actions">
+        <button
+          id="excelSortAsc"
+          type="button"
+          onclick="sortActiveExcelColumn('asc')"
+        >
+          A → Z
+        </button>
+        <button
+          id="excelSortDesc"
+          type="button"
+          onclick="sortActiveExcelColumn('desc')"
+        >
+          Z → A
+        </button>
+      </div>
+      <input
+        id="excelFilterSearch"
+        type="search"
+        placeholder="Search values…"
+        oninput="searchExcelFilterOptions(this.value)"
+      />
+      <label class="excel-select-all">
+        <input
+          id="excelFilterSelectAll"
+          type="checkbox"
+          onchange="toggleExcelFilterOptions(this.checked)"
+        />
+        Select All
+      </label>
+      <div class="excel-filter-options" id="excelFilterOptions"></div>
+      <div class="excel-filter-actions">
+        <button type="button" onclick="clearActiveExcelFilter()">Clear</button>
+        <button type="button" class="apply" onclick="applyActiveExcelFilter()">
+          Apply
+        </button>
+      </div>
+    </div>
 
     <div id="toast" class="toast"></div>
     <script src="script/owner_site_period.js"></script>

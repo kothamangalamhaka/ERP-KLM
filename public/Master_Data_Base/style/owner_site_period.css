@@ -290,6 +290,22 @@ body {
   width: 190px;
 }
 
+.search-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+}
+
+.search-clear-btn:hover {
+  color: var(--text);
+}
+
 .icon-button {
   display: inline-flex;
   align-items: center;
@@ -307,12 +323,17 @@ body {
   border-color: var(--accent);
 }
 
+.export-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
 .export-excel-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 34px;
-  padding: 0 12px;
+  padding: 0 10px 0 12px;
   border-radius: 8px;
   border: 1px solid #15803d;
   background: #16a34a;
@@ -323,8 +344,54 @@ body {
   white-space: nowrap;
 }
 
-.export-excel-btn:hover {
+.export-excel-btn:hover:not(:disabled) {
   background: #15803d;
+}
+
+.export-excel-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.export-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 190px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+  padding: 4px;
+  display: none;
+  z-index: 50;
+}
+
+.export-menu.open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.export-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.export-menu-item:hover {
+  background: var(--surface-alt);
+  color: var(--accent);
 }
 
 .user-chip {
@@ -375,6 +442,160 @@ body {
   white-space: nowrap;
 }
 
+.table-header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.excel-filter-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.excel-filter-button .material-icons {
+  font-size: 15px;
+}
+
+.excel-filter-button:hover,
+.excel-filter-button.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.excel-filter-popup {
+  position: fixed;
+  z-index: 200;
+  display: none;
+  width: 260px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.28);
+}
+
+.excel-filter-popup.show {
+  display: block;
+}
+
+.excel-filter-title {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.excel-sort-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.excel-sort-actions button {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.excel-sort-actions button:hover,
+.excel-sort-actions button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+#excelFilterSearch {
+  width: 100%;
+  height: 32px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--text);
+  outline: none;
+  font-size: 12px;
+}
+
+#excelFilterSearch:focus {
+  border-color: var(--accent);
+}
+
+.excel-select-all,
+.excel-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 4px;
+  color: var(--text);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.excel-select-all {
+  margin-top: 6px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.excel-filter-options {
+  max-height: 230px;
+  overflow: auto;
+  padding: 4px 0;
+}
+
+.excel-option:hover {
+  background: var(--surface-alt);
+}
+
+.excel-option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.excel-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.excel-filter-actions button {
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.excel-filter-actions .apply {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
 .period-table tbody td {
   padding: 8px 12px;
   border: 1.5px solid var(--grid-border);
@@ -396,11 +617,14 @@ body {
 }
 
 .col-site {
-  min-width: 180px;
+  width: 1%;
+  white-space: nowrap;
+  padding: 0 !important;
 }
 
-.col-site {
-  min-width: 180px;
+.col-company {
+  width: 1%;
+  white-space: nowrap;
   padding: 0 !important;
 }
 
