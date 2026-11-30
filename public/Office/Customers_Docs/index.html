@@ -655,12 +655,61 @@
         gap: 6px;
       }
 
+      .ish-card.ish-uploaded {
+        cursor: pointer;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+
+      .ish-card.ish-uploaded:hover {
+        border-color: var(--primary, #2563eb);
+        background: var(--surface, #ffffff);
+      }
+
       .ish-plate {
         font-size: 12.5px;
         font-weight: 700;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+
+      .ish-context-menu {
+        display: none;
+        position: fixed;
+        z-index: 10050;
+        min-width: 175px;
+        background: var(--surface, #ffffff);
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: 10px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+        padding: 6px;
+        user-select: none;
+      }
+
+      .ish-context-item {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: var(--text, #0f172a);
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .ish-context-item:hover {
+        background: var(--surface-alt, #f1f5f9);
+      }
+
+      .ish-context-item.danger {
+        color: var(--danger, #dc2626);
       }
 
       .ish-actions {
@@ -1215,6 +1264,11 @@
     </div>
 
     <div id="toast" class="toast"></div>
+    <div
+      id="ishContextMenu"
+      class="ish-context-menu"
+      onclick="event.stopPropagation()"
+    ></div>
 
     <script>
       const TOKEN_KEY = "mubarak_vat_token";
@@ -1895,13 +1949,15 @@
           const info = ishtimaraMap[p.plateKey];
           if (info) {
             return `
-              <div class="ish-card">
-                <span class="ish-plate" title="${escapeHtml(p.plateDisplay)}">${escapeHtml(p.plateDisplay)}</span>
-                <span class="ish-actions">
-                  <button class="emoji-btn" type="button" title="View" onclick="previewProtectedFile('${escapeHtml(info.file_url)}', 'Ishtimara - ${escapeHtml(p.plateDisplay)}')">👁️</button>
-                  <button class="emoji-btn" type="button" title="Download" onclick="downloadProtectedFile('${escapeHtml(info.file_url)}')">⬇️</button>
-                  ${canEdit ? `<button class="emoji-btn" type="button" title="Replace" onclick="replaceIshtimara('${escapeHtml(p.plateDisplay)}')">🔄</button><button class="emoji-btn" type="button" title="Delete" onclick="deleteIshtimara('${escapeHtml(p.plateDisplay)}')">🗑️</button>` : ""}
-                </span>
+              <div class="ish-card ish-uploaded"
+                   data-plate="${escapeHtml(p.plateDisplay)}"
+                   data-url="${escapeHtml(info.file_url)}"
+                   data-can-edit="${canEdit ? "1" : "0"}"
+                   title="${escapeHtml(p.plateDisplay)} — Tap to View | Right-click for options"
+                   onclick="previewProtectedFile(this.dataset.url, 'Ishtimara - ' + this.dataset.plate)"
+                   oncontextmenu="openIshtimaraContextMenu(event, this)">
+                <span class="ish-plate">${escapeHtml(p.plateDisplay)}</span>
+                <span style="color:var(--success);font-size:12px;font-weight:700;">✓</span>
               </div>
             `;
           }
@@ -1913,6 +1969,56 @@
           `;
         }).join("");
       }
+
+      function closeIshtimaraContextMenu() {
+        const menu = document.getElementById("ishContextMenu");
+        if (menu) menu.style.display = "none";
+      }
+
+      function openIshtimaraContextMenu(e, el) {
+        e.preventDefault();
+        e.stopPropagation();
+        const menu = document.getElementById("ishContextMenu");
+        if (!menu || !el) return;
+
+        const plate = el.dataset.plate || "";
+        const url = el.dataset.url || "";
+        const canEdit = el.dataset.canEdit === "1";
+
+        menu.innerHTML = "";
+
+        const addItem = (label, onClick, isDanger = false) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `ish-context-item${isDanger ? " danger" : ""}`;
+          btn.textContent = label;
+          btn.onclick = () => {
+            closeIshtimaraContextMenu();
+            onClick();
+          };
+          menu.appendChild(btn);
+        };
+
+        addItem("👁️ View", () =>
+          previewProtectedFile(url, `Ishtimara - ${plate}`),
+        );
+        addItem("⬇️ Download", () => downloadProtectedFile(url));
+        if (canEdit) {
+          addItem("🔄 Replace", () => replaceIshtimara(plate));
+          addItem("🗑️ Delete", () => deleteIshtimara(plate), true);
+        }
+
+        menu.style.display = "block";
+        const left = Math.min(e.clientX, window.innerWidth - 190);
+        const top = Math.min(e.clientY, window.innerHeight - 170);
+        menu.style.left = `${Math.max(8, left)}px`;
+        menu.style.top = `${Math.max(8, top)}px`;
+      }
+
+      document.addEventListener("click", closeIshtimaraContextMenu);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeIshtimaraContextMenu();
+      });
 
       function uploadIshtimara(plateDisplay) {
         pickFileAndReadBase64(async (filename, b64) => {
