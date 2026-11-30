@@ -154,7 +154,7 @@ router.get("/data", async (req, res) => {
         const reportNet = invSumByPlateMonth[pNo]?.[m];
         if (reportNet === undefined) continue;
 
-        const roundedNet = Math.round(reportNet * 100) / 100;
+        const roundedNet = Number(reportNet.toFixed(2));
         if (!reportRevenueMap[eq.id]) reportRevenueMap[eq.id] = {};
         reportRevenueMap[eq.id][m] = roundedNet;
 
