@@ -408,7 +408,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                         <td class="bg-net-op" style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.netOpRev)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.kafil)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.owner)}</td>
-                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.inv)}</td>
+                        <td style="font-weight: 700 !important; background-colosr: #fef08a !important;">${fmt(totals.inv)}</td>
                         <td class="bg-pl pl-width" style="font-weight: 700 !important; background-color: #fef08a !important; color: ${totals.pl < 0 ? "red" : "black"};">${fmt(totals.pl)}</td>
                     </tr>
                 </tbody>
