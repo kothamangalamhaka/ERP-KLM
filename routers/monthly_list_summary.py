@@ -1,5 +1,8 @@
 import os
 import io
+import re
+import calendar
+import datetime
 import psycopg2
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
@@ -18,7 +21,7 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
         )
         cur = conn.cursor()
         
-        cur.execute("SELECT id, plate_no FROM equipments ORDER BY id ASC")
+        cur.execute("SELECT id, plate_no, purchase_date FROM equipments ORDER BY id ASC")
         equipments = cur.fetchall()
         
         # 🟢 SQL query to fetch data between From and To Date Range
@@ -34,32 +37,63 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
         columns = [desc[0] for desc in cur.description]
         logs_dicts = [dict(zip(columns, row)) for row in logs]
 
-        # 🟢 Fetch company mapping for accurate Kafil % calculation
-        comp_query = """
-            SELECT DISTINCT ON (UPPER(TRIM(plate_no)), EXTRACT(YEAR FROM date)::int, EXTRACT(MONTH FROM date)::int)
-                UPPER(TRIM(plate_no)) as plate_no,
-                EXTRACT(YEAR FROM date)::int as year,
-                EXTRACT(MONTH FROM date)::int as month,
-                company
-            FROM billing_records
-            WHERE (EXTRACT(YEAR FROM date)::int > %s OR (EXTRACT(YEAR FROM date)::int = %s AND EXTRACT(MONTH FROM date)::int >= %s))
-              AND (EXTRACT(YEAR FROM date)::int < %s OR (EXTRACT(YEAR FROM date)::int = %s AND EXTRACT(MONTH FROM date)::int <= %s))
-            ORDER BY UPPER(TRIM(plate_no)), EXTRACT(YEAR FROM date)::int, EXTRACT(MONTH FROM date)::int, id DESC
-        """
+        # 🟢 Fetch company & site mapping from vehicle_site_log (same as Dashboard)
         try:
-            cur.execute(comp_query, (from_y, from_y, from_m, to_y, to_y, to_m))
-            comp_rows = cur.fetchall()
+            cur.execute("""
+                SELECT plate_no, site_name, work_start_date, work_end_date
+                FROM vehicle_site_log
+                ORDER BY COALESCE(work_start_date, '1970-01-01') ASC, id ASC
+            """)
+            site_log_rows = cur.fetchall()
         except Exception:
-            comp_rows = []
+            site_log_rows = []
+
+        def norm_comp(raw_site):
+            if not raw_site: return None
+            s = raw_site.strip().lower()
+            if "haka" in s: return "Haka"
+            if "aljoda" in s or "al joda" in s or "joda" in s: return "Al Joda"
+            if "masar" in s or "wheel" in s: return "Masar Wheels"
+            if "we1" in s or "we 1" in s or "we-1" in s: return "We1"
+            return None
+
+        unwanted_site_re = re.compile(
+            r'\b(L\s*&\s*T\s+Solar|L\s*&\s*T|Hydro|rerunning|22|Z|Haka|Al\s*Joda|Aljoda|Masar\s*Wheels|Masar|We\s*1|We1|We-1)\b',
+            re.IGNORECASE
+        )
+        def clean_site(raw_site):
+            if not raw_site: return ""
+            c = unwanted_site_re.sub(" ", str(raw_site).strip())
+            c = re.sub(r'[-–—_/\\,|]+', ' ', c)
+            return re.sub(r'\s+', ' ', c).strip()
 
         company_map = {}
-        for r in comp_rows:
-            p_no, yr, mn, comp = r[0], r[1], r[2], r[3]
-            if p_no not in company_map:
-                company_map[p_no] = {}
-            if yr not in company_map[p_no]:
-                company_map[p_no][yr] = {}
-            company_map[p_no][yr][mn] = comp or "Not Work"
+        site_map = {}
+        for yr in range(from_y, to_y + 1):
+            sm = from_m if yr == from_y else 1
+            em = to_m if yr == to_y else 12
+            for mn in range(sm, em + 1):
+                m_start = datetime.date(yr, mn, 1)
+                m_end = datetime.date(yr, mn, calendar.monthrange(yr, mn)[1])
+                temp_map = {}
+                for row_s in site_log_rows:
+                    p_no = (row_s[0] or "").strip().upper()
+                    if not p_no: continue
+                    s_date, e_date = row_s[2], row_s[3]
+                    if s_date and s_date > m_end: continue
+                    if e_date and e_date < m_start: continue
+                    c_name = norm_comp(row_s[1])
+                    s_name = clean_site(row_s[1])
+                    if not c_name and not s_name: continue
+                    if p_no not in temp_map:
+                        temp_map[p_no] = {"comps": [], "sites": []}
+                    if c_name and c_name not in temp_map[p_no]["comps"]:
+                        temp_map[p_no]["comps"].append(c_name)
+                    if s_name and s_name not in temp_map[p_no]["sites"]:
+                        temp_map[p_no]["sites"].append(s_name)
+                for p_no, vals in temp_map.items():
+                    company_map.setdefault(p_no, {}).setdefault(yr, {})[mn] = " & ".join(vals["comps"]) if vals["comps"] else "Not Work"
+                    site_map.setdefault(p_no, {}).setdefault(yr, {})[mn] = " & ".join(vals["sites"])
         
         cur.close()
         conn.close()
@@ -78,6 +112,8 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
         fill_op_rev = PatternFill(start_color="C6E0B4", end_color="C6E0B4", fill_type="solid")
         fill_net_op = PatternFill(start_color="BDD7EE", end_color="BDD7EE", fill_type="solid")
         fill_pl = PatternFill(start_color="E8D0E8", end_color="E8D0E8", fill_type="solid")
+        fill_hdr_blue = PatternFill(start_color="8DB4E2", end_color="8DB4E2", fill_type="solid")
+        decimal_check_cols = {4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16}
 
         # 🟢 Generate Sheets for the Date Range
         for y in range(from_y, to_y + 1):
@@ -93,26 +129,29 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
                 ws = wb.create_sheet(title=f"{month_names[m]} {y}")
                 
                 # Title
-                ws.merge_cells("A1:O1")
+                ws.merge_cells("A1:P1")
                 title_cell = ws.cell(row=1, column=1, value=f"Monthly Income & Expenditure Statement :: {month_names[m]} {y}")
                 title_cell.font = Font(size=14, bold=True)
                 title_cell.alignment = center_align
                 ws.row_dimensions[1].height = 25
                 
-                # Header Row 1
-                ws.merge_cells("A2:B2"); ws.cell(row=2, column=1, value="EQ").alignment = center_align
-                ws.merge_cells("C2:I2"); ws.cell(row=2, column=3, value="Expenditures").alignment = center_align
-                ws.merge_cells("J2:K2"); ws.cell(row=2, column=10, value="Income").alignment = center_align
-                ws.merge_cells("L2:N2"); ws.cell(row=2, column=12, value="Commissions").alignment = center_align
-                ws.cell(row=2, column=15, value="").alignment = center_align
+                # Header Row 2 (Height increased + #8DB4E2 fill for blank header cells + P2:P3 merged)
+                ws.row_dimensions[2].height = 24
+                ws.merge_cells("A2:C2"); ws.cell(row=2, column=1, value="EQ").alignment = center_align
+                ws.merge_cells("D2:J2"); ws.cell(row=2, column=4, value="Expenditures").alignment = center_align
+                ws.merge_cells("K2:L2"); ws.cell(row=2, column=11, value="Income").alignment = center_align
+                ws.merge_cells("M2:O2"); ws.cell(row=2, column=13, value="Commissions").alignment = center_align
+                ws.merge_cells("P2:P3"); ws.cell(row=2, column=16, value="Profit or Loss").alignment = center_align
                 
-                for col in range(1, 16):
-                    ws.cell(row=2, column=col).font = bold_font
-                    ws.cell(row=2, column=col).border = thin_border
+                for col in range(1, 17):
+                    c2 = ws.cell(row=2, column=col)
+                    c2.font = bold_font
+                    c2.border = thin_border
+                    c2.fill = fill_pl if col == 16 else fill_hdr_blue
                 
-                # Header Row 2
-                headers = ["SN", "Plate no", "EQ Maintenance Cost", "Net Salary", "Santook Rent", "Debt", "PWAS", "Other", 
-                           "Total Operational Expenses", "Operational revenue", "Net OP Revenue", "Kafil", "Owner", "Investor", "Profit or Loss"]
+                # Header Row 3
+                headers = ["SN", "Plate no", "Site Name", "EQ Maintenance Cost", "Net Salary", "Santook Rent", "Debt", "PWAS", "Other", 
+                           "Total Operational Expenses", "Operational revenue", "Net OP Revenue", "Kafil", "Owner", "Investor"]
                 
                 ws.row_dimensions[3].height = 40
                 for col_idx, text in enumerate(headers, 1):
@@ -121,17 +160,35 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
                     cell.border = thin_border
                     cell.alignment = center_align
                     
-                    if col_idx == 9: cell.fill = fill_op_exp
-                    elif col_idx == 10: cell.fill = fill_op_rev
-                    elif col_idx == 11: cell.fill = fill_net_op
-                    elif col_idx == 15: cell.fill = fill_pl
+                    if col_idx == 10: cell.fill = fill_op_exp
+                    elif col_idx == 11: cell.fill = fill_op_rev
+                    elif col_idx == 12: cell.fill = fill_net_op
+                    else: cell.fill = fill_hdr_blue
+
+                # P3 border & fill for merged P2:P3
+                c_p3 = ws.cell(row=3, column=16)
+                c_p3.border = thin_border
+                c_p3.fill = fill_pl
                     
-                # Data Rows
+                # Filter equipments by purchase_date <= (y, m)
+                filtered_equipments = []
+                for eq in equipments:
+                    p_date = eq[2]
+                    if p_date is not None:
+                        if p_date.year > y or (p_date.year == y and p_date.month > m):
+                            continue
+                    filtered_equipments.append(eq)
+
+                # Data Rows (collect first to detect any decimals per column)
                 r_idx = 4
                 maint_tot = sal_tot = rent_tot = debt_tot = pwas_tot = other_tot = 0.0
                 tot_exp_tot = rev_tot = net_rev_tot = kafil_tot = owner_tot = inv_tot = pl_tot = 0.0
+                rows_buffer = []
+                cols_with_decimals = set()
 
-                for i, eq in enumerate(equipments, 1):
+                v = lambda x: "" if x == 0 else round(x, 2)
+
+                for i, eq in enumerate(filtered_equipments, 1):
                     log = next((item for item in month_logs if item["equipment_id"] == eq[0]), {})
                     
                     maint = float(log.get("maintenance_cost", 0) or 0)
@@ -189,66 +246,79 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
                     inv_tot += inv
                     pl_tot += pl
                     
-                    v = lambda x: "" if x == 0 else round(x, 2)
-                    
-                    row_data = [i, eq[1], v(maint), v(net_sal), v(rent), v(debt), v(pwas), v(other), 
+                    site_name = site_map.get(eq_plate_clean, {}).get(y, {}).get(m, "")
+                    row_data = [i, eq[1], site_name, v(maint), v(net_sal), v(rent), v(debt), v(pwas), v(other), 
                                 v(tot_op_exp), v(op_rev), v(net_op_rev), v(kafil), v(owner), v(inv), v(pl)]
-                    
-                    ws.row_dimensions[r_idx].height = 25
-                    
-                    for c_idx, val in enumerate(row_data, 1):
-                        cell = ws.cell(row=r_idx, column=c_idx, value=val)
-                        cell.border = thin_border
-                        cell.alignment = center_align
-                        if c_idx == 9: cell.fill = fill_op_exp
-                        elif c_idx == 10: cell.fill = fill_op_rev
-                        elif c_idx == 11: cell.fill = fill_net_op
-                        elif c_idx == 15: 
-                            cell.fill = fill_pl
-                            if pl < 0: cell.font = Font(color="FF0000")
-                    r_idx += 1
-
-                # 🟢 Enable Auto Filter on Data Rows (Row 3, Columns A to O) before Total
-                ws.auto_filter.ref = f"A3:O{r_idx - 1}"
-
-                # 🟢 Add TOTAL Row (Matching Web Statement)
-                ws.merge_cells(f"A{r_idx}:B{r_idx}")
-                tot_lbl = ws.cell(row=r_idx, column=1, value="TOTAL")
-                tot_lbl.font = bold_font
-                tot_lbl.alignment = center_align
-                ws.cell(row=r_idx, column=1).border = thin_border
-                ws.cell(row=r_idx, column=2).border = thin_border
+                    for c_idx in decimal_check_cols:
+                        val = row_data[c_idx - 1]
+                        if isinstance(val, (int, float)) and abs(val - round(val)) > 1e-9:
+                            cols_with_decimals.add(c_idx)
+                    rows_buffer.append((row_data, pl))
 
                 tot_vals = [
                     v(maint_tot), v(sal_tot), v(rent_tot), v(debt_tot), v(pwas_tot), v(other_tot),
                     v(tot_exp_tot), v(rev_tot), v(net_rev_tot), v(kafil_tot), v(owner_tot), v(inv_tot), v(pl_tot)
                 ]
-                for c_offset, t_val in enumerate(tot_vals, 3):
+                for c_offset, t_val in enumerate(tot_vals, 4):
+                    if c_offset in decimal_check_cols and isinstance(t_val, (int, float)) and abs(t_val - round(t_val)) > 1e-9:
+                        cols_with_decimals.add(c_offset)
+
+                for row_data, pl in rows_buffer:
+                    ws.row_dimensions[r_idx].height = 25
+                    for c_idx, val in enumerate(row_data, 1):
+                        cell = ws.cell(row=r_idx, column=c_idx, value=val)
+                        cell.border = thin_border
+                        cell.alignment = center_align
+                        if c_idx in cols_with_decimals and isinstance(val, (int, float)):
+                            cell.number_format = "0.00"
+                        if c_idx == 10: cell.fill = fill_op_exp
+                        elif c_idx == 11: cell.fill = fill_op_rev
+                        elif c_idx == 12: cell.fill = fill_net_op
+                        elif c_idx == 16: 
+                            cell.fill = fill_pl
+                            if pl < 0: cell.font = Font(color="FF0000")
+                    r_idx += 1
+
+                # 🟢 Enable Auto Filter on Data Rows (Row 3, Columns A to P) before Total
+                ws.auto_filter.ref = f"A3:P{r_idx - 1}"
+
+                # 🟢 Add TOTAL Row (Matching Web Statement)
+                ws.merge_cells(f"A{r_idx}:C{r_idx}")
+                tot_lbl = ws.cell(row=r_idx, column=1, value="TOTAL")
+                tot_lbl.font = bold_font
+                tot_lbl.alignment = center_align
+                ws.cell(row=r_idx, column=1).border = thin_border
+                ws.cell(row=r_idx, column=2).border = thin_border
+                ws.cell(row=r_idx, column=3).border = thin_border
+
+                for c_offset, t_val in enumerate(tot_vals, 4):
                     c = ws.cell(row=r_idx, column=c_offset, value=t_val)
                     c.font = bold_font
                     c.border = thin_border
                     c.alignment = center_align
-                    if c_offset == 9: c.fill = fill_op_exp
-                    elif c_offset == 10: c.fill = fill_op_rev
-                    elif c_offset == 11: c.fill = fill_net_op
-                    elif c_offset == 15:
+                    if c_offset in cols_with_decimals and isinstance(t_val, (int, float)):
+                        c.number_format = "0.00"
+                    if c_offset == 10: c.fill = fill_op_exp
+                    elif c_offset == 11: c.fill = fill_op_rev
+                    elif c_offset == 12: c.fill = fill_net_op
+                    elif c_offset == 16:
                         c.fill = fill_pl
                         if pl_tot < 0: c.font = Font(color="FF0000", bold=True)
                 ws.row_dimensions[r_idx].height = 25
                 r_idx += 1
                     
                 # Formatting Columns width
-                equal_width_cols = [2, 4, 6, 7, 8, 12, 13, 14] 
-                for col in range(1, 16):
+                equal_width_cols = [2, 5, 7, 8, 9, 13, 14, 15] 
+                for col in range(1, 17):
                     if col in equal_width_cols:
                         ws.column_dimensions[get_column_letter(col)].width = 15 
-                    elif col == 15: # 🟢 Profit or Loss Column Width
+                    elif col in (3, 16): # 🟢 Site Name & Profit or Loss Column Width
                         ws.column_dimensions[get_column_letter(col)].width = 18 
                     else:
                         ws.column_dimensions[get_column_letter(col)].width = 14
                         
-                # 🟢 NEW: Freeze Row 3 and Columns A & B (SN & Plate No)
-                ws.freeze_panes = "C4"
+                # 🟢 NEW: Freeze Row 3 and Columns A, B & C (SN, Plate No & Site Name)
+                ws.freeze_panes = "D4"
 
         if len(wb.sheetnames) == 0:
             wb.create_sheet("No Data")

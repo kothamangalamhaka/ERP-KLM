@@ -124,6 +124,7 @@ let rawLogsCache = [];
 
 const colTitleMap = {
   plate_no: "Plate no",
+  site_name: "Site Name",
   maint: "EQ Maintenance Cost",
   netSal: "Net Salary",
   rent: "Santook Rent",
@@ -140,8 +141,8 @@ const colTitleMap = {
 };
 
 function getRowColValue(item, colKey) {
-  if (colKey === "plate_no") {
-    return item.plate_no ? String(item.plate_no).trim() : "__BLANK__";
+  if (colKey === "plate_no" || colKey === "site_name") {
+    return item[colKey] ? String(item[colKey]).trim() : "__BLANK__";
   }
   const val = Number(item[colKey] || 0);
   return val === 0 ? "__BLANK__" : val.toFixed(2);
@@ -200,15 +201,16 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                 <table id="table-${m}">
                     <thead>
                         <tr>
-                            <th colspan="2" class="th-main">EQ</th>
+                            <th colspan="3" class="th-main">EQ</th>
                             <th colspan="7" class="th-main">Expenditures</th>
                             <th colspan="2" class="th-main">Income</th>
                             <th colspan="3" class="th-main">Commissions</th>
-                            <th class="th-main"></th>
+                            <th rowspan="2" class="bg-pl pl-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('pl', event)" title="Right-click to filter">Profit or Loss${fInd("pl")}</th>
                         </tr>
                         <tr>
                             <th>SN</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('plate_no', event)" title="Right-click to filter">Plate no${fInd("plate_no")}</th>
+                            <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('site_name', event)" title="Right-click to filter">Site Name${fInd("site_name")}</th>
                             <th class="col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('maint', event)" title="Right-click to filter">EQ Maintenance Cost${fInd("maint")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('netSal', event)" title="Right-click to filter">Net Salary${fInd("netSal")}</th>
                             <th class="col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('rent', event)" title="Right-click to filter">Santook Rent${fInd("rent")}</th>
@@ -221,7 +223,6 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('kafil', event)" title="Right-click to filter">Kafil${fInd("kafil")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('owner', event)" title="Right-click to filter">Owner${fInd("owner")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('inv', event)" title="Right-click to filter">Investor${fInd("inv")}</th>
-                            <th class="bg-pl pl-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('pl', event)" title="Right-click to filter">Profit or Loss${fInd("pl")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -246,6 +247,13 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
     let processedRows = [];
 
     equipments.forEach((eq) => {
+      if (eq.purchase_date) {
+        const [py, pm] = String(eq.purchase_date)
+          .slice(0, 10)
+          .split("-")
+          .map(Number);
+        if (py > year || (py === year && pm > m)) return;
+      }
       const log = monthLogs.find((x) => x.equipment_id === eq.id) || {};
       const maint = Number(log.maintenance_cost || 0),
         basic = Number(log.basic_salary || 0),
@@ -266,6 +274,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
         typeof compObj === "object"
           ? compObj.company || "Not Work"
           : compObj || "Not Work";
+      const siteName = typeof compObj === "object" ? compObj.site || "" : "";
 
       let kafilPctVal = 0;
       if (log.kafil_pct !== null && log.kafil_pct !== undefined) {
@@ -297,6 +306,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
       processedRows.push({
         eq_id: eq.id,
         plate_no: (eq.plate_no || "").trim(),
+        site_name: siteName,
         maint,
         netSal,
         rent,
@@ -330,7 +340,10 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
       filteredRows.sort((a, b) => {
         let valA = a[currentSortCol.col];
         let valB = b[currentSortCol.col];
-        if (currentSortCol.col === "plate_no") {
+        if (
+          currentSortCol.col === "plate_no" ||
+          currentSortCol.col === "site_name"
+        ) {
           valA = (valA || "").toString().trim();
           valB = (valB || "").toString().trim();
           return currentSortCol.dir === "asc"
@@ -363,6 +376,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                 <tr>
                     <td>${idx + 1}</td>
                     <td><b>${r.plate_no}</b></td>
+                    <td>${r.site_name || ""}</td>
                     <td>${fmt(r.maint)}</td>
                     <td>${fmt(r.netSal)}</td>
                     <td>${fmt(r.rent)}</td>
@@ -381,21 +395,21 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
     });
 
     html += `
-                    <tr style="font-weight: bold; background: #fafafa;">
-                        <td colspan="2">TOTAL</td>
-                        <td>${fmt(totals.maint)}</td>
-                        <td>${fmt(totals.netSal)}</td>
-                        <td>${fmt(totals.rent)}</td>
-                        <td>${fmt(totals.debt)}</td>
-                        <td>${fmt(totals.pwas)}</td>
-                        <td>${fmt(totals.other)}</td>
-                        <td class="bg-op-exp">${fmt(totals.totOpExp)}</td>
-                        <td class="bg-op-rev">${fmt(totals.opRev)}</td>
-                        <td class="bg-net-op">${fmt(totals.netOpRev)}</td>
-                        <td>${fmt(totals.kafil)}</td>
-                        <td>${fmt(totals.owner)}</td>
-                        <td>${fmt(totals.inv)}</td>
-                        <td class="bg-pl pl-width" style="color: ${totals.pl < 0 ? "red" : "black"};">${fmt(totals.pl)}</td>
+                    <tr class="summary-total-row" style="font-weight: 700 !important; background-color: #fef08a !important;">
+                        <td colspan="3" style="font-weight: 700 !important; background-color: #fef08a !important;">TOTAL</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.maint)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.netSal)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.rent)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.debt)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.pwas)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.other)}</td>
+                        <td class="bg-op-exp" style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.totOpExp)}</td>
+                        <td class="bg-op-rev" style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.opRev)}</td>
+                        <td class="bg-net-op" style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.netOpRev)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.kafil)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.owner)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.inv)}</td>
+                        <td class="bg-pl pl-width" style="font-weight: 700 !important; background-color: #fef08a !important; color: ${totals.pl < 0 ? "red" : "black"};">${fmt(totals.pl)}</td>
                     </tr>
                 </tbody>
             </table>
@@ -441,6 +455,13 @@ function openColumnFilterMenu(colKey, x, y) {
   activeMonths.forEach((m) => {
     const monthLogs = rawLogsCache.filter((l) => l.month === m);
     rawEquipmentsCache.forEach((eq) => {
+      if (eq.purchase_date) {
+        const [py, pm] = String(eq.purchase_date)
+          .slice(0, 10)
+          .split("-")
+          .map(Number);
+        if (py > selectedYear || (py === selectedYear && pm > m)) return;
+      }
       const log = monthLogs.find((x) => x.equipment_id === eq.id) || {};
       const maint = Number(log.maintenance_cost || 0);
       const basic = Number(log.basic_salary || 0);
@@ -481,8 +502,10 @@ function openColumnFilterMenu(colKey, x, y) {
       const inv = Number(log.investor_comm || 0);
       const pl = netOpRev - (kafil + owner + inv);
 
+      const siteName = typeof compObj === "object" ? compObj.site || "" : "";
       const rowItem = {
         plate_no: (eq.plate_no || "").trim(),
+        site_name: siteName,
         maint,
         netSal,
         rent,
@@ -524,7 +547,7 @@ function openColumnFilterMenu(colKey, x, y) {
   });
 
   let sortedValues = [];
-  if (colKey === "plate_no") {
+  if (colKey === "plate_no" || colKey === "site_name") {
     sortedValues = Array.from(valueSet).sort((a, b) =>
       a.localeCompare(b, undefined, { numeric: true }),
     );

@@ -303,6 +303,28 @@ body {
   color: #f8fafc !important;
 }
 
+#columnSortSection,
+#plateSortSection,
+.excel-filter-search {
+  border-bottom-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+#columnSortSection button,
+#plateSortSection button,
+.excel-filter-menu button:not(.btn-blue):not(.btn-primary) {
+  background: rgba(30, 41, 59, 0.9) !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  color: #f8fafc !important;
+}
+
+.excel-filter-header span[onclick] {
+  color: #94a3b8 !important;
+}
+
+.excel-filter-header span[onclick]:hover {
+  color: #ffffff !important;
+}
+
 .excel-filter-menu button:hover,
 .excel-filter-list li:hover,
 .year-context-list li:hover {
