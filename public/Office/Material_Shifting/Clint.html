@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Material Shifting — Client Statement</title>
+    <script>
+      (function () {
+        const saved =
+          localStorage.getItem("materialShiftingTheme") ||
+          (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", saved);
+      })();
+    </script>
+    <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap.min.css" />
+    <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+    <script src="/node_xlsx_scripts/html2canvas.min.js"></script>
+    <script src="/node_xlsx_scripts/jspdf.umd.min.js"></script>
+    <script src="/node_xlsx_scripts/jspdf.plugin.autotable.min.js"></script>
+    <style>
+      :root {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --text: #0f172a;
+        --text-muted: #64748b;
+        --border: #cbd5e1;
+        --table-header-bg: #0f172a;
+        --table-header-color: #ffffff;
+      }
+      [data-theme="dark"] {
+        --bg: #0b1329;
+        --surface: #131f37;
+        --surface-alt: #1a2947;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: #233554;
+        --table-header-bg: #080d1a;
+        --table-header-color: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .top-ribbon {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .theme-toggle-btn {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 4px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        height: 31px;
+      }
+      .form-control, .form-select {
+        background: var(--surface);
+        color: var(--text);
+        border-color: var(--border);
+      }
+      .form-control:focus, .form-select:focus {
+        background: var(--surface);
+        color: var(--text);
+      }
+      .statement-wrapper {
+        max-width: 960px;
+        width: 100%;
+        margin: 18px auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px 28px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      }
+      .stmt-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .stmt-table th {
+        background: var(--table-header-bg);
+        color: var(--table-header-color);
+        padding: 9px 10px;
+        border: 1px solid var(--border);
+        text-align: center;
+      }
+      .stmt-table td {
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .stmt-table tfoot td {
+        background: var(--surface-alt);
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-ribbon">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-bold fs-6 me-2">
+          <i class="fa-solid fa-file-invoice-dollar text-primary me-1"></i> Client Statement
+        </span>
+        <select id="clientSelect" class="form-select form-select-sm" style="width: 240px;">
+          <option value="">-- Select Customer --</option>
+        </select>
+        <input type="date" id="startDate" class="form-control form-control-sm" style="width: 145px;" />
+        <input type="date" id="endDate" class="form-control form-control-sm" style="width: 145px;" />
+        <button class="btn btn-primary btn-sm" onclick="fetchStatement()">
+          <i class="fa-solid fa-magnifying-glass me-1"></i> Fetch
+        </button>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button class="btn btn-danger btn-sm" onclick="downloadA4Pdf()">
+          <i class="fa-solid fa-file-pdf me-1"></i> A4 PDF
+        </button>
+        <button class="btn btn-success btn-sm" onclick="exportStatementExcel()">
+          <i class="fa-solid fa-file-excel me-1"></i> Excel
+        </button>
+        <button class="btn btn-info btn-sm text-dark fw-semibold" onclick="copyStatementAsPng()">
+          <i class="fa-solid fa-image me-1"></i> Copy PNG
+        </button>
+        <a href="/Office/Material_Shifting/index.html" class="btn btn-outline-primary btn-sm">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back
+        </a>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="toastMsg" class="alert py-2 px-3 small mx-auto mt-2" style="display: none; max-width: 960px; width: 95%;"></div>
+
+    <div id="statementCaptureArea" class="statement-wrapper">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+          <h4 class="m-0 fw-bold" id="stmtClientTitle">Select Customer</h4>
+          <div class="small text-muted mt-1" id="stmtPeriodLabel">Period: -</div>
+        </div>
+        <div class="text-end small" id="stmtClientHeader">
+          <div class="fw-bold">Client ID: -</div>
+        </div>
+      </div>
+
+      <table class="stmt-table">
+        <thead>
+          <tr>
+            <th style="width: 50px;">#</th>
+            <th style="width: 115px;">Date</th>
+            <th>Description</th>
+            <th style="width: 130px;">Dr</th>
+            <th style="width: 130px;">Cr</th>
+          </tr>
+        </thead>
+        <tbody id="stmtBody">
+          <tr><td colspan="5" class="text-center py-4 text-muted">Select a customer and click Fetch.</td></tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" class="text-end">Grand Total:</td>
+            <td id="stmtTotalDr" class="text-end">0.00</td>
+            <td id="stmtTotalCr" class="text-end">0.00</td>
+          </tr>
+          <tr>
+            <td colspan="3" class="text-end">Balance Due:</td>
+            <td colspan="2" id="stmtNetBalance" class="text-end text-primary fs-6">0.00</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <script>
+      const TOKEN_KEY = "materialShiftingToken";
+      const PY_API = "/py/material-shifting";
+      let currentStatementData = null;
+
+      function escHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function syncThemeIcon() {
+        const cur = document.documentElement.getAttribute("data-theme") || "light";
+        document.getElementById("themeIcon").textContent = cur === "dark" ? "☀" : "🌙";
+      }
+      function toggleTheme() {
+        const cur = document.documentElement.getAttribute("data-theme") || "light";
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("materialShiftingTheme", next);
+        syncThemeIcon();
+      }
+      syncThemeIcon();
+
+      function showToast(msg, type = "success") {
+        const el = document.getElementById("toastMsg");
+        el.className = `alert alert-${type} py-2 px-3 small mx-auto mt-2`;
+        el.textContent = msg;
+        el.style.display = "block";
+        setTimeout(() => { el.style.display = "none"; }, 3500);
+      }
+
+      function authHeaders() {
+        return { Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || "") };
+      }
+
+      async function initPage() {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (!token) {
+          window.location.href = "/Office/Material_Shifting/index.html";
+          return;
+        }
+        document.getElementById("startDate").value = "2020-01-01";
+        document.getElementById("endDate").value = new Date().toLocaleDateString("en-CA");
+
+        const res = await fetch(`${PY_API}/clients`, { headers: authHeaders() });
+        if (!res.ok) {
+          window.location.href = "/Office/Material_Shifting/index.html";
+          return;
+        }
+        const data = await res.json();
+        const sel = document.getElementById("clientSelect");
+        sel.innerHTML =
+          '<option value="">-- Select Customer --</option>' +
+          (data.clients || [])
+            .map((c) => `<option value="${c.id}">${escHtml(c.client_code)} - ${escHtml(c.name_en)}</option>`)
+            .join("");
+      }
+
+      async function fetchStatement() {
+        const cid = document.getElementById("clientSelect").value;
+        const start = document.getElementById("startDate").value;
+        const end = document.getElementById("endDate").value;
+        if (!cid) return showToast("Please select a customer.", "danger");
+
+        const res = await fetch(
+          `${PY_API}/client-statement?client_id=${encodeURIComponent(cid)}&start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}`,
+          { headers: authHeaders() }
+        );
+        const data = await res.json();
+        if (!res.ok) return showToast(data.detail || "Failed to fetch statement", "danger");
+        currentStatementData = data;
+        renderStatement(data);
+      }
+
+      function renderStatement(data) {
+        const c = data.client;
+        document.getElementById("stmtClientTitle").textContent = c.name_en || "Customer";
+        document.getElementById("stmtPeriodLabel").textContent = `Period: ${data.start_date} to ${data.end_date}`;
+        document.getElementById("stmtClientHeader").innerHTML = `
+          <div class="fw-bold fs-6">Client ID: ${escHtml(c.client_code)}</div>
+          <div dir="rtl">${escHtml(c.name_ar || "")}</div>
+          <div>VAT: ${escHtml(c.vat_no || "-")} | CRN: ${escHtml(c.crn || "-")}</div>
+        `;
+
+        const tbody = document.getElementById("stmtBody");
+        const rows = data.rows || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">No transactions in this period.</td></tr>';
+        } else {
+          tbody.innerHTML = rows
+            .map(
+              (r, i) => `
+            <tr>
+              <td class="text-center">${i + 1}</td>
+              <td class="text-center">${escHtml(r.date || "-")}</td>
+              <td>${escHtml(r.description).replace(/\n/g, "<br>")}</td>
+              <td class="text-end">${r.dr > 0 ? Number(r.dr).toFixed(2) : "-"}</td>
+              <td class="text-end">${r.cr > 0 ? Number(r.cr).toFixed(2) : "-"}</td>
+            </tr>`
+            )
+            .join("");
+        }
+
+        document.getElementById("stmtTotalDr").textContent = Number(data.total_dr || 0).toFixed(2);
+        document.getElementById("stmtTotalCr").textContent = Number(data.total_cr || 0).toFixed(2);
+        document.getElementById("stmtNetBalance").textContent = Number(data.net_balance || 0).toFixed(2);
+      }
+
+      function downloadA4Pdf() {
+        if (!currentStatementData) return showToast("Fetch a statement first.", "danger");
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        const c = currentStatementData.client;
+
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text(c.name_en || "Customer Statement", 14, 16);
+
+        doc.setFontSize(9.5);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Client ID: ${c.client_code}`, 196, 16, { align: "right" });
+        doc.text(`VAT No: ${c.vat_no || "-"}   |   CRN: ${c.crn || "-"}`, 14, 23);
+        doc.text(`Period: ${currentStatementData.start_date} to ${currentStatementData.end_date}`, 14, 28);
+
+        const bodyRows = (currentStatementData.rows || []).map((r, i) => [
+          i + 1,
+          r.date || "-",
+          r.description,
+          r.dr > 0 ? Number(r.dr).toFixed(2) : "-",
+          r.cr > 0 ? Number(r.cr).toFixed(2) : "-",
+        ]);
+
+        doc.autoTable({
+          startY: 38,
+          margin: { left: 14, right: 14, top: 14, bottom: 16 },
+          head: [["#", "Date", "Description", "Dr", "Cr"]],
+          body: bodyRows,
+          foot: [
+            ["", "", "Grand Total:", Number(currentStatementData.total_dr).toFixed(2), Number(currentStatementData.total_cr).toFixed(2)],
+            ["", "", "Balance Due:", "", Number(currentStatementData.net_balance).toFixed(2)],
+          ],
+          styles: { fontSize: 9, cellPadding: 2.5 },
+          headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], halign: "center" },
+          footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
+          columnStyles: {
+            0: { halign: "center", cellWidth: 12 },
+            1: { halign: "center", cellWidth: 26 },
+            3: { halign: "right", cellWidth: 28 },
+            4: { halign: "right", cellWidth: 28 },
+          },
+          didDrawPage: (d) => {
+            doc.setFontSize(8);
+            doc.text(`Page ${doc.internal.getNumberOfPages()}`, 196, 289, { align: "right" });
+          },
+        });
+
+        doc.save(`Statement_${c.client_code}.pdf`);
+      }
+
+      function exportStatementExcel() {
+        const cid = document.getElementById("clientSelect").value;
+        const start = document.getElementById("startDate").value;
+        const end = document.getElementById("endDate").value;
+        if (!cid) return showToast("Select a customer first.", "danger");
+        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
+        window.open(
+          `${PY_API}/client-statement/export?client_id=${encodeURIComponent(cid)}&start_date=${encodeURIComponent(start)}&end_date=${encodeURIComponent(end)}&token=${token}`,
+          "_blank"
+        );
+      }
+
+      async function copyStatementAsPng() {
+        if (!currentStatementData) return showToast("Fetch a statement first.", "danger");
+        const source = document.getElementById("statementCaptureArea");
+        const clone = source.cloneNode(true);
+        clone.style.position = "fixed";
+        clone.style.left = "-99999px";
+        clone.style.top = "0";
+        clone.style.width = "960px";
+        clone.style.maxWidth = "none";
+        clone.style.margin = "0";
+        clone.style.overflow = "visible";
+        document.body.appendChild(clone);
+
+        try {
+          const canvas = await html2canvas(clone, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--surface").trim() || "#ffffff",
+          });
+          canvas.toBlob(async (blob) => {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+              showToast("High-quality PNG copied to clipboard!");
+            } catch (err) {
+              showToast("Clipboard copy failed: " + err.message, "danger");
+            }
+          }, "image/png");
+        } finally {
+          document.body.removeChild(clone);
+        }
+      }
+
+      initPage();
+    </script>
+  </body>
+</html>

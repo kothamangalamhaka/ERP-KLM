@@ -1,0 +1,2129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Material Shifting — ERP</title>
+    <script>
+      (function () {
+        const saved =
+          localStorage.getItem("materialShiftingTheme") ||
+          (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", saved);
+      })();
+    </script>
+    <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap.min.css" />
+    <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+    <style>
+      :root {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-alt: #f8fafc;
+        --text: #0f172a;
+        --text-muted: #64748b;
+        --border: #cbd5e1;
+        --table-header-bg: #0f172a;
+        --table-header-color: #ffffff;
+        --accent: #2563eb;
+      }
+      [data-theme="dark"] {
+        --bg: #0b1329;
+        --surface: #131f37;
+        --surface-alt: #1a2947;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: #233554;
+        --table-header-bg: #080d1a;
+        --table-header-color: #f8fafc;
+        --accent: #3b82f6;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      /* Glassmorphism Auth Overlay */
+      .auth-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9000;
+        background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.28), transparent 45%),
+                    radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.22), transparent 45%),
+                    var(--bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .auth-glass-card {
+        width: 100%;
+        max-width: 390px;
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+      }
+      [data-theme="dark"] .auth-glass-card {
+        background: rgba(19, 31, 55, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .auth-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 14px;
+        background: var(--surface-alt);
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+      }
+      .auth-tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        padding: 6px;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .auth-tab-btn.active {
+        background: var(--accent);
+        color: #fff;
+      }
+      /* Top Ribbon */
+      .top-ribbon {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+        z-index: 20;
+      }
+      .ribbon-title {
+        font-size: 16px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ribbon-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .theme-toggle-btn {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 4px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        height: 31px;
+      }
+      /* Main Table Container with Sticky Header */
+      .main-content {
+        flex: 1;
+        padding: 12px 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .table-scroll-wrap {
+        flex: 1;
+        overflow: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        position: relative;
+      }
+      table.main-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 12.5px;
+      }
+      table.main-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--table-header-bg);
+        color: var(--table-header-color);
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--border);
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+        text-align: center;
+        white-space: nowrap;
+      }
+      table.main-table tbody td {
+        padding: 8px;
+        border-bottom: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      table.main-table tbody tr:hover {
+        background: var(--surface-alt);
+      }
+      .file-pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+      }
+      .file-pill.uploaded {
+        background-color: #22c55e !important;
+        color: #000000 !important;
+        border: 1px solid #15803d !important;
+      }
+      .file-pill.pending {
+        background-color: #facc15 !important;
+        color: #000000 !important;
+        border: 1px solid #ca8a04 !important;
+      }
+      .ms-modal-box .table,
+      .items-popup-table {
+        --bs-table-bg: var(--surface);
+        --bs-table-color: var(--text);
+        --bs-table-border-color: var(--border);
+        color: var(--text);
+        background-color: var(--surface);
+      }
+      .ms-modal-box .table td,
+      .ms-modal-box .table th {
+        background-color: var(--surface);
+        color: var(--text);
+        border-color: var(--border);
+      }
+      .ms-modal-box .table thead th {
+        background-color: var(--table-header-bg);
+        color: var(--table-header-color);
+      }
+      .kpi-text-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .kpi-text-strip span strong {
+        font-weight: 700;
+      }
+      .outstanding-badge {
+        background: #dc2626;
+        color: #fff;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 6px;
+        display: inline-block;
+      }
+      /* Custom Context Menu */
+      .ctx-menu {
+        position: fixed;
+        z-index: 9500;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        min-width: 150px;
+        padding: 4px;
+        display: none;
+      }
+      .ctx-menu button {
+        width: 100%;
+        text-align: left;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        padding: 7px 10px;
+        border-radius: 6px;
+        font-size: 12.5px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ctx-menu button:hover {
+        background: var(--surface-alt);
+      }
+      /* Modals */
+      .ms-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.68);
+        backdrop-filter: blur(4px);
+        z-index: 5000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .ms-modal-box {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        width: 100%;
+        max-width: 960px;
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+      }
+      .ms-modal-box.sm { max-width: 480px; }
+      .ms-modal-box.md { max-width: 720px; }
+      .ms-modal-box.xl { max-width: 1120px; }
+      .ms-modal-header {
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--surface-alt);
+      }
+      .ms-modal-body {
+        padding: 16px 18px;
+        overflow-y: auto;
+        flex: 1;
+      }
+      .ms-modal-footer {
+        padding: 10px 18px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        background: var(--surface-alt);
+      }
+      .form-control, .form-select {
+        background: var(--surface);
+        color: var(--text);
+        border-color: var(--border);
+      }
+      .form-control:focus, .form-select:focus {
+        background: var(--surface);
+        color: var(--text);
+      }
+      .client-info-box {
+        background: var(--surface-alt);
+        border: 1px dashed var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12px;
+      }
+      .items-popup-table th {
+        background: var(--table-header-bg);
+        color: var(--table-header-color);
+        font-size: 12px;
+        padding: 7px;
+        text-align: center;
+      }
+      .items-popup-table td {
+        padding: 5px;
+        vertical-align: middle;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Glassmorphism Login Overlay -->
+    <div id="authOverlay" class="auth-overlay">
+      <div class="auth-glass-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="m-0 fw-bold">
+            <i class="fa-solid fa-truck-moving me-2 text-primary"></i>Material Shifting
+          </h5>
+          <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+            <span class="theme-icon-sync">🌙</span>
+          </button>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" id="tabLoginBtn" class="auth-tab-btn active" onclick="switchAuthTab('login')">Login</button>
+          <button type="button" id="tabSignupBtn" class="auth-tab-btn" onclick="switchAuthTab('signup')">Signup</button>
+        </div>
+
+        <div id="authMsg" class="alert py-2 px-3 small" style="display: none;"></div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Username</label>
+            <input type="text" id="loginUsername" class="form-control form-control-sm" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold mb-1">Password</label>
+            <input type="password" id="loginPassword" class="form-control form-control-sm" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold py-2">Login</button>
+        </form>
+
+        <form id="signupForm" onsubmit="handleSignup(event)" style="display: none;">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Username</label>
+            <input type="text" id="signupUsername" class="form-control form-control-sm" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1">Full Name</label>
+            <input type="text" id="signupFullName" class="form-control form-control-sm" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold mb-1">Password</label>
+            <input type="password" id="signupPassword" class="form-control form-control-sm" required />
+          </div>
+          <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold py-2">Request Access</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" style="display: none; height: 100vh; flex-direction: column;">
+      <div class="top-ribbon">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="ribbon-title me-2" style="cursor: pointer;" onclick="toggleHighlights()" title="Click to toggle row highlights">
+            <i class="fa-solid fa-truck-ramp-box text-primary"></i>
+            <span>Material Shifting</span>
+          </div>
+          <div class="kpi-text-strip">
+            <span>Total: <strong id="kpiTotal">0</strong></span>
+            <span>Received: <strong id="kpiReceived">0</strong></span>
+            <span>Not Received: <strong id="kpiNotReceived">0</strong></span>
+            <span>Partial: <strong id="kpiPartial">0</strong></span>
+            <span>Excess: <strong id="kpiExcess">0</strong></span>
+            <span>Outstanding: <strong id="kpiOutstanding">0</strong></span>
+            <span style="opacity: 0.4;">|</span>
+            <span style="opacity: 0.4;">|</span>
+            <span>Delivery: <strong id="kpiDeliverySum">0.00</strong></span>
+            <span style="opacity: 0.4;">|</span>
+            <span>Received: <strong id="kpiReceivedSum">0.00</strong></span>
+            <span style="opacity: 0.4;">|</span>
+            <span>Remaining: <strong id="kpiRemainingSum">0.00</strong></span>
+          </div>
+        </div>
+
+        <div class="ribbon-actions">
+          <input
+            type="text"
+            id="searchInput"
+            class="form-control form-control-sm"
+            style="width: 210px;"
+            placeholder="Search client, PO, quote..."
+            oninput="renderEntriesTable()"
+          />
+          <button class="btn btn-outline-primary btn-sm" onclick="openCustomersModal()">
+            <i class="fa-solid fa-users me-1"></i> Add New Customers
+          </button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="openItemListModal()">
+            <i class="fa-solid fa-boxes-packing me-1"></i> Item List
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="openEntryModal()">
+            <i class="fa-solid fa-plus me-1"></i> Add Entry
+          </button>
+          <button class="btn btn-success btn-sm" onclick="exportEntriesExcel()">
+            <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+          </button>
+          <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+            <span class="theme-icon-sync">🌙</span>
+          </button>
+          <div class="position-relative">
+            <button type="button" class="theme-toggle-btn" onclick="toggleUserMenu(event)" title="User Menu">
+              👤
+            </button>
+            <div id="userMenuDropdown" class="ctx-menu" style="right: 0; left: auto; top: 38px; min-width: 170px;">
+              <div id="userMenuName" class="px-2 py-1 small fw-bold border-bottom mb-1" style="opacity: 0.75;"></div>
+              <button type="button" onclick="window.location.href='./Dashboard.html'">
+                <i class="fa-solid fa-chart-line text-primary"></i> Dashboard
+              </button>
+              <button type="button" onclick="window.location.href='./Clint.html'">
+                <i class="fa-solid fa-file-invoice-dollar text-success"></i> Client Statement
+              </button>
+              <button type="button" id="adminNavBtn" style="display: none;" onclick="window.location.href='./admin/index.html'">
+                <i class="fa-solid fa-user-shield text-warning"></i> Admin
+              </button>
+              <button type="button" onclick="logout()">
+                <i class="fa-solid fa-right-from-bracket text-danger"></i> Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="main-content">
+        <div id="toastMsg" class="alert py-2 px-3 small mb-2" style="display: none;"></div>
+        <div class="table-scroll-wrap">
+          <table class="main-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Client ID</th>
+                <th>Client Name</th>
+                <th>PO No</th>
+                <th>PO File</th>
+                <th>Quote No</th>
+                <th>Quote File</th>
+                <th>Quotation Amount</th>
+                <th>Delivery Note No</th>
+                <th>Delivery Date</th>
+                <th>Location</th>
+                <th>Delivery Note</th>
+                <th>Delivery Amount</th>
+                <th>Gap (Days)</th>
+                <th>Payment Date</th>
+                <th>Remaining Gap</th>
+                <th>Payment Status</th>
+                <th>Payment Received</th>
+                <th>Remaining Balance</th>
+                <th>Purchase Cost</th>
+                <th>Other Exp</th>
+                <th>Total Cost</th>
+                <th>Profit / Loss</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="entriesBody">
+              <tr><td colspan="23" class="text-center py-4">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right-Click Context Menu for Uploaded Files -->
+    <div id="fileCtxMenu" class="ctx-menu">
+      <button onclick="ctxDownloadFile()"><i class="fa-solid fa-download text-primary"></i> Download</button>
+      <button onclick="ctxReplaceFile()"><i class="fa-solid fa-rotate text-warning"></i> Replace</button>
+      <button onclick="ctxDeleteFile()"><i class="fa-solid fa-trash text-danger"></i> Delete</button>
+    </div>
+
+    <!-- Popup 1: Customers List -->
+    <div id="customersModal" class="ms-modal-backdrop">
+      <div class="ms-modal-box">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold"><i class="fa-solid fa-address-book me-2 text-primary"></i>Customers List</h6>
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-success btn-sm" onclick="exportClientsExcel()">
+              <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="openAddClientModal()">
+              <i class="fa-solid fa-user-plus me-1"></i> Add New Client
+            </button>
+            <button class="btn-close" onclick="closeModal('customersModal')"></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 12.5px;">
+              <thead>
+                <tr>
+                  <th>Client ID</th>
+                  <th>Client Name (English)</th>
+                  <th>Client Name (Arabic)</th>
+                  <th>VAT No</th>
+                  <th>CRN</th>
+                  <th>Email Address</th>
+                  <th>Edit</th>
+                </tr>
+              </thead>
+              <tbody id="clientsListBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Popup 2: Add / Edit Client -->
+    <div id="addClientModal" class="ms-modal-backdrop" style="z-index: 5200;">
+      <div class="ms-modal-box sm">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold" id="clientModalTitle">Add New Client</h6>
+          <button class="btn-close" onclick="closeModal('addClientModal')"></button>
+        </div>
+        <form onsubmit="saveClient(event)">
+          <div class="ms-modal-body">
+            <input type="hidden" id="editClientId" />
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">Client ID (Auto-Generated)</label>
+              <input type="text" id="clientCodeInput" class="form-control form-control-sm fw-semibold" readonly disabled style="background: var(--surface-alt); cursor: not-allowed; opacity: 0.85;" value="MS-CUS-1" />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">Client Name (English) *</label>
+              <input type="text" id="clientNameEn" class="form-control form-control-sm" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">Client Name (Arabic)</label>
+              <input type="text" id="clientNameAr" class="form-control form-control-sm" dir="rtl" />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold mb-1">VAT No</label>
+                <input type="text" id="clientVatNo" class="form-control form-control-sm" />
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold mb-1">CRN</label>
+                <input type="text" id="clientCrn" class="form-control form-control-sm" />
+              </div>
+            </div>
+            <div class="mb-1">
+              <label class="form-label small fw-semibold mb-1">Email Address</label>
+              <input type="email" id="clientEmail" class="form-control form-control-sm" />
+            </div>
+          </div>
+          <div class="ms-modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('addClientModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Client</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Popup 3: Add / Edit Entry -->
+    <div id="entryModal" class="ms-modal-backdrop">
+      <div class="ms-modal-box">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold" id="entryModalTitle">Add Material Shifting Entry</h6>
+          <button class="btn-close" onclick="closeModal('entryModal')"></button>
+        </div>
+        <form onsubmit="saveEntry(event)">
+          <div class="ms-modal-body">
+            <input type="hidden" id="editEntryId" />
+
+            <!-- Client Selection + Details -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-5">
+                <label class="form-label small fw-semibold mb-1">Client *</label>
+                <select id="entryClientId" class="form-select form-select-sm" required onchange="onEntryClientChange()">
+                  <option value="">-- Select Client --</option>
+                </select>
+              </div>
+              <div class="col-md-7">
+                <label class="form-label small fw-semibold mb-1">Selected Client Details</label>
+                <div id="entryClientDetails" class="client-info-box text-muted">
+                  Select a client to view Arabic Name, VAT No, CRN, and Email.
+                </div>
+              </div>
+            </div>
+
+            <!-- PO & Quotation -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">PO No</label>
+                <input type="text" id="entryPoNo" class="form-control form-control-sm" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Upload PO</label>
+                <input type="file" id="entryPoFile" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Quote No</label>
+                <input type="text" id="entryQuoteNo" class="form-control form-control-sm" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Upload Quotation</label>
+                <input type="file" id="entryQuoteFile" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" />
+              </div>
+            </div>
+
+            <!-- Quotation Items, Delivery Note No, Delivery Date & Delivery Location -->
+            <div class="row g-3 mb-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Quotation Items</label>
+                <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="openItemsModal('quotation')">
+                  <i class="fa-solid fa-list-check me-1"></i> Quote Items (<span id="qItemsCount">0</span>)
+                </button>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Note No</label>
+                <input type="text" id="entryDeliveryNoteNo" class="form-control form-control-sm" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Date</label>
+                <input type="date" id="entryDeliveryDate" class="form-control form-control-sm" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Location</label>
+                <input type="text" id="entryDeliveryLocation" class="form-control form-control-sm" />
+              </div>
+            </div>
+
+            <!-- Delivery Note Upload, Delivery Items, Delivery Items Sum & Quote vs Delivery -->
+            <div class="row g-3 mb-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Note (Upload)</label>
+                <input type="file" id="entryDeliveryFile" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Items</label>
+                <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="openItemsModal('delivery')">
+                  <i class="fa-solid fa-boxes-stacked me-1"></i> Delivery Items (<span id="dItemsCount">0</span>)
+                </button>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Items Sum</label>
+                <input type="text" id="entryDeliveryAmountDisplay" class="form-control form-control-sm fw-bold" readonly disabled style="background: var(--surface-alt); cursor: not-allowed; opacity: 0.85;" value="0.00" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Quote vs Delivery</label>
+                <div id="quoteVsDeliveryDiff" class="form-control form-control-sm bg-transparent fw-semibold">Diff: 0.00</div>
+              </div>
+            </div>
+
+            <!-- Payment Gap, Payment Received, Purchased Item & Cost, Other Expenses -->
+            <div class="row g-3 align-items-end">
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Payment Gap</label>
+                <input type="number" id="entryPaymentGap" class="form-control form-control-sm" value="30" min="0" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">
+                  Payment Received <small class="text-muted">(+ - * /)</small>
+                </label>
+                <input
+                  type="text"
+                  id="entryAmountReceived"
+                  class="form-control form-control-sm"
+                  placeholder="e.g. 5000+2500"
+                  oninput="previewMathAmount()"
+                  onblur="commitMathAmount()"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();commitMathAmount();}"
+                />
+                <div id="mathPreviewLabel" class="small text-primary mt-1" style="font-size: 11px;"></div>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Purchased Item &amp; Cost</label>
+                <button type="button" class="btn btn-outline-warning btn-sm w-100" onclick="openItemsModal('po')">
+                  <i class="fa-solid fa-cart-shopping me-1"></i> Items (<span id="pItemsCount">0</span>) | <span id="pCostSum">0.00</span>
+                </button>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Other Expenses</label>
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="openOtherExpModal()">
+                  <i class="fa-solid fa-receipt me-1"></i> Exp (<span id="oExpCount">0</span>) | <span id="oExpSum">0.00</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="ms-modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('entryModal')">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save Entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Popup 4 & 5: Quotation / Delivery Items Modal -->
+    <div id="itemsModal" class="ms-modal-backdrop" style="z-index: 5400;">
+      <div class="ms-modal-box xl">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold" id="itemsModalTitle">Quotation Items</h6>
+          <div class="d-flex align-items-center gap-2">
+            <input type="number" id="addRowCountInput" class="form-control form-control-sm text-center" value="1" min="1" max="500" style="width: 72px;" title="Number of rows to add" />
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="addItemRow()">
+              <i class="fa-solid fa-plus me-1"></i> Add Row
+            </button>
+            <button type="button" class="btn-close" onclick="closeItemsModal()"></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div id="deliveryPickerHint" class="alert alert-info py-1 px-2 small mb-2" style="display: none;">
+            Tip: Select an item from Quotation Items in the dropdown, and adjust Quantity, Rate, or VAT % as needed.
+          </div>
+          <div class="table-responsive" style="overflow: visible;">
+            <table class="table table-sm table-bordered items-popup-table mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 48px;">SN</th>
+                  <th style="width: 135px;">Item No</th>
+                  <th>Item Name / Description</th>
+                  <th style="width: 100px;">Quantity</th>
+                  <th style="width: 115px;">Rate</th>
+                  <th style="width: 85px;">VAT %</th>
+                  <th style="width: 115px;">VAT</th>
+                  <th style="width: 125px;">Amount</th>
+                  <th style="width: 50px;">Del</th>
+                </tr>
+              </thead>
+              <tbody id="itemsTableBody"></tbody>
+              <tfoot>
+                <tr class="fw-bold">
+                  <td colspan="4" class="text-end">Totals:</td>
+                  <td id="itemsTotalRate" class="text-end">0.00</td>
+                  <td></td>
+                  <td id="itemsTotalVat" class="text-end">0.00</td>
+                  <td id="itemsTotalAmount" class="text-end text-primary">0.00</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+        <div class="ms-modal-footer">
+          <button type="button" class="btn btn-primary btn-sm" onclick="closeItemsModal()">Done & Apply Total</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Other Expenses Modal -->
+    <div id="otherExpModal" class="ms-modal-backdrop" style="z-index: 5450;">
+      <div class="ms-modal-box md">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold" id="otherExpModalTitle">Other Expenses</h6>
+          <div class="d-flex gap-2">
+            <button type="button" id="addOtherExpBtn" class="btn btn-outline-primary btn-sm" onclick="addOtherExpRow()">
+              <i class="fa-solid fa-plus me-1"></i> Add Row
+            </button>
+            <button type="button" class="btn-close" onclick="closeOtherExpModal()"></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered items-popup-table mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 50px;">SN</th>
+                  <th>Description</th>
+                  <th style="width: 120px;">Amount</th>
+                  <th style="width: 110px;">VAT</th>
+                  <th style="width: 125px;">Total</th>
+                  <th style="width: 50px;">Del</th>
+                </tr>
+              </thead>
+              <tbody id="otherExpBody"></tbody>
+              <tfoot>
+                <tr class="fw-bold">
+                  <td colspan="4" class="text-end">Total Other Expenses:</td>
+                  <td id="otherExpGrandTotal" class="text-end text-primary">0.00</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+        <div class="ms-modal-footer">
+          <button type="button" id="otherExpDoneBtn" class="btn btn-primary btn-sm" onclick="closeOtherExpModal()">Done & Apply Total</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Master Item List Modal -->
+    <div id="itemListModal" class="ms-modal-backdrop">
+      <div class="ms-modal-box">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold"><i class="fa-solid fa-boxes-packing me-2 text-primary"></i>Item List</h6>
+          <div class="d-flex align-items-center gap-2">
+            <input type="text" id="itemListSearch" class="form-control form-control-sm" style="width: 200px;" placeholder="Filter items..." oninput="renderMasterItemsTable()" />
+            <button class="btn btn-success btn-sm" onclick="exportMasterItemsExcel()">
+              <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+            </button>
+            <button class="btn-close" onclick="closeModal('itemListModal')"></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 12.5px;">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">SN</th>
+                  <th style="width: 150px;">Item No</th>
+                  <th>Item Name / Description</th>
+                  <th style="width: 190px;" class="text-end">Delivered Quantity (Total)</th>
+                </tr>
+              </thead>
+              <tbody id="masterItemsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- File Preview Modal -->
+    <div id="filePreviewModal" class="ms-modal-backdrop" style="z-index: 5600;">
+      <div class="ms-modal-box xl" style="height: 86vh;">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold" id="filePreviewTitle">File Preview</h6>
+          <div class="d-flex gap-2">
+            <a id="filePreviewDownloadBtn" href="#" class="btn btn-primary btn-sm" target="_blank">
+              <i class="fa-solid fa-download me-1"></i> Download
+            </a>
+            <button class="btn-close" onclick="closeFilePreview()"></button>
+          </div>
+        </div>
+        <div class="ms-modal-body p-0" style="display: flex; align-items: center; justify-content: center; background: #0f172a;">
+          <iframe id="filePreviewFrame" style="width: 100%; height: 100%; border: none; display: none;"></iframe>
+          <img id="filePreviewImg" style="max-width: 100%; max-height: 100%; object-fit: contain; display: none;" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Warning / Confirmation Modal -->
+    <div id="confirmModal" class="ms-modal-backdrop" style="z-index: 9800;">
+      <div class="ms-modal-box sm">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Warning</h6>
+          <button class="btn-close" onclick="closeConfirm()"></button>
+        </div>
+        <div class="ms-modal-body">
+          <p id="confirmMessage" class="mb-2 small"></p>
+          <div id="deleteCodeWrap" style="display: none;">
+            <label class="form-label small fw-semibold mb-1">Enter Delete Security Code (.env)</label>
+            <input type="password" id="deleteCodeInput" class="form-control form-control-sm" placeholder="Enter code..." autocomplete="off" />
+          </div>
+        </div>
+        <div class="ms-modal-footer">
+          <button class="btn btn-secondary btn-sm" onclick="closeConfirm()">Cancel</button>
+          <button id="confirmOkBtn" class="btn btn-danger btn-sm">Yes, Proceed</button>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="quickUploadInput" style="display: none;" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" />
+
+    <script>
+      const TOKEN_KEY = "materialShiftingToken";
+      const PY_API = "/py/material-shifting";
+      const NODE_FILE_API = "/api/material-shifting/files";
+
+      let currentUser = null;
+      let clientsCache = [];
+      let entriesCache = [];
+      let activeQuotationItems = [];
+      let activePoItems = [];
+      let activeDeliveryItems = [];
+      let activeOtherExpenses = [];
+      let activeItemsMode = "quotation"; // 'quotation' | 'po' | 'delivery'
+      let isReadOnlyItemsModal = false;
+      let isReadOnlyOtherExp = false;
+      let standaloneItemsEntryId = null;
+      let highlightsEnabled = localStorage.getItem("msHighlightsEnabled") === "true";
+
+      function toggleHighlights() {
+        highlightsEnabled = !highlightsEnabled;
+        localStorage.setItem("msHighlightsEnabled", String(highlightsEnabled));
+        renderEntriesTable();
+        showToast(highlightsEnabled ? "Row highlights ON" : "Row highlights OFF", "info");
+      }
+      let ctxTarget = null; // { entryId, docType }
+      let quickUploadTarget = null;
+      let confirmCb = null;
+
+      function escHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function syncThemeIcons() {
+        const t = document.documentElement.getAttribute("data-theme") || "light";
+        document.querySelectorAll(".theme-icon-sync").forEach((el) => {
+          el.textContent = t === "dark" ? "☀" : "🌙";
+        });
+      }
+
+      function toggleTheme() {
+        const cur = document.documentElement.getAttribute("data-theme") || "light";
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("materialShiftingTheme", next);
+        syncThemeIcons();
+      }
+      syncThemeIcons();
+
+      function showToast(msg, type = "success") {
+        const el = document.getElementById("toastMsg");
+        el.className = `alert alert-${type} py-2 px-3 small mb-2`;
+        el.textContent = msg;
+        el.style.display = "block";
+        setTimeout(() => { el.style.display = "none"; }, 4000);
+      }
+
+      function openModal(id) { document.getElementById(id).style.display = "flex"; }
+      function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+      function openConfirm(msg, cb, requireCode = false) {
+        document.getElementById("confirmMessage").textContent = msg;
+        const wrap = document.getElementById("deleteCodeWrap");
+        const inp = document.getElementById("deleteCodeInput");
+        wrap.style.display = requireCode ? "block" : "none";
+        inp.value = "";
+        confirmCb = { cb, requireCode };
+        openModal("confirmModal");
+        if (requireCode) setTimeout(() => inp.focus(), 80);
+      }
+      function closeConfirm() {
+        closeModal("confirmModal");
+        confirmCb = null;
+      }
+      document.getElementById("confirmOkBtn").addEventListener("click", () => {
+        if (!confirmCb) return;
+        const code = document.getElementById("deleteCodeInput").value;
+        if (confirmCb.requireCode && !code) {
+          showToast("Please enter the delete security code.", "danger");
+          return;
+        }
+        const fn = confirmCb.cb;
+        closeConfirm();
+        fn(code);
+      });
+
+      function authHeaders(json = true) {
+        const h = { Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || "") };
+        if (json) h["Content-Type"] = "application/json";
+        return h;
+      }
+
+      // ===========================
+      // Auth Logic
+      // ===========================
+      function switchAuthTab(tab) {
+        document.getElementById("tabLoginBtn").classList.toggle("active", tab === "login");
+        document.getElementById("tabSignupBtn").classList.toggle("active", tab === "signup");
+        document.getElementById("loginForm").style.display = tab === "login" ? "block" : "none";
+        document.getElementById("signupForm").style.display = tab === "signup" ? "block" : "none";
+        document.getElementById("authMsg").style.display = "none";
+      }
+
+      function showAuthMsg(msg, type = "danger") {
+        const el = document.getElementById("authMsg");
+        el.className = `alert alert-${type} py-2 px-3 small`;
+        el.textContent = msg;
+        el.style.display = "block";
+      }
+
+      async function handleLogin(e) {
+        e.preventDefault();
+        const username = document.getElementById("loginUsername").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        try {
+          const res = await fetch(`${PY_API}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showAuthMsg(data.detail || "Login failed");
+          localStorage.setItem(TOKEN_KEY, data.token);
+          await initApp();
+        } catch (err) {
+          showAuthMsg(err.message);
+        }
+      }
+
+      async function handleSignup(e) {
+        e.preventDefault();
+        const username = document.getElementById("signupUsername").value.trim();
+        const full_name = document.getElementById("signupFullName").value.trim();
+        const password = document.getElementById("signupPassword").value;
+        try {
+          const res = await fetch(`${PY_API}/auth/signup`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, full_name, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showAuthMsg(data.detail || "Signup failed");
+          showAuthMsg(data.message, "success");
+          document.getElementById("signupForm").reset();
+        } catch (err) {
+          showAuthMsg(err.message);
+        }
+      }
+
+      function logout() {
+        localStorage.removeItem(TOKEN_KEY);
+        location.reload();
+      }
+
+      async function initApp() {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (!token) {
+          document.getElementById("authOverlay").style.display = "flex";
+          document.getElementById("mainApp").style.display = "none";
+          return;
+        }
+        try {
+          const res = await fetch(`${PY_API}/auth/me`, { headers: authHeaders() });
+          if (!res.ok) throw new Error("Session invalid");
+          const data = await res.json();
+          currentUser = data.user;
+          document.getElementById("authOverlay").style.display = "none";
+          document.getElementById("mainApp").style.display = "flex";
+          document.getElementById("userMenuName").textContent = currentUser.full_name || currentUser.username;
+          document.getElementById("adminNavBtn").style.display =
+            currentUser.role === "super_admin" ? "flex" : "none";
+          await Promise.all([loadClients(), loadEntries()]);
+        } catch {
+          localStorage.removeItem(TOKEN_KEY);
+          document.getElementById("authOverlay").style.display = "flex";
+          document.getElementById("mainApp").style.display = "none";
+        }
+      }
+
+      // ===========================
+      // Clients
+      // ===========================
+      async function loadClients() {
+        const res = await fetch(`${PY_API}/clients`, { headers: authHeaders() });
+        const data = await res.json();
+        if (res.ok) {
+          clientsCache = data.clients || [];
+          renderClientsList();
+          populateClientDropdown();
+        }
+      }
+
+      function renderClientsList() {
+        const tbody = document.getElementById("clientsListBody");
+        if (!clientsCache.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3">No clients added yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = clientsCache
+          .map(
+            (c) => `
+          <tr>
+            <td class="fw-semibold">${escHtml(c.client_code)}</td>
+            <td>${escHtml(c.name_en)}</td>
+            <td dir="rtl">${escHtml(c.name_ar || "-")}</td>
+            <td>${escHtml(c.vat_no || "-")}</td>
+            <td>${escHtml(c.crn || "-")}</td>
+            <td>${escHtml(c.email || "-")}</td>
+            <td class="text-center">
+              <button class="btn btn-outline-primary btn-sm py-0 px-2" onclick="openEditClientModal(${c.id})">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+            </td>
+          </tr>`
+          )
+          .join("");
+      }
+
+      function populateClientDropdown() {
+        const sel = document.getElementById("entryClientId");
+        const curVal = sel.value;
+        sel.innerHTML =
+          '<option value="">-- Select Client --</option>' +
+          clientsCache
+            .map((c) => `<option value="${c.id}">${escHtml(c.client_code)} - ${escHtml(c.name_en)}</option>`)
+            .join("");
+        if (curVal) sel.value = curVal;
+      }
+
+      function openCustomersModal() {
+        renderClientsList();
+        openModal("customersModal");
+      }
+
+      async function openAddClientModal() {
+        document.getElementById("clientModalTitle").textContent = "Add New Client";
+        document.getElementById("editClientId").value = "";
+        const nextNum = clientsCache.length ? Math.max(...clientsCache.map((c) => Number(c.id) || 0)) + 1 : 1;
+        document.getElementById("clientCodeInput").value = `MS-CUS-${nextNum}`;
+        document.getElementById("clientNameEn").value = "";
+        document.getElementById("clientNameAr").value = "";
+        document.getElementById("clientVatNo").value = "";
+        document.getElementById("clientCrn").value = "";
+        document.getElementById("clientEmail").value = "";
+        openModal("addClientModal");
+        try {
+          const res = await fetch(`${PY_API}/clients/next-id`, { headers: authHeaders() });
+          const data = await res.json();
+          if (res.ok && data.next_client_code) {
+            document.getElementById("clientCodeInput").value = data.next_client_code;
+          }
+        } catch {}
+      }
+
+      function openEditClientModal(id) {
+        const c = clientsCache.find((x) => x.id === id);
+        if (!c) return;
+        document.getElementById("clientModalTitle").textContent = "Edit Client";
+        document.getElementById("editClientId").value = c.id;
+        document.getElementById("clientCodeInput").value = c.client_code;
+        document.getElementById("clientNameEn").value = c.name_en || "";
+        document.getElementById("clientNameAr").value = c.name_ar || "";
+        document.getElementById("clientVatNo").value = c.vat_no || "";
+        document.getElementById("clientCrn").value = c.crn || "";
+        document.getElementById("clientEmail").value = c.email || "";
+        openModal("addClientModal");
+      }
+
+      async function saveClient(e) {
+        e.preventDefault();
+        const editId = document.getElementById("editClientId").value;
+        const payload = {
+          client_code: null,
+          name_en: document.getElementById("clientNameEn").value.trim(),
+          name_ar: document.getElementById("clientNameAr").value.trim(),
+          vat_no: document.getElementById("clientVatNo").value.trim(),
+          crn: document.getElementById("clientCrn").value.trim(),
+          email: document.getElementById("clientEmail").value.trim(),
+        };
+        const url = editId ? `${PY_API}/clients/${editId}` : `${PY_API}/clients`;
+        const method = editId ? "PUT" : "POST";
+        const res = await fetch(url, {
+          method,
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.detail || "Failed to save client", "danger");
+        closeModal("addClientModal");
+        await loadClients();
+        showToast("Client saved successfully.");
+      }
+
+      async function exportClientsExcel() {
+        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
+        window.open(`${PY_API}/clients/export?token=${token}`, "_blank");
+      }
+
+      // ===========================
+      // Entries & Main Table
+      // ===========================
+      async function loadEntries() {
+        const res = await fetch(`${PY_API}/entries`, { headers: authHeaders() });
+        const data = await res.json();
+        if (res.ok) {
+          entriesCache = data.entries || [];
+          renderEntriesTable();
+        }
+      }
+
+      function renderFileBadge(entryId, docType, hasFile) {
+        if (hasFile) {
+          return `<span class="file-pill uploaded" onclick="viewFile(${entryId}, '${docType}')" oncontextmenu="openFileCtxMenu(event, ${entryId}, '${docType}')">Uploaded</span>`;
+        }
+        return `<span class="file-pill pending" onclick="triggerQuickUpload(${entryId}, '${docType}')">Pending</span>`;
+      }
+
+      function renderEntriesTable() {
+        const tbody = document.getElementById("entriesBody");
+        const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+        const todayStr = new Date().toLocaleDateString("en-CA");
+
+        const filtered = entriesCache.filter((e) => {
+          if (!q) return true;
+          return (
+            (e.client_code || "").toLowerCase().includes(q) ||
+            (e.client_name_en || "").toLowerCase().includes(q) ||
+            (e.po_no || "").toLowerCase().includes(q) ||
+            (e.quote_no || "").toLowerCase().includes(q) ||
+            (e.delivery_location || "").toLowerCase().includes(q)
+          );
+        });
+
+        // Update Top Ribbon KPI Counts & Totals
+        const [ty, tm, td] = todayStr.split("-").map(Number);
+        const todayLocal = new Date(ty, tm - 1, td);
+        let cntRec = 0, cntNot = 0, cntPart = 0, cntExc = 0, cntOut = 0;
+        let sumDel = 0, sumRec = 0, sumRem = 0;
+        entriesCache.forEach((e) => {
+          const dA = Number(e.delivery_total_amount || 0);
+          const pR = Number(e.amount_received || 0);
+          const rB = Math.round((dA - pR) * 100) / 100;
+          sumDel += dA;
+          sumRec += pR;
+          sumRem += rB;
+          if (pR === 0) cntNot++;
+          else if (rB === 0) cntRec++;
+          else if (rB < 0) cntExc++;
+          else cntPart++;
+          if (e.payment_date && e.payment_date <= todayStr && rB > 0) cntOut++;
+        });
+        document.getElementById("kpiTotal").textContent = entriesCache.length;
+        document.getElementById("kpiReceived").textContent = cntRec;
+        document.getElementById("kpiNotReceived").textContent = cntNot;
+        document.getElementById("kpiPartial").textContent = cntPart;
+        document.getElementById("kpiExcess").textContent = cntExc;
+        document.getElementById("kpiOutstanding").textContent = cntOut;
+        document.getElementById("kpiDeliverySum").textContent = sumDel.toFixed(2);
+        document.getElementById("kpiReceivedSum").textContent = sumRec.toFixed(2);
+        document.getElementById("kpiRemainingSum").textContent = sumRem.toFixed(2);
+
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="23" class="text-center py-4">No entries found.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((e, idx) => {
+            let remGapDays = 0;
+            if (e.payment_date) {
+              const [py, pm, pd] = e.payment_date.split("-").map(Number);
+              const pDt = new Date(py, pm - 1, pd);
+              remGapDays = Math.round((pDt - todayLocal) / 86400000);
+            }
+            const delAmt = Math.round(Number(e.delivery_total_amount || 0) * 100) / 100;
+            const payRec = Math.round(Number(e.amount_received || 0) * 100) / 100;
+            const remBal = Math.round((delAmt - payRec) * 100) / 100;
+            const purCost = Math.round(Number(e.po_total_amount || 0) * 100) / 100;
+            const othExp = Math.round(Number(e.other_exp_total_amount || 0) * 100) / 100;
+            const totCost = Math.round((purCost + othExp) * 100) / 100;
+            const pnl = Math.round((payRec - totCost) * 100) / 100;
+            const autoStatus = payRec === 0 ? "Not Received" : remBal === 0 ? "Payment Received" : remBal < 0 ? "Excess Received" : "Partial Received";
+
+            let remGapHtml = Math.max(remGapDays, 0);
+            if (e.payment_date && remGapDays <= 0) {
+              remGapHtml = remBal <= 0 ? '<span class="fw-bold">Settled</span>' : '<span class="fw-bold">Outstanding</span>';
+            }
+
+            let rowStyle = "";
+            if (highlightsEnabled && e.payment_date && remGapDays <= 0) {
+              if (remBal === 0) rowStyle = "background-color: #47D359; color: #0f172a;";
+              else if (remBal < 0) rowStyle = "background-color: #01D5FF; color: #0f172a;";
+              else if (payRec === 0) rowStyle = "background-color: #FF0000; color: #ffffff;";
+              else if (remBal > 0 && remBal < delAmt) rowStyle = "background-color: #EDED2D; color: #0f172a;";
+            }
+
+            let pnlStyle = "background-color: transparent !important; color: inherit;";
+            if (pnl > 0) pnlStyle = "background-color: #47D359 !important; color: #0f172a !important;";
+            else if (pnl < 0) pnlStyle = "background-color: #FF0000 !important; color: #ffffff !important;";
+            else pnlStyle = "background-color: var(--surface) !important; color: var(--text) !important;";
+
+            return `
+            <tr style="${rowStyle}">
+              <td class="text-center">${idx + 1}</td>
+              <td class="fw-semibold">${escHtml(e.client_code)}</td>
+              <td>${escHtml(e.client_name_en)}</td>
+              <td>${escHtml(e.po_no || "-")}</td>
+              <td class="text-center">${renderFileBadge(e.id, "po", Boolean(e.po_file))}</td>
+              <td>${escHtml(e.quote_no || "-")}</td>
+              <td class="text-center">${renderFileBadge(e.id, "quote", Boolean(e.quote_file))}</td>
+              <td class="text-end fw-semibold" style="cursor: context-menu;" title="Right-click to view Quotation Items" oncontextmenu="openEntryItemsFromTable(event, ${e.id}, 'quotation', true)">${Number(e.quotation_total_amount || 0).toFixed(2)}</td>
+              <td>${escHtml(e.delivery_note_no || "-")}</td>
+              <td class="text-center">${escHtml(e.delivery_date || "-")}</td>
+              <td>${escHtml(e.delivery_location || "-")}</td>
+              <td class="text-center">${renderFileBadge(e.id, "delivery_note", Boolean(e.delivery_note_file))}</td>
+              <td class="text-end fw-semibold" style="cursor: context-menu;" title="Right-click to view Delivery Items" oncontextmenu="openEntryItemsFromTable(event, ${e.id}, 'delivery', true)">${delAmt.toFixed(2)}</td>
+              <td class="text-center">${e.payment_gap_days ?? 0}</td>
+              <td class="text-center">${escHtml(e.payment_date || "-")}</td>
+              <td class="text-center fw-bold">${remGapHtml}</td>
+              <td class="text-center fw-semibold">${autoStatus}</td>
+              <td class="text-end fw-semibold">${payRec.toFixed(2)}</td>
+              <td class="text-end fw-bold">${remBal.toFixed(2)}</td>
+              <td class="text-end fw-semibold" style="cursor: context-menu;" title="Right-click to view Purchased Items" oncontextmenu="openEntryItemsFromTable(event, ${e.id}, 'po', true)">${purCost.toFixed(2)}</td>
+              <td class="text-end fw-semibold" style="cursor: context-menu;" title="Right-click to view Other Expenses" oncontextmenu="openEntryOtherExpFromTable(event, ${e.id})">${othExp.toFixed(2)}</td>
+              <td class="text-end fw-bold">${totCost.toFixed(2)}</td>
+              <td class="text-end fw-bold" style="${pnlStyle}">${pnl.toFixed(2)}</td>
+              <td class="text-center">
+                <button class="btn btn-light btn-sm py-0 px-2 me-1" onclick="openEditEntryModal(${e.id})" title="Edit">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button class="btn btn-light btn-sm py-0 px-2 text-danger" onclick="confirmDeleteEntry(${e.id})" title="Delete">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </td>
+            </tr>`;
+          })
+          .join("");
+      }
+
+      function onEntryClientChange() {
+        const cid = parseInt(document.getElementById("entryClientId").value, 10);
+        const c = clientsCache.find((x) => x.id === cid);
+        const box = document.getElementById("entryClientDetails");
+        if (!c) {
+          box.innerHTML = "Select a client to view Arabic Name, VAT No, CRN, and Email.";
+          return;
+        }
+        box.innerHTML = `
+          <div><strong>Arabic:</strong> <span dir="rtl">${escHtml(c.name_ar || "-")}</span></div>
+          <div><strong>VAT No:</strong> ${escHtml(c.vat_no || "-")} | <strong>CRN:</strong> ${escHtml(c.crn || "-")}</div>
+          <div><strong>Email:</strong> ${escHtml(c.email || "-")}</div>
+        `;
+      }
+
+      function recalcPaymentDate() {
+        const dStr = document.getElementById("entryDeliveryDate").value;
+        const gap = parseInt(document.getElementById("entryPaymentGap").value || "0", 10);
+        if (!dStr) {
+          document.getElementById("entryPaymentDate").value = "";
+          return;
+        }
+        const [y, m, d] = dStr.split("-").map(Number);
+        const dt = new Date(y, m - 1, d + (isNaN(gap) ? 0 : gap));
+        document.getElementById("entryPaymentDate").value = dt.toLocaleDateString("en-CA");
+      }
+
+      // Safe Math Expression Evaluator (+ - * /) without eval()
+      function safeEvalMath(expr) {
+        const cleaned = String(expr || "").replace(/\s+/g, "");
+        if (!cleaned) return 0;
+        if (!/^[0-9+\-*/().]+$/.test(cleaned)) return NaN;
+        try {
+          const tokens = cleaned.match(/(\d+(\.\d+)?|[+\-*/()])/g);
+          if (!tokens) return NaN;
+          let pos = 0;
+          function parseExpr() {
+            let val = parseTerm();
+            while (tokens[pos] === "+" || tokens[pos] === "-") {
+              const op = tokens[pos++];
+              const rhs = parseTerm();
+              val = op === "+" ? val + rhs : val - rhs;
+            }
+            return val;
+          }
+          function parseTerm() {
+            let val = parseFactor();
+            while (tokens[pos] === "*" || tokens[pos] === "/") {
+              const op = tokens[pos++];
+              const rhs = parseFactor();
+              val = op === "*" ? val * rhs : (rhs === 0 ? NaN : val / rhs);
+            }
+            return val;
+          }
+          function parseFactor() {
+            if (tokens[pos] === "(") {
+              pos++;
+              const val = parseExpr();
+              if (tokens[pos] === ")") pos++;
+              return val;
+            }
+            if (tokens[pos] === "-") {
+              pos++;
+              return -parseFactor();
+            }
+            return parseFloat(tokens[pos++]);
+          }
+          const result = parseExpr();
+          return pos === tokens.length && isFinite(result) ? Math.round(result * 100) / 100 : NaN;
+        } catch {
+          return NaN;
+        }
+      }
+
+      function previewMathAmount() {
+        const raw = document.getElementById("entryAmountReceived").value;
+        const val = safeEvalMath(raw);
+        const lbl = document.getElementById("mathPreviewLabel");
+        if (!raw.trim()) { lbl.textContent = ""; return; }
+        lbl.textContent = isNaN(val) ? "Invalid expression" : `= ${val.toFixed(2)}`;
+      }
+
+      function commitMathAmount() {
+        const input = document.getElementById("entryAmountReceived");
+        const val = safeEvalMath(input.value);
+        if (!isNaN(val)) {
+          input.value = val.toFixed(2);
+          document.getElementById("mathPreviewLabel").textContent = "";
+        }
+      }
+
+      function openEntryModal() {
+        document.getElementById("entryModalTitle").textContent = "Add Material Shifting Entry";
+        document.getElementById("editEntryId").value = "";
+        document.getElementById("entryClientId").value = "";
+        onEntryClientChange();
+        document.getElementById("entryPoNo").value = "";
+        document.getElementById("entryPoFile").value = "";
+        document.getElementById("entryQuoteNo").value = "";
+        document.getElementById("entryQuoteFile").value = "";
+        document.getElementById("entryDeliveryNoteNo").value = "";
+        document.getElementById("entryDeliveryDate").value = "";
+        document.getElementById("entryDeliveryLocation").value = "";
+        document.getElementById("entryDeliveryFile").value = "";
+        document.getElementById("entryPaymentGap").value = "30";
+        document.getElementById("entryAmountReceived").value = "0.00";
+        document.getElementById("mathPreviewLabel").textContent = "";
+        activeQuotationItems = [];
+        activePoItems = [];
+        activeDeliveryItems = [];
+        activeOtherExpenses = [];
+        syncEntryItemTotalsUI();
+        openModal("entryModal");
+      }
+
+      function openEditEntryModal(id) {
+        const e = entriesCache.find((x) => x.id === id);
+        if (!e) return;
+        document.getElementById("entryModalTitle").textContent = "Edit Material Shifting Entry";
+        document.getElementById("editEntryId").value = e.id;
+        document.getElementById("entryClientId").value = e.client_id;
+        onEntryClientChange();
+        document.getElementById("entryPoNo").value = e.po_no || "";
+        document.getElementById("entryPoFile").value = "";
+        document.getElementById("entryQuoteNo").value = e.quote_no || "";
+        document.getElementById("entryQuoteFile").value = "";
+        document.getElementById("entryDeliveryNoteNo").value = e.delivery_note_no || "";
+        document.getElementById("entryDeliveryDate").value = e.delivery_date || "";
+        document.getElementById("entryDeliveryLocation").value = e.delivery_location || "";
+        document.getElementById("entryDeliveryFile").value = "";
+        document.getElementById("entryPaymentGap").value = e.payment_gap_days ?? 30;
+        document.getElementById("entryAmountReceived").value = Number(e.amount_received || 0).toFixed(2);
+        document.getElementById("mathPreviewLabel").textContent = "";
+        activeQuotationItems = JSON.parse(JSON.stringify(e.quotation_items || []));
+        activePoItems = JSON.parse(JSON.stringify(e.po_items || []));
+        activeDeliveryItems = JSON.parse(JSON.stringify(e.delivery_items || []));
+        activeOtherExpenses = JSON.parse(JSON.stringify(e.other_expenses || []));
+        syncEntryItemTotalsUI();
+        openModal("entryModal");
+      }
+
+      function syncEntryItemTotalsUI() {
+        const qTot = activeQuotationItems.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const pTot = activePoItems.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const dTot = activeDeliveryItems.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const oTot = activeOtherExpenses.reduce((s, r) => s + Number(r.total || 0), 0);
+        document.getElementById("qItemsCount").textContent = activeQuotationItems.length;
+        document.getElementById("pItemsCount").textContent = activePoItems.length;
+        document.getElementById("pCostSum").textContent = pTot.toFixed(2);
+        document.getElementById("dItemsCount").textContent = activeDeliveryItems.length;
+        document.getElementById("oExpCount").textContent = activeOtherExpenses.length;
+        document.getElementById("oExpSum").textContent = oTot.toFixed(2);
+        document.getElementById("entryDeliveryAmountDisplay").value = dTot.toFixed(2);
+        document.getElementById("quoteVsDeliveryDiff").textContent = `Diff: ${(qTot - dTot).toFixed(2)}`;
+      }
+
+      async function saveEntry(e) {
+        e.preventDefault();
+        commitMathAmount();
+        const editId = document.getElementById("editEntryId").value;
+        const amtRec = safeEvalMath(document.getElementById("entryAmountReceived").value);
+        if (isNaN(amtRec)) {
+          return showToast("Invalid math expression in Payment Received.", "danger");
+        }
+
+        const payload = {
+          client_id: parseInt(document.getElementById("entryClientId").value, 10),
+          po_no: document.getElementById("entryPoNo").value.trim(),
+          po_items: activePoItems,
+          quote_no: document.getElementById("entryQuoteNo").value.trim(),
+          quotation_items: activeQuotationItems,
+          delivery_note_no: document.getElementById("entryDeliveryNoteNo").value.trim(),
+          delivery_date: document.getElementById("entryDeliveryDate").value || null,
+          delivery_location: document.getElementById("entryDeliveryLocation").value.trim(),
+          delivery_items: activeDeliveryItems,
+          other_expenses: activeOtherExpenses,
+          payment_gap_days: parseInt(document.getElementById("entryPaymentGap").value || "0", 10),
+          amount_received: amtRec,
+        };
+
+        const url = editId ? `${PY_API}/entries/${editId}` : `${PY_API}/entries`;
+        const method = editId ? "PUT" : "POST";
+        const res = await fetch(url, {
+          method,
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.detail || "Failed to save entry", "danger");
+
+        const savedId = data.entry.id;
+        // Upload attached files if selected
+        const fileUploads = [
+          { inputId: "entryPoFile", docType: "po" },
+          { inputId: "entryQuoteFile", docType: "quote" },
+          { inputId: "entryDeliveryFile", docType: "delivery_note" },
+        ];
+        for (const f of fileUploads) {
+          const fileEl = document.getElementById(f.inputId);
+          if (fileEl.files && fileEl.files[0]) {
+            await uploadFileToEntry(savedId, f.docType, fileEl.files[0]);
+          }
+        }
+
+        closeModal("entryModal");
+        await loadEntries();
+        showToast("Entry saved successfully.");
+      }
+
+      function confirmDeleteEntry(id) {
+        openConfirm("Are you sure you want to delete this entry?", async (deleteCode) => {
+          const res = await fetch(`${PY_API}/entries/${id}`, {
+            method: "DELETE",
+            headers: { ...authHeaders(), "x-delete-code": deleteCode },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) return showToast(data.detail || "Delete failed", "danger");
+          await loadEntries();
+          showToast("Entry deleted.");
+        }, true);
+      }
+
+      function exportEntriesExcel() {
+        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
+        window.open(`${PY_API}/entries/export?token=${token}`, "_blank");
+      }
+
+      // ===========================
+      // Items Popups (Quotation & Delivery)
+      // ===========================
+      function getActiveItemsArray() {
+        if (activeItemsMode === "quotation") return activeQuotationItems;
+        if (activeItemsMode === "po") return activePoItems;
+        return activeDeliveryItems;
+      }
+
+      function openItemsModal(mode, readOnly = false) {
+        activeItemsMode = mode;
+        isReadOnlyItemsModal = readOnly;
+        const titles = { quotation: "Quotation Items", po: "Purchased Item & Cost", delivery: "Delivery Items" };
+        document.getElementById("itemsModalTitle").textContent = titles[mode] + (readOnly ? " (View Only)" : "");
+        document.getElementById("deliveryPickerHint").style.display = !readOnly && (mode === "delivery" || mode === "po") ? "block" : "none";
+        document.getElementById("addRowCountInput").style.display = readOnly ? "none" : "inline-block";
+        document.querySelector('#itemsModal button[onclick="addItemRow()"]').style.display = readOnly ? "none" : "inline-block";
+        document.querySelector('#itemsModal button[onclick="closeItemsModal()"].btn-primary').textContent = readOnly ? "Close" : "Done & Apply Total";
+        const arr = getActiveItemsArray();
+        if (!readOnly && !arr.length) arr.push({ item_no: "", item_name: "", quantity: 1, rate: 0, vat_percent: 15, vat_amount: 0, amount: 0 });
+        renderItemsTable();
+        openModal("itemsModal");
+      }
+
+      // Prevent mouse-wheel scroll from changing number input values
+      document.addEventListener("wheel", (e) => {
+        if (document.activeElement && document.activeElement.type === "number") {
+          document.activeElement.blur();
+        }
+      }, { passive: true });
+
+      async function resolveQuotationItemCodes() {
+        const names = activeQuotationItems
+          .map((r) => (r.item_name || "").trim())
+          .filter(Boolean);
+        if (!names.length) return;
+        try {
+          const res = await fetch(`${PY_API}/items/resolve`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({ names }),
+          });
+          const data = await res.json();
+          if (res.ok && data.resolved) {
+            activeQuotationItems.forEach((r) => {
+              const key = (r.item_name || "").trim();
+              if (key && data.resolved[key]) {
+                r.item_no = data.resolved[key].item_no;
+                r.item_name = data.resolved[key].item_name;
+              }
+            });
+          }
+        } catch {}
+      }
+
+      function openEntryItemsFromTable(e, entryId, mode, readOnly = false) {
+        if (e) e.preventDefault();
+        const entry = entriesCache.find((x) => x.id === entryId);
+        if (!entry) return;
+        standaloneItemsEntryId = readOnly ? null : entryId;
+        activeQuotationItems = JSON.parse(JSON.stringify(entry.quotation_items || []));
+        activePoItems = JSON.parse(JSON.stringify(entry.po_items || []));
+        activeDeliveryItems = JSON.parse(JSON.stringify(entry.delivery_items || []));
+        openItemsModal(mode, readOnly);
+      }
+
+      async function closeItemsModal() {
+        if (isReadOnlyItemsModal) {
+          isReadOnlyItemsModal = false;
+          closeModal("itemsModal");
+          return;
+        }
+        if (activeItemsMode === "quotation") {
+          await resolveQuotationItemCodes();
+        }
+        if (standaloneItemsEntryId) {
+          const entry = entriesCache.find((x) => x.id === standaloneItemsEntryId);
+          if (entry) {
+            const payload = {
+              client_id: entry.client_id,
+              po_no: entry.po_no || "",
+              po_items: activePoItems,
+              quote_no: entry.quote_no || "",
+              quotation_items: activeQuotationItems,
+              delivery_note_no: entry.delivery_note_no || "",
+              delivery_date: entry.delivery_date || null,
+              delivery_location: entry.delivery_location || "",
+              delivery_items: activeDeliveryItems,
+              other_expenses: entry.other_expenses || [],
+              payment_gap_days: entry.payment_gap_days ?? 0,
+              amount_received: Number(entry.amount_received || 0),
+            };
+            const res = await fetch(`${PY_API}/entries/${standaloneItemsEntryId}`, {
+              method: "PUT",
+              headers: authHeaders(),
+              body: JSON.stringify(payload),
+            });
+            if (res.ok) {
+              await loadEntries();
+              showToast("Items updated successfully.");
+            }
+          }
+          standaloneItemsEntryId = null;
+        } else {
+          syncEntryItemTotalsUI();
+        }
+        closeModal("itemsModal");
+      }
+
+      function addItemRow() {
+        const countEl = document.getElementById("addRowCountInput");
+        const count = Math.min(Math.max(parseInt(countEl?.value || "1", 10) || 1, 1), 500);
+        const arr = getActiveItemsArray();
+        for (let i = 0; i < count; i++) {
+          arr.push({ item_no: "", item_name: "", quantity: 1, rate: 0, vat_percent: 15, vat_amount: 0, amount: 0 });
+        }
+        renderItemsTable();
+      }
+
+      function removeItemRow(idx) {
+        const arr = getActiveItemsArray();
+        arr.splice(idx, 1);
+        renderItemsTable();
+      }
+
+      function onPickQuotationItem(rowIdx, qIdxStr) {
+        const arr = getActiveItemsArray();
+        if (qIdxStr === "") {
+          arr[rowIdx] = { item_no: "", item_name: "", quantity: 1, rate: 0, vat_percent: 15, vat_amount: 0, amount: 0 };
+          renderItemsTable();
+          return;
+        }
+        const qItem = activeQuotationItems[parseInt(qIdxStr, 10)];
+        if (!qItem) return;
+        arr[rowIdx] = { ...qItem };
+        renderItemsTable();
+      }
+
+      function updateItemField(idx, field, val) {
+        const arr = getActiveItemsArray();
+        const row = arr[idx];
+        if (field === "item_no" || field === "item_name") {
+          row[field] = val;
+        } else {
+          row[field] = parseFloat(val) || 0;
+        }
+        const base = row.quantity * row.rate;
+        row.vat_amount = Math.round(base * (row.vat_percent / 100) * 100) / 100;
+        row.amount = Math.round((base + row.vat_amount) * 100) / 100;
+        renderItemsTableTotalsOnly(idx, row);
+      }
+
+      function renderItemsTableTotalsOnly(idx, row) {
+        const vatCell = document.getElementById(`itemVatCell_${idx}`);
+        const amtCell = document.getElementById(`itemAmtCell_${idx}`);
+        if (vatCell) vatCell.textContent = row.vat_amount.toFixed(2);
+        if (amtCell) amtCell.textContent = row.amount.toFixed(2);
+
+        const arr = getActiveItemsArray();
+        let tRate = 0, tVat = 0, tAmt = 0;
+        arr.forEach((r) => {
+          tRate += r.quantity * r.rate;
+          tVat += r.vat_amount;
+          tAmt += r.amount;
+        });
+        document.getElementById("itemsTotalRate").textContent = tRate.toFixed(2);
+        document.getElementById("itemsTotalVat").textContent = tVat.toFixed(2);
+        document.getElementById("itemsTotalAmount").textContent = tAmt.toFixed(2);
+      }
+
+      let itemSearchTimer = null;
+      function onQuotationItemNameInput(idx, val) {
+        updateItemField(idx, "item_name", val);
+        const box = document.getElementById(`itemSuggest_${idx}`);
+        if (!box) return;
+        clearTimeout(itemSearchTimer);
+        const q = val.trim();
+        if (!q) {
+          box.style.display = "none";
+          return;
+        }
+        itemSearchTimer = setTimeout(async () => {
+          try {
+            const res = await fetch(`${PY_API}/items/search?q=${encodeURIComponent(q)}`, { headers: authHeaders() });
+            const data = await res.json();
+            const items = data.items || [];
+            if (!items.length) {
+              box.style.display = "none";
+              return;
+            }
+            box.innerHTML = items
+              .map(
+                (it) => `<button type="button" class="dropdown-item small py-1 px-2" onmousedown="selectSuggestedItem(${idx}, '${escHtml(it.item_no)}', '${escHtml(it.item_name)}')">
+                           <strong>${escHtml(it.item_no)}</strong> — ${escHtml(it.item_name)}
+                         </button>`
+              )
+              .join("");
+            box.style.display = "block";
+          } catch {}
+        }, 180);
+      }
+
+      function selectSuggestedItem(idx, itemNo, itemName) {
+        activeQuotationItems[idx].item_no = itemNo;
+        activeQuotationItems[idx].item_name = itemName;
+        const noEl = document.getElementById(`itemNoInput_${idx}`);
+        const nameEl = document.getElementById(`itemNameInput_${idx}`);
+        const box = document.getElementById(`itemSuggest_${idx}`);
+        if (noEl) noEl.value = itemNo;
+        if (nameEl) nameEl.value = itemName;
+        if (box) box.style.display = "none";
+      }
+
+      async function onQuotationItemNameBlur(idx) {
+        setTimeout(() => {
+          const box = document.getElementById(`itemSuggest_${idx}`);
+          if (box) box.style.display = "none";
+        }, 180);
+        const row = activeQuotationItems[idx];
+        const name = (row?.item_name || "").trim();
+        if (!name || row.item_no) return;
+        try {
+          const res = await fetch(`${PY_API}/items/resolve`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({ names: [name] }),
+          });
+          const data = await res.json();
+          if (res.ok && data.resolved && data.resolved[name]) {
+            row.item_no = data.resolved[name].item_no;
+            const noEl = document.getElementById(`itemNoInput_${idx}`);
+            if (noEl) noEl.value = row.item_no;
+          }
+        } catch {}
+      }
+
+      function renderItemsTable() {
+        const arr = getActiveItemsArray();
+        const tbody = document.getElementById("itemsTableBody");
+
+        if (!arr.length && isReadOnlyItemsModal) {
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center py-3">No items recorded.</td></tr>';
+          renderItemsTableTotalsOnly(0, { vat_amount: 0, amount: 0 });
+          return;
+        }
+
+        tbody.innerHTML = arr
+          .map((r, i) => {
+            const base = (r.quantity || 0) * (r.rate || 0);
+            r.vat_amount = Math.round(base * ((r.vat_percent ?? 15) / 100) * 100) / 100;
+            r.amount = Math.round((base + r.vat_amount) * 100) / 100;
+
+            if (isReadOnlyItemsModal) {
+              return `
+              <tr>
+                <td class="text-center fw-semibold">${i + 1}</td>
+                <td class="fw-semibold">${escHtml(r.item_no || "-")}</td>
+                <td>${escHtml(r.item_name || "-")}</td>
+                <td class="text-end">${r.quantity}</td>
+                <td class="text-end">${Number(r.rate || 0).toFixed(2)}</td>
+                <td class="text-end">${r.vat_percent}%</td>
+                <td class="text-end">${r.vat_amount.toFixed(2)}</td>
+                <td class="text-end fw-semibold">${r.amount.toFixed(2)}</td>
+                <td></td>
+              </tr>`;
+            }
+
+            let nameCellHtml = "";
+            if (activeItemsMode === "quotation") {
+              nameCellHtml = `
+                <input
+                  type="text"
+                  id="itemNameInput_${i}"
+                  class="form-control form-control-sm"
+                  value="${escHtml(r.item_name)}"
+                  placeholder="Type item name (auto-suggests)..."
+                  oninput="onQuotationItemNameInput(${i}, this.value)"
+                  onblur="onQuotationItemNameBlur(${i})"
+                  autocomplete="off"
+                />
+                <div id="itemSuggest_${i}" class="dropdown-menu w-100 shadow-sm" style="display: none; max-height: 180px; overflow-y: auto; z-index: 6000;"></div>`;
+            } else {
+              const selectedIdx = activeQuotationItems.findIndex((q) => q.item_no === r.item_no && q.item_name === r.item_name);
+              const opts = activeQuotationItems
+                .map((q, qi) => `<option value="${qi}" ${qi === selectedIdx ? "selected" : ""}>${escHtml(q.item_name || "Item")}</option>`)
+                .join("");
+              nameCellHtml = `
+                <select class="form-select form-select-sm" onchange="onPickQuotationItem(${i}, this.value)">
+                  <option value="">-- Select Item Name --</option>
+                  ${opts}
+                </select>`;
+            }
+
+            return `
+            <tr>
+              <td class="text-center fw-semibold">${i + 1}</td>
+              <td>
+                <input type="text" id="itemNoInput_${i}" class="form-control form-control-sm fw-semibold" readonly disabled style="background: var(--surface-alt); cursor: not-allowed; opacity: 0.85;" value="${escHtml(r.item_no)}" placeholder="Auto" />
+              </td>
+              <td style="position: relative;">${nameCellHtml}</td>
+              <td>
+                <input type="number" step="any" class="form-control form-control-sm text-end" value="${r.quantity}" oninput="updateItemField(${i}, 'quantity', this.value)" />
+              </td>
+              <td>
+                <input type="number" step="any" class="form-control form-control-sm text-end" value="${r.rate}" oninput="updateItemField(${i}, 'rate', this.value)" />
+              </td>
+              <td>
+                <input type="number" step="any" class="form-control form-control-sm text-end" value="${r.vat_percent}" oninput="updateItemField(${i}, 'vat_percent', this.value)" />
+              </td>
+              <td id="itemVatCell_${i}" class="text-end">${r.vat_amount.toFixed(2)}</td>
+              <td id="itemAmtCell_${i}" class="text-end fw-semibold">${r.amount.toFixed(2)}</td>
+              <td class="text-center">
+                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeItemRow(${i})">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </td>
+            </tr>`;
+          })
+          .join("");
+        renderItemsTableTotalsOnly(0, arr[0] || { vat_amount: 0, amount: 0 });
+      }
+
+      // ===========================
+      // Other Expenses Modal Logic
+      // ===========================
+      function openOtherExpModal(readOnly = false) {
+        isReadOnlyOtherExp = readOnly;
+        document.getElementById("otherExpModalTitle").textContent = readOnly ? "Other Expenses (View Only)" : "Other Expenses";
+        document.getElementById("addOtherExpBtn").style.display = readOnly ? "none" : "inline-block";
+        document.getElementById("otherExpDoneBtn").textContent = readOnly ? "Close" : "Done & Apply Total";
+        if (!readOnly && !activeOtherExpenses.length) {
+          activeOtherExpenses.push({ description: "", amount: 0, vat_amount: 0, total: 0 });
+        }
+        renderOtherExpTable();
+        openModal("otherExpModal");
+      }
+
+      function openEntryOtherExpFromTable(e, entryId) {
+        if (e) e.preventDefault();
+        const entry = entriesCache.find((x) => x.id === entryId);
+        if (!entry) return;
+        activeOtherExpenses = JSON.parse(JSON.stringify(entry.other_expenses || []));
+        openOtherExpModal(true);
+      }
+
+      function closeOtherExpModal() {
+        if (!isReadOnlyOtherExp) syncEntryItemTotalsUI();
+        isReadOnlyOtherExp = false;
+        closeModal("otherExpModal");
+      }
+
+      function addOtherExpRow() {
+        activeOtherExpenses.push({ description: "", amount: 0, vat_amount: 0, total: 0 });
+        renderOtherExpTable();
+      }
+
+      function removeOtherExpRow(idx) {
+        activeOtherExpenses.splice(idx, 1);
+        renderOtherExpTable();
+      }
+
+      function updateOtherExpField(idx, field, val) {
+        const row = activeOtherExpenses[idx];
+        if (field === "description") row.description = val;
+        else row[field] = parseFloat(val) || 0;
+        row.total = Math.round(((row.amount || 0) + (row.vat_amount || 0)) * 100) / 100;
+        const totEl = document.getElementById(`otherExpTot_${idx}`);
+        if (totEl) totEl.textContent = row.total.toFixed(2);
+        const grand = activeOtherExpenses.reduce((s, r) => s + Number(r.total || 0), 0);
+        document.getElementById("otherExpGrandTotal").textContent = grand.toFixed(2);
+      }
+
+      function renderOtherExpTable() {
+        const tbody = document.getElementById("otherExpBody");
+        if (!activeOtherExpenses.length && isReadOnlyOtherExp) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3">No other expenses recorded.</td></tr>';
+          document.getElementById("otherExpGrandTotal").textContent = "0.00";
+          return;
+        }
+        tbody.innerHTML = activeOtherExpenses
+          .map((r, i) => {
+            r.total = Math.round(((r.amount || 0) + (r.vat_amount || 0)) * 100) / 100;
+            if (isReadOnlyOtherExp) {
+              return `
+              <tr>
+                <td class="text-center fw-semibold">${i + 1}</td>
+                <td>${escHtml(r.description || "-")}</td>
+                <td class="text-end">${Number(r.amount || 0).toFixed(2)}</td>
+                <td class="text-end">${Number(r.vat_amount || 0).toFixed(2)}</td>
+                <td class="text-end fw-semibold">${r.total.toFixed(2)}</td>
+                <td></td>
+              </tr>`;
+            }
+            return `
+            <tr>
+              <td class="text-center fw-semibold">${i + 1}</td>
+              <td><input type="text" class="form-control form-control-sm" value="${escHtml(r.description)}" oninput="updateOtherExpField(${i}, 'description', this.value)" /></td>
+              <td><input type="number" step="any" class="form-control form-control-sm text-end" value="${r.amount}" oninput="updateOtherExpField(${i}, 'amount', this.value)" /></td>
+              <td><input type="number" step="any" class="form-control form-control-sm text-end" value="${r.vat_amount}" oninput="updateOtherExpField(${i}, 'vat_amount', this.value)" /></td>
+              <td id="otherExpTot_${i}" class="text-end fw-semibold">${r.total.toFixed(2)}</td>
+              <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeOtherExpRow(${i})"><i class="fa-solid fa-xmark"></i></button></td>
+            </tr>`;
+          })
+          .join("");
+        const grand = activeOtherExpenses.reduce((s, r) => s + Number(r.total || 0), 0);
+        document.getElementById("otherExpGrandTotal").textContent = grand.toFixed(2);
+      }
+
+      let masterItemsCache = [];
+      async function openItemListModal() {
+        openModal("itemListModal");
+        const tbody = document.getElementById("masterItemsBody");
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3">Loading items...</td></tr>';
+        try {
+          const res = await fetch(`${PY_API}/items`, { headers: authHeaders() });
+          const data = await res.json();
+          masterItemsCache = data.items || [];
+          renderMasterItemsTable();
+        } catch {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Failed to load items.</td></tr>';
+        }
+      }
+
+      function renderMasterItemsTable() {
+        const q = (document.getElementById("itemListSearch").value || "").trim().toLowerCase();
+        const filtered = masterItemsCache.filter(
+          (it) => !q || (it.item_no || "").toLowerCase().includes(q) || (it.item_name || "").toLowerCase().includes(q)
+        );
+        const tbody = document.getElementById("masterItemsBody");
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3">No items found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = filtered
+          .map(
+            (it, idx) => `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td class="fw-semibold">${escHtml(it.item_no)}</td>
+            <td>${escHtml(it.item_name)}</td>
+            <td class="text-end fw-bold">${Number(it.delivered_quantity || 0).toFixed(2)}</td>
+          </tr>`
+          )
+          .join("");
+      }
+
+      function exportMasterItemsExcel() {
+        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
+        window.open(`${PY_API}/items/export?token=${token}`, "_blank");
+      }
+
+      // ===========================
+      // File Upload / View / Context Menu (Node.js)
+      // ===========================
+      async function uploadFileToEntry(entryId, docType, file) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch(`${NODE_FILE_API}/upload/${entryId}/${docType}`, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || "") },
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Upload failed");
+      }
+
+      function triggerQuickUpload(entryId, docType) {
+        quickUploadTarget = { entryId, docType };
+        const inp = document.getElementById("quickUploadInput");
+        inp.value = "";
+        inp.click();
+      }
+
+      document.getElementById("quickUploadInput").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file || !quickUploadTarget) return;
+        const { entryId, docType } = quickUploadTarget;
+        try {
+          await uploadFileToEntry(entryId, docType, file);
+          await loadEntries();
+          showToast("File uploaded successfully.");
+          if (docType === "quote") {
+            openEntryItemsFromTable(null, entryId, "quotation");
+          } else if (docType === "po") {
+            openEntryItemsFromTable(null, entryId, "po");
+          } else if (docType === "delivery_note") {
+            openEntryItemsFromTable(null, entryId, "delivery");
+          }
+        } catch (err) {
+          showToast(err.message, "danger");
+        }
+      });
+
+      function viewFile(entryId, docType) {
+        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
+        const viewUrl = `${NODE_FILE_API}/view/${entryId}/${docType}?token=${token}`;
+        const dlUrl = `${NODE_FILE_API}/view/${entryId}/${docType}?download=1&token=${token}`;
+        document.getElementById("filePreviewTitle").textContent = `${docType.toUpperCase()} File Preview`;
+        document.getElementById("filePreviewDownloadBtn").href = dlUrl;
+        const frame = document.getElementById("filePreviewFrame");
+        const img = document.getElementById("filePreviewImg");
+        frame.style.display = "block";
+        img.style.display = "none";
+        frame.src = viewUrl;
+        openModal("filePreviewModal");
+      }
+
+      function closeFilePreview() {
+        document.getElementById("filePreviewFrame").src = "";
+        closeModal("filePreviewModal");
+      }
+
+      function openFileCtxMenu(e, entryId, docType) {
+        e.preventDefault();
+        ctxTarget = { entryId, docType };
+        const menu = document.getElementById("fileCtxMenu");
+        menu.style.left = `${e.clientX}px`;
+        menu.style.top = `${e.clientY}px`;
+        menu.style.display = "block";
+      }
+
+      function toggleUserMenu(e) {
+        e.stopPropagation();
+        const m = document.getElementById("userMenuDropdown");
+        m.style.display = m.style.display === "block" ? "none" : "block";
+      }
+
+      document.addEventListener("click", () => {
+        document.getElementById("fileCtxMenu").style.display = "none";
+        const um = document.getElementById("userMenuDropdown");
+        if (um) um.style.display = "none";
+      });
+
+      function ctxDownloadFile() {
+        if (!ctxTarget) return;
+        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
+        window.open(`${NODE_FILE_API}/view/${ctxTarget.entryId}/${ctxTarget.docType}?download=1&token=${token}`, "_blank");
+      }
+
+      function ctxReplaceFile() {
+        if (!ctxTarget) return;
+        triggerQuickUpload(ctxTarget.entryId, ctxTarget.docType);
+      }
+
+      function ctxDeleteFile() {
+        if (!ctxTarget) return;
+        const { entryId, docType } = ctxTarget;
+        openConfirm(`Are you sure you want to delete this ${docType.replace("_", " ")} file?`, async (deleteCode) => {
+          const res = await fetch(`${NODE_FILE_API}/${entryId}/${docType}`, {
+            method: "DELETE",
+            headers: { ...authHeaders(false), "x-delete-code": deleteCode },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) return showToast(data.detail || "Failed to delete file", "danger");
+          await loadEntries();
+          showToast("File deleted.");
+        }, true);
+      }
+
+      initApp();
+    </script>
+  </body>
+</html>

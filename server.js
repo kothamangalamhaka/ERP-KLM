@@ -53,6 +53,7 @@ const nonVatRouter = require("./routes/non_vat_bill_tracker");
 const driverBillingRoutes = require("./routes/driver_billing");
 const logsheetToolsRoutes = require("./routes/logsheet_tools");
 const debitNotesRoute = require("./routes/debit_note");
+const materialShiftingFilesRoute = require("./routes/Material_Shifting/material_shifting_files");
 const eInvoiceRoutes = require("./routes/eInvoice");
 const poRoutes = require("./routes/KSAOffice/purchaseOrder");
 const quotationRoutes = require("./routes/KSAOffice/quotation");
@@ -111,6 +112,7 @@ app.use("/quotation", quotationRoutes);
 app.use("/vendor-bill", vendorBillRouter);
 app.use("/api/own-equipment/company-helper", companyIdentifierRoutes);
 app.use("/office/nonvat-clearance", paymentClearanceRoutes);
+app.use("/api/material-shifting/files", materialShiftingFilesRoute);
 app.use("/timesheet", tsdbPart2Routes);
 
 // Spare Parts Sale Business Routes
