@@ -294,7 +294,9 @@
         background: transparent;
         color: var(--text);
         font-size: 12.5px;
-        transition: width 0.2s ease, opacity 0.2s ease;
+        transition:
+          width 0.2s ease,
+          opacity 0.2s ease;
       }
 
       .search-expand-wrap.open input {
@@ -370,7 +372,9 @@
         flex-direction: column;
         gap: 10px;
         cursor: pointer;
-        transition: transform 0.15s ease, border-color 0.15s ease;
+        transition:
+          transform 0.15s ease,
+          border-color 0.15s ease;
       }
 
       .customer-card.card-active {
@@ -854,8 +858,16 @@
         justify-content: center;
         padding: 20px;
         background:
-          radial-gradient(circle at 18% 20%, rgba(37, 99, 235, 0.28), transparent 45%),
-          radial-gradient(circle at 82% 80%, rgba(20, 184, 166, 0.26), transparent 45%),
+          radial-gradient(
+            circle at 18% 20%,
+            rgba(37, 99, 235, 0.28),
+            transparent 45%
+          ),
+          radial-gradient(
+            circle at 82% 80%,
+            rgba(20, 184, 166, 0.26),
+            transparent 45%
+          ),
           rgba(15, 23, 42, 0.35);
         backdrop-filter: blur(18px);
         -webkit-backdrop-filter: blur(18px);
@@ -874,14 +886,18 @@
         backdrop-filter: blur(24px) saturate(160%);
         -webkit-backdrop-filter: blur(24px) saturate(160%);
         border: 1px solid rgba(255, 255, 255, 0.78);
-        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        box-shadow:
+          0 24px 60px rgba(15, 23, 42, 0.18),
+          inset 0 1px 0 rgba(255, 255, 255, 0.6);
         color: var(--text);
       }
 
       body.dark-mode .auth-glass-card {
         background: rgba(15, 23, 42, 0.62);
         border: 1px solid rgba(148, 163, 184, 0.24);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.6),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
       }
 
       .auth-glass-head {
@@ -942,7 +958,9 @@
         color: var(--text);
         font-size: 13px;
         outline: none;
-        transition: border-color 0.15s ease, background 0.15s ease;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease;
       }
 
       body.dark-mode .auth-glass-input {
@@ -1005,7 +1023,11 @@
           </button>
         </nav>
 
-        <select id="companyFilter" class="filter-select" title="Filter by Company">
+        <select
+          id="companyFilter"
+          class="filter-select"
+          title="Filter by Company"
+        >
           <option value="ALL">All Companies</option>
         </select>
 
@@ -1014,11 +1036,19 @@
         </select>
 
         <div class="custom-dd" id="statusDropdown">
-          <button type="button" class="custom-dd-btn" id="statusFilterBtn" aria-haspopup="true" aria-expanded="false">
+          <button
+            type="button"
+            class="custom-dd-btn"
+            id="statusFilterBtn"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
             <span id="statusBtnLabel">All Status</span>
-            <span style="display:inline-flex;align-items:center;gap:4px">
+            <span style="display: inline-flex; align-items: center; gap: 4px">
               <span class="dd-cnt" id="statusBtnCount">0</span>
-              <span class="material-icons" style="font-size:16px">arrow_drop_down</span>
+              <span class="material-icons" style="font-size: 16px"
+                >arrow_drop_down</span
+              >
             </span>
           </button>
           <div class="custom-dd-menu" id="statusFilterMenu" role="menu"></div>
@@ -1053,42 +1083,116 @@
           </button>
         </div>
 
-        <button class="action-btn primary" type="button" onclick="openIshtimaraModal()">
-          <span class="material-icons" style="font-size: 16px">directions_car</span>
+        <button
+          class="action-btn primary"
+          type="button"
+          onclick="openIshtimaraModal()"
+        >
+          <span class="material-icons" style="font-size: 16px"
+            >directions_car</span
+          >
           Ishtimara
         </button>
 
-        <button class="action-btn" type="button" style="background:#7c3aed;border-color:#6d28d9;color:#fff" onclick="window.location.href='/Office/Customers_Docs/Mubarak/index.html'">
-          <span class="material-icons" style="font-size: 16px">verified_user</span>
+        <button
+          class="action-btn"
+          type="button"
+          style="background: #7c3aed; border-color: #6d28d9; color: #fff"
+          onclick="
+            window.location.href = '/Office/Customers_Docs/Mubarak/index.html'
+          "
+        >
+          <span class="material-icons" style="font-size: 16px"
+            >verified_user</span
+          >
           William
         </button>
 
-        <button class="action-btn excel" type="button" onclick="exportDirectoryExcel()">
+        <button
+          class="action-btn excel"
+          type="button"
+          onclick="exportDirectoryExcel()"
+        >
           <span class="material-icons" style="font-size: 16px">table_view</span>
           Export Excel
         </button>
 
-        <button class="icon-btn" type="button" id="btnThemeToggle" onclick="toggleTheme()" title="Toggle Theme">
+        <button
+          class="icon-btn"
+          type="button"
+          id="btnThemeToggle"
+          onclick="toggleTheme()"
+          title="Toggle Theme"
+        >
           🌙
         </button>
 
-        <button class="icon-btn" type="button" onclick="loadBootstrap()" title="Refresh">
+        <button
+          class="icon-btn"
+          type="button"
+          onclick="loadBootstrap()"
+          title="Refresh"
+        >
           <span class="material-icons" style="font-size: 18px">refresh</span>
         </button>
 
         <div class="custom-dd" id="userDropdown">
-          <button class="icon-btn" type="button" id="userMenuBtn" title="Account" aria-haspopup="true" aria-expanded="false">
+          <button
+            class="icon-btn"
+            type="button"
+            id="userMenuBtn"
+            title="Account"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
             <span class="material-icons" style="font-size: 19px">person</span>
           </button>
-          <div class="custom-dd-menu" id="userMenu" style="left: auto; right: 0; min-width: 170px;">
-            <div style="padding: 6px 9px; font-size: 12px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 2px;">
+          <div
+            class="custom-dd-menu"
+            id="userMenu"
+            style="left: auto; right: 0; min-width: 170px"
+          >
+            <div
+              style="
+                padding: 6px 9px;
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--muted);
+                border-bottom: 1px solid var(--border);
+                margin-bottom: 2px;
+              "
+            >
               👤 <span id="loggedDirUser">User</span>
             </div>
-            <button type="button" class="custom-dd-item" id="btnSuperAdmin" style="display: none; color: #d97706;" onclick="window.location.href='/Office/Customers_Docs/Mubarak/admin.html'">
-              <span style="display:inline-flex;align-items:center;gap:6px"><span class="material-icons" style="font-size:16px">admin_panel_settings</span> Admin Panel</span>
+            <button
+              type="button"
+              class="custom-dd-item"
+              id="btnSuperAdmin"
+              style="display: none; color: #d97706"
+              onclick="
+                window.location.href =
+                  '/Office/Customers_Docs/Mubarak/admin.html'
+              "
+            >
+              <span style="display: inline-flex; align-items: center; gap: 6px"
+                ><span class="material-icons" style="font-size: 16px"
+                  >admin_panel_settings</span
+                >
+                Admin Panel</span
+              >
             </button>
-            <button type="button" class="custom-dd-item" style="color: var(--danger);" onclick="logoutDirectory()">
-              <span style="display:inline-flex;align-items:center;gap:6px"><span class="material-icons" style="font-size:16px">logout</span> Logout</span>
+            <button
+              type="button"
+              class="custom-dd-item"
+              style="color: var(--danger)"
+              onclick="logoutDirectory()"
+            >
+              <span style="display: inline-flex; align-items: center; gap: 6px"
+                ><span class="material-icons" style="font-size: 16px"
+                  >logout</span
+                >
+                Logout</span
+              >
             </button>
           </div>
         </div>
@@ -1101,14 +1205,25 @@
       </div>
     </main>
 
-    <input type="file" id="hiddenFileInput" accept=".pdf,.png,.jpg,.jpeg,.webp" style="display: none" />
+    <input
+      type="file"
+      id="hiddenFileInput"
+      accept=".pdf,.png,.jpg,.jpeg,.webp"
+      style="display: none"
+    />
 
     <!-- Ishtimara Manager Modal -->
     <div class="modal-backdrop" id="ishtimaraModal">
       <div class="modal-box">
         <div class="modal-head">
           <h2>Ishtimara Manager (Unique Plate Numbers)</h2>
-          <button class="icon-btn" type="button" onclick="closeModal('ishtimaraModal')">✕</button>
+          <button
+            class="icon-btn"
+            type="button"
+            onclick="closeModal('ishtimaraModal')"
+          >
+            ✕
+          </button>
         </div>
         <div class="modal-body">
           <div class="ishtimara-toolbar">
@@ -1120,12 +1235,19 @@
               placeholder="Search plate number..."
               oninput="renderIshtimaraGrid()"
             />
-            <select id="ishStatusFilter" class="filter-select" onchange="renderIshtimaraGrid()">
+            <select
+              id="ishStatusFilter"
+              class="filter-select"
+              onchange="renderIshtimaraGrid()"
+            >
               <option value="ALL">All Plates</option>
               <option value="UPLOADED">Uploaded Only</option>
               <option value="PENDING">Pending Only</option>
             </select>
-            <span id="ishStats" style="font-size: 12.5px; font-weight: 600; color: var(--muted)"></span>
+            <span
+              id="ishStats"
+              style="font-size: 12.5px; font-weight: 600; color: var(--muted)"
+            ></span>
           </div>
           <div class="ishtimara-grid" id="ishtimaraGrid"></div>
         </div>
@@ -1138,12 +1260,30 @@
         <div class="modal-head">
           <div>
             <h2 id="detailOwnerTitle">Customer</h2>
-            <div id="detailOwnerMeta" style="font-size: 12px; color: var(--muted); margin-top: 2px"></div>
+            <div
+              id="detailOwnerMeta"
+              style="font-size: 12px; color: var(--muted); margin-top: 2px"
+            ></div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px">
             <span id="detailVatBadge" class="badge"></span>
-            <button class="icon-btn" type="button" id="btnEditVendorInfo" title="Edit VAT No / CRN" onclick="openEditVendorInfoModal()" style="display: none">✏️</button>
-            <button class="icon-btn" type="button" onclick="closeModal('detailModal')">✕</button>
+            <button
+              class="icon-btn"
+              type="button"
+              id="btnEditVendorInfo"
+              title="Edit VAT No / CRN"
+              onclick="openEditVendorInfoModal()"
+              style="display: none"
+            >
+              ✏️
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              onclick="closeModal('detailModal')"
+            >
+              ✕
+            </button>
           </div>
         </div>
         <div class="modal-body">
@@ -1158,10 +1298,20 @@
       <div class="modal-box md">
         <div class="modal-head">
           <h2 id="sectionIshTitle">Section Ishtimaras</h2>
-          <button class="icon-btn" type="button" onclick="closeModal('sectionIshModal')">✕</button>
+          <button
+            class="icon-btn"
+            type="button"
+            onclick="closeModal('sectionIshModal')"
+          >
+            ✕
+          </button>
         </div>
         <div class="modal-body">
-          <div id="sectionIshList" class="ishtimara-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))"></div>
+          <div
+            id="sectionIshList"
+            class="ishtimara-grid"
+            style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))"
+          ></div>
         </div>
       </div>
     </div>
@@ -1171,13 +1321,28 @@
       <div class="modal-box md">
         <div class="modal-head">
           <h2 id="multiDocTitle">Documents</h2>
-          <button class="icon-btn" type="button" onclick="closeModal('multiDocModal')">✕</button>
+          <button
+            class="icon-btn"
+            type="button"
+            onclick="closeModal('multiDocModal')"
+          >
+            ✕
+          </button>
         </div>
         <div class="modal-body">
           <div style="margin-bottom: 12px">
-            <button class="action-btn primary" type="button" id="btnMultiDocUpload">+ Upload New File</button>
+            <button
+              class="action-btn primary"
+              type="button"
+              id="btnMultiDocUpload"
+            >
+              + Upload New File
+            </button>
           </div>
-          <div id="multiDocList" style="display: flex; flex-direction: column; gap: 8px"></div>
+          <div
+            id="multiDocList"
+            style="display: flex; flex-direction: column; gap: 8px"
+          ></div>
         </div>
       </div>
     </div>
@@ -1187,9 +1352,21 @@
       <div class="modal-box" style="height: 88vh">
         <div class="modal-head">
           <h2 id="previewTitle">Document Preview</h2>
-          <button class="icon-btn" type="button" onclick="closePreviewModal()">✕</button>
+          <button class="icon-btn" type="button" onclick="closePreviewModal()">
+            ✕
+          </button>
         </div>
-        <div class="modal-body" id="previewBody" style="padding: 0; display: flex; align-items: center; justify-content: center; background: #0f172a"></div>
+        <div
+          class="modal-body"
+          id="previewBody"
+          style="
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+          "
+        ></div>
       </div>
     </div>
 
@@ -1198,22 +1375,68 @@
       <div class="modal-box sm">
         <div class="modal-head">
           <h2>Edit VAT No & CRN</h2>
-          <button class="icon-btn" type="button" onclick="closeModal('editVendorInfoModal')">✕</button>
+          <button
+            class="icon-btn"
+            type="button"
+            onclick="closeModal('editVendorInfoModal')"
+          >
+            ✕
+          </button>
         </div>
         <form onsubmit="saveVendorInfo(event)">
-          <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px">
-            <div id="editVendorOwnerLabel" style="font-size: 13px; font-weight: 700; color: var(--accent)"></div>
+          <div
+            class="modal-body"
+            style="display: flex; flex-direction: column; gap: 12px"
+          >
+            <div
+              id="editVendorOwnerLabel"
+              style="font-size: 13px; font-weight: 700; color: var(--accent)"
+            ></div>
             <div>
-              <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px">VAT No</label>
-              <input type="text" id="editVatNoInput" class="filter-select" style="width: 100%; max-width: 100%; height: 36px" placeholder="Enter VAT No" />
+              <label
+                style="
+                  display: block;
+                  font-size: 12px;
+                  font-weight: 600;
+                  margin-bottom: 4px;
+                "
+                >VAT No</label
+              >
+              <input
+                type="text"
+                id="editVatNoInput"
+                class="filter-select"
+                style="width: 100%; max-width: 100%; height: 36px"
+                placeholder="Enter VAT No"
+              />
             </div>
             <div>
-              <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px">CRN</label>
-              <input type="text" id="editCrnInput" class="filter-select" style="width: 100%; max-width: 100%; height: 36px" placeholder="Enter CRN" />
+              <label
+                style="
+                  display: block;
+                  font-size: 12px;
+                  font-weight: 600;
+                  margin-bottom: 4px;
+                "
+                >CRN</label
+              >
+              <input
+                type="text"
+                id="editCrnInput"
+                class="filter-select"
+                style="width: 100%; max-width: 100%; height: 36px"
+                placeholder="Enter CRN"
+              />
             </div>
           </div>
           <div class="modal-foot">
-            <button class="action-btn" type="button" onclick="closeModal('editVendorInfoModal')">Cancel</button>
+            <button
+              class="action-btn"
+              type="button"
+              onclick="closeModal('editVendorInfoModal')"
+            >
+              Cancel
+            </button>
             <button class="action-btn primary" type="submit">Save</button>
           </div>
         </form>
@@ -1225,14 +1448,36 @@
       <div class="modal-box sm">
         <div class="modal-head">
           <h2 id="confirmTitle">Confirm Action</h2>
-          <button class="icon-btn" type="button" onclick="resolveConfirm(false)">✕</button>
+          <button
+            class="icon-btn"
+            type="button"
+            onclick="resolveConfirm(false)"
+          >
+            ✕
+          </button>
         </div>
         <div class="modal-body">
-          <p id="confirmMessage" style="margin: 0; font-size: 13.5px; line-height: 1.5"></p>
+          <p
+            id="confirmMessage"
+            style="margin: 0; font-size: 13.5px; line-height: 1.5"
+          ></p>
         </div>
         <div class="modal-foot">
-          <button class="action-btn" type="button" onclick="resolveConfirm(false)">Cancel</button>
-          <button class="action-btn primary" type="button" id="confirmOkBtn" onclick="resolveConfirm(true)">Confirm</button>
+          <button
+            class="action-btn"
+            type="button"
+            onclick="resolveConfirm(false)"
+          >
+            Cancel
+          </button>
+          <button
+            class="action-btn primary"
+            type="button"
+            id="confirmOkBtn"
+            onclick="resolveConfirm(true)"
+          >
+            Confirm
+          </button>
         </div>
       </div>
     </div>
@@ -1242,23 +1487,94 @@
       <div class="auth-glass-card">
         <div class="auth-glass-head">
           <h2>🔐 Customer Directory</h2>
-          <button class="icon-btn" type="button" id="btnAuthThemeToggle" onclick="toggleTheme()" title="Toggle Theme">🌙</button>
+          <button
+            class="icon-btn"
+            type="button"
+            id="btnAuthThemeToggle"
+            onclick="toggleTheme()"
+            title="Toggle Theme"
+          >
+            🌙
+          </button>
         </div>
         <div class="auth-glass-tabs">
-          <button type="button" class="auth-glass-tab active" id="dirTabLogin" onclick="switchDirAuthTab('login')">Login</button>
-          <button type="button" class="auth-glass-tab" id="dirTabSignup" onclick="switchDirAuthTab('signup')">Signup</button>
+          <button
+            type="button"
+            class="auth-glass-tab active"
+            id="dirTabLogin"
+            onclick="switchDirAuthTab('login')"
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            class="auth-glass-tab"
+            id="dirTabSignup"
+            onclick="switchDirAuthTab('signup')"
+          >
+            Signup
+          </button>
         </div>
-        <div id="dirAuthMsg" style="display:none;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:12px"></div>
-        <form id="dirLoginForm" onsubmit="handleDirLogin(event)" style="display:flex;flex-direction:column;gap:10px">
-          <input type="text" id="dirLoginUser" class="auth-glass-input" placeholder="Username" required />
-          <input type="password" id="dirLoginPass" class="auth-glass-input" placeholder="Password" required />
+        <div
+          id="dirAuthMsg"
+          style="
+            display: none;
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+          "
+        ></div>
+        <form
+          id="dirLoginForm"
+          onsubmit="handleDirLogin(event)"
+          style="display: flex; flex-direction: column; gap: 10px"
+        >
+          <input
+            type="text"
+            id="dirLoginUser"
+            class="auth-glass-input"
+            placeholder="Username"
+            required
+          />
+          <input
+            type="password"
+            id="dirLoginPass"
+            class="auth-glass-input"
+            placeholder="Password"
+            required
+          />
           <button type="submit" class="auth-glass-submit">Login</button>
         </form>
-        <form id="dirSignupForm" onsubmit="handleDirSignup(event)" style="display:none;flex-direction:column;gap:10px">
-          <input type="text" id="dirSignUser" class="auth-glass-input" placeholder="Username" required />
-          <input type="text" id="dirSignName" class="auth-glass-input" placeholder="Full Name" />
-          <input type="password" id="dirSignPass" class="auth-glass-input" placeholder="Password" required />
-          <button type="submit" class="auth-glass-submit">Create Account</button>
+        <form
+          id="dirSignupForm"
+          onsubmit="handleDirSignup(event)"
+          style="display: none; flex-direction: column; gap: 10px"
+        >
+          <input
+            type="text"
+            id="dirSignUser"
+            class="auth-glass-input"
+            placeholder="Username"
+            required
+          />
+          <input
+            type="text"
+            id="dirSignName"
+            class="auth-glass-input"
+            placeholder="Full Name"
+          />
+          <input
+            type="password"
+            id="dirSignPass"
+            class="auth-glass-input"
+            placeholder="Password"
+            required
+          />
+          <button type="submit" class="auth-glass-submit">
+            Create Account
+          </button>
         </form>
       </div>
     </div>
@@ -1277,7 +1593,10 @@
       let authUser = null;
 
       function canEditDirectory() {
-        return Boolean(authUser && ["editor", "admin", "super_admin"].includes(authUser.role));
+        return Boolean(
+          authUser &&
+          ["editor", "admin", "super_admin"].includes(authUser.role),
+        );
       }
 
       const API_BASE = "/py/customer-directory";
@@ -1292,7 +1611,10 @@
 
       function formatVendorCode(num) {
         if (!num) return "";
-        const padLen = Math.max(2, String(Math.max(maxVendorNum, allCustomers.length, 1)).length);
+        const padLen = Math.max(
+          2,
+          String(Math.max(maxVendorNum, allCustomers.length, 1)).length,
+        );
         return `VDN${String(num).padStart(padLen, "0")}`;
       }
       let selectedCompany = "ALL";
@@ -1309,8 +1631,18 @@
       let toastTimer = null;
 
       const MONTH_MAP = {
-        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-        jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+        jan: 0,
+        feb: 1,
+        mar: 2,
+        apr: 3,
+        may: 4,
+        jun: 5,
+        jul: 6,
+        aug: 7,
+        sep: 8,
+        oct: 9,
+        nov: 10,
+        dec: 11,
       };
 
       function escapeHtml(val) {
@@ -1323,19 +1655,29 @@
       }
 
       function normalizePlateKey(plate) {
-        return String(plate || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        return String(plate || "")
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, "");
       }
 
       function getField(data, aliases) {
         if (!data || typeof data !== "object") return "";
         for (const a of aliases) {
-          if (data[a] !== undefined && data[a] !== null && String(data[a]).trim() !== "") {
+          if (
+            data[a] !== undefined &&
+            data[a] !== null &&
+            String(data[a]).trim() !== ""
+          ) {
             return String(data[a]).trim();
           }
         }
         const norm = aliases.map((x) => x.replace(/\s+/g, "").toUpperCase());
         for (const k of Object.keys(data)) {
-          if (norm.includes(k.replace(/\s+/g, "").toUpperCase()) && String(data[k] || "").trim() !== "") {
+          if (
+            norm.includes(k.replace(/\s+/g, "").toUpperCase()) &&
+            String(data[k] || "").trim() !== ""
+          ) {
             return String(data[k]).trim();
           }
         }
@@ -1348,12 +1690,27 @@
         const mmm = s.match(/^(\d{1,2})[-/\s]([A-Za-z]{3})[-/\s](\d{4})$/);
         if (mmm) {
           const mon = MONTH_MAP[mmm[2].toLowerCase()];
-          if (mon !== undefined) return new Date(parseInt(mmm[3], 10), mon, parseInt(mmm[1], 10)).getTime();
+          if (mon !== undefined)
+            return new Date(
+              parseInt(mmm[3], 10),
+              mon,
+              parseInt(mmm[1], 10),
+            ).getTime();
         }
         const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-        if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10)).getTime();
+        if (iso)
+          return new Date(
+            parseInt(iso[1], 10),
+            parseInt(iso[2], 10) - 1,
+            parseInt(iso[3], 10),
+          ).getTime();
         const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-        if (dmy) return new Date(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10)).getTime();
+        if (dmy)
+          return new Date(
+            parseInt(dmy[3], 10),
+            parseInt(dmy[2], 10) - 1,
+            parseInt(dmy[1], 10),
+          ).getTime();
         const p = Date.parse(s);
         return Number.isNaN(p) ? null : p;
       }
@@ -1366,10 +1723,17 @@
           const startMs = parseDateMs(it.workStart);
           const endMs = it.lastWorking ? parseDateMs(it.lastWorking) : Infinity;
           if (startMs === null) undated.push(it);
-          else dated.push({ ...it, startMs, endMs: endMs === null ? Infinity : endMs });
+          else
+            dated.push({
+              ...it,
+              startMs,
+              endMs: endMs === null ? Infinity : endMs,
+            });
         });
         if (dated.length === 0) return [{ ...siteObj, sectionNum: 1 }];
-        dated.sort((a, b) => (a.startMs !== b.startMs ? a.startMs - b.startMs : a.endMs - b.endMs));
+        dated.sort((a, b) =>
+          a.startMs !== b.startMs ? a.startMs - b.startMs : a.endMs - b.endMs,
+        );
         const sections = [];
         let cur = [dated[0]];
         let maxEnd = dated[0].endMs;
@@ -1414,7 +1778,10 @@
       function toggleTheme() {
         const isDark = !document.body.classList.contains("dark-mode");
         document.body.classList.toggle("dark-mode", isDark);
-        localStorage.setItem("customerDirectoryTheme", isDark ? "dark" : "light");
+        localStorage.setItem(
+          "customerDirectoryTheme",
+          isDark ? "dark" : "light",
+        );
         const icon = isDark ? "☀" : "🌙";
         document.getElementById("btnThemeToggle").textContent = icon;
         const authIcon = document.getElementById("btnAuthThemeToggle");
@@ -1453,15 +1820,17 @@
         input.click();
       }
 
-      document.getElementById("hiddenFileInput").addEventListener("change", (e) => {
-        const file = e.target.files?.[0];
-        if (!file || !pendingUploadHandler) return;
-        const handler = pendingUploadHandler;
-        pendingUploadHandler = null;
-        const reader = new FileReader();
-        reader.onload = () => handler(file.name, reader.result);
-        reader.readAsDataURL(file);
-      });
+      document
+        .getElementById("hiddenFileInput")
+        .addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (!file || !pendingUploadHandler) return;
+          const handler = pendingUploadHandler;
+          pendingUploadHandler = null;
+          const reader = new FileReader();
+          reader.onload = () => handler(file.name, reader.result);
+          reader.readAsDataURL(file);
+        });
 
       async function apiFetch(path, options = {}) {
         const headers = {
@@ -1470,7 +1839,9 @@
         };
         if (authToken) headers.Authorization = `Bearer ${authToken}`;
         const sep = path.includes("?") ? "&" : "?";
-        const url = authToken ? `${API_BASE}${path}${sep}token=${encodeURIComponent(authToken)}` : `${API_BASE}${path}`;
+        const url = authToken
+          ? `${API_BASE}${path}${sep}token=${encodeURIComponent(authToken)}`
+          : `${API_BASE}${path}`;
         const res = await fetch(url, {
           ...options,
           headers,
@@ -1498,21 +1869,35 @@
           buildCustomersAndPlates();
           populateDropdowns();
           renderCards();
-          if (activeDetailOwnerKey && document.getElementById("detailModal").classList.contains("open")) {
+          if (
+            activeDetailOwnerKey &&
+            document.getElementById("detailModal").classList.contains("open")
+          ) {
             renderDetailModal(activeDetailOwnerKey);
           }
-          if (document.getElementById("ishtimaraModal").classList.contains("open")) {
+          if (
+            document.getElementById("ishtimaraModal").classList.contains("open")
+          ) {
             renderIshtimaraGrid();
           }
-          if (activeSectionIshContext && document.getElementById("sectionIshModal").classList.contains("open")) {
-            openSectionIshtimaras(activeSectionIshContext.plates, activeSectionIshContext.siteName);
+          if (
+            activeSectionIshContext &&
+            document
+              .getElementById("sectionIshModal")
+              .classList.contains("open")
+          ) {
+            openSectionIshtimaras(
+              activeSectionIshContext.plates,
+              activeSectionIshContext.siteName,
+            );
           }
           if (silent) {
             showToast("Updated live from another user.");
           }
         } catch (err) {
           if (!silent) {
-            document.getElementById("cardsGrid").innerHTML = `<div style="color:var(--danger)">${escapeHtml(err.message)}</div>`;
+            document.getElementById("cardsGrid").innerHTML =
+              `<div style="color:var(--danger)">${escapeHtml(err.message)}</div>`;
             showToast(err.message, true);
           }
         }
@@ -1525,7 +1910,9 @@
           liveEventSource.close();
           liveEventSource = null;
         }
-        liveEventSource = new EventSource(`${API_BASE}/events?token=${encodeURIComponent(authToken)}`);
+        liveEventSource = new EventSource(
+          `${API_BASE}/events?token=${encodeURIComponent(authToken)}`,
+        );
         liveEventSource.onmessage = async (event) => {
           try {
             const payload = JSON.parse(event.data || "{}");
@@ -1548,7 +1935,9 @@
       }
 
       function normalizeVat(raw) {
-        const v = String(raw || "").trim().toUpperCase();
+        const v = String(raw || "")
+          .trim()
+          .toUpperCase();
         if (v === "YES" || v === "NO" || v === "PARTIAL") return v;
         return "BLANK";
       }
@@ -1562,11 +1951,15 @@
           const owner = getField(d, ["OWNER NAME", "OWNER"]) || "(No Owner)";
           const ownerKey = owner.replace(/\s+/g, " ").trim().toUpperCase();
           const company = getField(d, ["COMPANY"]) || "-";
-          const site = getField(d, ["SITE", "SITE NAME"]) || rec.site || "(No Site)";
-          const plate = getField(d, ["PLATE NUMBER", "PLATE NO"]) || rec.plate_number || "";
+          const site =
+            getField(d, ["SITE", "SITE NAME"]) || rec.site || "(No Site)";
+          const plate =
+            getField(d, ["PLATE NUMBER", "PLATE NO"]) || rec.plate_number || "";
           const workStart = getField(d, ["WORK START"]) || "-";
           const lastWorking = getField(d, ["LAST WORKING DAY"]) || "";
-          const vatCat = normalizeVat(getField(d, ["VAT BILL OR NOT", "VAT BILL STATUS"]));
+          const vatCat = normalizeVat(
+            getField(d, ["VAT BILL OR NOT", "VAT BILL STATUS"]),
+          );
           const vatNo = getField(d, ["VAT No", "VAT NO"]);
           const crn = getField(d, ["CRN", "CR NO"]);
           const projectName = getField(d, ["Project Name", "PROJECT NAME"]);
@@ -1617,14 +2010,21 @@
 
         uniquePlates = Array.from(plateSet.entries())
           .map(([plateKey, plateDisplay]) => ({ plateKey, plateDisplay }))
-          .sort((a, b) => a.plateDisplay.localeCompare(b.plateDisplay, undefined, { numeric: true }));
+          .sort((a, b) =>
+            a.plateDisplay.localeCompare(b.plateDisplay, undefined, {
+              numeric: true,
+            }),
+          );
 
         allCustomers = Array.from(ownerMap.values())
           .map((c) => {
             let overallVat = "BLANK";
             if (c.vatSet.size === 1) {
               overallVat = Array.from(c.vatSet)[0];
-            } else if (c.vatSet.has("PARTIAL") || (c.vatSet.has("YES") && c.vatSet.has("NO"))) {
+            } else if (
+              c.vatSet.has("PARTIAL") ||
+              (c.vatSet.has("YES") && c.vatSet.has("NO"))
+            ) {
               overallVat = "PARTIAL";
             } else if (c.vatSet.has("YES")) {
               overallVat = "YES";
@@ -1633,7 +2033,9 @@
             }
 
             const sortedSites = Array.from(c.sitesMap.values()).sort(
-              (a, b) => a.company.localeCompare(b.company) || a.site.localeCompare(b.site),
+              (a, b) =>
+                a.company.localeCompare(b.company) ||
+                a.site.localeCompare(b.site),
             );
             const sections = sortedSites.flatMap((s) =>
               splitSiteItemsIntoSections(s).map((sec) => ({
@@ -1666,10 +2068,20 @@
       function updateCounts() {
         const q = searchTerm.trim().toLowerCase();
         const scoped = allCustomers.filter((c) => {
-          if (selectedCompany !== "ALL" && !c.sections.some((s) => s.company === selectedCompany)) return false;
-          if (selectedSite !== "ALL" && !c.sections.some((s) => s.site === selectedSite)) return false;
+          if (
+            selectedCompany !== "ALL" &&
+            !c.sections.some((s) => s.company === selectedCompany)
+          )
+            return false;
+          if (
+            selectedSite !== "ALL" &&
+            !c.sections.some((s) => s.site === selectedSite)
+          )
+            return false;
           if (selectedStatus !== "ALL") {
-            const hasActive = c.sections.some((s) => getSectionPeriodAndStatus(s).status === "Active");
+            const hasActive = c.sections.some(
+              (s) => getSectionPeriodAndStatus(s).status === "Active",
+            );
             if (selectedStatus === "ACTIVE" && !hasActive) return false;
             if (selectedStatus === "RELEASED" && hasActive) return false;
           }
@@ -1690,10 +2102,18 @@
         });
 
         document.getElementById("cntAll").textContent = scoped.length;
-        document.getElementById("cntYes").textContent = scoped.filter((c) => c.overallVat === "YES").length;
-        document.getElementById("cntNo").textContent = scoped.filter((c) => c.overallVat === "NO").length;
-        document.getElementById("cntPartial").textContent = scoped.filter((c) => c.overallVat === "PARTIAL").length;
-        document.getElementById("cntBlank").textContent = scoped.filter((c) => c.overallVat === "BLANK").length;
+        document.getElementById("cntYes").textContent = scoped.filter(
+          (c) => c.overallVat === "YES",
+        ).length;
+        document.getElementById("cntNo").textContent = scoped.filter(
+          (c) => c.overallVat === "NO",
+        ).length;
+        document.getElementById("cntPartial").textContent = scoped.filter(
+          (c) => c.overallVat === "PARTIAL",
+        ).length;
+        document.getElementById("cntBlank").textContent = scoped.filter(
+          (c) => c.overallVat === "BLANK",
+        ).length;
       }
 
       function populateDropdowns() {
@@ -1714,8 +2134,15 @@
         });
 
         const prevComp = selectedCompany;
-        compSel.innerHTML = `<option value="ALL">All Companies</option>` +
-          Array.from(companies).sort().map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        compSel.innerHTML =
+          `<option value="ALL">All Companies</option>` +
+          Array.from(companies)
+            .sort()
+            .map(
+              (c) =>
+                `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`,
+            )
+            .join("");
         compSel.value = companies.has(prevComp) ? prevComp : "ALL";
         selectedCompany = compSel.value;
 
@@ -1728,21 +2155,38 @@
         });
 
         const prevSite = selectedSite;
-        siteSel.innerHTML = `<option value="ALL">All Sites</option>` +
-          Array.from(sites).sort().map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+        siteSel.innerHTML =
+          `<option value="ALL">All Sites</option>` +
+          Array.from(sites)
+            .sort()
+            .map(
+              (s) =>
+                `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`,
+            )
+            .join("");
         siteSel.value = sites.has(prevSite) ? prevSite : "ALL";
         selectedSite = siteSel.value;
 
         const scopedForStatus = vatScopedCustomers.filter((c) => {
-          if (selectedCompany !== "ALL" && !c.sections.some((s) => s.company === selectedCompany)) return false;
-          if (selectedSite !== "ALL" && !c.sections.some((s) => s.site === selectedSite)) return false;
+          if (
+            selectedCompany !== "ALL" &&
+            !c.sections.some((s) => s.company === selectedCompany)
+          )
+            return false;
+          if (
+            selectedSite !== "ALL" &&
+            !c.sections.some((s) => s.site === selectedSite)
+          )
+            return false;
           return true;
         });
 
         let activeCount = 0;
         let releasedCount = 0;
         scopedForStatus.forEach((c) => {
-          const hasActive = c.sections.some((s) => getSectionPeriodAndStatus(s).status === "Active");
+          const hasActive = c.sections.some(
+            (s) => getSectionPeriodAndStatus(s).status === "Active",
+          );
           if (hasActive) activeCount++;
           else releasedCount++;
         });
@@ -1755,7 +2199,9 @@
         if (!["ALL", "ACTIVE", "RELEASED"].includes(selectedStatus)) {
           selectedStatus = "ALL";
         }
-        const activeOpt = statusOptions.find((o) => o.value === selectedStatus) || statusOptions[0];
+        const activeOpt =
+          statusOptions.find((o) => o.value === selectedStatus) ||
+          statusOptions[0];
         document.getElementById("statusBtnLabel").textContent = activeOpt.label;
         document.getElementById("statusBtnCount").textContent = activeOpt.count;
 
@@ -1778,7 +2224,9 @@
           item.addEventListener("click", () => {
             selectedStatus = item.getAttribute("data-status-val") || "ALL";
             statusMenu.classList.remove("open");
-            document.getElementById("statusFilterBtn").setAttribute("aria-expanded", "false");
+            document
+              .getElementById("statusFilterBtn")
+              .setAttribute("aria-expanded", "false");
             populateDropdowns();
             renderCards();
           });
@@ -1788,11 +2236,22 @@
       function getFilteredCustomers() {
         const q = searchTerm.trim().toLowerCase();
         return allCustomers.filter((c) => {
-          if (selectedVat !== "ALL" && c.overallVat !== selectedVat) return false;
-          if (selectedCompany !== "ALL" && !c.sections.some((s) => s.company === selectedCompany)) return false;
-          if (selectedSite !== "ALL" && !c.sections.some((s) => s.site === selectedSite)) return false;
+          if (selectedVat !== "ALL" && c.overallVat !== selectedVat)
+            return false;
+          if (
+            selectedCompany !== "ALL" &&
+            !c.sections.some((s) => s.company === selectedCompany)
+          )
+            return false;
+          if (
+            selectedSite !== "ALL" &&
+            !c.sections.some((s) => s.site === selectedSite)
+          )
+            return false;
           if (selectedStatus !== "ALL") {
-            const hasActive = c.sections.some((s) => getSectionPeriodAndStatus(s).status === "Active");
+            const hasActive = c.sections.some(
+              (s) => getSectionPeriodAndStatus(s).status === "Active",
+            );
             if (selectedStatus === "ACTIVE" && !hasActive) return false;
             if (selectedStatus === "RELEASED" && hasActive) return false;
           }
@@ -1835,24 +2294,33 @@
           BLANK: "Blank",
         };
 
-        grid.innerHTML = list.map((c) => {
-          const oDocs = ownerDocsMap[c.ownerKey] || {};
-          const enrichedSections = c.sections.map((s) => ({
-            ...s,
-            _meta: getSectionPeriodAndStatus(s),
-          }));
-          const hasActive = enrichedSections.some((s) => s._meta.status === "Active");
-          const cardStatusClass = hasActive ? "card-active" : "card-released";
+        grid.innerHTML = list
+          .map((c) => {
+            const oDocs = ownerDocsMap[c.ownerKey] || {};
+            const enrichedSections = c.sections.map((s) => ({
+              ...s,
+              _meta: getSectionPeriodAndStatus(s),
+            }));
+            const hasActive = enrichedSections.some(
+              (s) => s._meta.status === "Active",
+            );
+            const cardStatusClass = hasActive ? "card-active" : "card-released";
 
-          const sortedPreviewSections = [
-            ...enrichedSections.filter((s) => s._meta.status === "Active"),
-            ...enrichedSections.filter((s) => s._meta.status !== "Active"),
-          ];
+            const sortedPreviewSections = [
+              ...enrichedSections.filter((s) => s._meta.status === "Active"),
+              ...enrichedSections.filter((s) => s._meta.status !== "Active"),
+            ];
 
-          const previewRows = sortedPreviewSections.slice(0, 4).map((s) => {
-            const plates = Array.from(new Set(s.items.map((i) => i.plateKey).filter(Boolean)));
-            const uploadedCount = plates.filter((pk) => Boolean(ishtimaraMap[pk])).length;
-            return `
+            const previewRows = sortedPreviewSections
+              .slice(0, 4)
+              .map((s) => {
+                const plates = Array.from(
+                  new Set(s.items.map((i) => i.plateKey).filter(Boolean)),
+                );
+                const uploadedCount = plates.filter((pk) =>
+                  Boolean(ishtimaraMap[pk]),
+                ).length;
+                return `
               <tr>
                 <td>${escapeHtml(s.company)}</td>
                 <td>${escapeHtml(s.sectionNum > 1 ? `${s.sectionNum}. ${s.site}` : s.site)}</td>
@@ -1861,22 +2329,25 @@
                 <td>${uploadedCount}/${plates.length}</td>
               </tr>
             `;
-          }).join("");
+              })
+              .join("");
 
-          const moreRow = c.sections.length > 4
-            ? `<tr><td colspan="5" style="text-align:center;color:var(--muted)">+${c.sections.length - 4} more sections</td></tr>`
-            : "";
+            const moreRow =
+              c.sections.length > 4
+                ? `<tr><td colspan="5" style="text-align:center;color:var(--muted)">+${c.sections.length - 4} more sections</td></tr>`
+                : "";
 
-          const metaHtml = c.overallVat === "NO"
-            ? ""
-            : `
+            const metaHtml =
+              c.overallVat === "NO"
+                ? ""
+                : `
               <div class="card-meta">
                 <div>VAT No: <strong>${escapeHtml(c.vatNo)}</strong></div>
                 <div>CRN: <strong>${escapeHtml(c.crn)}</strong></div>
               </div>
             `;
 
-          return `
+            return `
             <article class="customer-card ${cardStatusClass}" onclick="openDetailModal('${escapeHtml(c.ownerKey)}')">
               <div class="card-head">
                 <h3 class="card-owner">${escapeHtml(c.owner)}</h3>
@@ -1908,7 +2379,8 @@
               </div>
             </article>
           `;
-        }).join("");
+          })
+          .join("");
       }
 
       function openIshtimaraModal() {
@@ -1918,7 +2390,9 @@
 
       function renderIshtimaraGrid() {
         const grid = document.getElementById("ishtimaraGrid");
-        const q = (document.getElementById("ishSearchInput").value || "").trim().toLowerCase();
+        const q = (document.getElementById("ishSearchInput").value || "")
+          .trim()
+          .toLowerCase();
         const statusFilter = document.getElementById("ishStatusFilter").value;
 
         let filtered = uniquePlates
@@ -1933,11 +2407,16 @@
             const aUp = Boolean(ishtimaraMap[a.plateKey]) ? 1 : 0;
             const bUp = Boolean(ishtimaraMap[b.plateKey]) ? 1 : 0;
             if (aUp !== bUp) return aUp - bUp;
-            return a.plateDisplay.localeCompare(b.plateDisplay, undefined, { numeric: true });
+            return a.plateDisplay.localeCompare(b.plateDisplay, undefined, {
+              numeric: true,
+            });
           });
 
-        const totalUploaded = uniquePlates.filter((p) => Boolean(ishtimaraMap[p.plateKey])).length;
-        document.getElementById("ishStats").textContent = `${totalUploaded} Uploaded / ${uniquePlates.length - totalUploaded} Pending (Total: ${uniquePlates.length})`;
+        const totalUploaded = uniquePlates.filter((p) =>
+          Boolean(ishtimaraMap[p.plateKey]),
+        ).length;
+        document.getElementById("ishStats").textContent =
+          `${totalUploaded} Uploaded / ${uniquePlates.length - totalUploaded} Pending (Total: ${uniquePlates.length})`;
 
         if (filtered.length === 0) {
           grid.innerHTML = `<div style="color:var(--muted)">No matching plate numbers.</div>`;
@@ -1945,10 +2424,11 @@
         }
 
         const canEdit = canEditDirectory();
-        grid.innerHTML = filtered.map((p) => {
-          const info = ishtimaraMap[p.plateKey];
-          if (info) {
-            return `
+        grid.innerHTML = filtered
+          .map((p) => {
+            const info = ishtimaraMap[p.plateKey];
+            if (info) {
+              return `
               <div class="ish-card ish-uploaded"
                    data-plate="${escapeHtml(p.plateDisplay)}"
                    data-url="${escapeHtml(info.file_url)}"
@@ -1960,14 +2440,15 @@
                 <span style="color:var(--success);font-size:12px;font-weight:700;">✓</span>
               </div>
             `;
-          }
-          return `
+            }
+            return `
             <div class="ish-card">
               <span class="ish-plate" title="${escapeHtml(p.plateDisplay)}">${escapeHtml(p.plateDisplay)}</span>
               ${canEdit ? `<button class="pending-link" type="button" onclick="uploadIshtimara('${escapeHtml(p.plateDisplay)}')">Pending</button>` : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`}
             </div>
           `;
-        }).join("");
+          })
+          .join("");
       }
 
       function closeIshtimaraContextMenu() {
@@ -2025,7 +2506,11 @@
           try {
             await apiFetch("/ishtimara/upload", {
               method: "POST",
-              body: JSON.stringify({ plate_no: plateDisplay, filename, file_base64: b64 }),
+              body: JSON.stringify({
+                plate_no: plateDisplay,
+                filename,
+                file_base64: b64,
+              }),
             });
             showToast(`Ishtimara uploaded for ${plateDisplay}`);
             await loadBootstrap();
@@ -2036,13 +2521,19 @@
       }
 
       async function replaceIshtimara(plateDisplay) {
-        const ok = await askConfirm("Replace Ishtimara", `Replace existing Ishtimara file for Plate No "${plateDisplay}"?`);
+        const ok = await askConfirm(
+          "Replace Ishtimara",
+          `Replace existing Ishtimara file for Plate No "${plateDisplay}"?`,
+        );
         if (!ok) return;
         uploadIshtimara(plateDisplay);
       }
 
       async function deleteIshtimara(plateDisplay) {
-        const ok = await askConfirm("Delete Ishtimara", `Delete Ishtimara file for Plate No "${plateDisplay}"?`);
+        const ok = await askConfirm(
+          "Delete Ishtimara",
+          `Delete Ishtimara file for Plate No "${plateDisplay}"?`,
+        );
         if (!ok) return;
         try {
           await apiFetch("/ishtimara/delete", {
@@ -2057,13 +2548,18 @@
       }
 
       function openEditVendorInfoModal() {
-        const customer = allCustomers.find((c) => c.ownerKey === activeDetailOwnerKey);
+        const customer = allCustomers.find(
+          (c) => c.ownerKey === activeDetailOwnerKey,
+        );
         if (!customer) return;
-        document.getElementById("editVendorOwnerLabel").textContent = customer.vendorCode
-          ? `${customer.owner} (${customer.vendorCode})`
-          : customer.owner;
-        document.getElementById("editVatNoInput").value = customer.vatNo === "N/A" ? "" : customer.vatNo;
-        document.getElementById("editCrnInput").value = customer.crn === "N/A" ? "" : customer.crn;
+        document.getElementById("editVendorOwnerLabel").textContent =
+          customer.vendorCode
+            ? `${customer.owner} (${customer.vendorCode})`
+            : customer.owner;
+        document.getElementById("editVatNoInput").value =
+          customer.vatNo === "N/A" ? "" : customer.vatNo;
+        document.getElementById("editCrnInput").value =
+          customer.crn === "N/A" ? "" : customer.crn;
         openModal("editVendorInfoModal");
       }
 
@@ -2099,9 +2595,10 @@
         const customer = allCustomers.find((c) => c.ownerKey === ownerKey);
         if (!customer) return;
 
-        document.getElementById("detailOwnerTitle").textContent = customer.vendorCode
-          ? `${customer.owner} (${customer.vendorCode})`
-          : customer.owner;
+        document.getElementById("detailOwnerTitle").textContent =
+          customer.vendorCode
+            ? `${customer.owner} (${customer.vendorCode})`
+            : customer.owner;
         document.getElementById("detailOwnerMeta").textContent =
           customer.overallVat === "NO"
             ? "Non-VAT Vendor"
@@ -2121,12 +2618,16 @@
         };
         const detailBadge = document.getElementById("detailVatBadge");
         if (detailBadge) {
-          detailBadge.className = vatBadgeClassMap[customer.overallVat] || "badge badge-vat-blank";
+          detailBadge.className =
+            vatBadgeClassMap[customer.overallVat] || "badge badge-vat-blank";
           detailBadge.textContent = vatLabelMap[customer.overallVat] || "Blank";
         }
         const editBtn = document.getElementById("btnEditVendorInfo");
         if (editBtn) {
-          editBtn.style.display = canEditDirectory() && ownerKey !== "(NO OWNER)" ? "inline-flex" : "none";
+          editBtn.style.display =
+            canEditDirectory() && ownerKey !== "(NO OWNER)"
+              ? "inline-flex"
+              : "none";
         }
 
         const canEdit = canEditDirectory();
@@ -2160,30 +2661,35 @@
           </div>`;
 
         const buildSectionTableHtml = (title, titleClass, sections) => {
-          const rowsHtml = sections.map((s, idx) => {
-            const sDocs = sectionDocsMap[s.sectionKey] || {};
-            const plates = Array.from(new Set(s.items.map((i) => i.plate).filter(Boolean)));
-            const uploadedCount = plates.filter((p) => Boolean(ishtimaraMap[normalizePlateKey(p)])).length;
-            const { period } = getSectionPeriodAndStatus(s);
+          const rowsHtml = sections
+            .map((s, idx) => {
+              const sDocs = sectionDocsMap[s.sectionKey] || {};
+              const plates = Array.from(
+                new Set(s.items.map((i) => i.plate).filter(Boolean)),
+              );
+              const uploadedCount = plates.filter((p) =>
+                Boolean(ishtimaraMap[normalizePlateKey(p)]),
+              ).length;
+              const { period } = getSectionPeriodAndStatus(s);
 
-            const renderSecSingle = (docType, url) => {
-              if (url) {
-                return `
+              const renderSecSingle = (docType, url) => {
+                if (url) {
+                  return `
                   <span class="ish-actions">
                     <button class="emoji-btn" type="button" onclick="previewProtectedFile('${escapeHtml(url)}', '${docType.toUpperCase()}')">👁️</button>
                     <button class="emoji-btn" type="button" onclick="downloadProtectedFile('${escapeHtml(url)}')">⬇️</button>
                     ${canEdit ? `<button class="emoji-btn" type="button" onclick="replaceSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">🔄</button><button class="emoji-btn" type="button" onclick="deleteSectionDoc('${escapeHtml(s.sectionKey)}', '${docType}')">🗑️</button>` : ""}
                   </span>
                 `;
-              }
-              return canEdit
-                ? `<button class="pending-link" type="button" onclick="uploadSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">Pending</button>`
-                : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`;
-            };
+                }
+                return canEdit
+                  ? `<button class="pending-link" type="button" onclick="uploadSectionDoc('${escapeHtml(s.sectionKey)}', '${escapeHtml(customer.ownerKey)}', '${escapeHtml(s.companyKey)}', '${escapeHtml(s.siteKey)}', ${s.sectionNum}, '${docType}')">Pending</button>`
+                  : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`;
+              };
 
-            const fathooraCount = (sDocs.fathoora_docs || []).length;
+              const fathooraCount = (sDocs.fathoora_docs || []).length;
 
-            return `
+              return `
               <tr>
                 <td>${idx + 1}</td>
                 <td>${escapeHtml(s.company)}</td>
@@ -2210,7 +2716,8 @@
                 <td>${renderSecSingle("final_conf", sDocs.final_conf_doc)}</td>
               </tr>
             `;
-          }).join("");
+            })
+            .join("");
 
           return `
             <div class="section-group-title ${titleClass}">${title} (${sections.length})</div>
@@ -2238,25 +2745,39 @@
           `;
         };
 
-        const activeSections = customer.sections.filter((s) => getSectionPeriodAndStatus(s).status === "Active");
-        const releasedSections = customer.sections.filter((s) => getSectionPeriodAndStatus(s).status !== "Active");
+        const activeSections = customer.sections.filter(
+          (s) => getSectionPeriodAndStatus(s).status === "Active",
+        );
+        const releasedSections = customer.sections.filter(
+          (s) => getSectionPeriodAndStatus(s).status !== "Active",
+        );
 
         let containerHtml = "";
         if (activeSections.length > 0) {
-          containerHtml += buildSectionTableHtml("● Active Sites", "active-title", activeSections);
+          containerHtml += buildSectionTableHtml(
+            "● Active Sites",
+            "active-title",
+            activeSections,
+          );
         }
         if (releasedSections.length > 0) {
-          containerHtml += buildSectionTableHtml("● Released Sites", "released-title", releasedSections);
+          containerHtml += buildSectionTableHtml(
+            "● Released Sites",
+            "released-title",
+            releasedSections,
+          );
         }
         if (!containerHtml) {
           containerHtml = `<div style="color:var(--muted)">No site sections found.</div>`;
         }
-        document.getElementById("detailSectionsContainer").innerHTML = containerHtml;
+        document.getElementById("detailSectionsContainer").innerHTML =
+          containerHtml;
       }
 
       function openSectionIshtimaras(plates, siteName) {
         activeSectionIshContext = { plates, siteName };
-        document.getElementById("sectionIshTitle").textContent = `Ishtimaras — ${siteName}`;
+        document.getElementById("sectionIshTitle").textContent =
+          `Ishtimaras — ${siteName}`;
         const list = document.getElementById("sectionIshList");
         if (!plates || plates.length === 0) {
           list.innerHTML = `<div style="color:var(--muted)">No plates in this section.</div>`;
@@ -2267,10 +2788,11 @@
             if (aUp !== bUp) return aUp - bUp;
             return a.localeCompare(b, undefined, { numeric: true });
           });
-          list.innerHTML = sortedPlates.map((p) => {
-            const info = ishtimaraMap[normalizePlateKey(p)];
-            if (info) {
-              return `
+          list.innerHTML = sortedPlates
+            .map((p) => {
+              const info = ishtimaraMap[normalizePlateKey(p)];
+              if (info) {
+                return `
                 <div class="ish-card">
                   <span class="ish-plate">${escapeHtml(p)}</span>
                   <span class="ish-actions">
@@ -2279,14 +2801,15 @@
                   </span>
                 </div>
               `;
-            }
-            return `
+              }
+              return `
               <div class="ish-card">
                 <span class="ish-plate">${escapeHtml(p)}</span>
                 ${canEditDirectory() ? `<button class="pending-link" type="button" onclick="uploadIshtimara('${escapeHtml(p)}')">Pending</button>` : `<span style="color:var(--danger);font-size:11.5px;font-weight:700">Pending</span>`}
               </div>
             `;
-          }).join("");
+            })
+            .join("");
         }
         openModal("sectionIshModal");
       }
@@ -2296,7 +2819,12 @@
           try {
             await apiFetch("/owner-doc/upload", {
               method: "POST",
-              body: JSON.stringify({ owner_key: ownerKey, doc_type: docType, filename, file_base64: b64 }),
+              body: JSON.stringify({
+                owner_key: ownerKey,
+                doc_type: docType,
+                filename,
+                file_base64: b64,
+              }),
             });
             showToast("Document uploaded.");
             await loadBootstrap();
@@ -2307,7 +2835,8 @@
       }
 
       async function replaceOwnerDoc(ownerKey, docType, label) {
-        if (!(await askConfirm("Replace Document", `Replace ${label}?`))) return;
+        if (!(await askConfirm("Replace Document", `Replace ${label}?`)))
+          return;
         uploadOwnerDoc(ownerKey, docType);
       }
 
@@ -2326,14 +2855,20 @@
       }
 
       function openOwnerOtherDocs(ownerKey) {
-        document.getElementById("multiDocTitle").textContent = "Other Documents";
+        document.getElementById("multiDocTitle").textContent =
+          "Other Documents";
         const docs = (ownerDocsMap[ownerKey] || {}).other_docs || [];
         document.getElementById("btnMultiDocUpload").onclick = () => {
           pickFileAndReadBase64(async (filename, b64) => {
             try {
               await apiFetch("/owner-doc/upload", {
                 method: "POST",
-                body: JSON.stringify({ owner_key: ownerKey, doc_type: "other_doc", filename, file_base64: b64 }),
+                body: JSON.stringify({
+                  owner_key: ownerKey,
+                  doc_type: "other_doc",
+                  filename,
+                  file_base64: b64,
+                }),
               });
               showToast("Other document uploaded.");
               await loadBootstrap();
@@ -2344,10 +2879,15 @@
           });
         };
         renderMultiDocList(docs, async (fileUrl) => {
-          if (!(await askConfirm("Delete File", "Delete this document?"))) return;
+          if (!(await askConfirm("Delete File", "Delete this document?")))
+            return;
           await apiFetch("/owner-doc/delete", {
             method: "POST",
-            body: JSON.stringify({ owner_key: ownerKey, doc_type: "other_doc", file_url: fileUrl }),
+            body: JSON.stringify({
+              owner_key: ownerKey,
+              doc_type: "other_doc",
+              file_url: fileUrl,
+            }),
           });
           await loadBootstrap();
           openOwnerOtherDocs(ownerKey);
@@ -2355,7 +2895,14 @@
         openModal("multiDocModal");
       }
 
-      function uploadSectionDoc(sectionKey, ownerKey, companyKey, siteKey, sectionNum, docType) {
+      function uploadSectionDoc(
+        sectionKey,
+        ownerKey,
+        companyKey,
+        siteKey,
+        sectionNum,
+        docType,
+      ) {
         pickFileAndReadBase64(async (filename, b64) => {
           try {
             await apiFetch("/section-doc/upload", {
@@ -2379,17 +2926,46 @@
         });
       }
 
-      async function replaceSectionDoc(sectionKey, ownerKey, companyKey, siteKey, sectionNum, docType) {
-        if (!(await askConfirm("Replace Document", `Replace ${docType.toUpperCase()} document?`))) return;
-        uploadSectionDoc(sectionKey, ownerKey, companyKey, siteKey, sectionNum, docType);
+      async function replaceSectionDoc(
+        sectionKey,
+        ownerKey,
+        companyKey,
+        siteKey,
+        sectionNum,
+        docType,
+      ) {
+        if (
+          !(await askConfirm(
+            "Replace Document",
+            `Replace ${docType.toUpperCase()} document?`,
+          ))
+        )
+          return;
+        uploadSectionDoc(
+          sectionKey,
+          ownerKey,
+          companyKey,
+          siteKey,
+          sectionNum,
+          docType,
+        );
       }
 
       async function deleteSectionDoc(sectionKey, docType) {
-        if (!(await askConfirm("Delete Document", `Delete ${docType.toUpperCase()} document?`))) return;
+        if (
+          !(await askConfirm(
+            "Delete Document",
+            `Delete ${docType.toUpperCase()} document?`,
+          ))
+        )
+          return;
         try {
           await apiFetch("/section-doc/delete", {
             method: "POST",
-            body: JSON.stringify({ section_key: sectionKey, doc_type: docType }),
+            body: JSON.stringify({
+              section_key: sectionKey,
+              doc_type: docType,
+            }),
           });
           showToast("Document deleted.");
           await loadBootstrap();
@@ -2398,8 +2974,15 @@
         }
       }
 
-      function openSectionFathoora(sectionKey, ownerKey, companyKey, siteKey, sectionNum) {
-        document.getElementById("multiDocTitle").textContent = "Fathoora Documents";
+      function openSectionFathoora(
+        sectionKey,
+        ownerKey,
+        companyKey,
+        siteKey,
+        sectionNum,
+      ) {
+        document.getElementById("multiDocTitle").textContent =
+          "Fathoora Documents";
         const docs = (sectionDocsMap[sectionKey] || {}).fathoora_docs || [];
         document.getElementById("btnMultiDocUpload").onclick = () => {
           pickFileAndReadBase64(async (filename, b64) => {
@@ -2419,20 +3002,39 @@
               });
               showToast("Fathoora uploaded.");
               await loadBootstrap();
-              openSectionFathoora(sectionKey, ownerKey, companyKey, siteKey, sectionNum);
+              openSectionFathoora(
+                sectionKey,
+                ownerKey,
+                companyKey,
+                siteKey,
+                sectionNum,
+              );
             } catch (err) {
               showToast(err.message, true);
             }
           });
         };
         renderMultiDocList(docs, async (fileUrl) => {
-          if (!(await askConfirm("Delete Fathoora", "Delete this Fathoora file?"))) return;
+          if (
+            !(await askConfirm("Delete Fathoora", "Delete this Fathoora file?"))
+          )
+            return;
           await apiFetch("/section-doc/delete", {
             method: "POST",
-            body: JSON.stringify({ section_key: sectionKey, doc_type: "fathoora", file_url: fileUrl }),
+            body: JSON.stringify({
+              section_key: sectionKey,
+              doc_type: "fathoora",
+              file_url: fileUrl,
+            }),
           });
           await loadBootstrap();
-          openSectionFathoora(sectionKey, ownerKey, companyKey, siteKey, sectionNum);
+          openSectionFathoora(
+            sectionKey,
+            ownerKey,
+            companyKey,
+            siteKey,
+            sectionNum,
+          );
         });
         openModal("multiDocModal");
       }
@@ -2440,13 +3042,16 @@
       function renderMultiDocList(docs, onDelete) {
         const canEdit = canEditDirectory();
         const uploadBtn = document.getElementById("btnMultiDocUpload");
-        if (uploadBtn) uploadBtn.style.display = canEdit ? "inline-flex" : "none";
+        if (uploadBtn)
+          uploadBtn.style.display = canEdit ? "inline-flex" : "none";
         const container = document.getElementById("multiDocList");
         if (!docs || docs.length === 0) {
           container.innerHTML = `<div style="color:var(--muted); font-size:13px">No files uploaded yet.</div>`;
           return;
         }
-        container.innerHTML = docs.map((d, i) => `
+        container.innerHTML = docs
+          .map(
+            (d, i) => `
           <div class="ish-card">
             <span class="ish-plate">${escapeHtml(d.label || d.filename || `File ${i + 1}`)}</span>
             <span class="ish-actions">
@@ -2455,17 +3060,26 @@
               ${canEdit ? `<button class="emoji-btn" type="button" data-del-url="${escapeHtml(d.file_url)}">🗑️</button>` : ""}
             </span>
           </div>
-        `).join("");
+        `,
+          )
+          .join("");
         container.querySelectorAll("[data-del-url]").forEach((btn) => {
-          btn.addEventListener("click", () => onDelete(btn.getAttribute("data-del-url")));
+          btn.addEventListener("click", () =>
+            onDelete(btn.getAttribute("data-del-url")),
+          );
         });
       }
 
       async function fetchProtectedBlob(fileUrl) {
-        const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-        const res = await fetch(`${API_BASE}/file?url=${encodeURIComponent(fileUrl)}&token=${encodeURIComponent(authToken)}`, {
-          headers,
-        });
+        const headers = authToken
+          ? { Authorization: `Bearer ${authToken}` }
+          : {};
+        const res = await fetch(
+          `${API_BASE}/file?url=${encodeURIComponent(fileUrl)}&token=${encodeURIComponent(authToken)}`,
+          {
+            headers,
+          },
+        );
         if (!res.ok) throw new Error("Unable to load file.");
         return await res.blob();
       }
@@ -2475,7 +3089,8 @@
           const blob = await fetchProtectedBlob(fileUrl);
           if (currentPreviewBlobUrl) URL.revokeObjectURL(currentPreviewBlobUrl);
           currentPreviewBlobUrl = URL.createObjectURL(blob);
-          document.getElementById("previewTitle").textContent = title || "Preview";
+          document.getElementById("previewTitle").textContent =
+            title || "Preview";
           const body = document.getElementById("previewBody");
           if (blob.type.startsWith("image/")) {
             body.innerHTML = `<img src="${currentPreviewBlobUrl}" style="max-width:100%;max-height:100%;object-fit:contain" />`;
@@ -2499,10 +3114,15 @@
 
       async function downloadProtectedFile(fileUrl) {
         try {
-          const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-          const res = await fetch(`${API_BASE}/file?url=${encodeURIComponent(fileUrl)}&download=true&token=${encodeURIComponent(authToken)}`, {
-            headers,
-          });
+          const headers = authToken
+            ? { Authorization: `Bearer ${authToken}` }
+            : {};
+          const res = await fetch(
+            `${API_BASE}/file?url=${encodeURIComponent(fileUrl)}&download=true&token=${encodeURIComponent(authToken)}`,
+            {
+              headers,
+            },
+          );
           if (!res.ok) throw new Error("Download failed.");
           const blob = await res.blob();
           const filename = fileUrl.split("/").pop() || "document";
@@ -2521,7 +3141,9 @@
         const items = section.items || [];
         if (items.length === 0) return { period: "", status: "Released" };
         const start = items[0]?.workStart || "-";
-        const hasRunning = items.some((it) => !it.lastWorking || String(it.lastWorking).trim() === "");
+        const hasRunning = items.some(
+          (it) => !it.lastWorking || String(it.lastWorking).trim() === "",
+        );
         if (hasRunning) {
           return { period: `${start} - Running`, status: "Active" };
         }
@@ -2543,9 +3165,22 @@
       function styleHeaderRowBlue(row) {
         row.height = 24;
         row.eachCell((cell) => {
-          cell.font = { name: "Inter", size: 10.5, bold: true, color: { argb: "FFFFFFFF" } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1D4ED8" } };
-          cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+          cell.font = {
+            name: "Inter",
+            size: 10.5,
+            bold: true,
+            color: { argb: "FFFFFFFF" },
+          };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF1D4ED8" },
+          };
+          cell.alignment = {
+            horizontal: "center",
+            vertical: "middle",
+            wrapText: true,
+          };
           cell.border = {
             top: { style: "thin", color: { argb: "FF000000" } },
             left: { style: "thin", color: { argb: "FF000000" } },
@@ -2570,8 +3205,17 @@
         wsSum.mergeCells("A1:I1");
         const sumTitle = wsSum.getCell("A1");
         sumTitle.value = "Customer Directory — Analysis Summary";
-        sumTitle.font = { name: "Inter", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
-        sumTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1D4ED8" } };
+        sumTitle.font = {
+          name: "Inter",
+          size: 12,
+          bold: true,
+          color: { argb: "FFFFFFFF" },
+        };
+        sumTitle.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FF1D4ED8" },
+        };
         sumTitle.alignment = { horizontal: "center", vertical: "middle" };
         wsSum.getRow(1).height = 26;
 
@@ -2616,21 +3260,55 @@
           });
         });
 
-        const uploadedPlatesCount = Array.from(plateKeysInList).filter((pk) => Boolean(ishtimaraMap[pk])).length;
+        const uploadedPlatesCount = Array.from(plateKeysInList).filter((pk) =>
+          Boolean(ishtimaraMap[pk]),
+        ).length;
         const pendingPlatesCount = plateKeysInList.size - uploadedPlatesCount;
 
         const overviewHeader = wsSum.addRow(["Metric", "Count", "Description"]);
         styleHeaderRowBlue(overviewHeader);
         const overviewData = [
-          ["Total Vendors", list.length, "Unique Vendors matching current filter"],
-          ["Total Site Sections", totalSections, "Total Site/Period sections across Vendors"],
-          ["Active Sites", activeSections, "Sections currently running on site"],
-          ["Released Sites", releasedSections, "Sections with all equipment released"],
+          [
+            "Total Vendors",
+            list.length,
+            "Unique Vendors matching current filter",
+          ],
+          [
+            "Total Site Sections",
+            totalSections,
+            "Total Site/Period sections across Vendors",
+          ],
+          [
+            "Active Sites",
+            activeSections,
+            "Sections currently running on site",
+          ],
+          [
+            "Released Sites",
+            releasedSections,
+            "Sections with all equipment released",
+          ],
           ["VAT Vendors", vatCounts.YES, "Vendors with VAT status = VAT"],
-          ["Non-VAT Vendors", vatCounts.NO, "Vendors with VAT status = Non-VAT"],
-          ["Partial VAT Vendors", vatCounts.PARTIAL, "Vendors with mixed/partial VAT status"],
-          ["Blank VAT Vendors", vatCounts.BLANK, "Vendors with blank VAT status"],
-          ["Unique Plates", plateKeysInList.size, `${uploadedPlatesCount} Ishtimara Uploaded, ${pendingPlatesCount} Pending`],
+          [
+            "Non-VAT Vendors",
+            vatCounts.NO,
+            "Vendors with VAT status = Non-VAT",
+          ],
+          [
+            "Partial VAT Vendors",
+            vatCounts.PARTIAL,
+            "Vendors with mixed/partial VAT status",
+          ],
+          [
+            "Blank VAT Vendors",
+            vatCounts.BLANK,
+            "Vendors with blank VAT status",
+          ],
+          [
+            "Unique Plates",
+            plateKeysInList.size,
+            `${uploadedPlatesCount} Ishtimara Uploaded, ${pendingPlatesCount} Pending`,
+          ],
         ];
         overviewData.forEach((rowVals) => {
           const r = wsSum.addRow(rowVals);
@@ -2702,7 +3380,11 @@
 
         const usedSheetNames = new Set(["summary"]);
         const getSafeSheetName = (raw) => {
-          let base = String(raw || "Sheet").replace(/[\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim() || "Sheet";
+          let base =
+            String(raw || "Sheet")
+              .replace(/[\\/?*\[\]:]/g, " ")
+              .replace(/\s+/g, " ")
+              .trim() || "Sheet";
           let cand = base.slice(0, 31);
           let n = 2;
           while (usedSheetNames.has(cand.toLowerCase())) {
@@ -2758,14 +3440,23 @@
             if (matchingSections.length === 0) return;
 
             const vatStatusVal = vatDisplayMap[c.overallVat] ?? "";
-            const vatNoVal = c.vatNo && c.vatNo !== "N/A" ? sanitizeExcelCell(c.vatNo) : "";
-            const crnVal = c.crn && c.crn !== "N/A" ? sanitizeExcelCell(c.crn) : "";
+            const vatNoVal =
+              c.vatNo && c.vatNo !== "N/A" ? sanitizeExcelCell(c.vatNo) : "";
+            const crnVal =
+              c.crn && c.crn !== "N/A" ? sanitizeExcelCell(c.crn) : "";
             maxVendorLen = Math.max(maxVendorLen, c.owner.length + 4);
 
             matchingSections.forEach((s) => {
-              const siteDisplay = s.sectionNum > 1 ? `${s.sectionNum}. ${s.site}` : s.site;
-              const projDisplay = s.projectName && s.projectName !== "-" ? sanitizeExcelCell(s.projectName) : "";
-              const compDisplay = s.company && s.company !== "-" ? sanitizeExcelCell(s.company) : "";
+              const siteDisplay =
+                s.sectionNum > 1 ? `${s.sectionNum}. ${s.site}` : s.site;
+              const projDisplay =
+                s.projectName && s.projectName !== "-"
+                  ? sanitizeExcelCell(s.projectName)
+                  : "";
+              const compDisplay =
+                s.company && s.company !== "-"
+                  ? sanitizeExcelCell(s.company)
+                  : "";
               const { period, status } = getSectionPeriodAndStatus(s);
 
               const seenPlates = new Map();
@@ -2788,7 +3479,10 @@
                   maxPendLen = Math.max(maxPendLen, cleanPlate.length + 5);
                 }
                 richParts.push({
-                  text: pIdx < allPlateList.length - 1 ? `${cleanPlate}\n` : cleanPlate,
+                  text:
+                    pIdx < allPlateList.length - 1
+                      ? `${cleanPlate}\n`
+                      : cleanPlate,
                   font: {
                     name: "Inter",
                     size: 10,
@@ -2824,7 +3518,11 @@
                 r.getCell(12).value = { richText: richParts };
               }
 
-              const lineCount = Math.max(allPlateList.length, pendingPlates.length, 1);
+              const lineCount = Math.max(
+                allPlateList.length,
+                pendingPlates.length,
+                1,
+              );
               r.height = Math.max(22, lineCount * 16 + 6);
               r.eachCell((cell, colNum) => {
                 if (colNum !== 12) {
@@ -2834,13 +3532,19 @@
                     bold: colNum === 2 || colNum === 3 || colNum === 11,
                     color:
                       colNum === 11
-                        ? { argb: status === "Active" ? "FF15803D" : "FF475569" }
+                        ? {
+                            argb: status === "Active" ? "FF15803D" : "FF475569",
+                          }
                         : colNum === 13 && pendText
                           ? { argb: "FFDC2626" }
                           : undefined,
                   };
                 }
-                cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+                cell.alignment = {
+                  horizontal: "center",
+                  vertical: "middle",
+                  wrapText: true,
+                };
                 cell.border = {
                   top: { style: "thin", color: { argb: "FFCBD5E1" } },
                   left: { style: "thin", color: { argb: "FFCBD5E1" } },
@@ -2894,23 +3598,29 @@
         applySavedTheme();
         document.querySelectorAll(".vat-ribbon .ribbon-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
-            document.querySelectorAll(".vat-ribbon .ribbon-btn").forEach((b) => b.classList.remove("active"));
+            document
+              .querySelectorAll(".vat-ribbon .ribbon-btn")
+              .forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             selectedVat = btn.getAttribute("data-vat") || "ALL";
             populateDropdowns();
             renderCards();
           });
         });
-        document.getElementById("companyFilter").addEventListener("change", (e) => {
-          selectedCompany = e.target.value;
-          populateDropdowns();
-          renderCards();
-        });
-        document.getElementById("siteFilter").addEventListener("change", (e) => {
-          selectedSite = e.target.value;
-          populateDropdowns();
-          renderCards();
-        });
+        document
+          .getElementById("companyFilter")
+          .addEventListener("change", (e) => {
+            selectedCompany = e.target.value;
+            populateDropdowns();
+            renderCards();
+          });
+        document
+          .getElementById("siteFilter")
+          .addEventListener("change", (e) => {
+            selectedSite = e.target.value;
+            populateDropdowns();
+            renderCards();
+          });
         const statusBtn = document.getElementById("statusFilterBtn");
         const statusMenu = document.getElementById("statusFilterMenu");
         const statusDropdown = document.getElementById("statusDropdown");
@@ -2944,10 +3654,12 @@
         const searchWrap = document.getElementById("searchWrap");
         const searchInput = document.getElementById("searchInput");
         const btnClear = document.getElementById("btnClearSearch");
-        document.getElementById("btnSearchToggle").addEventListener("click", () => {
-          searchWrap.classList.toggle("open");
-          if (searchWrap.classList.contains("open")) searchInput.focus();
-        });
+        document
+          .getElementById("btnSearchToggle")
+          .addEventListener("click", () => {
+            searchWrap.classList.toggle("open");
+            if (searchWrap.classList.contains("open")) searchInput.focus();
+          });
         searchInput.addEventListener("input", (e) => {
           searchTerm = e.target.value || "";
           btnClear.style.display = searchTerm ? "inline-flex" : "none";
@@ -2964,10 +3676,18 @@
 
       function switchDirAuthTab(tab) {
         const isLogin = tab === "login";
-        document.getElementById("dirLoginForm").style.display = isLogin ? "flex" : "none";
-        document.getElementById("dirSignupForm").style.display = isLogin ? "none" : "flex";
-        document.getElementById("dirTabLogin").classList.toggle("active", isLogin);
-        document.getElementById("dirTabSignup").classList.toggle("active", !isLogin);
+        document.getElementById("dirLoginForm").style.display = isLogin
+          ? "flex"
+          : "none";
+        document.getElementById("dirSignupForm").style.display = isLogin
+          ? "none"
+          : "flex";
+        document
+          .getElementById("dirTabLogin")
+          .classList.toggle("active", isLogin);
+        document
+          .getElementById("dirTabSignup")
+          .classList.toggle("active", !isLogin);
         document.getElementById("dirAuthMsg").style.display = "none";
       }
 
@@ -3014,7 +3734,10 @@
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.detail || "Signup failed");
-          showDirAuthMsg(data.message || "Waiting for Super Admin verification.", true);
+          showDirAuthMsg(
+            data.message || "Waiting for Super Admin verification.",
+            true,
+          );
           document.getElementById("dirSignupForm").reset();
         } catch (err) {
           showDirAuthMsg(err.message);
@@ -3036,11 +3759,14 @@
           return;
         }
         try {
-          const res = await fetch(`${AUTH_API}/auth/me?token=${encodeURIComponent(authToken)}`);
+          const res = await fetch(
+            `${AUTH_API}/auth/me?token=${encodeURIComponent(authToken)}`,
+          );
           if (!res.ok) throw new Error("Unauthorized");
           authUser = (await res.json()).user;
           document.getElementById("dirAuthOverlay").classList.remove("open");
-          document.getElementById("loggedDirUser").textContent = authUser.username;
+          document.getElementById("loggedDirUser").textContent =
+            authUser.username;
           document.getElementById("btnSuperAdmin").style.display =
             authUser.role === "super_admin" ? "inline-flex" : "none";
           loadBootstrap();
