@@ -1,6 +1,7 @@
 let rawEquipments = [],
   rawMonthlyLogs = [],
-  companyMappingData = {}; // 🟢 Company Map ഡാറ്റ സൂക്ഷിക്കുന്നു
+  companyMappingData = {}, // 🟢 Company Map ഡാറ്റ സൂക്ഷിക്കുന്നു
+  reportRevenueMap = {};
 let activeColumnFilters = {
   plate_no: null,
   purchase_date: null,
@@ -192,6 +193,7 @@ async function loadDashboardData() {
 
     rawEquipments = resData.equipments || [];
     rawMonthlyLogs = resData.logs || [];
+    reportRevenueMap = resData.reportRevenueMap || {};
     companyMappingData = resComp.companies || {};
 
     populateEquipmentDropdown();
@@ -202,6 +204,51 @@ async function loadDashboardData() {
 }
 function filterByPlateNo() {
   renderTable();
+}
+
+function resetAllFilters() {
+  const searchEl = document.getElementById("searchPlateNo");
+  if (searchEl) searchEl.value = "";
+
+  activeColumnFilters = {
+    plate_no: null,
+    purchase_date: null,
+    remaining_purchase_cost: null,
+  };
+  currentSort = { column: null, direction: null };
+
+  const chkAll = document.getElementById("chkAllMonths");
+  if (chkAll) chkAll.checked = true;
+  document
+    .querySelectorAll(".month-chk")
+    .forEach((chk) => (chk.checked = true));
+  updateMonthSelectorLabel();
+
+  if (typeof closePlateFilterMenu === "function") {
+    closePlateFilterMenu();
+  }
+
+  renderTable();
+  showToast("All filters reset!", "success");
+}
+
+async function reloadTableData() {
+  const btn = document.getElementById("btnReloadTable");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ Loading...";
+  }
+  try {
+    await loadDashboardData();
+    showToast("Table data reloaded!", "success");
+  } catch (err) {
+    showToast("Failed to reload table data.", "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🔄 Reload";
+    }
+  }
 }
 
 function renderTable() {
@@ -447,7 +494,13 @@ function renderTable() {
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="pwas">${fmt(pwas)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="other_expense">${fmt(other_exp)}</td>
           <td class="bg-total-cost"><b>${fmt(tCost, 1)}</b></td>
-          <td class="bg-revenue editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="op_revenue"><b>${fmt(rev)}</b></td>
+          <td class="bg-revenue editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="op_revenue"${
+            reportRevenueMap[eq.id]?.[m] !== undefined &&
+            rev > 0 &&
+            Math.abs(rev - reportRevenueMap[eq.id][m]) > 0.01
+              ? ` style="background-color: #fee2e2 !important; color: #991b1b;" title="Mismatch! User: ${fmt(rev, 1)} | Report Net Inv Amt: ${fmt(reportRevenueMap[eq.id][m], 1)}"`
+              : ""
+          }><b>${fmt(rev, 1)}</b></td>
           <td class="bg-gl" style="color:${gl < 0 ? "red" : "green"};"><b>${fmt(gl, 1)}</b></td>
           <td>${fmt(carryGL, 1)}</td>
           <td class="bg-net" style="color:${net < 0 ? "red" : "black"};">${fmt(net, 1)}</td>`;

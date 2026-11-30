@@ -24,17 +24,177 @@ router.post("/active-users", (req, res) => {
 });
 
 router.get("/data", async (req, res) => {
-  const year = req.query.year || new Date().getFullYear();
+  const year = parseInt(req.query.year, 10) || new Date().getFullYear();
   try {
-    const equipments = await pool.query(
-      `SELECT id, plate_no, purchase_date, purchase_cost, remaining_purchase_cost FROM equipments ORDER BY id ASC`,
-    );
-    const logs = await pool.query(
-      `SELECT * FROM equipment_monthly_logs WHERE year = $1`,
-      [year],
-    );
-    res.json({ equipments: equipments.rows, logs: logs.rows });
+    // 1. Auto-sync: vehicle_owner_log-ൽ We1 ആയുള്ളതും equipments-ൽ ഇല്ലാത്തതുമായ Plate No-കൾ ചേർക്കുന്നു
+    await pool.query(`
+      INSERT INTO equipments (plate_no, purchase_date, purchase_cost, remaining_purchase_cost)
+      SELECT DISTINCT ON (UPPER(TRIM(vol.plate_no)))
+             UPPER(TRIM(vol.plate_no)),
+             NULL,
+             0,
+             0
+      FROM vehicle_owner_log vol
+      WHERE NULLIF(TRIM(vol.plate_no), '') IS NOT NULL
+        AND (
+          LOWER(COALESCE(vol.owner_name, '')) LIKE '%we1%'
+          OR LOWER(COALESCE(vol.owner_name, '')) LIKE '%we 1%'
+          OR LOWER(COALESCE(vol.owner_name, '')) LIKE '%we-1%'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM equipments e
+          WHERE UPPER(TRIM(e.plate_no)) = UPPER(TRIM(vol.plate_no))
+        )
+      ORDER BY UPPER(TRIM(vol.plate_no)), vol.id ASC
+      ON CONFLICT DO NOTHING
+    `);
+
+    const monthNamesFull = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+    const fullMonths = monthNamesFull.map((m) => `${m} ${year}`);
+
+    const [equipmentsRes, logsRes, ownerLogsRes, invoiceRes] = await Promise.all([
+      pool.query(
+        `SELECT id, plate_no, purchase_date, purchase_cost, remaining_purchase_cost FROM equipments ORDER BY id ASC`,
+      ),
+      pool.query(`SELECT * FROM equipment_monthly_logs WHERE year = $1`, [year]),
+      pool.query(`
+        SELECT UPPER(TRIM(plate_no)) AS plate_no,
+               owner_name,
+               TO_CHAR(work_start_date, 'YYYY-MM-DD') AS work_start_date,
+               TO_CHAR(work_end_date, 'YYYY-MM-DD') AS work_end_date
+        FROM vehicle_owner_log
+        WHERE NULLIF(TRIM(plate_no), '') IS NOT NULL
+      `),
+      pool.query(
+        `
+        SELECT DISTINCT ON (UPPER(TRIM(plate_no)), month, TRIM(COALESCE(site_name, '')))
+               UPPER(TRIM(plate_no)) AS plate_no,
+               month,
+               COALESCE(invoice_amount, 0) AS invoice_amount,
+               COALESCE(inv_deduct, 0) AS inv_deduct
+        FROM invoice_records
+        WHERE month = ANY($1::text[])
+          AND NULLIF(TRIM(plate_no), '') IS NOT NULL
+        ORDER BY UPPER(TRIM(plate_no)), month, TRIM(COALESCE(site_name, '')), id DESC
+      `,
+        [fullMonths],
+      ),
+    ]);
+
+    const isWe1Owner = (name) => {
+      const s = (name || "").trim().toLowerCase();
+      return s.includes("we1") || s.includes("we 1") || s.includes("we-1");
+    };
+
+    const ownerLogsByPlate = {};
+    ownerLogsRes.rows.forEach((row) => {
+      if (!ownerLogsByPlate[row.plate_no]) ownerLogsByPlate[row.plate_no] = [];
+      ownerLogsByPlate[row.plate_no].push(row);
+    });
+
+    const invSumByPlateMonth = {};
+    invoiceRes.rows.forEach((row) => {
+      const mName = String(row.month || "").split(" ")[0];
+      const mIdx = monthNamesFull.indexOf(mName) + 1;
+      if (mIdx < 1) return;
+      const invAmt = Number(row.invoice_amount || 0);
+      const invDed = Number(row.inv_deduct || 0);
+      if (invAmt <= 0 && invDed === 0) return;
+
+      const netAmt = invAmt - invDed;
+      if (!invSumByPlateMonth[row.plate_no]) invSumByPlateMonth[row.plate_no] = {};
+      invSumByPlateMonth[row.plate_no][mIdx] =
+        (invSumByPlateMonth[row.plate_no][mIdx] || 0) + netAmt;
+    });
+
+    const existingLogMap = {};
+    logsRes.rows.forEach((l) => {
+      existingLogMap[`${l.equipment_id}_${l.month}`] = l;
+    });
+
+    const reportRevenueMap = {};
+    const autoUpserts = [];
+
+    equipmentsRes.rows.forEach((eq) => {
+      const pNo = (eq.plate_no || "").trim().toUpperCase();
+      if (!pNo) return;
+
+      for (let m = 1; m <= 12; m++) {
+        const monthStartStr = `${year}-${String(m).padStart(2, "0")}-01`;
+        const lastDay = new Date(year, m, 0).getDate();
+        const monthEndStr = `${year}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+
+        const overlappingOwners = (ownerLogsByPlate[pNo] || []).filter(
+          (o) =>
+            (!o.work_start_date || o.work_start_date <= monthEndStr) &&
+            (!o.work_end_date || o.work_end_date >= monthStartStr),
+        );
+
+        // ആ മാസത്തിൽ ഒരൊറ്റ We1 owner log മാത്രം (owner change ഇല്ലെങ്കിൽ മാത്രം)
+        if (
+          overlappingOwners.length !== 1 ||
+          !isWe1Owner(overlappingOwners[0].owner_name)
+        ) {
+          continue;
+        }
+
+        const reportNet = invSumByPlateMonth[pNo]?.[m];
+        if (reportNet === undefined) continue;
+
+        const roundedNet = Math.round(reportNet * 100) / 100;
+        if (!reportRevenueMap[eq.id]) reportRevenueMap[eq.id] = {};
+        reportRevenueMap[eq.id][m] = roundedNet;
+
+        const existing = existingLogMap[`${eq.id}_${m}`];
+        if (!existing || Number(existing.op_revenue || 0) === 0) {
+          autoUpserts.push({ eqId: eq.id, month: m, rev: roundedNet });
+        }
+      }
+    });
+
+    let finalLogs = logsRes.rows;
+    if (autoUpserts.length > 0) {
+      await Promise.all(
+        autoUpserts.map((item) =>
+          pool.query(
+            `
+            INSERT INTO equipment_monthly_logs (equipment_id, year, month, op_revenue)
+            VALUES ($1, $2, $3, $4)
+            ON CONFLICT (equipment_id, year, month)
+            DO UPDATE SET op_revenue = EXCLUDED.op_revenue
+            WHERE COALESCE(equipment_monthly_logs.op_revenue, 0) = 0
+          `,
+            [item.eqId, year, item.month, item.rev],
+          ),
+        ),
+      );
+      const updatedLogsRes = await pool.query(
+        `SELECT * FROM equipment_monthly_logs WHERE year = $1`,
+        [year],
+      );
+      finalLogs = updatedLogsRes.rows;
+    }
+
+    res.json({
+      equipments: equipmentsRes.rows,
+      logs: finalLogs,
+      reportRevenueMap,
+    });
   } catch (err) {
+    console.error("Own EQ Data Error:", err);
     res.status(500).json({ message: "Error" });
   }
 });
