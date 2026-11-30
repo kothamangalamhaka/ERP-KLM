@@ -126,6 +126,7 @@ def export_combined_aks_excel(
             for c in range(1, total_cols_1 + 1):
                 ws_eq.cell(row=r, column=c).border = thin_border
 
+        eq_rev_map = {}
         curr_row = 3
         for idx, item in enumerate(aks_records, 1):
             ws_eq.row_dimensions[curr_row].height = 24
@@ -189,6 +190,7 @@ def export_combined_aks_excel(
                 c_t.alignment = center_align; c_t.fill = rev_data_fill
                 if tor_val > 0: c_t.number_format = '#,##0.00'
 
+            eq_rev_map[item.get("id")] = row_totals["tor"]
             total_fills = [head_fill_sub, otc_data_fill, toc_data_fill, rev_data_fill]
             for total_idx, field in enumerate(["mtc", "otc", "toc", "tor"]):
                 total_val = row_totals[field]
@@ -272,11 +274,15 @@ def export_combined_aks_excel(
             c_date.alignment = center_align
             if p_date_obj: c_date.number_format = 'dd-mmm-yy'
 
-            c_cost = ws_assets.cell(row=curr_row, column=5, value=float(item.get("purchase_cost") or 0))
-            c_cost.alignment = center_align; c_cost.number_format = '#,##0.00'
+            cost_val2 = float(item.get("purchase_cost") or 0)
+            c_cost = ws_assets.cell(row=curr_row, column=5, value=cost_val2 if cost_val2 > 0 else "")
+            c_cost.alignment = center_align
+            if cost_val2 > 0: c_cost.number_format = '#,##0.00'
 
-            c_rem = ws_assets.cell(row=curr_row, column=6, value=float(item.get("remaining_purchase_price") or 0))
-            c_rem.alignment = center_align; c_rem.number_format = '#,##0.00'
+            rem_val2 = float(item.get("remaining_purchase_price") or 0)
+            c_rem = ws_assets.cell(row=curr_row, column=6, value=rem_val2 if rem_val2 > 0 else "")
+            c_rem.alignment = center_align
+            if rem_val2 > 0: c_rem.number_format = '#,##0.00'
 
             m_data_list = item.get("months_data", [])
             for t_idx, tm in enumerate(tab2_timeline):
@@ -334,7 +340,8 @@ def export_combined_aks_excel(
         base_headers_3 = [
             "SN", "Asset Type", "Model", "Make", "Plate No / Asset Code",
             "Date Of Purchase", "Purchase Cost", "MTC During Purchase",
-            "Insurance Cost", "Total Cost", "Reached at Site", "Which Site"
+            "Insurance Cost", "Total Cost", "Reached at Site", "Which Site",
+            "Off-Site MTC"
         ]
         ws_sum.row_dimensions[1].height = 26
         for c_idx, h_text in enumerate(base_headers_3, 1):
@@ -345,7 +352,19 @@ def export_combined_aks_excel(
             c = ws_sum.cell(row=1, column=len(base_headers_3) + 1 + t_idx, value=tm["label"])
             c.fill = head_fill_month; c.font = head_font; c.alignment = center_align; c.border = thin_border
 
-        total_cols_3 = len(base_headers_3) + len(tab3_timeline)
+        trailing_headers_3 = [
+            ("Total Cost on Purchase", "E2EFDA"),
+            ("Total Off-Site Maintenance Cost", "FCE4D6"),
+            ("On-Site Maintenance Cost", "D9E1F2"),
+            ("Total Cost", "FFF2CC"),
+        ]
+        trailing_start_3 = len(base_headers_3) + len(tab3_timeline) + 1
+        for tr_idx, (tr_text, tr_color) in enumerate(trailing_headers_3):
+            c = ws_sum.cell(row=1, column=trailing_start_3 + tr_idx, value=tr_text)
+            c.fill = PatternFill(start_color=tr_color, end_color=tr_color, fill_type="solid")
+            c.font = head_font; c.alignment = center_align; c.border = thin_border
+
+        total_cols_3 = len(base_headers_3) + len(tab3_timeline) + len(trailing_headers_3)
         curr_row = 2
         for idx, item in enumerate(sum_records, 1):
             ws_sum.row_dimensions[curr_row].height = 22
@@ -374,17 +393,21 @@ def export_combined_aks_excel(
             c_pdate.alignment = center_align
             if p_date_obj: c_pdate.number_format = 'dd-mmm-yy'
 
-            c_pcost = ws_sum.cell(row=curr_row, column=7, value=p_cost)
-            c_pcost.alignment = center_align; c_pcost.number_format = '#,##0.00'
+            c_pcost = ws_sum.cell(row=curr_row, column=7, value=p_cost if p_cost > 0 else "")
+            c_pcost.alignment = center_align
+            if p_cost > 0: c_pcost.number_format = '#,##0.00'
 
-            c_pmtc = ws_sum.cell(row=curr_row, column=8, value=p_mtc)
-            c_pmtc.alignment = center_align; c_pmtc.number_format = '#,##0.00'
+            c_pmtc = ws_sum.cell(row=curr_row, column=8, value=p_mtc if p_mtc > 0 else "")
+            c_pmtc.alignment = center_align
+            if p_mtc > 0: c_pmtc.number_format = '#,##0.00'
 
-            c_pins = ws_sum.cell(row=curr_row, column=9, value=p_ins)
-            c_pins.alignment = center_align; c_pins.number_format = '#,##0.00'
+            c_pins = ws_sum.cell(row=curr_row, column=9, value=p_ins if p_ins > 0 else "")
+            c_pins.alignment = center_align
+            if p_ins > 0: c_pins.number_format = '#,##0.00'
 
-            c_tot = ws_sum.cell(row=curr_row, column=10, value=tot_cost)
-            c_tot.alignment = center_align; c_tot.number_format = '#,##0.00'; c_tot.fill = rev_data_fill
+            c_tot = ws_sum.cell(row=curr_row, column=10, value=tot_cost if tot_cost > 0 else "")
+            c_tot.alignment = center_align; c_tot.fill = rev_data_fill
+            if tot_cost > 0: c_tot.number_format = '#,##0.00'
 
             c_rdate = ws_sum.cell(row=curr_row, column=11, value=r_date_obj)
             c_rdate.alignment = center_align
@@ -392,18 +415,31 @@ def export_combined_aks_excel(
 
             ws_sum.cell(row=curr_row, column=12, value=item.get("first_site") or "").alignment = left_align
 
+            offsite_val = float(item.get("total_off_site_mtc") or 0)
+            c_off3 = ws_sum.cell(row=curr_row, column=13, value=offsite_val if offsite_val > 0 else "")
+            c_off3.alignment = center_align
+            if offsite_val > 0: c_off3.number_format = '#,##0.00'
+
             m_mtc_list = item.get("monthly_mtc", [])
+            on_site_sum = 0.0
             for t_idx, tm in enumerate(tab3_timeline):
                 orig_idx = next((i for i, x in enumerate(sum_timeline) if x["year"] == tm["year"] and x["month"] == tm["month"]), -1)
                 val_num = float(m_mtc_list[orig_idx] or 0) if orig_idx != -1 and orig_idx < len(m_mtc_list) else 0.0
-                c_m = ws_sum.cell(row=curr_row, column=13 + t_idx, value=val_num if val_num > 0 else "")
+                on_site_sum += val_num
+                c_m = ws_sum.cell(row=curr_row, column=14 + t_idx, value=val_num if val_num > 0 else "")
                 c_m.alignment = center_align
                 if val_num > 0: c_m.number_format = '#,##0.00'
+
+            grand_tot3 = tot_cost + offsite_val + on_site_sum
+            for tr_idx, tr_val in enumerate([tot_cost, offsite_val, on_site_sum, grand_tot3]):
+                c_tr = ws_sum.cell(row=curr_row, column=trailing_start_3 + tr_idx, value=tr_val if tr_val > 0 else "")
+                c_tr.alignment = center_align
+                if tr_val > 0: c_tr.number_format = '#,##0.00'
 
             for c_num in range(1, total_cols_3 + 1):
                 cell = ws_sum.cell(row=curr_row, column=c_num)
                 cell.border = thin_border
-                cell.font = regular_font
+                cell.font = Font(name="Segoe UI", size=10, bold=(c_num >= trailing_start_3))
             curr_row += 1
 
         ws_sum.auto_filter.ref = f"A1:{get_column_letter(total_cols_3)}{curr_row - 1}"
@@ -426,7 +462,8 @@ def export_combined_aks_excel(
         base_headers_4 = [
             "SN", "Asset Type", "Model", "Make", "Plate No / Asset Code",
             "Date Of Purchase", "Purchase Cost", "MTC During Purchase",
-            "Insurance Cost", "Total Cost", "Reached at Site", "Which Site"
+            "Insurance Cost", "Total Cost", "Reached at Site", "Which Site",
+            "Off-Site MTC"
         ]
         ws_summarised.row_dimensions[1].height = 26
         for c_idx, h_text in enumerate(base_headers_4, 1):
@@ -437,7 +474,20 @@ def export_combined_aks_excel(
             c = ws_summarised.cell(row=1, column=len(base_headers_4) + 1 + t_idx, value=tm["label"])
             c.fill = head_fill_month; c.font = head_font; c.alignment = center_align; c.border = thin_border
 
-        total_cols_4 = len(base_headers_4) + len(tab3_timeline)
+        trailing_headers_4 = [
+            ("Total Cost on Purchase", "E2EFDA"),
+            ("Total Off-Site Maintenance Cost", "FCE4D6"),
+            ("On-Site Maintenance Cost", "D9E1F2"),
+            ("Total Cost", "FFF2CC"),
+            ("Total Revenue", "E2EFDA"),
+        ]
+        trailing_start_4 = len(base_headers_4) + len(tab3_timeline) + 1
+        for tr_idx, (tr_text, tr_color) in enumerate(trailing_headers_4):
+            c = ws_summarised.cell(row=1, column=trailing_start_4 + tr_idx, value=tr_text)
+            c.fill = PatternFill(start_color=tr_color, end_color=tr_color, fill_type="solid")
+            c.font = head_font; c.alignment = center_align; c.border = thin_border
+
+        total_cols_4 = len(base_headers_4) + len(tab3_timeline) + len(trailing_headers_4)
         curr_row_4 = 2
         running_sn = 1
 
@@ -468,17 +518,21 @@ def export_combined_aks_excel(
             c_pdate.alignment = center_align
             if p_date_obj: c_pdate.number_format = 'dd-mmm-yy'
 
-            c_pcost = ws_summarised.cell(row=curr_row_4, column=7, value=p_cost)
-            c_pcost.alignment = center_align; c_pcost.number_format = '#,##0.00'
+            c_pcost = ws_summarised.cell(row=curr_row_4, column=7, value=p_cost if p_cost > 0 else "")
+            c_pcost.alignment = center_align
+            if p_cost > 0: c_pcost.number_format = '#,##0.00'
 
-            c_pmtc = ws_summarised.cell(row=curr_row_4, column=8, value=p_mtc)
-            c_pmtc.alignment = center_align; c_pmtc.number_format = '#,##0.00'
+            c_pmtc = ws_summarised.cell(row=curr_row_4, column=8, value=p_mtc if p_mtc > 0 else "")
+            c_pmtc.alignment = center_align
+            if p_mtc > 0: c_pmtc.number_format = '#,##0.00'
 
-            c_pins = ws_summarised.cell(row=curr_row_4, column=9, value=p_ins)
-            c_pins.alignment = center_align; c_pins.number_format = '#,##0.00'
+            c_pins = ws_summarised.cell(row=curr_row_4, column=9, value=p_ins if p_ins > 0 else "")
+            c_pins.alignment = center_align
+            if p_ins > 0: c_pins.number_format = '#,##0.00'
 
-            c_tot = ws_summarised.cell(row=curr_row_4, column=10, value=tot_cost)
-            c_tot.alignment = center_align; c_tot.number_format = '#,##0.00'; c_tot.fill = rev_data_fill
+            c_tot = ws_summarised.cell(row=curr_row_4, column=10, value=tot_cost if tot_cost > 0 else "")
+            c_tot.alignment = center_align; c_tot.fill = rev_data_fill
+            if tot_cost > 0: c_tot.number_format = '#,##0.00'
 
             c_rdate = ws_summarised.cell(row=curr_row_4, column=11, value=r_date_obj)
             c_rdate.alignment = center_align
@@ -486,18 +540,32 @@ def export_combined_aks_excel(
 
             ws_summarised.cell(row=curr_row_4, column=12, value=item.get("first_site") or "").alignment = left_align
 
+            offsite_val4 = float(item.get("total_off_site_mtc") or 0)
+            c_off4 = ws_summarised.cell(row=curr_row_4, column=13, value=offsite_val4 if offsite_val4 > 0 else "")
+            c_off4.alignment = center_align
+            if offsite_val4 > 0: c_off4.number_format = '#,##0.00'
+
             m_mtc_list = item.get("monthly_mtc", [])
+            on_site_sum4 = 0.0
             for t_idx, tm in enumerate(tab3_timeline):
                 orig_idx = next((i for i, x in enumerate(sum_timeline) if x["year"] == tm["year"] and x["month"] == tm["month"]), -1)
                 val_num = float(m_mtc_list[orig_idx] or 0) if orig_idx != -1 and orig_idx < len(m_mtc_list) else 0.0
-                c_m = ws_summarised.cell(row=curr_row_4, column=13 + t_idx, value=val_num if val_num > 0 else "")
+                on_site_sum4 += val_num
+                c_m = ws_summarised.cell(row=curr_row_4, column=14 + t_idx, value=val_num if val_num > 0 else "")
                 c_m.alignment = center_align
                 if val_num > 0: c_m.number_format = '#,##0.00'
+
+            grand_tot4 = tot_cost + offsite_val4 + on_site_sum4
+            tot_rev4 = float(eq_rev_map.get(item.get("id"), 0.0) or 0.0)
+            for tr_idx, tr_val in enumerate([tot_cost, offsite_val4, on_site_sum4, grand_tot4, tot_rev4]):
+                c_tr = ws_summarised.cell(row=curr_row_4, column=trailing_start_4 + tr_idx, value=tr_val if tr_val > 0 else "")
+                c_tr.alignment = center_align
+                if tr_val > 0: c_tr.number_format = '#,##0.00'
 
             for c_num in range(1, total_cols_4 + 1):
                 cell = ws_summarised.cell(row=curr_row_4, column=c_num)
                 cell.border = thin_border
-                cell.font = regular_font
+                cell.font = Font(name="Segoe UI", size=10, bold=(c_num >= trailing_start_4))
             curr_row_4 += 1
             running_sn += 1
 
@@ -512,11 +580,27 @@ def export_combined_aks_excel(
             p_cost_rem = float(a_item.get("remaining_purchase_price") or 0)
             p_cost_tot = p_cost_base + p_cost_rem
 
-            tot_mtc_assets = 0.0
-            for m_row in a_item.get("months_data", []):
-                tot_mtc_assets += float(m_row.get("off_site_exp") or 0) + float(m_row.get("on_site_exp") or 0)
+            a_months_data = a_item.get("months_data", [])
+            tot_off_site_assets = 0.0
+            tot_on_site_assets = 0.0
+            tot_rev_assets = 0.0
+            asset_month_onsite = []
 
-            tot_cost_a = p_cost_tot + tot_mtc_assets
+            for tm in tab3_timeline:
+                a_orig_idx = next(
+                    (i for i, x in enumerate(assets_timeline) if x["year"] == tm["year"] and x["month"] == tm["month"]),
+                    -1,
+                )
+                m_info = a_months_data[a_orig_idx] if a_orig_idx != -1 and a_orig_idx < len(a_months_data) else {}
+                off_v = float(m_info.get("off_site_exp") or 0)
+                on_v = float(m_info.get("on_site_exp") or 0)
+                rev_v = float(m_info.get("revenue") or 0)
+                tot_off_site_assets += off_v
+                tot_on_site_assets += on_v
+                tot_rev_assets += rev_v
+                asset_month_onsite.append(on_v)
+
+            tot_cost_a = p_cost_tot + tot_off_site_assets + tot_on_site_assets
 
             ws_summarised.cell(row=curr_row_4, column=1, value=running_sn).alignment = center_align
             ws_summarised.cell(row=curr_row_4, column=2, value=a_item.get("type_name") or "").alignment = center_align
@@ -528,27 +612,39 @@ def export_combined_aks_excel(
             c_pdate.alignment = center_align
             if p_date_obj: c_pdate.number_format = 'dd-mmm-yy'
 
-            c_pcost = ws_summarised.cell(row=curr_row_4, column=7, value=p_cost_tot)
-            c_pcost.alignment = center_align; c_pcost.number_format = '#,##0.00'
+            c_pcost = ws_summarised.cell(row=curr_row_4, column=7, value=p_cost_tot if p_cost_tot > 0 else "")
+            c_pcost.alignment = center_align
+            if p_cost_tot > 0: c_pcost.number_format = '#,##0.00'
 
-            c_pmtc = ws_summarised.cell(row=curr_row_4, column=8, value=tot_mtc_assets)
-            c_pmtc.alignment = center_align; c_pmtc.number_format = '#,##0.00'
-
+            # Assets go directly to Off-Site MTC after purchase (no MTC During Purchase)
+            ws_summarised.cell(row=curr_row_4, column=8, value="").alignment = center_align
             ws_summarised.cell(row=curr_row_4, column=9, value="").alignment = center_align
 
-            c_tot = ws_summarised.cell(row=curr_row_4, column=10, value=tot_cost_a)
-            c_tot.alignment = center_align; c_tot.number_format = '#,##0.00'; c_tot.fill = rev_data_fill
+            c_tot = ws_summarised.cell(row=curr_row_4, column=10, value=p_cost_tot if p_cost_tot > 0 else "")
+            c_tot.alignment = center_align; c_tot.fill = rev_data_fill
+            if p_cost_tot > 0: c_tot.number_format = '#,##0.00'
 
             ws_summarised.cell(row=curr_row_4, column=11, value="").alignment = center_align
             ws_summarised.cell(row=curr_row_4, column=12, value="").alignment = left_align
 
-            for t_idx, tm in enumerate(tab3_timeline):
-                ws_summarised.cell(row=curr_row_4, column=13 + t_idx, value="").alignment = center_align
+            c_off_a = ws_summarised.cell(row=curr_row_4, column=13, value=tot_off_site_assets if tot_off_site_assets > 0 else "")
+            c_off_a.alignment = center_align
+            if tot_off_site_assets > 0: c_off_a.number_format = '#,##0.00'
+
+            for t_idx, on_v in enumerate(asset_month_onsite):
+                c_m_a = ws_summarised.cell(row=curr_row_4, column=14 + t_idx, value=on_v if on_v > 0 else "")
+                c_m_a.alignment = center_align
+                if on_v > 0: c_m_a.number_format = '#,##0.00'
+
+            for tr_idx, tr_val in enumerate([p_cost_tot, tot_off_site_assets, tot_on_site_assets, tot_cost_a, tot_rev_assets]):
+                c_tr = ws_summarised.cell(row=curr_row_4, column=trailing_start_4 + tr_idx, value=tr_val if tr_val > 0 else "")
+                c_tr.alignment = center_align
+                if tr_val > 0: c_tr.number_format = '#,##0.00'
 
             for c_num in range(1, total_cols_4 + 1):
                 cell = ws_summarised.cell(row=curr_row_4, column=c_num)
                 cell.border = thin_border
-                cell.font = regular_font
+                cell.font = Font(name="Segoe UI", size=10, bold=(c_num >= trailing_start_4))
             curr_row_4 += 1
             running_sn += 1
 

@@ -624,6 +624,7 @@
             <th style="min-width: 110px; background: #e2efda">Total Cost</th>
             <th style="min-width: 120px">Reached at Site</th>
             <th style="min-width: 140px">Which Site</th>
+            <th style="min-width: 120px">Off-Site MTC</th>
           </tr>
         </thead>
         <tbody id="summaryTableBody"></tbody>
@@ -1548,18 +1549,44 @@
         if (colKey === "reached_site_date")
           return formatDate(item.reached_site_date);
         if (
-          ["purchase_cost", "mtc_during_purchase", "total_insurance"].includes(
-            colKey,
-          )
+          [
+            "purchase_cost",
+            "mtc_during_purchase",
+            "total_insurance",
+            "total_off_site_mtc",
+          ].includes(colKey)
         ) {
           return fmtNumber(item[colKey]);
         }
-        if (colKey === "total_cost") {
+        if (colKey === "total_cost" || colKey === "end_total_purchase_cost") {
           const tot =
             Number(item.purchase_cost || 0) +
             Number(item.mtc_during_purchase || 0) +
             Number(item.total_insurance || 0);
           return fmtNumber(tot);
+        }
+        if (colKey === "on_site_maint_cost") {
+          const visibleMonths = getFilteredSummaryMonths();
+          const mtcArr = item.monthly_mtc || [];
+          const sum = visibleMonths.reduce(
+            (acc, { origIdx }) => acc + Number(mtcArr[origIdx] || 0),
+            0,
+          );
+          return fmtNumber(sum);
+        }
+        if (colKey === "grand_total_cost") {
+          const purchTot =
+            Number(item.purchase_cost || 0) +
+            Number(item.mtc_during_purchase || 0) +
+            Number(item.total_insurance || 0);
+          const offSite = Number(item.total_off_site_mtc || 0);
+          const visibleMonths = getFilteredSummaryMonths();
+          const mtcArr = item.monthly_mtc || [];
+          const onSite = visibleMonths.reduce(
+            (acc, { origIdx }) => acc + Number(mtcArr[origIdx] || 0),
+            0,
+          );
+          return fmtNumber(purchTot + offSite + onSite);
         }
         if (colKey.startsWith("month_mtc_")) {
           const origIdx = parseInt(colKey.replace("month_mtc_", ""), 10);
@@ -1614,6 +1641,11 @@
             w: "120px",
           },
           { key: "first_site", label: "Which Site", w: "140px" },
+          {
+            key: "total_off_site_mtc",
+            label: "Off-Site MTC",
+            w: "120px",
+          },
         ];
 
         headRow.innerHTML = baseCols
@@ -1641,6 +1673,47 @@
           headRow.appendChild(th);
         });
 
+        // 4 Summary Columns after last month
+        const trailingCols = [
+          {
+            key: "end_total_purchase_cost",
+            label: "Total Cost on Purchase",
+            w: "130px",
+            bg: "#e2efda",
+          },
+          {
+            key: "total_off_site_mtc",
+            label: "Total Off-Site Maintenance Cost",
+            w: "145px",
+            bg: "#fce4d6",
+          },
+          {
+            key: "on_site_maint_cost",
+            label: "On-Site Maintenance Cost",
+            w: "135px",
+            bg: "#d9e1f2",
+          },
+          {
+            key: "grand_total_cost",
+            label: "Total Cost",
+            w: "125px",
+            bg: "#fff2cc",
+          },
+        ];
+        trailingCols.forEach((c) => {
+          const th = document.createElement("th");
+          th.style.minWidth = c.w;
+          th.style.background = c.bg;
+          th.style.cursor = "context-menu";
+          th.title = "Right-click to filter";
+          th.setAttribute(
+            "oncontextmenu",
+            `openSummaryColumnFilter(event, '${c.key}', '${c.label}')`,
+          );
+          th.innerHTML = `${c.label}${dot(c.key)}`;
+          headRow.appendChild(th);
+        });
+
         const tbody = document.getElementById("summaryTableBody");
         tbody.innerHTML = "";
 
@@ -1654,6 +1727,12 @@
             `${item.plate_no || ""} ${item.asset_type || ""} ${item.model || ""} ${item.make || ""} ${item.owner_name || ""} ${item.first_site || ""}`.toLowerCase();
           tr.setAttribute("data-plate", searchBlob);
 
+          const purchTot =
+            Number(item.purchase_cost || 0) +
+            Number(item.mtc_during_purchase || 0) +
+            Number(item.total_insurance || 0);
+          const offSiteVal = Number(item.total_off_site_mtc || 0);
+
           let rowHtml = `
             <td><b>${displayIdx + 1}</b></td>
             <td>${item.asset_type || ""}</td>
@@ -1665,16 +1744,27 @@
             <td>${fmtNumber(item.purchase_cost)}</td>
             <td>${fmtNumber(item.mtc_during_purchase)}</td>
             <td>${fmtNumber(item.total_insurance)}</td>
-            <td style="font-weight: 600; background-color: #f0fdf4;">${fmtNumber(Number(item.purchase_cost || 0) + Number(item.mtc_during_purchase || 0) + Number(item.total_insurance || 0))}</td>
+            <td style="font-weight: 600; background-color: #f0fdf4;">${fmtNumber(purchTot)}</td>
             <td>${formatDate(item.reached_site_date)}</td>
             <td style="text-align: left;">${item.first_site || ""}</td>
+            <td>${fmtNumber(offSiteVal)}</td>
           `;
 
           const mtcArr = item.monthly_mtc || [];
+          let onSiteSum = 0;
           visibleMonths.forEach(({ origIdx }) => {
-            const val = mtcArr[origIdx] || 0;
+            const val = Number(mtcArr[origIdx] || 0);
+            onSiteSum += val;
             rowHtml += `<td>${fmtNumber(val)}</td>`;
           });
+          const grandTot = purchTot + offSiteVal + onSiteSum;
+
+          rowHtml += `
+            <td style="font-weight: 600; background-color: #f0fdf4;">${fmtNumber(purchTot)}</td>
+            <td style="font-weight: 600; background-color: #fff7ed;">${fmtNumber(offSiteVal)}</td>
+            <td style="font-weight: 600; background-color: #eff6ff;">${fmtNumber(onSiteSum)}</td>
+            <td style="font-weight: 700; background-color: #fefce8;">${fmtNumber(grandTot)}</td>
+          `;
 
           tr.innerHTML = rowHtml;
           tbody.appendChild(tr);
@@ -1892,16 +1982,43 @@
           "mtc_during_purchase",
           "total_insurance",
           "total_cost",
+          "end_total_purchase_cost",
+          "total_off_site_mtc",
+          "on_site_maint_cost",
+          "grand_total_cost",
         ];
 
         rawData.sort((a, b) => {
           if (numericCols.includes(currentSummaryFilterCol)) {
-            const getNum = (item) =>
-              currentSummaryFilterCol === "total_cost"
-                ? Number(item.purchase_cost || 0) +
-                  Number(item.mtc_during_purchase || 0) +
-                  Number(item.total_insurance || 0)
-                : Number(item[currentSummaryFilterCol] || 0);
+            const visibleMonths = getFilteredSummaryMonths();
+            const getNum = (item) => {
+              const purchTot =
+                Number(item.purchase_cost || 0) +
+                Number(item.mtc_during_purchase || 0) +
+                Number(item.total_insurance || 0);
+              if (
+                currentSummaryFilterCol === "total_cost" ||
+                currentSummaryFilterCol === "end_total_purchase_cost"
+              ) {
+                return purchTot;
+              }
+              if (currentSummaryFilterCol === "on_site_maint_cost") {
+                const mtcArr = item.monthly_mtc || [];
+                return visibleMonths.reduce(
+                  (acc, { origIdx }) => acc + Number(mtcArr[origIdx] || 0),
+                  0,
+                );
+              }
+              if (currentSummaryFilterCol === "grand_total_cost") {
+                const mtcArr = item.monthly_mtc || [];
+                const onSite = visibleMonths.reduce(
+                  (acc, { origIdx }) => acc + Number(mtcArr[origIdx] || 0),
+                  0,
+                );
+                return purchTot + Number(item.total_off_site_mtc || 0) + onSite;
+              }
+              return Number(item[currentSummaryFilterCol] || 0);
+            };
             return dir === "asc"
               ? getNum(a) - getNum(b)
               : getNum(b) - getNum(a);

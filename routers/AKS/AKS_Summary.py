@@ -162,7 +162,9 @@ def get_aks_summary_data():
                         "end": s_end
                     })
 
-            calculated_off_site_mtc = 0.0
+            during_purchase_mtc = 0.0
+            total_off_site_mtc = 0.0
+            p_date = eq["purchase_date"]
             on_site_maint_map = {}
             all_eq_years_months = set((ml["year"], ml["month"]) for ml in maint_logs if ml["equipment_id"] == eq_id)
 
@@ -190,12 +192,18 @@ def get_aks_summary_data():
                                 break
 
                     if not is_on_site:
-                        calculated_off_site_mtc += daily_cost
+                        is_during_purchase = (p_date is None or current_d >= p_date) and (
+                            first_site_date is None or current_d < first_site_date
+                        )
+                        if is_during_purchase:
+                            during_purchase_mtc += daily_cost
+                        else:
+                            total_off_site_mtc += daily_cost
                     else:
                         on_site_maint_map[f"{yr}_{mn}"] = on_site_maint_map.get(f"{yr}_{mn}", 0.0) + daily_cost
 
             total_insurance = float(eq.get("off_site_insurance") or 0) + float(eq.get("on_site_insurance") or 0)
-            net_off_site_mtc = max(0.0, calculated_off_site_mtc - float(eq.get("off_site_insurance") or 0))
+            net_off_site_mtc = max(0.0, during_purchase_mtc - float(eq.get("off_site_insurance") or 0))
 
             # Monthly MTC List (Single column per month)
             month_mtc_data = []
@@ -217,6 +225,7 @@ def get_aks_summary_data():
                 "total_insurance": round(total_insurance, 2),
                 "reached_site_date": first_site_date,
                 "first_site": first_site_name,
+                "total_off_site_mtc": round(total_off_site_mtc, 2),
                 "monthly_mtc": month_mtc_data
             })
 
@@ -279,7 +288,8 @@ def export_aks_summary_excel():
         base_headers = [
             "SN", "Asset Type", "Model", "Make", "Owner Name", "Plate No / Asset Code",
             "Date Of Purchase", "Purchase Cost", "MTC During Purchase",
-            "Insurance Cost", "Reached at Site", "Which Site"
+            "Insurance Cost", "Reached at Site", "Which Site",
+            "Off-Site MTC"
         ]
 
         ws.row_dimensions[1].height = 26
@@ -297,7 +307,21 @@ def export_aks_summary_excel():
             c.alignment = center_align
             c.border = thin_border
 
-        total_cols = len(base_headers) + len(timeline)
+        trailing_headers = [
+            ("Total Cost on Purchase", "E2EFDA"),
+            ("Total Off-Site Maintenance Cost", "FCE4D6"),
+            ("On-Site Maintenance Cost", "D9E1F2"),
+            ("Total Cost", "FFF2CC"),
+        ]
+        trailing_start_col = len(base_headers) + len(timeline) + 1
+        for tr_idx, (tr_text, tr_color) in enumerate(trailing_headers):
+            c = ws.cell(row=1, column=trailing_start_col + tr_idx, value=tr_text)
+            c.fill = PatternFill(start_color=tr_color, end_color=tr_color, fill_type="solid")
+            c.font = head_font
+            c.alignment = center_align
+            c.border = thin_border
+
+        total_cols = len(base_headers) + len(timeline) + len(trailing_headers)
         curr_row = 2
 
         for idx, item in enumerate(records, 1):
@@ -330,17 +354,23 @@ def export_aks_summary_excel():
             if p_date_obj:
                 c_pdate.number_format = 'dd-mmm-yy'
 
-            c_pcost = ws.cell(row=curr_row, column=8, value=float(item.get("purchase_cost") or 0))
+            pcost_val = float(item.get("purchase_cost") or 0)
+            c_pcost = ws.cell(row=curr_row, column=8, value=pcost_val if pcost_val > 0 else "")
             c_pcost.alignment = center_align
-            c_pcost.number_format = '#,##0.00'
+            if pcost_val > 0:
+                c_pcost.number_format = '#,##0.00'
 
-            c_pmtc = ws.cell(row=curr_row, column=9, value=float(item.get("mtc_during_purchase") or 0))
+            pmtc_val = float(item.get("mtc_during_purchase") or 0)
+            c_pmtc = ws.cell(row=curr_row, column=9, value=pmtc_val if pmtc_val > 0 else "")
             c_pmtc.alignment = center_align
-            c_pmtc.number_format = '#,##0.00'
+            if pmtc_val > 0:
+                c_pmtc.number_format = '#,##0.00'
 
-            c_pins = ws.cell(row=curr_row, column=10, value=float(item.get("total_insurance") or 0))
+            pins_val = float(item.get("total_insurance") or 0)
+            c_pins = ws.cell(row=curr_row, column=10, value=pins_val if pins_val > 0 else "")
             c_pins.alignment = center_align
-            c_pins.number_format = '#,##0.00'
+            if pins_val > 0:
+                c_pins.number_format = '#,##0.00'
 
             c_rdate = ws.cell(row=curr_row, column=11, value=r_date_obj)
             c_rdate.alignment = center_align
@@ -349,18 +379,36 @@ def export_aks_summary_excel():
 
             ws.cell(row=curr_row, column=12, value=item.get("first_site") or "").alignment = left_align
 
+            offsite_val = float(item.get("total_off_site_mtc") or 0)
+            c_offsite = ws.cell(row=curr_row, column=13, value=offsite_val if offsite_val > 0 else "")
+            c_offsite.alignment = center_align
+            if offsite_val > 0:
+                c_offsite.number_format = '#,##0.00'
+
             m_mtc_list = item.get("monthly_mtc", [])
+            on_site_sum = 0.0
             for m_idx, m_val in enumerate(m_mtc_list):
                 val_num = float(m_val or 0)
-                c_m = ws.cell(row=curr_row, column=13 + m_idx, value=val_num if val_num > 0 else "")
+                on_site_sum += val_num
+                c_m = ws.cell(row=curr_row, column=14 + m_idx, value=val_num if val_num > 0 else "")
                 c_m.alignment = center_align
                 if val_num > 0:
                     c_m.number_format = '#,##0.00'
 
+            purch_tot_val = float(item.get("purchase_cost") or 0) + float(item.get("mtc_during_purchase") or 0) + float(item.get("total_insurance") or 0)
+            grand_tot_val = purch_tot_val + offsite_val + on_site_sum
+
+            trailing_vals = [purch_tot_val, offsite_val, on_site_sum, grand_tot_val]
+            for tr_idx, tr_val in enumerate(trailing_vals):
+                c_tr = ws.cell(row=curr_row, column=trailing_start_col + tr_idx, value=tr_val if tr_val > 0 else "")
+                c_tr.alignment = center_align
+                if tr_val > 0:
+                    c_tr.number_format = '#,##0.00'
+
             for c_num in range(1, total_cols + 1):
                 cell = ws.cell(row=curr_row, column=c_num)
                 cell.border = thin_border
-                cell.font = regular_font
+                cell.font = Font(name="Segoe UI", size=10, bold=(c_num >= trailing_start_col))
 
             curr_row += 1
 
