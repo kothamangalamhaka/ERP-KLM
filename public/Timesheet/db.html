@@ -372,54 +372,43 @@
     </div>
 
     <div id="addVehicleModal" class="modal-overlay">
-      <div class="modal-box modal-wide" style="max-width: 650px">
+      <div
+        class="modal-box modal-wide"
+        style="max-width: 800px; width: 92vw; overflow-x: hidden"
+      >
         <h3>
-          Add New Vehicle
-          <button
-            class="close-btn"
-            style="color: #64748b"
-            onclick="closeModal('addVehicleModal')"
-          >
-            ✖
-          </button>
+          <span>Add New Vehicle</span>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <button
+              class="btn btn-success"
+              id="saveNewVehicleBtn"
+              style="padding: 6px 14px; font-size: 13px"
+              onclick="submitNewVehicle()"
+            >
+              💾 Save
+            </button>
+            <button
+              class="close-btn"
+              title="Cancel / Close"
+              style="color: #64748b"
+              onclick="closeModal('addVehicleModal')"
+            >
+              ✖
+            </button>
+          </div>
         </h3>
-        <p style="font-size: 13px; color: #64748b; margin-bottom: 20px">
-          Fill in the details below. Site, Driver, Owner, and Rate logs will
-          automatically sync.
-        </p>
         <div
           id="addVehicleForm"
           style="
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
             gap: 15px;
-            max-height: 55vh;
+            max-height: 70vh;
             overflow-y: auto;
+            overflow-x: hidden;
             padding-right: 10px;
           "
         ></div>
-        <div
-          class="modal-actions"
-          style="
-            border-top: 1px solid #e2e8f0;
-            padding-top: 15px;
-            margin-top: 20px;
-          "
-        >
-          <button
-            class="btn btn-secondary"
-            onclick="closeModal('addVehicleModal')"
-          >
-            Cancel
-          </button>
-          <button
-            class="btn btn-success"
-            id="saveNewVehicleBtn"
-            onclick="submitNewVehicle()"
-          >
-            Save Vehicle & Logs
-          </button>
-        </div>
       </div>
     </div>
 

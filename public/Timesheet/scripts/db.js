@@ -1826,10 +1826,116 @@ function manageColumn(colName) {
 function toggleNewVehicleVatFields(vatVal) {
   const isYes = vatVal === "Yes";
   const vatNoEl = document.getElementById("group_vat_no");
-  const compEl = document.getElementById("group_comp_name");
 
   if (vatNoEl) vatNoEl.style.display = isYes ? "block" : "none";
-  if (compEl) compEl.style.display = isYes ? "block" : "none";
+}
+
+function autoFillNewVehicleSite(siteVal) {
+  const target = (siteVal || "").trim().toLowerCase();
+  if (!target) return;
+
+  const matches = tableData.filter(
+    (r) => (r.site_name || "").trim().toLowerCase() === target,
+  );
+  if (matches.length === 0) return;
+
+  const runningMatches = matches.filter(
+    (r) => String(r.status || "").trim().toLowerCase() === "running",
+  );
+  const pool = runningMatches.length > 0 ? runningMatches : matches;
+
+  let foundProject = "";
+  for (let i = pool.length - 1; i >= 0; i--) {
+    const pVal = pool[i].project_name;
+    if (pVal !== undefined && pVal !== null && String(pVal).trim() !== "") {
+      foundProject = String(pVal).trim();
+      break;
+    }
+  }
+  if (!foundProject && runningMatches.length > 0) {
+    for (let i = matches.length - 1; i >= 0; i--) {
+      const pVal = matches[i].project_name;
+      if (pVal !== undefined && pVal !== null && String(pVal).trim() !== "") {
+        foundProject = String(pVal).trim();
+        break;
+      }
+    }
+  }
+
+  const projectEl = document.getElementById("new_project_name");
+  if (projectEl) {
+    projectEl.value = foundProject;
+  }
+}
+
+function autoFillNewVehicleOwner(ownerVal) {
+  const target = (ownerVal || "").trim().toLowerCase();
+  if (!target) return;
+
+  const matches = tableData.filter(
+    (r) => (r.owner_name || "").trim().toLowerCase() === target,
+  );
+  if (matches.length === 0) return;
+
+  const runningMatches = matches.filter(
+    (r) => String(r.status || "").trim().toLowerCase() === "running",
+  );
+  const bestMatch =
+    runningMatches.length > 0
+      ? runningMatches[runningMatches.length - 1]
+      : matches[matches.length - 1];
+
+  const pickField = (getter) => {
+    const val = getter(bestMatch);
+    if (val !== undefined && val !== null && String(val).trim() !== "") {
+      return String(val).trim();
+    }
+    const pool = runningMatches.length > 0 ? runningMatches : matches;
+    for (let i = pool.length - 1; i >= 0; i--) {
+      const alt = getter(pool[i]);
+      if (alt !== undefined && alt !== null && String(alt).trim() !== "") {
+        return String(alt).trim();
+      }
+    }
+    return "";
+  };
+
+  const mobileEl = document.getElementById("new_owner_mobile");
+  if (mobileEl) {
+    mobileEl.value = pickField((r) => r.owner_mobile);
+  }
+
+  const ledgerEl = document.getElementById("new_ledger_folio");
+  if (ledgerEl) {
+    ledgerEl.value = pickField((r) => r.ledger_folio);
+  }
+
+  const isVatYes =
+    String(bestMatch.vat || "").trim().toLowerCase() === "yes";
+  const vatVal = isVatYes ? "Yes" : "No";
+
+  const vatEl = document.getElementById("new_vat");
+  if (vatEl) {
+    vatEl.value = vatVal;
+  }
+  toggleNewVehicleVatFields(vatVal);
+
+  const vatNoEl = document.getElementById("new_vat_no");
+  if (vatNoEl) {
+    vatNoEl.value = isVatYes ? pickField((r) => r.vat_no) : "";
+  }
+
+  const compEl = document.getElementById("new_company_display_name");
+  if (compEl) {
+    compEl.value = pickField(
+      (r) => r.company_display_name || r.company_display_name_,
+    );
+  }
+
+  const compArabicEl = document.getElementById("new_company_arabic_name");
+  if (compArabicEl) {
+    compArabicEl.value = pickField((r) => r.company_arabic_name);
+  }
 }
 
 function openAddVehicleModal() {
@@ -1854,6 +1960,9 @@ function openAddVehicleModal() {
   const uniqueOwnerNames = [
     ...new Set(tableData.map((r) => r.owner_name).filter(Boolean)),
   ].sort();
+  const uniqueProjects = [
+    ...new Set(tableData.map((r) => r.project_name).filter(Boolean)),
+  ].sort();
 
   const wrkOrderCol =
     dynamicCols.find(
@@ -1874,6 +1983,7 @@ function openAddVehicleModal() {
     <datalist id="siteCoList">${uniqueSiteCos.map((v) => `<option value="${escapeHTML(v)}">`).join("")}</datalist>
     <datalist id="vehicleTypeList">${uniqueVehicleTypes.map((v) => `<option value="${escapeHTML(v)}">`).join("")}</datalist>
     <datalist id="ownerNameList">${uniqueOwnerNames.map((v) => `<option value="${escapeHTML(v)}">`).join("")}</datalist>
+    <datalist id="projectNameList">${uniqueProjects.map((v) => `<option value="${escapeHTML(v)}">`).join("")}</datalist>
     
     <div class="form-group">
         <label style="color:#0f2027;">Plate No (Required)</label>
@@ -1887,7 +1997,7 @@ function openAddVehicleModal() {
   if (hasSite) {
     html += `
       <div style="border: 1px dashed #cbd5e1; padding: 12px; border-radius: 6px; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; background: #f8fafc;">
-        <div class="form-group"><label style="color:#000000;">Site Name</label><input type="text" id="new_site_name" list="siteNameList" class="modal-input" style="margin-bottom:0;"></div>
+        <div class="form-group"><label style="color:#000000;">Site Name</label><input type="text" id="new_site_name" list="siteNameList" oninput="autoFillNewVehicleSite(this.value)" onchange="autoFillNewVehicleSite(this.value)" class="modal-input" style="margin-bottom:0;"></div>
         <div class="form-group"><label style="color:#000000;">Rate</label><input type="number" step="0.01" id="new_site_rate" class="modal-input" style="margin-bottom:0;"></div>
         <div class="form-group"><label style="color:#000000;">Site Start Date</label><input type="date" id="new_site_start" class="modal-input" style="margin-bottom:0;"></div>
         <div class="form-group"><label style="color:#f59e0b;">Old Vehicle No</label><input type="text" id="new_old_vehicle_no" class="modal-input uppercase-input" placeholder="e.g. 1234 ABC" style="margin-bottom:0;"></div>
@@ -1907,7 +2017,7 @@ function openAddVehicleModal() {
 
   // Row: Owner Details & Vehicle Type
   html += `
-    <div class="form-group"><label>Owner Name</label><input type="text" id="new_owner_name" list="ownerNameList" class="modal-input" style="margin-bottom:0;"></div>
+    <div class="form-group"><label>Owner Name</label><input type="text" id="new_owner_name" list="ownerNameList" oninput="autoFillNewVehicleOwner(this.value)" onchange="autoFillNewVehicleOwner(this.value)" class="modal-input" style="margin-bottom:0;"></div>
     <div class="form-group"><label>Owner Mobile</label><input type="text" id="new_owner_mobile" class="modal-input" style="margin-bottom:0;"></div>
     <div class="form-group"><label>Vehicle Type</label><input type="text" id="new_vehicle_type" list="vehicleTypeList" class="modal-input" style="margin-bottom:0;"></div>
   `;
@@ -1934,9 +2044,14 @@ function openAddVehicleModal() {
       <input type="text" id="new_vat_no" class="modal-input" placeholder="Enter VAT Number" style="margin-bottom:0;">
     </div>
 
-    <div class="form-group" id="group_comp_name" style="display: none;">
-      <label style="color:#0284c7;">Company Display Name</label>
-      <input type="text" id="new_company_display_name" class="modal-input" placeholder="Company Name" style="margin-bottom:0;">
+    <div class="form-group" id="group_comp_name">
+      <label style="color:#0284c7;">Company English Name</label>
+      <input type="text" id="new_company_display_name" class="modal-input" placeholder="Company English Name" style="margin-bottom:0;">
+    </div>
+
+    <div class="form-group" id="group_comp_arabic">
+      <label style="color:#0284c7;">Company Arabic Name</label>
+      <input type="text" id="new_company_arabic_name" class="modal-input" placeholder="Company Arabic Name" style="margin-bottom:0;">
     </div>
 
     <div class="form-group" id="group_field_co">
@@ -1947,6 +2062,11 @@ function openAddVehicleModal() {
     <div class="form-group" id="group_site_co">
       <label style="color:#8b5cf6;">Site CO</label>
       <input type="text" id="new_site_co" list="siteCoList" class="modal-input titlecase-input" style="margin-bottom:0;">
+    </div>
+
+    <div class="form-group" id="group_project_name">
+      <label>Project Name</label>
+      <input type="text" id="new_project_name" list="projectNameList" class="modal-input" style="margin-bottom:0;">
     </div>
   `;
 
@@ -1977,6 +2097,8 @@ function openAddVehicleModal() {
         "ledger_folio", // 🟢 Thazhe duplicate varathirikkan ledger_folio ozhivaakki
         "company_display_name_",
         "company_display_name",
+        "company_arabic_name",
+        "project_name",
         "invoice_info",
         "invoice info",
       ].includes(safeColName)
@@ -2140,10 +2262,12 @@ async function submitNewVehicle() {
       vatVal === "Yes" && document.getElementById("new_vat_no")
         ? document.getElementById("new_vat_no").value.trim()
         : "";
-    let compDisplayVal =
-      vatVal === "Yes" && document.getElementById("new_company_display_name")
-        ? document.getElementById("new_company_display_name").value.trim()
-        : "";
+    let compDisplayVal = document.getElementById("new_company_display_name")
+      ? document.getElementById("new_company_display_name").value.trim()
+      : "";
+    let compArabicVal = document.getElementById("new_company_arabic_name")
+      ? document.getElementById("new_company_arabic_name").value.trim()
+      : "";
     // 🟢 VAT Yes aano No aano ennu nokkathe eppozhum Ledger Folio edukkunnu
     let ledgerFolioVal = document.getElementById("new_ledger_folio")
       ? document.getElementById("new_ledger_folio").value.trim().toUpperCase()
@@ -2163,6 +2287,7 @@ async function submitNewVehicle() {
           vat: vatVal,
           vat_no: vatNoVal,
           company_display_name: compDisplayVal,
+          company_arabic_name: compArabicVal,
           ledger_folio: ledgerFolioVal, // 🟢 Ledger Folio & VAT വിവരങ്ങൾ നേരിട്ട് Owner ലോഗിലേക്ക്
           work_start_date: null, // Will automatically fetch earliest site date in backend
           status: "Running",
@@ -2177,7 +2302,7 @@ async function submitNewVehicle() {
     customAlert("Error", e.message);
   } finally {
     btn.disabled = false;
-    btn.innerText = "Save Vehicle";
+    btn.innerText = "💾 Save";
   }
 }
 

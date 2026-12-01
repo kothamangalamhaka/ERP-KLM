@@ -974,14 +974,33 @@ select.modal-input {
   background-color: #ffffff;
 }
 
-/* Dark Mode fixes for datalist arrows and select */
-body.dark-mode input[list]::-webkit-calendar-picker-indicator {
+/* Dark Mode fixes for datalist arrows, date pickers, select, and Add Vehicle modal */
+body.dark-mode input[list]::-webkit-calendar-picker-indicator,
+body.dark-mode input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(0.8);
 }
 
 body.dark-mode select.modal-input {
   background-color: var(--input-bg);
-  color: var(--text-main);
+  color: var(--text-main) !important;
+}
+
+body.dark-mode #addVehicleForm > div[style*="background"] {
+  background: var(--bg-main) !important;
+  border-color: var(--border-color) !important;
+}
+
+#addVehicleForm {
+  overflow-x: hidden;
+}
+
+#addVehicleForm > div,
+#addVehicleForm .form-group {
+  min-width: 0;
+}
+
+body.dark-mode #addVehicleModal .modal-actions {
+  border-top-color: var(--border-color) !important;
 }
 
 /* Floating Bottom-Right Toast */
