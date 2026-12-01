@@ -937,6 +937,15 @@ function calculateAdjAmount(input) {
   updateCardTotals(row.closest(".bill-card"));
 }
 
+function escapeHtmlBilling(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function resolveItemLf(it) {
   let lf = (it.ledger_folio || "").trim();
   if (!lf && typeof masterData !== "undefined" && Array.isArray(masterData)) {
@@ -960,10 +969,11 @@ function buildLfBadgesInnerHtml(uniqueLfs, cardId) {
   if (!uniqueLfs || uniqueLfs.length === 0) return "";
   const visible = uniqueLfs.slice(0, 4);
   let html = visible
-    .map(
-      (lf) =>
-        `<span title="View vehicles for ${lf}" onclick="openLfDetailPopup('${cardId}', '${lf.replace(/'/g, "\\'")}')" style="cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; margin-right:4px;">${lf}</span>`,
-    )
+    .map((lf) => {
+      const safeLf = escapeHtmlBilling(lf);
+      const jsLf = lf.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return `<span title="View vehicles for ${safeLf}" onclick="openLfDetailPopup('${cardId}', '${jsLf}')" style="cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; margin-right:4px;">${safeLf}</span>`;
+    })
     .join("");
   if (uniqueLfs.length > 4) {
     html += `<span title="View all ${uniqueLfs.length} LF numbers" onclick="openLfGridPopup('${cardId}')" style="cursor:pointer; background:#e0f2fe; color:#0369a1; padding:2px 9px; border-radius:12px; font-size:13px; border:1px solid #bae6fd; white-space:nowrap;">📋 +${uniqueLfs.length - 4}</span>`;
@@ -1047,9 +1057,12 @@ function openLfGridPopup(cardId) {
           .map((lf) => {
             const platesArr = Array.from(map[lf]);
             const cnt = platesArr.length;
-            const subText = cnt === 1 ? platesArr[0] : `${cnt} Vehicles`;
-            return `<div onclick="openLfDetailPopup('${cardId}', '${lf.replace(/'/g, "\\'")}')" style="cursor:pointer; border:1px solid #cbd5e1; background:#f8fafc; border-radius:8px; padding:10px 8px; text-align:center; transition:0.15s;" onmouseover="this.style.borderColor='#1a4d80'; this.style.background='#eff6ff';" onmouseout="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc';">
-              <div style="font-weight:800; font-size:14px; color:#1a4d80;">${lf}</div>
+            const safeLf = escapeHtmlBilling(lf);
+            const jsLf = lf.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+            const subText =
+              cnt === 1 ? escapeHtmlBilling(platesArr[0]) : `${cnt} Vehicles`;
+            return `<div onclick="openLfDetailPopup('${cardId}', '${jsLf}')" style="cursor:pointer; border:1px solid #cbd5e1; background:#f8fafc; border-radius:8px; padding:10px 8px; text-align:center; transition:0.15s;" onmouseover="this.style.borderColor='#1a4d80'; this.style.background='#eff6ff';" onmouseout="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc';">
+              <div style="font-weight:800; font-size:14px; color:#1a4d80;">${safeLf}</div>
               <div style="font-size:11px; font-weight:600; color:${cnt === 1 ? "#0f172a" : "#64748b"}; margin-top:3px;">${subText}</div>
             </div>`;
           })
@@ -1077,7 +1090,7 @@ function openLfDetailPopup(cardId, targetLf) {
 
   const platesHtml =
     plates.length > 0
-      ? `<div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 14px; font-weight:600; text-align:left;">${plates.map((p) => `<div>${p}</div>`).join("")}</div>`
+      ? `<div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 14px; font-weight:600; text-align:left;">${plates.map((p) => `<div>${escapeHtmlBilling(p)}</div>`).join("")}</div>`
       : `<span style="color:#94a3b8;">-</span>`;
 
   document.getElementById("lfModalBody").innerHTML = `
@@ -1090,7 +1103,7 @@ function openLfDetailPopup(cardId, targetLf) {
       </thead>
       <tbody>
         <tr>
-          <td style="padding:10px 12px; border:1px solid #cbd5e1; font-weight:800; color:#1a4d80; vertical-align:top;">${targetLf}</td>
+          <td style="padding:10px 12px; border:1px solid #cbd5e1; font-weight:800; color:#1a4d80; vertical-align:top;">${escapeHtmlBilling(targetLf)}</td>
           <td style="padding:10px 12px; border:1px solid #cbd5e1; color:#0f172a; vertical-align:top;">${platesHtml}</td>
         </tr>
       </tbody>
@@ -1570,6 +1583,7 @@ window.arrangeSingleCard = function (cardId) {
           0,
       ),
       driver_amount: parseFloat(row.dataset.driverAmount) || 0,
+      ledger_folio: row.dataset.ledgerFolio || "",
       temp_nhr: nhr,
       temp_othr: othr,
       temp_remark: row.querySelector(".remark")
@@ -2220,7 +2234,8 @@ function updateCardTotals(card) {
     if (!ownerName) ownerName = "Manual Entry";
 
     let cardIdRaw = card.id.replace("billCard_", "");
-    let waSpan = `<span style="cursor:pointer;" title="Click to copy & WhatsApp" onclick="copyCardAndWhatsApp('${cardIdRaw}', '${ownerName}')">${ownerName}</span>`;
+    let jsOwner = ownerName.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    let waSpan = `<span style="cursor:pointer;" title="Click to copy & WhatsApp" onclick="copyCardAndWhatsApp('${cardIdRaw}', '${jsOwner}')">${escapeHtmlBilling(ownerName)}</span>`;
 
     if (totalValidRows > 0) {
       const order = ["We1 Track", "Aljoda", "Masar Wheels", "Haka"];
@@ -3799,8 +3814,8 @@ async function openVendorBillForCard(cardId) {
 
   // Fast & Optimized Snapshot generation
   let cardImageData = "";
+  const printArea = card.querySelector(".print-area") || card;
   try {
-    const printArea = card.querySelector(".print-area") || card;
     if (typeof convertInputsToText === "function")
       convertInputsToText(printArea);
 
@@ -3810,12 +3825,12 @@ async function openVendorBillForCard(cardId) {
       useCORS: true,
       logging: false,
     });
-    if (typeof revertInputsFromText === "function")
-      revertInputsFromText(printArea);
     cardImageData = canvas.toDataURL("image/jpeg", 0.9);
   } catch (err) {
     console.warn("Card snapshot error:", err);
   } finally {
+    if (typeof revertInputsFromText === "function")
+      revertInputsFromText(printArea);
     if (loaderEl) loaderEl.style.display = "none";
   }
 
