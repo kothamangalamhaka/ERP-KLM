@@ -681,6 +681,7 @@ function rearrangeScreenData() {
             0,
         ),
         driver_amount: parseFloat(row.dataset.driverAmount) || 0,
+        ledger_folio: row.dataset.ledgerFolio || "",
         temp_nhr: nhr,
         temp_othr: othr,
         temp_remark: row.querySelector(".remark")
@@ -936,6 +937,168 @@ function calculateAdjAmount(input) {
   updateCardTotals(row.closest(".bill-card"));
 }
 
+function resolveItemLf(it) {
+  let lf = (it.ledger_folio || "").trim();
+  if (!lf && typeof masterData !== "undefined" && Array.isArray(masterData)) {
+    const pKey = (it.plate_number || it.plate || "").trim().toUpperCase();
+    const sKey = (it.site || "").trim().toUpperCase();
+    const m =
+      masterData.find(
+        (x) =>
+          (x.plate_number || x.plate || "").trim().toUpperCase() === pKey &&
+          (!sKey || (x.site || "").trim().toUpperCase() === sKey),
+      ) ||
+      masterData.find(
+        (x) => (x.plate_number || x.plate || "").trim().toUpperCase() === pKey,
+      );
+    if (m && m.ledger_folio) lf = String(m.ledger_folio).trim();
+  }
+  return lf.toUpperCase();
+}
+
+function buildLfBadgesInnerHtml(uniqueLfs, cardId) {
+  if (!uniqueLfs || uniqueLfs.length === 0) return "";
+  const visible = uniqueLfs.slice(0, 4);
+  let html = visible
+    .map(
+      (lf) =>
+        `<span title="View vehicles for ${lf}" onclick="openLfDetailPopup('${cardId}', '${lf.replace(/'/g, "\\'")}')" style="cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; margin-right:4px;">${lf}</span>`,
+    )
+    .join("");
+  if (uniqueLfs.length > 4) {
+    html += `<span title="View all ${uniqueLfs.length} LF numbers" onclick="openLfGridPopup('${cardId}')" style="cursor:pointer; background:#e0f2fe; color:#0369a1; padding:2px 9px; border-radius:12px; font-size:13px; border:1px solid #bae6fd; white-space:nowrap;">📋 +${uniqueLfs.length - 4}</span>`;
+  }
+  return html;
+}
+
+function getCardLfMap(cardId) {
+  const card = document.getElementById(`billCard_${cardId}`);
+  const map = {};
+  if (!card) return map;
+  card.querySelectorAll(".tableBody tr").forEach((row) => {
+    const plate = (row.querySelector(".plate")?.value || "").trim().toUpperCase();
+    const site = (row.querySelector(".site")?.value || "").trim().toUpperCase();
+    let lf = (row.dataset.ledgerFolio || "").trim().toUpperCase();
+    if (!lf && plate && typeof masterData !== "undefined" && Array.isArray(masterData)) {
+      const m =
+        masterData.find(
+          (x) =>
+            (x.plate_number || x.plate || "").trim().toUpperCase() === plate &&
+            (!site || (x.site || "").trim().toUpperCase() === site),
+        ) ||
+        masterData.find(
+          (x) => (x.plate_number || x.plate || "").trim().toUpperCase() === plate,
+        );
+      if (m && m.ledger_folio) lf = String(m.ledger_folio).trim().toUpperCase();
+    }
+    if (!lf) return;
+    if (!map[lf]) map[lf] = new Set();
+    if (plate) map[lf].add(plate);
+  });
+  return map;
+}
+
+function ensureLfModal() {
+  let modal = document.getElementById("lfInfoModal");
+  if (modal) return modal;
+  modal = document.createElement("div");
+  modal.id = "lfInfoModal";
+  modal.style.cssText =
+    "display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:99999; align-items:center; justify-content:center; padding:16px;";
+  modal.innerHTML = `
+    <div style="background:#fff; color:#0f172a; border-radius:10px; max-width:560px; width:100%; max-height:80vh; display:flex; flex-direction:column; box-shadow:0 20px 40px rgba(0,0,0,0.25); overflow:hidden;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid #e2e8f0; background:#f8fafc;">
+        <div id="lfModalTitle" style="font-weight:700; font-size:15px; color:#1a4d80;"></div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button id="lfModalBackBtn" type="button" style="display:none; border:1px solid #cbd5e1; background:#fff; color:#1a4d80; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600;">← All LFs</button>
+          <button type="button" onclick="closeLfInfoModal()" style="border:none; background:none; font-size:18px; cursor:pointer; color:#64748b; font-weight:bold;">✖</button>
+        </div>
+      </div>
+      <div id="lfModalBody" style="padding:16px; overflow-y:auto;"></div>
+    </div>
+  `;
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeLfInfoModal();
+  });
+  document.body.appendChild(modal);
+  return modal;
+}
+
+function closeLfInfoModal() {
+  const modal = document.getElementById("lfInfoModal");
+  if (modal) modal.style.display = "none";
+}
+
+function openLfGridPopup(cardId) {
+  const modal = ensureLfModal();
+  const map = getCardLfMap(cardId);
+  const lfs = Object.keys(map);
+  document.getElementById("lfModalTitle").innerText = `Ledger Folios (${lfs.length})`;
+  const backBtn = document.getElementById("lfModalBackBtn");
+  backBtn.style.display = "none";
+
+  const body = document.getElementById("lfModalBody");
+  if (lfs.length === 0) {
+    body.innerHTML = `<div style="color:#64748b; text-align:center; padding:20px;">No LF numbers found.</div>`;
+  } else {
+    body.innerHTML = `
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:10px;">
+        ${lfs
+          .map((lf) => {
+            const platesArr = Array.from(map[lf]);
+            const cnt = platesArr.length;
+            const subText = cnt === 1 ? platesArr[0] : `${cnt} Vehicles`;
+            return `<div onclick="openLfDetailPopup('${cardId}', '${lf.replace(/'/g, "\\'")}')" style="cursor:pointer; border:1px solid #cbd5e1; background:#f8fafc; border-radius:8px; padding:10px 8px; text-align:center; transition:0.15s;" onmouseover="this.style.borderColor='#1a4d80'; this.style.background='#eff6ff';" onmouseout="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc';">
+              <div style="font-weight:800; font-size:14px; color:#1a4d80;">${lf}</div>
+              <div style="font-size:11px; font-weight:600; color:${cnt === 1 ? "#0f172a" : "#64748b"}; margin-top:3px;">${subText}</div>
+            </div>`;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+  modal.style.display = "flex";
+}
+
+function openLfDetailPopup(cardId, targetLf) {
+  const modal = ensureLfModal();
+  const map = getCardLfMap(cardId);
+  const allLfs = Object.keys(map);
+  const plates = map[targetLf] ? Array.from(map[targetLf]) : [];
+
+  document.getElementById("lfModalTitle").innerText = `LF Details: ${targetLf}`;
+  const backBtn = document.getElementById("lfModalBackBtn");
+  if (allLfs.length > 4) {
+    backBtn.style.display = "inline-block";
+    backBtn.onclick = () => openLfGridPopup(cardId);
+  } else {
+    backBtn.style.display = "none";
+  }
+
+  const platesHtml =
+    plates.length > 0
+      ? `<div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 14px; font-weight:600; text-align:left;">${plates.map((p) => `<div>${p}</div>`).join("")}</div>`
+      : `<span style="color:#94a3b8;">-</span>`;
+
+  document.getElementById("lfModalBody").innerHTML = `
+    <table style="width:100%; border-collapse:collapse; font-size:14px;">
+      <thead>
+        <tr style="background:#1a4d80; color:#fff;">
+          <th style="padding:9px 12px; text-align:left; border:1px solid #cbd5e1; width:28%;">LF No</th>
+          <th style="padding:9px 12px; text-align:left; border:1px solid #cbd5e1;">Plate No(s) (${plates.length})</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding:10px 12px; border:1px solid #cbd5e1; font-weight:800; color:#1a4d80; vertical-align:top;">${targetLf}</td>
+          <td style="padding:10px 12px; border:1px solid #cbd5e1; color:#0f172a; vertical-align:top;">${platesHtml}</td>
+        </tr>
+      </tbody>
+    </table>
+  `;
+  modal.style.display = "flex";
+}
+
 function createBillCard(group, id) {
   const card = document.createElement("div");
   card.className = "container bill-card";
@@ -945,6 +1108,13 @@ function createBillCard(group, id) {
 
   const compConfig = companyData[group.company] || companyData["Haka"];
   const shortDate = getShortDate();
+
+  const uniqueLfs = [
+    ...new Set(
+      (group.items || []).map((it) => resolveItemLf(it)).filter(Boolean),
+    ),
+  ];
+  const lfBadgesHtml = `<div class="no-export lf-badge-ui" data-html2canvas-ignore="true" style="display:flex; align-items:center; gap:14px; font-weight:800; font-size:15px; color:#1a4d80; letter-spacing:0.5px;">${buildLfBadgesInnerHtml(uniqueLfs, id)}</div>`;
 
   let vatDisplay = "";
 
@@ -1036,6 +1206,7 @@ function createBillCard(group, id) {
                     <div class="suggestion-box owner-suggestion-box" style="top: 100%; width: 100%; font-size: 14px; text-transform: none;"></div>
                 </div>
             </div>
+            ${lfBadgesHtml}
             </div>
 
             <h3>Bill Summary for Each Month ملخص فاتورة الشهر</h3>
@@ -1165,6 +1336,7 @@ function createBillCard(group, id) {
       item.log_othr,
       item.bill_nhr,
       item.bill_othr,
+      resolveItemLf(item),
     );
   });
 
@@ -1276,9 +1448,10 @@ function generateRowHTML(
   logOthr = 0,
   billNhr = 0,
   billOthr = 0,
+  ledgerFolio = "",
 ) {
   return `
-        <tr data-driver-amount="${driverAmount}">
+        <tr data-driver-amount="${driverAmount}" data-ledger-folio="${ledgerFolio || ""}">
             <td class="row-num">${index}</td>
             <td class="date-cell">${date}</td>
             <td><input type="text" class="vtype" value="${vtype || ""}"></td>
@@ -1799,6 +1972,7 @@ window.applySiteSelection = function () {
 
 function applyAutoFillData(input, match, addBlankRow = true) {
   const row = input.closest("tr");
+  row.dataset.ledgerFolio = (match.ledger_folio || "").trim();
 
   if (match.vehicle_type || match.vtype)
     row.querySelector(".vtype").value = match.vehicle_type || match.vtype;
@@ -2228,7 +2402,10 @@ function revertInputsFromText(card) {
 
   card
     .querySelectorAll(".no-export, .no-export-col")
-    .forEach((el) => (el.style.display = ""));
+    .forEach(
+      (el) =>
+        (el.style.display = el.classList.contains("lf-badge-ui") ? "flex" : ""),
+    );
   card.querySelectorAll(".rate-col").forEach((el) => (el.style.display = ""));
   card.querySelectorAll(".site-col").forEach((el) => (el.style.display = ""));
 
@@ -2959,6 +3136,9 @@ function autoFillOwnerData(cardId, ownerName) {
   const card = document.getElementById(`billCard_${cardId}`);
   if (!card) return;
 
+  const lfBadgeEl = card.querySelector(".lf-badge-ui");
+  if (lfBadgeEl) lfBadgeEl.innerHTML = "";
+
   // 1. ഫിൽറ്റർ ചെയ്ത സൈറ്റ് ഡാറ്റ മാത്രം എടുക്കാൻ
   let selectedSites = getSelectedCheckboxes("siteList");
   let ownerVehicles = masterData.filter(
@@ -2972,6 +3152,15 @@ function autoFillOwnerData(cardId, ownerName) {
     return showToast(
       "No vehicles found for " + ownerName + " in selected sites",
     );
+
+  if (lfBadgeEl) {
+    const newLfs = [
+      ...new Set(
+        ownerVehicles.map((v) => resolveItemLf(v)).filter(Boolean),
+      ),
+    ];
+    lfBadgeEl.innerHTML = buildLfBadgesInnerHtml(newLfs, cardId);
+  }
 
   // 2. സൈറ്റിന്റെ ആദ്യത്തെ വാക്ക് (First Name) മാത്രം നോക്കി Alphabetical ആയി അറേഞ്ച് ചെയ്യുന്നു
   ownerVehicles.sort((a, b) => {

@@ -221,7 +221,7 @@ router.get("/vehicles", async (req, res) => {
         "SELECT plate_no, site_name, rate, work_start_date, work_end_date FROM vehicle_rate_log",
       ),
       pool.query(
-        "SELECT plate_no, owner_name, owner_mobile, vat, vat_no, company_display_name, company_arabic_name, work_start_date, work_end_date FROM vehicle_owner_log",
+        "SELECT plate_no, owner_name, owner_mobile, vat, vat_no, company_display_name, company_arabic_name, ledger_folio, work_start_date, work_end_date FROM vehicle_owner_log",
       ),
       pool.query(
         "SELECT old_plate_no, new_plate_no, TO_CHAR(change_date, 'YYYY-MM-DD') as change_date FROM vehicle_plate_log ORDER BY change_date ASC",
@@ -430,6 +430,8 @@ router.get("/vehicles", async (req, res) => {
               tsItem.company_arabic_name ||
               "";
             tsItem.vat_no = activeOwnerLog.vat_no || tsItem.vat_no || "";
+            tsItem.ledger_folio =
+              activeOwnerLog.ledger_folio || tsItem.ledger_folio || "";
           }
 
           // Override with saved bill owner if exists
@@ -592,6 +594,7 @@ router.get("/vehicles", async (req, res) => {
             pItem.company_display_name || pItem.company_display_name_ || "",
           company_arabic_name: pItem.company_arabic_name || "",
           vat_no: pItem.vat_no || "",
+          ledger_folio: (pItem.ledger_folio || "").trim(),
           site: pSite,
           driver_name: finalDriver, // 🟢 ഡ്രൈവർ പേര് ഉറപ്പാക്കുന്നു
           vat_bill: isVatBill,
