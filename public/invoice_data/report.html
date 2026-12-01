@@ -2193,6 +2193,8 @@
               <col class="col-grp-inv-red" style="width: 110px" />
               <col class="col-grp-inv-red" style="width: 120px" />
               <col class="col-grp-inv-red" style="width: 120px" />
+              <col class="col-grp-inv-red" style="width: 120px" />
+              <col class="col-grp-inv-red" style="width: 120px" />
               <col class="col-grp-extra" style="width: 120px" />
               <col class="col-grp-extra" style="width: 120px" />
               <col class="col-grp-extra" style="width: 150px" />
@@ -2212,7 +2214,7 @@
                 <th colspan="2" class="th-driver">For Driver</th>
                 <th colspan="5" class="th-diff">DIFFERENCE</th>
                 <th colspan="5" class="th-amt">AMOUNT</th>
-                <th colspan="10" class="th-inv-red">INVOICE</th>
+                <th colspan="12" class="th-inv-red">INVOICE</th>
                 <th colspan="4" class="th-extra">EXTRA DETAILS</th>
                 <th colspan="3" class="th-gen">GENERAL VEHICLE INFO</th>
                 <th colspan="2" class="th-gen-nr th-gen">
@@ -2496,6 +2498,24 @@
                   Bill No <span class="filter-icon" data-key="bill_no">▼</span>
                 </th>
                 <th
+                  class="th-inv-red"
+                  style="width: 120px"
+                  data-col-key="work_order_no"
+                  onclick="openExcelFilterMenu(event, 'work_order_no')"
+                >
+                  Work Order No
+                  <span class="filter-icon" data-key="work_order_no">▼</span>
+                </th>
+                <th
+                  class="th-inv-red"
+                  style="width: 120px"
+                  data-col-key="asset_code"
+                  onclick="openExcelFilterMenu(event, 'asset_code')"
+                >
+                  Asset Code
+                  <span class="filter-icon" data-key="asset_code">▼</span>
+                </th>
+                <th
                   class="th-extra"
                   style="width: 120px"
                   data-col-key="pwas"
@@ -2561,7 +2581,7 @@
             </thead>
             <tbody id="reportBody">
               <tr>
-                <td colspan="44" style="padding: 30px; color: #64748b">
+                <td colspan="46" style="padding: 30px; color: #64748b">
                   Click "Load Data" to fetch reports.
                 </td>
               </tr>
@@ -3679,6 +3699,9 @@
                 rate: lastSiteLog ? lastSiteLog.rate || "-" : "-",
                 field_co: lastSiteLog ? lastSiteLog.field_co || "-" : "-",
                 site_co: lastSiteLog ? lastSiteLog.site_co || "-" : "-",
+                work_order_no: lastSiteLog ? lastSiteLog.work_order_no || "" : "",
+                asset_code:
+                  (lastSiteLog && lastSiteLog.asset_code) || v.asset_code || "",
                 vehicle_type:
                   lastSiteLog && lastSiteLog.vehicle_type
                     ? lastSiteLog.vehicle_type
@@ -3778,6 +3801,8 @@
                 vat: resolvedSiteVat,
                 field_co: s.field_co || "-",
                 site_co: s.site_co || "-",
+                work_order_no: s.work_order_no || "",
+                asset_code: s.asset_code || v.asset_code || "",
                 vehicle_type:
                   s.vehicle_type &&
                   s.vehicle_type.trim() !== "" &&
@@ -3785,6 +3810,17 @@
                     ? s.vehicle_type
                     : vehicle_type,
               };
+            } else {
+              if (!siteDataMap[sName].work_order_no && s.work_order_no) {
+                siteDataMap[sName].work_order_no = s.work_order_no;
+              }
+              if (
+                (!siteDataMap[sName].asset_code ||
+                  siteDataMap[sName].asset_code === v.asset_code) &&
+                s.asset_code
+              ) {
+                siteDataMap[sName].asset_code = s.asset_code;
+              }
             }
           });
 
@@ -3869,6 +3905,9 @@
                   driver_name: lastLog ? lastLog.driver_name || "-" : "-",
                   field_co: lastLog ? lastLog.field_co || "-" : "-",
                   site_co: lastLog ? lastLog.site_co || "-" : "-",
+                  work_order_no: lastLog ? lastLog.work_order_no || "" : "",
+                  asset_code:
+                    (lastLog && lastLog.asset_code) || v.asset_code || "",
                   displayName: currentSite,
                   siteStatusType: lastLog
                     ? String(lastLog.status || "")
@@ -4390,6 +4429,8 @@
               diff_clear,
               inv_no,
               bill_no,
+              work_order_no: siteDataMap[sName].work_order_no || "",
+              asset_code: siteDataMap[sName].asset_code || v.asset_code || "",
               vbill_notes: vbill_notes || "-",
               pwas: pwas || "-",
               erp: erp || "-",
@@ -4707,7 +4748,7 @@
         tbody.innerHTML = "";
         if (data.length === 0) {
           tbody.innerHTML =
-            '<tr><td colspan="44" style="padding: 20px;">No data found.</td></tr>';
+            '<tr><td colspan="46" style="padding: 20px;">No data found.</td></tr>';
           return;
         }
         const fragment = document.createDocumentFragment();
@@ -4758,6 +4799,8 @@
               <td class="col-inv-red crn-no-cell" data-field="crn_no" style="color:#0f766e; font-weight:600; word-wrap: break-word;">${row.crn_no || ""}</td>
               <td class="col-inv-red editable-field" data-field="inv_no" style="color:#1e40af; font-weight:600; word-wrap: break-word;">${row.inv_no}</td>
             <td class="col-inv-red editable-field" data-field="bill_no" style="word-wrap: break-word;">${row.bill_no}</td>
+            <td class="col-inv-red" data-field="work_order_no" style="word-wrap: break-word;">${row.work_order_no || ""}</td>
+            <td class="col-inv-red" data-field="asset_code" style="word-wrap: break-word;">${row.asset_code || ""}</td>
             <td class="col-extra editable-cell" data-plate="${row.master_plate}" data-site="${row.site}" data-month="${row.raw_month}" data-year="${row.raw_year}" ondblclick="editTextNote(this, 'pwas')">${row.pwas}</td>
             <td class="col-extra editable-cell" data-plate="${row.master_plate}" data-site="${row.site}" data-month="${row.raw_month}" data-year="${row.raw_year}" ondblclick="editTextNote(this, 'erp')">${row.erp}</td>
             <td class="col-extra editable-cell" data-plate="${row.master_plate}" data-site="${row.site}" data-month="${row.raw_month}" data-year="${row.raw_year}" ondblclick="editTextNote(this, 'payment_status')">${row.payment_status}</td>
@@ -6372,6 +6415,8 @@
             "",
             "",
             "",
+            "",
+            "",
             "EXTRA DETAILS",
             "",
             "",
@@ -6418,6 +6463,8 @@
             "CRN No",
             "Invoice No",
             "Bill No",
+            "Work Order No",
+            "Asset Code",
             "PWAS",
             "ERP",
             "Payment Status",
@@ -6468,6 +6515,8 @@
             r.crn_no || "",
             String(r.inv_no || ""),
             String(r.bill_no || ""),
+            String(r.work_order_no || ""),
+            String(r.asset_code || ""),
             r.pwas || "-",
             r.erp || "-",
             r.payment_status || "-",
@@ -6486,9 +6535,9 @@
           { s: { r: 0, c: 16 }, e: { r: 0, c: 17 } }, // For Driver (Cols 16..17)
           { s: { r: 0, c: 18 }, e: { r: 0, c: 22 } }, // DIFFERENCE (Cols 18..22)
           { s: { r: 0, c: 23 }, e: { r: 0, c: 27 } }, // AMOUNT (Cols 23..27)
-          { s: { r: 0, c: 28 }, e: { r: 0, c: 37 } }, // INVOICE (Cols 28..37)
-          { s: { r: 0, c: 38 }, e: { r: 0, c: 41 } }, // EXTRA DETAILS (Cols 38..41)
-          { s: { r: 0, c: 42 }, e: { r: 0, c: 43 } }, // 31 Considered as NR (Cols 42..43)
+          { s: { r: 0, c: 28 }, e: { r: 0, c: 39 } }, // INVOICE (Cols 28..39)
+          { s: { r: 0, c: 40 }, e: { r: 0, c: 43 } }, // EXTRA DETAILS (Cols 40..43)
+          { s: { r: 0, c: 44 }, e: { r: 0, c: 45 } }, // 31 Considered as NR (Cols 44..45)
         ];
         return {
           sheet_name: "Report",
@@ -6530,6 +6579,8 @@
             "",
             "",
             "INVOICE",
+            "",
+            "",
             "",
             "",
             "",
@@ -6585,6 +6636,8 @@
             "CRN No",
             "Invoice No",
             "Bill No",
+            "Work Order No",
+            "Asset Code",
             "PWAS",
             "ERP",
             "Payment Status",
@@ -6634,6 +6687,8 @@
             r.crn_no || "",
             String(r.inv_no || ""),
             String(r.bill_no || ""),
+            String(r.work_order_no || ""),
+            String(r.asset_code || ""),
             r.pwas || "-",
             r.erp || "-",
             r.payment_status || "-",
@@ -6651,9 +6706,9 @@
           { s: { r: 0, c: 16 }, e: { r: 0, c: 17 } }, // For Driver (Cols 16..17)
           { s: { r: 0, c: 18 }, e: { r: 0, c: 22 } }, // DIFFERENCE (Cols 18..22)
           { s: { r: 0, c: 23 }, e: { r: 0, c: 27 } }, // AMOUNT (Cols 23..27)
-          { s: { r: 0, c: 28 }, e: { r: 0, c: 37 } }, // INVOICE (Cols 28..37)
-          { s: { r: 0, c: 38 }, e: { r: 0, c: 41 } }, // EXTRA DETAILS (Cols 38..41)
-          { s: { r: 0, c: 42 }, e: { r: 0, c: 43 } }, // 31 Considered as NR (Cols 42..43)
+          { s: { r: 0, c: 28 }, e: { r: 0, c: 39 } }, // INVOICE (Cols 28..39)
+          { s: { r: 0, c: 40 }, e: { r: 0, c: 43 } }, // EXTRA DETAILS (Cols 40..43)
+          { s: { r: 0, c: 44 }, e: { r: 0, c: 45 } }, // 31 Considered as NR (Cols 44..45)
         ];
 
         return {

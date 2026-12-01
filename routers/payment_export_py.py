@@ -72,8 +72,8 @@ async def generate_excel(payload: ExportRequest):
                                 except Exception:
                                     pass
 
-                    # Invoice No (col index 36) & Bill No (col index 37) strictly text aayirikkum
-                    if not sheet_data.is_vbv and c_idx in [36, 37]:
+                    # Invoice No (36), Bill No (37), Work Order No (38) & Asset Code (39) strictly text aayirikkum
+                    if not sheet_data.is_vbv and c_idx in [36, 37, 38, 39]:
                         parsed_row.append(str(val).strip())
                         continue
 
@@ -145,7 +145,7 @@ async def generate_excel(payload: ExportRequest):
                     ["A16207"] * 2 +
                     ["BE123C"] * 5 +
                     ["059669"] * 5 +
-                    ["B91C1C"] * 10 +
+                    ["B91C1C"] * 12 +
                     ["334155"] * 4 +
                     ["166534"] * 2
                 )
@@ -200,8 +200,8 @@ async def generate_excel(payload: ExportRequest):
                     elif c_idx == 32 and not sheet_data.is_vbv and isinstance(cell.value, (int, float)):
                         # Deduction/Addition: Positive = Red, Negative = Green (no minus sign)
                         cell.number_format = "[Red]#,##0.00;[Green]#,##0.00"
-                    elif c_idx in [37, 38] and not sheet_data.is_vbv:
-                        # 1-based index: Col 37 (AK) = Invoice No, Col 38 (AL) = Bill No
+                    elif c_idx in [37, 38, 39, 40] and not sheet_data.is_vbv:
+                        # 1-based index: 37=Invoice No, 38=Bill No, 39=Work Order No, 40=Asset Code
                         cell.number_format = "@"
                     elif isinstance(cell.value, (int, float)):
                         if isinstance(cell.value, float):

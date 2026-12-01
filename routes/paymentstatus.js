@@ -433,10 +433,10 @@ router.get("/master-report-data", async (req, res) => {
       plateChanges,
     ] = await Promise.all([
       pool.query(
-        "SELECT plate_no, owner_name, site_name, vehicle_type, vat FROM timesheet_vehicles ORDER BY plate_no ASC",
+        "SELECT plate_no, owner_name, site_name, vehicle_type, vat, asset_code FROM timesheet_vehicles ORDER BY plate_no ASC",
       ),
       pool.query(
-        "SELECT plate_no, site_name, TO_CHAR(work_start_date, 'YYYY-MM-DD') AS work_start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') AS work_end_date, rate, field_co, site_co, vehicle_type, status FROM vehicle_site_log ORDER BY work_start_date ASC NULLS LAST, site_name ASC",
+        "SELECT plate_no, site_name, TO_CHAR(work_start_date, 'YYYY-MM-DD') AS work_start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') AS work_end_date, rate, field_co, site_co, vehicle_type, status, work_order_no, asset_code FROM vehicle_site_log ORDER BY work_start_date ASC NULLS LAST, site_name ASC",
       ),
       pool.query(
         "SELECT plate_no, driver_name, TO_CHAR(work_start_date, 'YYYY-MM-DD') AS work_start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') AS work_end_date FROM vehicle_driver_log ORDER BY work_start_date ASC NULLS LAST",
@@ -445,10 +445,14 @@ router.get("/master-report-data", async (req, res) => {
         "SELECT plate_no, record_date, calc_time, bd FROM timesheet_daily_records WHERE month=$1 AND year=$2",
         [month, year],
       ),
-      pool.query("SELECT * FROM invoice_records WHERE month=$1 ORDER BY id DESC", [fullMonth]),
-      pool.query("SELECT * FROM billing_records WHERE billing_month=$1 ORDER BY id DESC", [
-        fullMonth,
-      ]),
+      pool.query(
+        "SELECT * FROM invoice_records WHERE month=$1 ORDER BY id DESC",
+        [fullMonth],
+      ),
+      pool.query(
+        "SELECT * FROM billing_records WHERE billing_month=$1 ORDER BY id DESC",
+        [fullMonth],
+      ),
       pool.query(
         "SELECT plate_no, owner_name, vat, TO_CHAR(work_start_date, 'YYYY-MM-DD') AS work_start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') AS work_end_date, status FROM vehicle_owner_log ORDER BY work_start_date DESC NULLS LAST",
       ),
@@ -550,10 +554,10 @@ router.post("/master-report-data-batch", async (req, res) => {
       plateChanges,
     ] = await Promise.all([
       pool.query(
-        "SELECT plate_no, owner_name, site_name, vehicle_type, vat FROM timesheet_vehicles ORDER BY plate_no ASC",
+        "SELECT plate_no, owner_name, site_name, vehicle_type, vat, asset_code FROM timesheet_vehicles ORDER BY plate_no ASC",
       ),
       pool.query(
-        "SELECT plate_no, site_name, TO_CHAR(work_start_date, 'YYYY-MM-DD') AS work_start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') AS work_end_date, rate, field_co, site_co, vehicle_type, status FROM vehicle_site_log ORDER BY work_start_date ASC NULLS LAST, site_name ASC",
+        "SELECT plate_no, site_name, TO_CHAR(work_start_date, 'YYYY-MM-DD') AS work_start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') AS work_end_date, rate, field_co, site_co, vehicle_type, status, work_order_no, asset_code FROM vehicle_site_log ORDER BY work_start_date ASC NULLS LAST, site_name ASC",
       ),
       pool.query(
         "SELECT plate_no, driver_name, TO_CHAR(work_start_date, 'YYYY-MM-DD') AS work_start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') AS work_end_date FROM vehicle_driver_log ORDER BY work_start_date ASC NULLS LAST",
@@ -829,67 +833,87 @@ router.post("/save-master-edits", async (req, res) => {
         try {
           await client.query(`SAVEPOINT ${spName}`);
           let {
-          month,
-          plate,
-          site,
-          inv_nr,
-          inv_ot,
-          inv_nr_rate,
-          inv_ot_rate,
-          inv_no,
-          inv_amount,
-          bill_no,
-          inv_deduct,
-          deduct_reason,
-          crn_no,
-        } = row;
-        if (!month || !plate) continue;
+            month,
+            plate,
+            site,
+            inv_nr,
+            inv_ot,
+            inv_nr_rate,
+            inv_ot_rate,
+            inv_no,
+            inv_amount,
+            bill_no,
+            inv_deduct,
+            deduct_reason,
+            crn_no,
+          } = row;
+          if (!month || !plate) continue;
 
-        const checkInv = await client.query(
-          "SELECT id, bill_nr, bill_ot, inv_nr_rate, inv_ot_rate, invoice_amount, deduct_reason FROM invoice_records WHERE plate_no = $1 AND month = $2 AND site_name = $3",
-          [plate, month, site],
-        );
+          const checkInv = await client.query(
+            "SELECT id, bill_nr, bill_ot, inv_nr_rate, inv_ot_rate, invoice_amount, deduct_reason FROM invoice_records WHERE plate_no = $1 AND month = $2 AND site_name = $3",
+            [plate, month, site],
+          );
 
-        const ex = checkInv.rows[0] || {};
-        if (
-          inv_nr_rate !== undefined ||
-          inv_ot_rate !== undefined ||
-          inv_amount !== undefined ||
-          inv_nr !== undefined ||
-          inv_ot !== undefined
-        ) {
-          const effNr = Number(inv_nr !== undefined ? inv_nr : ex.bill_nr || 0) || 0;
-          const effOt = Number(inv_ot !== undefined ? inv_ot : ex.bill_ot || 0) || 0;
-          const effNrRate = inv_nr_rate !== undefined ? inv_nr_rate : ex.inv_nr_rate;
-          const effOtRate = inv_ot_rate !== undefined ? inv_ot_rate : ex.inv_ot_rate;
-          const effAmt = inv_amount !== undefined ? inv_amount : ex.invoice_amount;
-          const effReason = deduct_reason !== undefined ? deduct_reason : (ex.deduct_reason || "");
+          const ex = checkInv.rows[0] || {};
+          if (
+            inv_nr_rate !== undefined ||
+            inv_ot_rate !== undefined ||
+            inv_amount !== undefined ||
+            inv_nr !== undefined ||
+            inv_ot !== undefined
+          ) {
+            const effNr =
+              Number(inv_nr !== undefined ? inv_nr : ex.bill_nr || 0) || 0;
+            const effOt =
+              Number(inv_ot !== undefined ? inv_ot : ex.bill_ot || 0) || 0;
+            const effNrRate =
+              inv_nr_rate !== undefined ? inv_nr_rate : ex.inv_nr_rate;
+            const effOtRate =
+              inv_ot_rate !== undefined ? inv_ot_rate : ex.inv_ot_rate;
+            const effAmt =
+              inv_amount !== undefined ? inv_amount : ex.invoice_amount;
+            const effReason =
+              deduct_reason !== undefined
+                ? deduct_reason
+                : ex.deduct_reason || "";
 
-          if (effNrRate !== null && effNrRate !== undefined || effOtRate !== null && effOtRate !== undefined) {
-            const expectedSub = Number(((effNr * Number(effNrRate || 0)) + (effOt * Number(effOtRate || 0))).toFixed(2));
-            if (effAmt === null || effAmt === undefined || (Number(effAmt) === 0 && inv_amount === undefined)) {
-              inv_amount = expectedSub;
-            } else {
-              const diff = Number((Number(effAmt) - expectedSub).toFixed(2));
-              const baseReason = String(effReason || "")
-                .replace(/\s*\|\s*Inv Rate Diff:\s*[+-]?\d+(?:\.\d+)?/g, "")
-                .replace(/Inv Rate Diff:\s*[+-]?\d+(?:\.\d+)?\s*\|\s*/g, "")
-                .replace(/Inv Rate Diff:\s*[+-]?\d+(?:\.\d+)?/g, "")
-                .trim();
-              if (Math.abs(diff) >= 0.01) {
-                const sign = diff > 0 ? "+" : "";
-                const tag = `Inv Rate Diff: ${sign}${diff.toFixed(2)}`;
-                deduct_reason = baseReason ? `${baseReason} | ${tag}` : tag;
-              } else if (baseReason !== String(effReason || "").trim()) {
-                deduct_reason = baseReason;
+            if (
+              (effNrRate !== null && effNrRate !== undefined) ||
+              (effOtRate !== null && effOtRate !== undefined)
+            ) {
+              const expectedSub = Number(
+                (
+                  effNr * Number(effNrRate || 0) +
+                  effOt * Number(effOtRate || 0)
+                ).toFixed(2),
+              );
+              if (
+                effAmt === null ||
+                effAmt === undefined ||
+                (Number(effAmt) === 0 && inv_amount === undefined)
+              ) {
+                inv_amount = expectedSub;
+              } else {
+                const diff = Number((Number(effAmt) - expectedSub).toFixed(2));
+                const baseReason = String(effReason || "")
+                  .replace(/\s*\|\s*Inv Rate Diff:\s*[+-]?\d+(?:\.\d+)?/g, "")
+                  .replace(/Inv Rate Diff:\s*[+-]?\d+(?:\.\d+)?\s*\|\s*/g, "")
+                  .replace(/Inv Rate Diff:\s*[+-]?\d+(?:\.\d+)?/g, "")
+                  .trim();
+                if (Math.abs(diff) >= 0.01) {
+                  const sign = diff > 0 ? "+" : "";
+                  const tag = `Inv Rate Diff: ${sign}${diff.toFixed(2)}`;
+                  deduct_reason = baseReason ? `${baseReason} | ${tag}` : tag;
+                } else if (baseReason !== String(effReason || "").trim()) {
+                  deduct_reason = baseReason;
+                }
               }
             }
           }
-        }
 
-        if (checkInv.rows.length > 0) {
-          await client.query(
-            `UPDATE invoice_records SET 
+          if (checkInv.rows.length > 0) {
+            await client.query(
+              `UPDATE invoice_records SET 
               invoice_no = CASE WHEN $14 THEN $1 ELSE invoice_no END,
               bill_no = CASE WHEN $15 THEN $2 ELSE bill_no END,
               bill_nr = CASE WHEN $16 THEN $3 ELSE bill_nr END,
@@ -902,52 +926,52 @@ router.post("/save-master-edits", async (req, res) => {
               crn_no = CASE WHEN $23 THEN $10 ELSE crn_no END,
               updated_at = CURRENT_TIMESTAMP 
              WHERE plate_no=$11 AND month=$12 AND site_name=$13`,
-            [
-              inv_no ?? "",
-              bill_no ?? "",
-              inv_nr ?? null,
-              inv_ot ?? null,
-              inv_nr_rate ?? null,
-              inv_ot_rate ?? null,
-              inv_amount ?? null,
-              inv_deduct ?? 0,
-              deduct_reason ?? "",
-              crn_no ?? "",
-              plate,
-              month,
-              site,
-              inv_no !== undefined,
-              bill_no !== undefined,
-              inv_nr !== undefined,
-              inv_ot !== undefined,
-              inv_nr_rate !== undefined,
-              inv_ot_rate !== undefined,
-              inv_amount !== undefined,
-              inv_deduct !== undefined,
-              deduct_reason !== undefined,
-              crn_no !== undefined,
-            ],
-          );
-        } else {
-          await client.query(
-            "INSERT INTO invoice_records (plate_no, month, site_name, invoice_no, bill_no, bill_nr, bill_ot, inv_nr_rate, inv_ot_rate, invoice_amount, inv_deduct, deduct_reason, crn_no, zoho) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'No')",
-            [
-              plate,
-              month,
-              site,
-              inv_no ?? "",
-              bill_no ?? "",
-              inv_nr ?? null,
-              inv_ot ?? null,
-              inv_nr_rate ?? null,
-              inv_ot_rate ?? null,
-              inv_amount ?? null,
-              inv_deduct ?? 0,
-              deduct_reason ?? "",
-              crn_no ?? "",
-            ],
-          );
-        }
+              [
+                inv_no ?? "",
+                bill_no ?? "",
+                inv_nr ?? null,
+                inv_ot ?? null,
+                inv_nr_rate ?? null,
+                inv_ot_rate ?? null,
+                inv_amount ?? null,
+                inv_deduct ?? 0,
+                deduct_reason ?? "",
+                crn_no ?? "",
+                plate,
+                month,
+                site,
+                inv_no !== undefined,
+                bill_no !== undefined,
+                inv_nr !== undefined,
+                inv_ot !== undefined,
+                inv_nr_rate !== undefined,
+                inv_ot_rate !== undefined,
+                inv_amount !== undefined,
+                inv_deduct !== undefined,
+                deduct_reason !== undefined,
+                crn_no !== undefined,
+              ],
+            );
+          } else {
+            await client.query(
+              "INSERT INTO invoice_records (plate_no, month, site_name, invoice_no, bill_no, bill_nr, bill_ot, inv_nr_rate, inv_ot_rate, invoice_amount, inv_deduct, deduct_reason, crn_no, zoho) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'No')",
+              [
+                plate,
+                month,
+                site,
+                inv_no ?? "",
+                bill_no ?? "",
+                inv_nr ?? null,
+                inv_ot ?? null,
+                inv_nr_rate ?? null,
+                inv_ot_rate ?? null,
+                inv_amount ?? null,
+                inv_deduct ?? 0,
+                deduct_reason ?? "",
+                crn_no ?? "",
+              ],
+            );
+          }
           await client.query(`RELEASE SAVEPOINT ${spName}`);
         } catch (rowErr) {
           await client.query(`ROLLBACK TO SAVEPOINT ${spName}`);
@@ -1041,7 +1065,11 @@ router.post("/save-master-edits", async (req, res) => {
       invoiceRecords,
       billingRecords,
     });
-    res.json({ success: true, failedRows, message: "Master Edits Saved Successfully!" });
+    res.json({
+      success: true,
+      failedRows,
+      message: "Master Edits Saved Successfully!",
+    });
   } catch (err) {
     if (client) await client.query("ROLLBACK");
     console.error("Master Edit Save Error:", err);
