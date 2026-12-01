@@ -59,6 +59,17 @@ module.exports = function (pool, middlewares, helpers) {
       .catch(() => {});
   }
 
+  function notifyCustomerDirectoryRename(changes) {
+    if (!changes || changes.length === 0) {
+      return notifyCustomerDirectorySync();
+    }
+    axios
+      .post("http://127.0.0.1:8001/py/customer-directory/sync-rename", {
+        changes,
+      })
+      .catch(() => notifyCustomerDirectorySync());
+  }
+
   function findDataKey(obj, normTargets, fallbackKey) {
     if (!obj || typeof obj !== "object") return fallbackKey;
     const found = Object.keys(obj).find((k) =>
@@ -1297,6 +1308,7 @@ module.exports = function (pool, middlewares, helpers) {
         throw new Error("No edits provided.");
 
       let changeLogs = [];
+      let dirRenameChanges = [];
 
       for (let edit of edits) {
         let { dbId, colName, newValue } = edit;
@@ -1350,6 +1362,34 @@ module.exports = function (pool, middlewares, helpers) {
         const colNormEdit = String(colName || "")
           .replace(/[^A-Z0-9]/gi, "")
           .toUpperCase();
+
+        if (rawOldVal !== rawNewVal && rawOldVal !== "") {
+          const ownerColKey = findDataKey(currentData, ["OWNERNAME", "OWNER"], "OWNER NAME");
+          const compColKey = findDataKey(currentData, ["COMPANY"], "Company");
+          const siteColKey = findDataKey(currentData, ["SITE", "SITENAME"], "Site");
+          if (["PLATENUMBER", "PLATENO"].includes(colNormEdit)) {
+            dirRenameChanges.push({ type: "plate", old_val: rawOldVal, new_val: rawNewVal });
+          } else if (["OWNER", "OWNERNAME"].includes(colNormEdit)) {
+            dirRenameChanges.push({ type: "owner", old_val: rawOldVal, new_val: rawNewVal });
+          } else if (colNormEdit === "COMPANY") {
+            dirRenameChanges.push({
+              type: "company",
+              old_val: rawOldVal,
+              new_val: rawNewVal,
+              owner_val: String(currentData[ownerColKey] || "").trim(),
+              site_val: String(currentData[siteColKey] || "").trim(),
+            });
+          } else if (["SITE", "SITENAME"].includes(colNormEdit)) {
+            dirRenameChanges.push({
+              type: "site",
+              old_val: rawOldVal,
+              new_val: rawNewVal,
+              owner_val: String(currentData[ownerColKey] || "").trim(),
+              company_val: String(currentData[compColKey] || "").trim(),
+            });
+          }
+        }
+
         if (["SITE", "SITENAME", "OWNER", "OWNERNAME"].includes(colNormEdit)) {
           const syncedFields = await syncProjectAndOwnerFields(
             client,
@@ -1380,7 +1420,7 @@ module.exports = function (pool, middlewares, helpers) {
       );
 
       await client.query("COMMIT");
-      notifyCustomerDirectorySync();
+      notifyCustomerDirectoryRename(dirRenameChanges);
 
       // 🟢 ISOLATED CHECK: Batch Timer ON aanenkil buffer-lekk, allengil Fire-and-forget live alert (Zero UI Lag)
       if (changeLogs.length > 0) {
@@ -1708,6 +1748,7 @@ module.exports = function (pool, middlewares, helpers) {
 
       let changeLogs = [];
       let additionalEdits = [];
+      let dirRenameChanges = [];
 
       for (let edit of edits) {
         let { dbId, colName, newValue, plate } = edit;
@@ -1742,6 +1783,36 @@ module.exports = function (pool, middlewares, helpers) {
               oldVal: rawOldVal !== "" ? rawOldVal : "(Blank)",
               newVal: rawNewVal !== "" ? rawNewVal : "(Blank)",
             });
+
+            const colNormPy = String(colName || "")
+              .replace(/[^A-Z0-9]/gi, "")
+              .toUpperCase();
+            if (rawOldVal !== "") {
+              const ownerColKey = findDataKey(currentData, ["OWNERNAME", "OWNER"], "OWNER NAME");
+              const compColKey = findDataKey(currentData, ["COMPANY"], "Company");
+              const siteColKey = findDataKey(currentData, ["SITE", "SITENAME"], "Site");
+              if (["PLATENUMBER", "PLATENO"].includes(colNormPy)) {
+                dirRenameChanges.push({ type: "plate", old_val: rawOldVal, new_val: rawNewVal });
+              } else if (["OWNER", "OWNERNAME"].includes(colNormPy)) {
+                dirRenameChanges.push({ type: "owner", old_val: rawOldVal, new_val: rawNewVal });
+              } else if (colNormPy === "COMPANY") {
+                dirRenameChanges.push({
+                  type: "company",
+                  old_val: rawOldVal,
+                  new_val: rawNewVal,
+                  owner_val: String(currentData[ownerColKey] || "").trim(),
+                  site_val: String(currentData[siteColKey] || "").trim(),
+                });
+              } else if (["SITE", "SITENAME"].includes(colNormPy)) {
+                dirRenameChanges.push({
+                  type: "site",
+                  old_val: rawOldVal,
+                  new_val: rawNewVal,
+                  owner_val: String(currentData[ownerColKey] || "").trim(),
+                  company_val: String(currentData[compColKey] || "").trim(),
+                });
+              }
+            }
           }
 
           // 🟢 FIX: പൈത്തണിലേക്ക് അയക്കുന്നതിന് മുൻപ് Node.js-ൽ വെച്ച് തന്നെ Days Worked കാൽക്കുലേറ്റ് ചെയ്യുന്നു
@@ -1797,6 +1868,7 @@ module.exports = function (pool, middlewares, helpers) {
         }
       }
 
+      notifyCustomerDirectoryRename(dirRenameChanges);
       res.json(pyResponse.data);
     } catch (error) {
       handleError(res, error, req.user.role, "PYTHON_BATCH_UPDATE");

@@ -376,6 +376,193 @@ def notify_sync_internal():
     return {"success": True, "v": SYNC_VERSION}
 
 
+class DirectorySyncRenameItem(BaseModel):
+    type: str
+    old_val: str = ""
+    new_val: str = ""
+    owner_val: str = ""
+    company_val: str = ""
+    site_val: str = ""
+
+
+class DirectorySyncRenamePayload(BaseModel):
+    changes: list[DirectorySyncRenameItem] = []
+
+
+@router.post("/sync-rename")
+def sync_rename_internal(payload: DirectorySyncRenamePayload):
+    if not payload.changes:
+        bump_sync_version()
+        return {"success": True, "v": SYNC_VERSION}
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+
+        cur.execute("SELECT plate_number, site, record_data FROM erp_records WHERE deleted_at IS NULL")
+        active_rows = cur.fetchall()
+
+        active_plates = set()
+        active_owners = set()
+        active_triples = set()
+
+        for r in active_rows:
+            d = r.get("record_data") or {}
+            p_raw = r.get("plate_number") or d.get("PLATE NUMBER") or d.get("Plate Number") or ""
+            pk = normalize_plate_key(p_raw)
+            if pk:
+                active_plates.add(pk)
+
+            raw_owner = ""
+            raw_comp = ""
+            raw_site = str(r.get("site") or "").strip()
+            for dk, dv in d.items():
+                norm_dk = dk.replace(" ", "").upper()
+                val_s = str(dv or "").strip()
+                if not val_s:
+                    continue
+                if norm_dk in {"OWNERNAME", "OWNER"} and not raw_owner:
+                    raw_owner = val_s
+                elif norm_dk == "COMPANY" and not raw_comp:
+                    raw_comp = val_s
+                elif norm_dk in {"SITE", "SITENAME"} and not raw_site:
+                    raw_site = val_s
+
+            o_key = " ".join((raw_owner or "(No Owner)").split()).upper()
+            c_key = " ".join((raw_comp or "(No Company)").split()).upper()
+            s_key = " ".join((raw_site or "(No Site)").split()).upper()
+            active_owners.add(o_key)
+            active_triples.add((o_key, c_key, s_key))
+
+        for ch in payload.changes:
+            if ch.type == "plate":
+                old_pk = normalize_plate_key(ch.old_val)
+                new_pk = normalize_plate_key(ch.new_val)
+                if old_pk and new_pk and old_pk != new_pk and old_pk not in active_plates:
+                    cur.execute("SELECT 1 FROM customer_directory_ishtimaras WHERE plate_key = %s", (new_pk,))
+                    if not cur.fetchone():
+                        cur.execute(
+                            """
+                            UPDATE customer_directory_ishtimaras
+                            SET plate_key = %s, plate_display = %s, updated_at = NOW()
+                            WHERE plate_key = %s
+                            """,
+                            (new_pk, ch.new_val.strip(), old_pk),
+                        )
+
+            elif ch.type == "owner":
+                old_ok = " ".join(str(ch.old_val or "").split()).upper()
+                new_ok = " ".join(str(ch.new_val or "").split()).upper()
+                if (
+                    old_ok
+                    and new_ok
+                    and old_ok != new_ok
+                    and old_ok != "(NO OWNER)"
+                    and new_ok != "(NO OWNER)"
+                    and old_ok not in active_owners
+                ):
+                    cur.execute("SELECT * FROM customer_directory_owners WHERE owner_key = %s", (old_ok,))
+                    old_owner_row = cur.fetchone()
+                    if old_owner_row:
+                        cur.execute("SELECT * FROM customer_directory_owners WHERE owner_key = %s", (new_ok,))
+                        new_owner_row = cur.fetchone()
+                        if not new_owner_row:
+                            cur.execute(
+                                "UPDATE customer_directory_owners SET owner_key = %s, updated_at = NOW() WHERE owner_key = %s",
+                                (new_ok, old_ok),
+                            )
+                        else:
+                            merged_other = list(new_owner_row.get("other_docs") or []) + list(old_owner_row.get("other_docs") or [])
+                            cur.execute(
+                                """
+                                UPDATE customer_directory_owners
+                                SET vat_doc = COALESCE(NULLIF(vat_doc, ''), %s),
+                                    crn_doc = COALESCE(NULLIF(crn_doc, ''), %s),
+                                    other_docs = %s::jsonb,
+                                    vendor_num = COALESCE(vendor_num, %s),
+                                    updated_at = NOW()
+                                WHERE owner_key = %s
+                                """,
+                                (
+                                    old_owner_row.get("vat_doc"),
+                                    old_owner_row.get("crn_doc"),
+                                    json.dumps(merged_other),
+                                    old_owner_row.get("vendor_num"),
+                                    new_ok,
+                                ),
+                            )
+                            cur.execute("DELETE FROM customer_directory_owners WHERE owner_key = %s", (old_ok,))
+
+                    cur.execute("SELECT * FROM customer_directory_sections WHERE owner_key = %s", (old_ok,))
+                    for sec in cur.fetchall():
+                        new_sec_key = f"{new_ok}||{sec['company_key']}||{sec['site_key']}||{sec['section_num']}"
+                        cur.execute("SELECT 1 FROM customer_directory_sections WHERE section_key = %s", (new_sec_key,))
+                        if not cur.fetchone():
+                            cur.execute(
+                                """
+                                UPDATE customer_directory_sections
+                                SET section_key = %s, owner_key = %s, updated_at = NOW()
+                                WHERE section_key = %s
+                                """,
+                                (new_sec_key, new_ok, sec["section_key"]),
+                            )
+
+            elif ch.type in ("company", "site"):
+                o_key = " ".join((ch.owner_val or "(No Owner)").split()).upper()
+                old_sub = " ".join(str(ch.old_val or "").split()).upper()
+                new_sub = " ".join(str(ch.new_val or "").split()).upper()
+                if not old_sub or not new_sub or old_sub == new_sub:
+                    continue
+
+                if ch.type == "company":
+                    s_key = " ".join((ch.site_val or "(No Site)").split()).upper()
+                    if (o_key, old_sub, s_key) in active_triples:
+                        continue
+                    cur.execute(
+                        "SELECT * FROM customer_directory_sections WHERE owner_key = %s AND company_key = %s AND site_key = %s",
+                        (o_key, old_sub, s_key),
+                    )
+                    for sec in cur.fetchall():
+                        new_sec_key = f"{o_key}||{new_sub}||{s_key}||{sec['section_num']}"
+                        cur.execute("SELECT 1 FROM customer_directory_sections WHERE section_key = %s", (new_sec_key,))
+                        if not cur.fetchone():
+                            cur.execute(
+                                "UPDATE customer_directory_sections SET section_key = %s, company_key = %s, updated_at = NOW() WHERE section_key = %s",
+                                (new_sec_key, new_sub, sec["section_key"]),
+                            )
+                else:
+                    c_key = " ".join((ch.company_val or "(No Company)").split()).upper()
+                    if (o_key, c_key, old_sub) in active_triples:
+                        continue
+                    cur.execute(
+                        "SELECT * FROM customer_directory_sections WHERE owner_key = %s AND company_key = %s AND site_key = %s",
+                        (o_key, c_key, old_sub),
+                    )
+                    for sec in cur.fetchall():
+                        new_sec_key = f"{o_key}||{c_key}||{new_sub}||{sec['section_num']}"
+                        cur.execute("SELECT 1 FROM customer_directory_sections WHERE section_key = %s", (new_sec_key,))
+                        if not cur.fetchone():
+                            cur.execute(
+                                "UPDATE customer_directory_sections SET section_key = %s, site_key = %s, updated_at = NOW() WHERE section_key = %s",
+                                (new_sec_key, new_sub, sec["section_key"]),
+                            )
+
+        conn.commit()
+        bump_sync_version()
+        return {"success": True, "v": SYNC_VERSION}
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        return {"success": False, "error": str(e)}
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
 @router.get("/version")
 def get_directory_version(user=Depends(verify_jwt_user)):
     return {"success": True, "v": SYNC_VERSION}
