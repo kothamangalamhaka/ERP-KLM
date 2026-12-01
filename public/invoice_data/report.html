@@ -1152,30 +1152,91 @@
       </div>
     </div>
 
-    <div id="saveErrorReportModal" class="custom-alert-overlay" style="z-index: 10050;">
-      <div class="custom-alert-box" style="width: 720px; max-width: 95vw; text-align: left;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 10px;">
-          <h3 style="margin: 0; color: #dc2626; font-size: 16px;">⚠️ Partial Save / Validation Errors</h3>
-          <button type="button" onclick="closeSaveErrorReportModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748b;">✕</button>
+    <div
+      id="saveErrorReportModal"
+      class="custom-alert-overlay"
+      style="z-index: 10050"
+    >
+      <div
+        class="custom-alert-box"
+        style="width: 720px; max-width: 95vw; text-align: left"
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+          "
+        >
+          <h3 style="margin: 0; color: #dc2626; font-size: 16px">
+            ⚠️ Partial Save / Validation Errors
+          </h3>
+          <button
+            type="button"
+            onclick="closeSaveErrorReportModal()"
+            style="
+              background: none;
+              border: none;
+              font-size: 18px;
+              cursor: pointer;
+              color: #64748b;
+            "
+          >
+            ✕
+          </button>
         </div>
-        <p id="saveErrorSummary" style="margin: 0 0 12px 0; font-size: 13px; color: #0f172a; font-weight: 600;"></p>
-        <div style="max-height: 300px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 15px;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 12px; min-width: 100%;">
+        <p
+          id="saveErrorSummary"
+          style="
+            margin: 0 0 12px 0;
+            font-size: 13px;
+            color: #0f172a;
+            font-weight: 600;
+          "
+        ></p>
+        <div
+          style="
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            margin-bottom: 15px;
+          "
+        >
+          <table
+            style="
+              width: 100%;
+              border-collapse: collapse;
+              font-size: 12px;
+              min-width: 100%;
+            "
+          >
             <thead>
-              <tr style="background: #0f172a; color: #ffffff;">
-                <th style="padding: 7px 8px; text-align: left;">Plate No</th>
-                <th style="padding: 7px 8px; text-align: center;">Month</th>
-                <th style="padding: 7px 8px; text-align: left;">Site</th>
-                <th style="padding: 7px 8px; text-align: left;">Vehicle Type</th>
-                <th style="padding: 7px 8px; text-align: left;">Cell / Column</th>
-                <th style="padding: 7px 8px; text-align: left;">Reason</th>
+              <tr style="background: #0f172a; color: #ffffff">
+                <th style="padding: 7px 8px; text-align: left">Plate No</th>
+                <th style="padding: 7px 8px; text-align: center">Month</th>
+                <th style="padding: 7px 8px; text-align: left">Site</th>
+                <th style="padding: 7px 8px; text-align: left">Vehicle Type</th>
+                <th style="padding: 7px 8px; text-align: left">
+                  Cell / Column
+                </th>
+                <th style="padding: 7px 8px; text-align: left">Reason</th>
               </tr>
             </thead>
             <tbody id="saveErrorTableBody"></tbody>
           </table>
         </div>
-        <div style="text-align: right;">
-          <button type="button" class="custom-alert-btn" onclick="closeSaveErrorReportModal()">OK</button>
+        <div style="text-align: right">
+          <button
+            type="button"
+            class="custom-alert-btn"
+            onclick="closeSaveErrorReportModal()"
+          >
+            OK
+          </button>
         </div>
       </div>
     </div>
@@ -2095,7 +2156,7 @@
         <div id="loader" class="loader">Processing Data... Please wait.</div>
 
         <div class="table-wrapper" id="tableContainer">
-          <table id="reportTable">
+          <table id="reportTable" class="hide-extra">
             <colgroup>
               <col style="width: 75px" />
               <col style="width: 190px" />
@@ -2801,7 +2862,6 @@
             ><input
               type="checkbox"
               id="chk-col-extra"
-              checked
               onchange="toggleTableCol('extra')"
             />
             Extra Details (PWAS, ERP, etc)</label
@@ -3000,25 +3060,18 @@
             document.activeElement !== targetCell &&
             targetCell.dataset.myEdited !== "true"
           ) {
-            targetCell.innerText = draft.value;
+            if (draft.field === "inv_deduct") {
+              const pNum = parseFloat(
+                String(draft.value || "").replace(/,/g, ""),
+              );
+              formatDeductCellDisplay(targetCell, isNaN(pNum) ? 0 : pNum);
+            } else {
+              targetCell.innerText = draft.value;
+            }
             targetCell.dataset.remoteDraft = "true";
 
             if (draft.field === "inv_amount" || draft.field === "inv_deduct") {
-              let subCell = tr.querySelector('[data-field="inv_amount"]');
-              let dedCell = tr.querySelector(".inv-deduct-cell");
-              let sub =
-                parseFloat(
-                  subCell ? subCell.innerText.replace(/,/g, "") : "0",
-                ) || 0;
-              let ded =
-                parseFloat(
-                  dedCell ? dedCell.innerText.replace(/,/g, "") : "0",
-                ) || 0;
-              let totCell = tr.querySelector(".inv-total-cell");
-              if (totCell) {
-                totCell.innerText =
-                  sub > 0 || ded > 0 ? ((sub - ded) * 1.15).toFixed(2) : "";
-              }
+              recalcInvRowTotals(tr);
             }
           }
         });
@@ -3160,14 +3213,42 @@
           return window.alert("Fill all required fields");
 
         try {
+          let faceDescriptor = null;
+          if (capturedSignupFaceData) {
+            const encRes = await fetch("/py/face-encode", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ image: capturedSignupFaceData }),
+            });
+            const encData = await encRes.json();
+            if (!encData.success || !encData.descriptor) {
+              return window.alert(
+                encData.message ||
+                  "Face encoding failed. Please capture again.",
+              );
+            }
+            faceDescriptor = encData.descriptor;
+          }
+
           const res = await fetch("/api/invoice-auth/signup", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ displayName, username, email, password }),
+            body: JSON.stringify({
+              displayName,
+              username,
+              email,
+              password,
+              faceDescriptor,
+            }),
           });
           const data = await res.json();
           window.alert(data.message);
-          if (data.success) toggleAuthView("loginBox");
+          if (data.success) {
+            capturedSignupFaceData = null;
+            const faceStatus = document.getElementById("signupFaceStatus");
+            if (faceStatus) faceStatus.innerText = "";
+            toggleAuthView("loginBox");
+          }
         } catch (err) {
           window.alert("Server Error");
         }
@@ -3460,6 +3541,12 @@
         return String(p || "")
           .toUpperCase()
           .replace(/[^A-Z0-9]/g, "");
+      }
+
+      function isFullOtRateSite(siteName) {
+        const raw = String(siteName || "").trimStart();
+        const lower = raw.toLowerCase();
+        return lower.includes("afif ") || lower.startsWith("z ");
       }
 
       function safeDate(dStr, fallback) {
@@ -3936,8 +4023,7 @@
           activeSiteKeys.forEach((sName) => {
             const exactBill = vBilling.find(
               (b) =>
-                !usedBillIds.has(b.id) &&
-                (b.site_name || "").trim() === sName,
+                !usedBillIds.has(b.id) && (b.site_name || "").trim() === sName,
             );
             if (exactBill) {
               matchedBillBySite[sName] = exactBill;
@@ -3946,8 +4032,7 @@
 
             const exactInv = vInvoicesSorted.find(
               (i) =>
-                !usedInvIds.has(i.id) &&
-                (i.site_name || "").trim() === sName,
+                !usedInvIds.has(i.id) && (i.site_name || "").trim() === sName,
             );
             if (exactInv) {
               matchedInvBySite[sName] = exactInv;
@@ -3976,7 +4061,13 @@
                       b.site_name.trim() === ""),
                 );
               }
-              if (!billMatch && !isPrevOrNA && realSiteCount === 1 && vBilling.length === 1 && !usedBillIds.has(vBilling[0].id)) {
+              if (
+                !billMatch &&
+                !isPrevOrNA &&
+                realSiteCount === 1 &&
+                vBilling.length === 1 &&
+                !usedBillIds.has(vBilling[0].id)
+              ) {
                 billMatch = vBilling[0];
               }
               if (billMatch) {
@@ -4001,7 +4092,13 @@
                       i.site_name.trim() === ""),
                 );
               }
-              if (!invMatch && !isPrevOrNA && realSiteCount === 1 && vInvoicesSorted.length === 1 && !usedInvIds.has(vInvoicesSorted[0].id)) {
+              if (
+                !invMatch &&
+                !isPrevOrNA &&
+                realSiteCount === 1 &&
+                vInvoicesSorted.length === 1 &&
+                !usedInvIds.has(vInvoicesSorted[0].id)
+              ) {
                 invMatch = vInvoicesSorted[0];
               }
               if (invMatch) {
@@ -4063,12 +4160,16 @@
               billData && billData.remark ? billData.remark : "";
             let inv_nr_rate_raw = invData ? invData.inv_nr_rate : null;
             let inv_nr_rate =
-              inv_nr_rate_raw !== null && inv_nr_rate_raw !== "" && inv_nr_rate_raw !== undefined
+              inv_nr_rate_raw !== null &&
+              inv_nr_rate_raw !== "" &&
+              inv_nr_rate_raw !== undefined
                 ? parseFloat(inv_nr_rate_raw)
                 : "";
             let inv_ot_rate_raw = invData ? invData.inv_ot_rate : null;
             let inv_ot_rate =
-              inv_ot_rate_raw !== null && inv_ot_rate_raw !== "" && inv_ot_rate_raw !== undefined
+              inv_ot_rate_raw !== null &&
+              inv_ot_rate_raw !== "" &&
+              inv_ot_rate_raw !== undefined
                 ? parseFloat(inv_ot_rate_raw)
                 : "";
             let inv_amount = invData
@@ -4099,10 +4200,11 @@
               inv_ot_rate === "" &&
               (calc_inv_nr > 0 || calc_inv_ot > 0)
             ) {
-              const denom = calc_inv_nr + calc_inv_ot * 0.7;
+              const otFactor = isFullOtRateSite(sName) ? 1.0 : 0.7;
+              const denom = calc_inv_nr + calc_inv_ot * otFactor;
               if (denom > 0) {
                 inv_nr_rate = inv_amount / denom;
-                inv_ot_rate = inv_nr_rate * 0.7;
+                inv_ot_rate = inv_nr_rate * otFactor;
               }
             }
 
@@ -4267,8 +4369,10 @@
               bill_rent: bill_rent > 0 ? bill_rent.toFixed(2) : "",
               rent_vat: rent_vat > 0 ? rent_vat.toFixed(2) : "",
               rent_total: rent_total > 0 ? rent_total.toFixed(2) : "",
-              inv_nr_rate: inv_nr_rate !== "" ? Number(inv_nr_rate).toFixed(2) : "",
-              inv_ot_rate: inv_ot_rate !== "" ? Number(inv_ot_rate).toFixed(2) : "",
+              inv_nr_rate:
+                inv_nr_rate !== "" ? Number(inv_nr_rate).toFixed(2) : "",
+              inv_ot_rate:
+                inv_ot_rate !== "" ? Number(inv_ot_rate).toFixed(2) : "",
               inv_subtotal: inv_amount > 0 ? inv_amount.toFixed(2) : "",
               inv_deduct: inv_deduct !== 0 ? inv_deduct.toFixed(2) : "",
               inv_net_amount:
@@ -4952,7 +5056,8 @@
       }
 
       document.addEventListener("focusout", function (e) {
-        const cell = e.target.closest && e.target.closest(".driver-amount-cell");
+        const cell =
+          e.target.closest && e.target.closest(".driver-amount-cell");
         if (cell && cell.isContentEditable) {
           evaluateDriverAmountLive(cell);
         }
@@ -4960,7 +5065,8 @@
 
       document.addEventListener("keydown", function (e) {
         if (e.key !== "Enter") return;
-        const cell = e.target.closest && e.target.closest(".driver-amount-cell");
+        const cell =
+          e.target.closest && e.target.closest(".driver-amount-cell");
         if (cell && cell.isContentEditable) {
           e.preventDefault();
           evaluateDriverAmountLive(cell);
@@ -4982,7 +5088,12 @@
 
       function formatDeductCellDisplay(dedCell, signedNum) {
         if (!dedCell) return;
-        if (signedNum === null || signedNum === undefined || isNaN(signedNum) || signedNum === 0) {
+        if (
+          signedNum === null ||
+          signedNum === undefined ||
+          isNaN(signedNum) ||
+          signedNum === 0
+        ) {
           dedCell.dataset.rawVal = "";
           dedCell.innerText = "";
           dedCell.style.color = "#dc2626";
@@ -5000,7 +5111,9 @@
         const netCell = tr.querySelector(".inv-net-cell");
         const totCell = tr.querySelector(".inv-total-cell");
 
-        const sub = parseFloat((subCell ? subCell.innerText : "0").replace(/,/g, "")) || 0;
+        const sub =
+          parseFloat((subCell ? subCell.innerText : "0").replace(/,/g, "")) ||
+          0;
         const ded = getSignedDeductValue(dedCell);
         const net = sub - ded;
 
@@ -5008,7 +5121,8 @@
           netCell.innerText = sub > 0 || ded !== 0 ? net.toFixed(2) : "";
         }
         if (totCell) {
-          totCell.innerText = sub > 0 || ded !== 0 ? (net * 1.15).toFixed(2) : "";
+          totCell.innerText =
+            sub > 0 || ded !== 0 ? (net * 1.15).toFixed(2) : "";
         }
       }
 
@@ -5138,11 +5252,27 @@
                   const pNum = parseFloat(val.replace(/,/g, ""));
                   formatDeductCellDisplay(targetCell, isNaN(pNum) ? 0 : pNum);
                 }
-                if (
-                  fieldName === "inv_amount" ||
-                  fieldName === "inv_deduct"
-                ) {
+                if (fieldName === "inv_amount" || fieldName === "inv_deduct") {
                   recalcInvRowTotals(currentRow);
+                }
+
+                if (
+                  fieldName === "inv_nr_rate" &&
+                  isFullOtRateSite(currentRow.dataset.site) &&
+                  cols.length === 1
+                ) {
+                  const otRateCell = currentRow.querySelector(
+                    '[data-field="inv_ot_rate"]',
+                  );
+                  if (
+                    otRateCell &&
+                    otRateCell.dataset.isLockedByOther !== "true"
+                  ) {
+                    otRateCell.innerText = val;
+                    otRateCell.dataset.myEdited = "true";
+                    delete otRateCell.dataset.remoteDraft;
+                    emitTypingUpdate(currentRow, "inv_ot_rate", val);
+                  }
                 }
 
                 if (fieldName === "driver_amount") {
@@ -5161,7 +5291,7 @@
           document.activeElement !== cell &&
           cell.dataset.rawVal !== undefined
             ? String(cell.dataset.rawVal)
-            : (cell.innerText || "")
+            : cell.innerText || ""
         ).trim();
         const cleaned = raw.replace(/,/g, "");
         if (cleaned === "") {
@@ -5187,7 +5317,8 @@
         }
         return {
           plate: tr.dataset.plate || tr.dataset.masterPlate || "-",
-          month: `${tr.dataset.month || ""} ${tr.dataset.year || ""}`.trim() || "-",
+          month:
+            `${tr.dataset.month || ""} ${tr.dataset.year || ""}`.trim() || "-",
           site: tr.dataset.site || "-",
           vehicle_type: vType,
         };
@@ -5268,7 +5399,11 @@
             const p = parseStrictNumericCell(invNrTd);
             if (!p.valid) {
               rowHasError = true;
-              validationErrors.push({ ...meta, column: "Bill Summary NR", reason: p.reason });
+              validationErrors.push({
+                ...meta,
+                column: "Bill Summary NR",
+                reason: p.reason,
+              });
             } else {
               recordPayload.inv_nr = p.value;
             }
@@ -5279,7 +5414,11 @@
             const p = parseStrictNumericCell(invOtTd);
             if (!p.valid) {
               rowHasError = true;
-              validationErrors.push({ ...meta, column: "Bill Summary OT", reason: p.reason });
+              validationErrors.push({
+                ...meta,
+                column: "Bill Summary OT",
+                reason: p.reason,
+              });
             } else {
               recordPayload.inv_ot = p.value;
             }
@@ -5325,7 +5464,11 @@
             const p = parseStrictNumericCell(deductTd);
             if (!p.valid) {
               rowHasError = true;
-              validationErrors.push({ ...meta, column: "Deductions", reason: p.reason });
+              validationErrors.push({
+                ...meta,
+                column: "Deductions",
+                reason: p.reason,
+              });
             } else {
               recordPayload.inv_deduct = p.value === null ? 0 : p.value;
             }
@@ -5374,7 +5517,14 @@
                   tr.dataset.site === f.site &&
                   `${tr.dataset.month} ${tr.dataset.year}` === f.month,
               );
-              const m = matchedTr ? getRowErrorMeta(matchedTr) : { plate: f.plate, month: f.month, site: f.site, vehicle_type: "-" };
+              const m = matchedTr
+                ? getRowErrorMeta(matchedTr)
+                : {
+                    plate: f.plate,
+                    month: f.month,
+                    site: f.site,
+                    vehicle_type: "-",
+                  };
               return { ...m, column: f.column || "Database", reason: f.reason };
             });
             const allErrors = validationErrors.concat(dbFailed);
@@ -5383,11 +5533,17 @@
             if (allErrors.length > 0) {
               validRowElements.forEach((tr) => {
                 const isDbFailed = dbFailed.some(
-                  (f) => f.site === tr.dataset.site && f.month === `${tr.dataset.month} ${tr.dataset.year}`,
+                  (f) =>
+                    (f.plate === tr.dataset.plate ||
+                      f.plate === tr.dataset.masterPlate) &&
+                    f.site === tr.dataset.site &&
+                    f.month === `${tr.dataset.month} ${tr.dataset.year}`,
                 );
                 if (!isDbFailed) {
                   tr.classList.remove("row-edited");
-                  tr.querySelectorAll(".editable-field").forEach((td) => delete td.dataset.myEdited);
+                  tr.querySelectorAll(".editable-field").forEach(
+                    (td) => delete td.dataset.myEdited,
+                  );
                 }
               });
               showSaveErrorReportModal(savedCount, allErrors);
@@ -5412,8 +5568,20 @@
       function editTextNote(td, fieldName) {
         if (td.querySelector("textarea")) return;
         let currentVal = td.innerText === "-" ? "" : td.innerText;
-        td.innerHTML = `<textarea onblur="saveTextNote(this, '${td.dataset.plate}', '${td.dataset.site}', '${td.dataset.month}', '${td.dataset.year}', '${fieldName}')">${currentVal}</textarea>`;
-        let ta = td.querySelector("textarea");
+        td.innerHTML = "";
+        const ta = document.createElement("textarea");
+        ta.value = currentVal;
+        ta.addEventListener("blur", function () {
+          saveTextNote(
+            this,
+            td.dataset.plate,
+            td.dataset.site,
+            td.dataset.month,
+            td.dataset.year,
+            fieldName,
+          );
+        });
+        td.appendChild(ta);
         ta.focus();
         ta.selectionStart = ta.selectionEnd = ta.value.length;
       }
@@ -5441,7 +5609,7 @@
         const preciseMonth = `${rMonth} ${rYear}`;
         const token = localStorage.getItem("timesheetToken");
         try {
-          await fetch("/payment/save-text-note", {
+          const res = await fetch("/payment/save-text-note", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -5455,8 +5623,13 @@
               value: newVal,
             }),
           });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            window.alert("Save failed: " + (data.message || "Unknown error"));
+          }
         } catch (e) {
           console.error(e);
+          window.alert("Server connection error while saving note.");
         }
       }
 
@@ -6538,8 +6711,10 @@
 
         const nrCell = tr.querySelector('[data-field="inv_nr"]');
         const otCell = tr.querySelector('[data-field="inv_ot"]');
-        const nr = parseFloat((nrCell ? nrCell.innerText : "0").replace(/,/g, "")) || 0;
-        const ot = parseFloat((otCell ? otCell.innerText : "0").replace(/,/g, "")) || 0;
+        const nr =
+          parseFloat((nrCell ? nrCell.innerText : "0").replace(/,/g, "")) || 0;
+        const ot =
+          parseFloat((otCell ? otCell.innerText : "0").replace(/,/g, "")) || 0;
         const netAmt = parseFloat((td.innerText || "0").replace(/,/g, "")) || 0;
 
         if (netAmt === 0 && nr === 0 && ot === 0) return;
@@ -6547,10 +6722,12 @@
         let billRent = 0;
         try {
           const fv = JSON.parse(tr.dataset.fvals || "{}");
-          billRent = parseFloat(String(fv.bill_rent || "0").replace(/,/g, "")) || 0;
+          billRent =
+            parseFloat(String(fv.bill_rent || "0").replace(/,/g, "")) || 0;
         } catch (e) {}
 
-        const cf = nr + ot * 0.7;
+        const otFactor = isFullOtRateSite(tr.dataset.site) ? 1.0 : 0.7;
+        const cf = nr + ot * otFactor;
         const perHrRate = cf > 0 ? netAmt / cf : 0;
         const cfRentAmt = perHrRate * 260;
         const gainLossDiff = netAmt - billRent;
@@ -6633,9 +6810,13 @@
         isOwnerPopupPinned = !isOwnerPopupPinned;
         const pinBtn = document.getElementById("ownerPopupPinBtn");
         if (pinBtn) {
-          pinBtn.style.background = isOwnerPopupPinned ? "#0ea5e9" : "transparent";
+          pinBtn.style.background = isOwnerPopupPinned
+            ? "#0ea5e9"
+            : "transparent";
           pinBtn.style.color = isOwnerPopupPinned ? "#ffffff" : "#94a3b8";
-          pinBtn.title = isOwnerPopupPinned ? "Pinned (Click to Unpin)" : "Pin Popup";
+          pinBtn.title = isOwnerPopupPinned
+            ? "Pinned (Click to Unpin)"
+            : "Pin Popup";
         }
         resetOwnerPopupAutoHide();
       }
@@ -6672,19 +6853,22 @@
           totalNetInv += r.netInv;
           totalSupRent += r.supRent;
           rowsHtml += `
-            <tr style="border-bottom:1px solid #1e293b;">
-              <td style="padding:5px 6px;color:#cbd5e1;text-align:left;">${esc(r.site)}</td>
-              <td style="padding:5px 6px;font-weight:600;color:#e2e8f0;text-align:left;white-space:nowrap;">${esc(r.plate)}</td>
-              <td style="padding:5px 6px;text-align:center;color:#4ade80;white-space:nowrap;">${esc(r.logsheet)}</td>
-              <td style="padding:5px 6px;text-align:center;color:#60a5fa;white-space:nowrap;">${esc(r.billsum)}</td>
-              <td style="padding:5px 6px;text-align:center;color:#c084fc;white-space:nowrap;">${esc(r.supplier)}</td>
+            <tr>
+              <td style="padding:5px 8px;color:#cbd5e1;text-align:left;max-width:185px;word-wrap:break-word;border-bottom:1px solid #1e293b;border-right:1px solid #1e293b;">${esc(r.site)}</td>
+              <td style="padding:5px 8px;font-weight:600;color:#f8fafc;text-align:left;white-space:nowrap;border-bottom:1px solid #1e293b;border-right:1px solid #1e293b;">${esc(r.plate)}</td>
+              <td style="padding:5px 10px;text-align:center;color:#6ee7b7;font-weight:600;white-space:nowrap;border-bottom:1px solid #1e293b;border-right:1px solid #1e293b;">${esc(r.ts_nr)}</td>
+              <td style="padding:5px 10px;text-align:center;color:#6ee7b7;white-space:nowrap;border-bottom:1px solid #1e293b;border-right:1px solid #1e293b;">${esc(r.ts_ot)}</td>
+              <td style="padding:5px 10px;text-align:center;color:#7dd3fc;font-weight:600;white-space:nowrap;border-bottom:1px solid #1e293b;border-right:1px solid #1e293b;">${esc(r.inv_nr)}</td>
+              <td style="padding:5px 10px;text-align:center;color:#7dd3fc;white-space:nowrap;border-bottom:1px solid #1e293b;border-right:1px solid #1e293b;">${esc(r.inv_ot)}</td>
+              <td style="padding:5px 10px;text-align:center;color:#fcd34d;font-weight:600;white-space:nowrap;border-bottom:1px solid #1e293b;border-right:1px solid #1e293b;">${esc(r.sup_nr)}</td>
+              <td style="padding:5px 10px;text-align:center;color:#fcd34d;white-space:nowrap;border-bottom:1px solid #1e293b;">${esc(r.sup_ot)}</td>
             </tr>
           `;
         }
 
         tbody.innerHTML =
           rowsHtml ||
-          `<tr><td colspan="5" style="padding:14px;text-align:center;color:#94a3b8;">No matching rows</td></tr>`;
+          `<tr><td colspan="8" style="padding:14px;text-align:center;color:#94a3b8;">No matching rows</td></tr>`;
 
         if (countSpan) {
           countSpan.textContent = `${visibleCount} Plate${visibleCount === 1 ? "" : "s"}`;
@@ -6701,9 +6885,9 @@
         };
 
         footer.innerHTML = `
-          <div><span style="color:#94a3b8;">Net Inv Total:</span> <strong style="color:#38bdf8;">${fmt(totalNetInv)}</strong></div>
-          <div><span style="color:#94a3b8;">Supplier Rent:</span> <strong style="color:#c084fc;">${fmt(totalSupRent)}</strong></div>
-          <div><span style="color:#94a3b8;">${isProfit ? "Profit" : "Loss"}:</span> <strong style="color:${isProfit ? "#4ade80" : "#f87171"};">${fmt(Math.abs(diff))}</strong></div>
+          <div><span style="color:#94a3b8;">Net Inv Total:</span> <strong style="color:#7dd3fc;">${fmt(totalNetInv)}</strong></div>
+          <div><span style="color:#94a3b8;">Supplier Rent:</span> <strong style="color:#fcd34d;">${fmt(totalSupRent)}</strong></div>
+          <div><span style="color:#94a3b8;">${isProfit ? "Profit" : "Loss"}:</span> <strong style="color:${isProfit ? "#6ee7b7" : "#f87171"};">${fmt(Math.abs(diff))}</strong></div>
         `;
       }
 
@@ -6725,7 +6909,9 @@
           document.body.appendChild(menu);
         }
 
-        const uniqueVals = Array.from(new Set(ownerPopupAllRows.map((r) => r[colKey]))).sort((a, b) =>
+        const uniqueVals = Array.from(
+          new Set(ownerPopupAllRows.map((r) => r[colKey])),
+        ).sort((a, b) =>
           String(a).localeCompare(String(b), undefined, { numeric: true }),
         );
         const currentSet = ownerPopupFilters[colKey] || new Set(uniqueVals);
@@ -6772,25 +6958,38 @@
 
       function filterOwnerPopupChecklist(q) {
         const term = q.trim().toLowerCase();
-        document.querySelectorAll("#ownerFilterCbList .owner-flt-item").forEach((lbl) => {
-          lbl.style.display = (lbl.dataset.val || "").toLowerCase().includes(term) ? "flex" : "none";
-        });
+        document
+          .querySelectorAll("#ownerFilterCbList .owner-flt-item")
+          .forEach((lbl) => {
+            lbl.style.display = (lbl.dataset.val || "")
+              .toLowerCase()
+              .includes(term)
+              ? "flex"
+              : "none";
+          });
       }
 
       function toggleAllOwnerPopupFilterCbs(checked) {
-        document.querySelectorAll("#ownerFilterCbList .owner-flt-cb").forEach((cb) => {
-          cb.checked = checked;
-        });
+        document
+          .querySelectorAll("#ownerFilterCbList .owner-flt-cb")
+          .forEach((cb) => {
+            cb.checked = checked;
+          });
       }
 
       function syncOwnerFilterSelectAll() {
-        const all = Array.from(document.querySelectorAll("#ownerFilterCbList .owner-flt-cb"));
+        const all = Array.from(
+          document.querySelectorAll("#ownerFilterCbList .owner-flt-cb"),
+        );
         const selAll = document.getElementById("ownerFilterSelectAllCb");
-        if (selAll) selAll.checked = all.length > 0 && all.every((c) => c.checked);
+        if (selAll)
+          selAll.checked = all.length > 0 && all.every((c) => c.checked);
       }
 
       function applyOwnerPopupFilter() {
-        const all = Array.from(document.querySelectorAll("#ownerFilterCbList .owner-flt-cb"));
+        const all = Array.from(
+          document.querySelectorAll("#ownerFilterCbList .owner-flt-cb"),
+        );
         const checked = all.filter((c) => c.checked).map((c) => c.value);
         if (checked.length === all.length) {
           delete ownerPopupFilters[ownerPopupFilterCol];
@@ -6847,18 +7046,32 @@
 
         for (let i = 0; i < masterData.length; i++) {
           const d = masterData[i];
-          if (d.owner === ownerName && d.raw_month === rMonth && String(d.raw_year) === String(rYear)) {
-            if (String(d.vat || "").toLowerCase().includes("yes")) {
+          if (
+            d.owner === ownerName &&
+            d.raw_month === rMonth &&
+            String(d.raw_year) === String(rYear)
+          ) {
+            if (
+              String(d.vat || "")
+                .toLowerCase()
+                .includes("yes")
+            ) {
               isVatOwner = true;
             }
             ownerPopupAllRows.push({
               site: d.site || "-",
               plate: d.plate || "-",
-              logsheet: `${d.ts_nr || 0} / ${d.ts_ot || 0}`,
-              billsum: `${d.inv_nr || 0} / ${d.inv_ot || 0}`,
-              supplier: `${d.bill_db_nr || 0} / ${d.bill_db_ot || 0}`,
-              netInv: parseFloat(String(d.inv_net_amount || "0").replace(/,/g, "")) || 0,
-              supRent: parseFloat(String(d.bill_rent || "0").replace(/,/g, "")) || 0,
+              ts_nr: String(d.ts_nr || 0),
+              ts_ot: String(d.ts_ot || 0),
+              inv_nr: String(d.inv_nr || 0),
+              inv_ot: String(d.inv_ot || 0),
+              sup_nr: String(d.bill_db_nr || 0),
+              sup_ot: String(d.bill_db_ot || 0),
+              netInv:
+                parseFloat(String(d.inv_net_amount || "0").replace(/,/g, "")) ||
+                0,
+              supRent:
+                parseFloat(String(d.bill_rent || "0").replace(/,/g, "")) || 0,
             });
           }
         }
@@ -6874,7 +7087,7 @@
           el = document.createElement("div");
           el.id = "ownerAnalysisToast";
           el.style.cssText =
-            "position:fixed;bottom:24px;left:24px;z-index:10065;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:6px 14px 12px;font-size:12px;box-shadow:0 14px 34px rgba(0,0,0,0.45);width:580px;max-width:94vw;max-height:86vh;display:flex;flex-direction:column;";
+            "position:fixed;bottom:24px;left:24px;z-index:10065;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:6px 14px 12px;font-size:12px;box-shadow:0 14px 34px rgba(0,0,0,0.45);width:fit-content;min-width:540px;max-width:95vw;max-height:86vh;display:flex;flex-direction:column;";
           document.body.appendChild(el);
         }
         el.style.display = "flex";
@@ -6898,14 +7111,22 @@
             </div>
           </div>
           <div style="flex:1;min-height:120px;overflow-y:auto;border:1px solid #1e293b;border-radius:6px;margin-bottom:9px;">
-            <table style="width:100%;border-collapse:collapse;font-size:11.5px;min-width:100%;">
-              <thead>
-                <tr style="background:#1e293b;color:#cbd5e1;position:sticky;top:0;">
-                  <th oncontextmenu="openOwnerPopupFilter(event, 'site', 'Site')" title="Right-click to filter" style="padding:6px;text-align:left;cursor:context-menu;">Site</th>
-                  <th oncontextmenu="openOwnerPopupFilter(event, 'plate', 'Plate No')" title="Right-click to filter" style="padding:6px;text-align:left;cursor:context-menu;">Plate No</th>
-                  <th oncontextmenu="openOwnerPopupFilter(event, 'logsheet', 'Logsheet')" title="Right-click to filter" style="padding:6px;text-align:center;cursor:context-menu;">Logsheet</th>
-                  <th oncontextmenu="openOwnerPopupFilter(event, 'billsum', 'Bill Summary')" title="Right-click to filter" style="padding:6px;text-align:center;cursor:context-menu;">Bill Summary</th>
-                  <th oncontextmenu="openOwnerPopupFilter(event, 'supplier', 'Supplier')" title="Right-click to filter" style="padding:6px;text-align:center;cursor:context-menu;">Supplier</th>
+            <table style="width:100%;table-layout:auto !important;min-width:0 !important;border-collapse:separate;border-spacing:0;font-size:11.5px;">
+              <thead style="position:sticky;top:0;z-index:10;background:#1e293b;box-shadow:0 2px 6px rgba(0,0,0,0.45);">
+                <tr style="background:#1e293b;color:#e2e8f0;">
+                  <th rowspan="2" oncontextmenu="openOwnerPopupFilter(event, 'site', 'Site')" title="Right-click to filter" style="padding:6px 8px;text-align:left;cursor:context-menu;border-bottom:1px solid #334155;max-width:185px;">Site</th>
+                  <th rowspan="2" oncontextmenu="openOwnerPopupFilter(event, 'plate', 'Plate No')" title="Right-click to filter" style="padding:6px 8px;text-align:left;cursor:context-menu;border-bottom:1px solid #334155;white-space:nowrap;">Plate No</th>
+                  <th colspan="2" style="padding:4px 6px;text-align:center;color:#6ee7b7;border-bottom:1px solid #334155;white-space:nowrap;">Logsheet</th>
+                  <th colspan="2" style="padding:4px 6px;text-align:center;color:#7dd3fc;border-bottom:1px solid #334155;white-space:nowrap;">Bill Summary</th>
+                  <th colspan="2" style="padding:4px 6px;text-align:center;color:#fcd34d;border-bottom:1px solid #334155;white-space:nowrap;">Supplier</th>
+                </tr>
+                <tr style="background:#162032;color:#cbd5e1;font-size:11px;">
+                  <th oncontextmenu="openOwnerPopupFilter(event, 'ts_nr', 'Logsheet NR')" title="Right-click to filter" style="padding:5px 10px;min-width:52px;text-align:center;cursor:context-menu;color:#6ee7b7;border-bottom:1px solid #334155;white-space:nowrap;">NR</th>
+                  <th oncontextmenu="openOwnerPopupFilter(event, 'ts_ot', 'Logsheet OT')" title="Right-click to filter" style="padding:5px 10px;min-width:52px;text-align:center;cursor:context-menu;color:#6ee7b7;border-bottom:1px solid #334155;white-space:nowrap;">OT</th>
+                  <th oncontextmenu="openOwnerPopupFilter(event, 'inv_nr', 'Bill Summary NR')" title="Right-click to filter" style="padding:5px 10px;min-width:52px;text-align:center;cursor:context-menu;color:#7dd3fc;border-bottom:1px solid #334155;white-space:nowrap;">NR</th>
+                  <th oncontextmenu="openOwnerPopupFilter(event, 'inv_ot', 'Bill Summary OT')" title="Right-click to filter" style="padding:5px 10px;min-width:52px;text-align:center;cursor:context-menu;color:#7dd3fc;border-bottom:1px solid #334155;white-space:nowrap;">OT</th>
+                  <th oncontextmenu="openOwnerPopupFilter(event, 'sup_nr', 'Supplier NR')" title="Right-click to filter" style="padding:5px 10px;min-width:52px;text-align:center;cursor:context-menu;color:#fcd34d;border-bottom:1px solid #334155;white-space:nowrap;">NR</th>
+                  <th oncontextmenu="openOwnerPopupFilter(event, 'sup_ot', 'Supplier OT')" title="Right-click to filter" style="padding:5px 10px;min-width:52px;text-align:center;cursor:context-menu;color:#fcd34d;border-bottom:1px solid #334155;white-space:nowrap;">OT</th>
                 </tr>
               </thead>
               <tbody id="ownerPopupTbody"></tbody>
@@ -6924,7 +7145,10 @@
             const startH = el.getBoundingClientRect().height;
             const maxH = Math.floor(window.innerHeight * 0.88);
             const onMove = (mv) => {
-              const newH = Math.max(220, Math.min(maxH, startH + (startY - mv.clientY)));
+              const newH = Math.max(
+                220,
+                Math.min(maxH, startH + (startY - mv.clientY)),
+              );
               el.style.height = newH + "px";
             };
             const onUp = () => {
@@ -7277,7 +7501,11 @@
                 this.blur();
                 return;
               }
-              if (this.classList.contains("inv-deduct-cell") && this.dataset.rawVal !== undefined && this.dataset.rawVal !== "") {
+              if (
+                this.classList.contains("inv-deduct-cell") &&
+                this.dataset.rawVal !== undefined &&
+                this.dataset.rawVal !== ""
+              ) {
                 this.innerText = this.dataset.rawVal;
               }
               const tr = this.closest("tr");
@@ -7287,7 +7515,9 @@
 
             td.onblur = function () {
               if (this.classList.contains("inv-deduct-cell")) {
-                const rawNum = parseFloat(this.innerText.trim().replace(/,/g, ""));
+                const rawNum = parseFloat(
+                  this.innerText.trim().replace(/,/g, ""),
+                );
                 formatDeductCellDisplay(this, isNaN(rawNum) ? 0 : rawNum);
                 recalcInvRowTotals(this.closest("tr"));
               }
@@ -7308,6 +7538,25 @@
               if (this.classList.contains("inv-deduct-cell")) {
                 this.dataset.rawVal = this.innerText.trim();
                 recalcInvRowTotals(tr);
+              }
+
+              if (
+                fieldName === "inv_nr_rate" &&
+                isFullOtRateSite(tr.dataset.site)
+              ) {
+                const nrVal = this.innerText.trim();
+                const otRateCell = tr.querySelector(
+                  '[data-field="inv_ot_rate"]',
+                );
+                if (
+                  otRateCell &&
+                  otRateCell.dataset.isLockedByOther !== "true"
+                ) {
+                  otRateCell.innerText = nrVal;
+                  otRateCell.dataset.myEdited = "true";
+                  delete otRateCell.dataset.remoteDraft;
+                  emitTypingUpdate(tr, "inv_ot_rate", nrVal);
+                }
               }
 
               if (fieldName) {
@@ -7370,7 +7619,9 @@
 
         updateEditButtonsState(false);
         document
-          .querySelectorAll(".editable-field, .inv-nr-rate-cell, .inv-ot-rate-cell")
+          .querySelectorAll(
+            ".editable-field, .inv-nr-rate-cell, .inv-ot-rate-cell",
+          )
           .forEach((td) => {
             td.removeAttribute("contenteditable");
             td.classList.remove("edit-active", "formula-error");
@@ -7462,7 +7713,11 @@
               const p = parseStrictNumericCell(invNrTd);
               if (!p.valid) {
                 rowHasError = true;
-                validationErrors.push({ ...meta, column: "Bill Summary NR", reason: p.reason });
+                validationErrors.push({
+                  ...meta,
+                  column: "Bill Summary NR",
+                  reason: p.reason,
+                });
               } else {
                 invRec.inv_nr = p.value;
                 hasInvChange = true;
@@ -7474,7 +7729,11 @@
               const p = parseStrictNumericCell(invOtTd);
               if (!p.valid) {
                 rowHasError = true;
-                validationErrors.push({ ...meta, column: "Bill Summary OT", reason: p.reason });
+                validationErrors.push({
+                  ...meta,
+                  column: "Bill Summary OT",
+                  reason: p.reason,
+                });
               } else {
                 invRec.inv_ot = p.value;
                 hasInvChange = true;
@@ -7486,7 +7745,11 @@
               const p = parseStrictNumericCell(invNrRateTd);
               if (!p.valid) {
                 rowHasError = true;
-                validationErrors.push({ ...meta, column: "Inv NR Rate", reason: p.reason });
+                validationErrors.push({
+                  ...meta,
+                  column: "Inv NR Rate",
+                  reason: p.reason,
+                });
               } else {
                 invRec.inv_nr_rate = p.value;
                 hasInvChange = true;
@@ -7498,7 +7761,11 @@
               const p = parseStrictNumericCell(invOtRateTd);
               if (!p.valid) {
                 rowHasError = true;
-                validationErrors.push({ ...meta, column: "Inv OT Rate", reason: p.reason });
+                validationErrors.push({
+                  ...meta,
+                  column: "Inv OT Rate",
+                  reason: p.reason,
+                });
               } else {
                 invRec.inv_ot_rate = p.value;
                 hasInvChange = true;
@@ -7538,7 +7805,11 @@
               const p = parseStrictNumericCell(deductTd);
               if (!p.valid) {
                 rowHasError = true;
-                validationErrors.push({ ...meta, column: "Deductions", reason: p.reason });
+                validationErrors.push({
+                  ...meta,
+                  column: "Deductions",
+                  reason: p.reason,
+                });
               } else {
                 invRec.inv_deduct = p.value === null ? 0 : p.value;
                 hasInvChange = true;
@@ -7577,7 +7848,11 @@
               const p = parseStrictNumericCell(billNrTd);
               if (!p.valid) {
                 rowHasError = true;
-                validationErrors.push({ ...meta, column: "Supplier NR", reason: p.reason });
+                validationErrors.push({
+                  ...meta,
+                  column: "Supplier NR",
+                  reason: p.reason,
+                });
               } else {
                 billRec.bill_nr = p.value;
                 hasBillChange = true;
@@ -7589,7 +7864,11 @@
               const p = parseStrictNumericCell(billOtTd);
               if (!p.valid) {
                 rowHasError = true;
-                validationErrors.push({ ...meta, column: "Supplier OT", reason: p.reason });
+                validationErrors.push({
+                  ...meta,
+                  column: "Supplier OT",
+                  reason: p.reason,
+                });
               } else {
                 billRec.bill_ot = p.value;
                 hasBillChange = true;
@@ -7601,7 +7880,11 @@
               const p = parseStrictNumericCell(driverOtTd);
               if (!p.valid) {
                 rowHasError = true;
-                validationErrors.push({ ...meta, column: "For Driver OT", reason: p.reason });
+                validationErrors.push({
+                  ...meta,
+                  column: "For Driver OT",
+                  reason: p.reason,
+                });
               } else {
                 billRec.driver_ot = p.value;
                 hasBillChange = true;
@@ -7678,7 +7961,14 @@
                 tr.dataset.site === f.site &&
                 `${tr.dataset.month} ${tr.dataset.year}` === f.month,
             );
-            const m = matchedTr ? getRowErrorMeta(matchedTr) : { plate: f.plate, month: f.month, site: f.site, vehicle_type: "-" };
+            const m = matchedTr
+              ? getRowErrorMeta(matchedTr)
+              : {
+                  plate: f.plate,
+                  month: f.month,
+                  site: f.site,
+                  vehicle_type: "-",
+                };
             return { ...m, column: f.column || "Database", reason: f.reason };
           });
 
@@ -7688,11 +7978,17 @@
           if (allErrors.length > 0) {
             validRowElements.forEach((tr) => {
               const isDbFailed = dbFailed.some(
-                (f) => f.site === tr.dataset.site && f.month === `${tr.dataset.month} ${tr.dataset.year}`,
+                (f) =>
+                  (f.plate === tr.dataset.plate ||
+                    f.plate === tr.dataset.masterPlate) &&
+                  f.site === tr.dataset.site &&
+                  f.month === `${tr.dataset.month} ${tr.dataset.year}`,
               );
               if (!isDbFailed) {
                 tr.classList.remove("row-edited", "special-row-edited");
-                tr.querySelectorAll(".edit-active").forEach((td) => delete td.dataset.myEdited);
+                tr.querySelectorAll(".edit-active").forEach(
+                  (td) => delete td.dataset.myEdited,
+                );
               }
             });
             showSaveErrorReportModal(savedCount, allErrors);
@@ -7771,12 +8067,26 @@
                 this.blur();
                 return;
               }
+              if (
+                this.classList.contains("inv-deduct-cell") &&
+                this.dataset.rawVal !== undefined &&
+                this.dataset.rawVal !== ""
+              ) {
+                this.innerText = this.dataset.rawVal;
+              }
               const tr = this.closest("tr");
               const fKey = getSpecialFieldKey(this);
               if (fKey) emitCellLock(tr, fKey, "LOCK");
             };
 
             td.onblur = function () {
+              if (this.classList.contains("inv-deduct-cell")) {
+                const rawNum = parseFloat(
+                  this.innerText.trim().replace(/,/g, ""),
+                );
+                formatDeductCellDisplay(this, isNaN(rawNum) ? 0 : rawNum);
+                recalcInvRowTotals(this.closest("tr"));
+              }
               const tr = this.closest("tr");
               const fKey = getSpecialFieldKey(this);
               if (fKey) emitCellLock(tr, fKey, "UNLOCK");
@@ -7791,18 +8101,8 @@
               let fieldName = getSpecialFieldKey(this);
 
               if (this.classList.contains("inv-deduct-cell")) {
-                let subCell = tr.querySelector('[data-field="inv_amount"]');
-                let subText = subCell
-                  ? subCell.innerText.replace(/,/g, "")
-                  : "0";
-                let dedText = this.innerText.replace(/,/g, "");
-                let sub = parseFloat(subText) || 0;
-                let ded = parseFloat(dedText) || 0;
-                let totCell = tr.querySelector(".inv-total-cell");
-                if (totCell) {
-                  totCell.innerText =
-                    sub > 0 || ded > 0 ? ((sub - ded) * 1.15).toFixed(2) : "";
-                }
+                this.dataset.rawVal = this.innerText.trim();
+                recalcInvRowTotals(tr);
               }
 
               if (fieldName) {
@@ -7921,7 +8221,11 @@
             const p = parseStrictNumericCell(billNrTd);
             if (!p.valid) {
               rowHasError = true;
-              validationErrors.push({ ...meta, column: "Supplier NR", reason: p.reason });
+              validationErrors.push({
+                ...meta,
+                column: "Supplier NR",
+                reason: p.reason,
+              });
             } else {
               specialPayload.bill_nr = p.value;
             }
@@ -7931,7 +8235,11 @@
             const p = parseStrictNumericCell(billOtTd);
             if (!p.valid) {
               rowHasError = true;
-              validationErrors.push({ ...meta, column: "Supplier OT", reason: p.reason });
+              validationErrors.push({
+                ...meta,
+                column: "Supplier OT",
+                reason: p.reason,
+              });
             } else {
               specialPayload.bill_ot = p.value;
             }
@@ -7941,7 +8249,11 @@
             const p = parseStrictNumericCell(driverOtTd);
             if (!p.valid) {
               rowHasError = true;
-              validationErrors.push({ ...meta, column: "For Driver OT", reason: p.reason });
+              validationErrors.push({
+                ...meta,
+                column: "For Driver OT",
+                reason: p.reason,
+              });
             } else {
               specialPayload.driver_ot = p.value;
             }
@@ -7968,7 +8280,11 @@
             const p = parseStrictNumericCell(deductTd);
             if (!p.valid) {
               rowHasError = true;
-              validationErrors.push({ ...meta, column: "Deductions", reason: p.reason });
+              validationErrors.push({
+                ...meta,
+                column: "Deductions",
+                reason: p.reason,
+              });
             } else {
               specialPayload.inv_deduct = p.value === null ? 0 : p.value;
             }
@@ -8025,7 +8341,14 @@
                   tr.dataset.site === f.site &&
                   `${tr.dataset.month} ${tr.dataset.year}` === f.month,
               );
-              const m = matchedTr ? getRowErrorMeta(matchedTr) : { plate: f.plate, month: f.month, site: f.site, vehicle_type: "-" };
+              const m = matchedTr
+                ? getRowErrorMeta(matchedTr)
+                : {
+                    plate: f.plate,
+                    month: f.month,
+                    site: f.site,
+                    vehicle_type: "-",
+                  };
               return { ...m, column: f.column || "Database", reason: f.reason };
             });
             const allErrors = validationErrors.concat(dbFailed);
@@ -8034,11 +8357,17 @@
             if (allErrors.length > 0) {
               validRowElements.forEach((tr) => {
                 const isDbFailed = dbFailed.some(
-                  (f) => f.site === tr.dataset.site && f.month === `${tr.dataset.month} ${tr.dataset.year}`,
+                  (f) =>
+                    (f.plate === tr.dataset.plate ||
+                      f.plate === tr.dataset.masterPlate) &&
+                    f.site === tr.dataset.site &&
+                    f.month === `${tr.dataset.month} ${tr.dataset.year}`,
                 );
                 if (!isDbFailed) {
                   tr.classList.remove("special-row-edited");
-                  tr.querySelectorAll(".edit-active").forEach((td) => delete td.dataset.myEdited);
+                  tr.querySelectorAll(".edit-active").forEach(
+                    (td) => delete td.dataset.myEdited,
+                  );
                 }
               });
               showSaveErrorReportModal(savedCount, allErrors);
@@ -8669,7 +8998,9 @@
               else if (draft.field === "driver_amount")
                 resetVal = originalObj.driver_amount
                   ? (() => {
-                      const r = Math.round(Number(originalObj.driver_amount) * 100) / 100;
+                      const r =
+                        Math.round(Number(originalObj.driver_amount) * 100) /
+                        100;
                       return Number.isInteger(r) ? String(r) : r.toFixed(2);
                     })()
                   : "";
@@ -8681,28 +9012,21 @@
                 resetVal = originalObj.crn_no || "";
               else resetVal = originalObj[draft.field] || "";
 
-              targetCell.innerText = resetVal;
+              if (draft.field === "inv_deduct") {
+                const pNum = parseFloat(
+                  String(resetVal || "").replace(/,/g, ""),
+                );
+                formatDeductCellDisplay(targetCell, isNaN(pNum) ? 0 : pNum);
+              } else {
+                targetCell.innerText = resetVal;
+              }
               delete targetCell.dataset.remoteDraft;
 
               if (
                 draft.field === "inv_amount" ||
                 draft.field === "inv_deduct"
               ) {
-                let subCell = tr.querySelector('[data-field="inv_amount"]');
-                let dedCell = tr.querySelector(".inv-deduct-cell");
-                let sub =
-                  parseFloat(
-                    subCell ? subCell.innerText.replace(/,/g, "") : "0",
-                  ) || 0;
-                let ded =
-                  parseFloat(
-                    dedCell ? dedCell.innerText.replace(/,/g, "") : "0",
-                  ) || 0;
-                let totCell = tr.querySelector(".inv-total-cell");
-                if (totCell) {
-                  totCell.innerText =
-                    sub > 0 || ded > 0 ? ((sub - ded) * 1.15).toFixed(2) : "";
-                }
+                recalcInvRowTotals(tr);
               }
             }
           });
@@ -8722,25 +9046,18 @@
               targetCell.dataset.myEdited === "true"
             )
               return;
-            targetCell.innerText = data.value;
+            if (data.field === "inv_deduct") {
+              const pNum = parseFloat(
+                String(data.value || "").replace(/,/g, ""),
+              );
+              formatDeductCellDisplay(targetCell, isNaN(pNum) ? 0 : pNum);
+            } else {
+              targetCell.innerText = data.value;
+            }
             targetCell.dataset.remoteDraft = "true";
 
             if (data.field === "inv_amount" || data.field === "inv_deduct") {
-              let subCell = tr.querySelector('[data-field="inv_amount"]');
-              let dedCell = tr.querySelector(".inv-deduct-cell");
-              let sub =
-                parseFloat(
-                  subCell ? subCell.innerText.replace(/,/g, "") : "0",
-                ) || 0;
-              let ded =
-                parseFloat(
-                  dedCell ? dedCell.innerText.replace(/,/g, "") : "0",
-                ) || 0;
-              let totCell = tr.querySelector(".inv-total-cell");
-              if (totCell) {
-                totCell.innerText =
-                  sub > 0 || ded > 0 ? ((sub - ded) * 1.15).toFixed(2) : "";
-              }
+              recalcInvRowTotals(tr);
             }
 
             targetCell.classList.add("live-sync-pulse");
@@ -8785,14 +9102,20 @@
               invOtTd.innerText = rec.inv_ot !== null ? rec.inv_ot : "";
             if (canUpdateCell(invNrRateTd) && rec.inv_nr_rate !== undefined)
               invNrRateTd.innerText =
-                rec.inv_nr_rate !== null ? Number(rec.inv_nr_rate).toFixed(2) : "";
+                rec.inv_nr_rate !== null
+                  ? Number(rec.inv_nr_rate).toFixed(2)
+                  : "";
             if (canUpdateCell(invOtRateTd) && rec.inv_ot_rate !== undefined)
               invOtRateTd.innerText =
-                rec.inv_ot_rate !== null ? Number(rec.inv_ot_rate).toFixed(2) : "";
-            if (canUpdateCell(invAmtTd) && rec.inv_amount !== undefined)
+                rec.inv_ot_rate !== null
+                  ? Number(rec.inv_ot_rate).toFixed(2)
+                  : "";
+            if (canUpdateCell(invAmtTd) && rec.inv_amount !== undefined) {
               invAmtTd.innerText = rec.inv_amount
                 ? Number(rec.inv_amount).toFixed(2)
                 : "";
+              recalcInvRowTotals(tr);
+            }
             if (canUpdateCell(reasonTd) && rec.deduct_reason !== undefined)
               reasonTd.innerText = rec.deduct_reason || "";
             if (canUpdateCell(invNoTd) && rec.inv_no !== undefined)
@@ -8837,12 +9160,18 @@
               drvAmtTd.innerText =
                 rec.driver_amount !== null
                   ? (() => {
-                      const r = Math.round(Number(rec.driver_amount) * 100) / 100;
+                      const r =
+                        Math.round(Number(rec.driver_amount) * 100) / 100;
                       return Number.isInteger(r) ? String(r) : r.toFixed(2);
                     })()
                   : "";
-            if (canUpdateCell(dedTd) && rec.inv_deduct !== undefined)
-              dedTd.innerText = rec.inv_deduct || "";
+            if (canUpdateCell(dedTd) && rec.inv_deduct !== undefined) {
+              formatDeductCellDisplay(
+                dedTd,
+                rec.inv_deduct !== null ? Number(rec.inv_deduct) : 0,
+              );
+              recalcInvRowTotals(tr);
+            }
             if (canUpdateCell(reasonTd) && rec.deduct_reason !== undefined)
               reasonTd.innerText = rec.deduct_reason || "";
             if (canUpdateCell(crnTd) && rec.crn_no !== undefined)
