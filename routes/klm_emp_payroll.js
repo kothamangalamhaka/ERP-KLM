@@ -417,6 +417,7 @@ router.post("/save-summary", async (req, res) => {
       month_year,
       cash_in_hand_cf,
       cash_from_ajil,
+      cash_from_ajil_details,
       staff_adjustments,
       current_expenses,
       other_expenses,
@@ -436,12 +437,13 @@ router.post("/save-summary", async (req, res) => {
     }
 
     const query = `
-      INSERT INTO monthly_payroll_summary (month_year, cash_in_hand_cf, cash_from_ajil, staff_adjustments, current_expenses, other_expenses, upcoming_expenses, closing_balance, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+      INSERT INTO monthly_payroll_summary (month_year, cash_in_hand_cf, cash_from_ajil, cash_from_ajil_details, staff_adjustments, current_expenses, other_expenses, upcoming_expenses, closing_balance, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
       ON CONFLICT (month_year)
       DO UPDATE SET
         cash_in_hand_cf = EXCLUDED.cash_in_hand_cf,
         cash_from_ajil = EXCLUDED.cash_from_ajil,
+        cash_from_ajil_details = EXCLUDED.cash_from_ajil_details,
         staff_adjustments = EXCLUDED.staff_adjustments,
         current_expenses = EXCLUDED.current_expenses,
         other_expenses = EXCLUDED.other_expenses,
@@ -455,6 +457,7 @@ router.post("/save-summary", async (req, res) => {
       month_year,
       cash_in_hand_cf || 0,
       cash_from_ajil || 0,
+      JSON.stringify(cash_from_ajil_details || []),
       JSON.stringify(staff_adjustments || {}),
       JSON.stringify(current_expenses || []),
       JSON.stringify(other_expenses || []),

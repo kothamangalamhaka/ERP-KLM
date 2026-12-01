@@ -249,13 +249,24 @@ async function executeDelete() {
   }
 }
 
+function isCreditEntry(entry) {
+  const cat = String(entry.category || "");
+  return cat === "Opening Balance" || cat === "Office Account";
+}
+
 // 🟢 Formatter for filtering
 function getFormattedValue(entry, col) {
   if (col === "date") return new Date(entry.date).toLocaleDateString("en-GB");
-  if (col === "amount")
-    return (
-      "₹ " + entry.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })
-    );
+  if (col === "debit") {
+    return !isCreditEntry(entry)
+      ? entry.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })
+      : "-";
+  }
+  if (col === "credit") {
+    return isCreditEntry(entry)
+      ? entry.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })
+      : "-";
+  }
   return String(entry[col] || "");
 }
 
@@ -300,15 +311,21 @@ function renderTable() {
     const safeSrc = _escHtml(e.source);
     const safePart = _escHtml(e.particulars);
     const safeId = _escHtml(e.id);
-    const catBadge = `<span class="badge ${badgeClass}">${safeCat}</span>`;
+    const isCr = isCreditEntry(e);
+    const fmtAmt = e.amount.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+    });
+    const debitCell = !isCr ? fmtAmt : "-";
+    const creditCell = isCr ? fmtAmt : "-";
 
     return `
             <tr>
                 <td>${_escHtml(new Date(e.date).toLocaleDateString("en-GB"))}</td>
                 <td style="font-weight:500;">${safePart}</td>
-                <td>${catBadge}</td>
-                <td><span class="badge bg-purple">${safeSrc}</span></td>
-                <td style="text-align: right; font-weight: 600;">₹ ${e.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
+                <td>${safeCat}</td>
+                <td>${safeSrc}</td>
+                <td style="text-align: right; font-weight: 600; color: ${!isCr ? "#dc2626" : "#94a3b8"};">${debitCell}</td>
+                <td style="text-align: right; font-weight: 600; color: ${isCr ? "#16a34a" : "#94a3b8"};">${creditCell}</td>
                 <td style="text-align: center;" class="action-col no-export">
                     <button class="edit-btn" onclick="openEntryModalById('${safeId}')"><i class="fas fa-pencil-alt"></i></button>
                     <button class="del-btn" onclick="openDeleteConfirm('${safeId}')"><i class="fas fa-trash"></i></button>

@@ -229,27 +229,39 @@ router.get("/export-excel", async (req, res) => {
       { header: "Particulars", key: "particulars", width: 40 },
       { header: "Category", key: "category", width: 25 },
       { header: "Source", key: "source", width: 25 },
-      { header: "Amount", key: "amount", width: 15 },
+      { header: "Debit", key: "debit", width: 15 },
+      { header: "Credit", key: "credit", width: 15 },
     ];
 
     result.rows.forEach((row) => {
       let excelDate = null;
-      if (row.entry_date) {
-        let d = new Date(row.entry_date);
-        // 🟢 ടൈംസോൺ പ്രശ്നം ഒഴിവാക്കാൻ കൃത്യമായ Year, Month, Date എടുത്ത് പുതിയ Date Object ഉണ്ടാക്കുന്നു
+      if (typeof row.entry_date === "string" && row.entry_date.trim() !== "") {
+        const [yr, mo, dy] = row.entry_date.slice(0, 10).split("-").map(Number);
+        if (yr && mo && dy) {
+          excelDate = new Date(Date.UTC(yr, mo - 1, dy));
+        }
+      } else if (row.entry_date instanceof Date && !isNaN(row.entry_date)) {
         excelDate = new Date(
-          d.getUTCFullYear(),
-          d.getUTCMonth(),
-          d.getUTCDate(),
+          Date.UTC(
+            row.entry_date.getFullYear(),
+            row.entry_date.getMonth(),
+            row.entry_date.getDate(),
+          ),
         );
       }
+
+      const isCredit =
+        row.entry_type === "Opening Balance" ||
+        row.entry_type === "Office Account";
+      const numAmt = parseFloat(row.amount) || 0;
 
       worksheet.addRow({
         date: excelDate, // 🟢 സ്ട്രിംഗിന് പകരം ഒറിജിനൽ Date Object തന്നെ നൽകുന്നു
         particulars: row.particulars,
         category: row.entry_type,
         source: row.ledger_head,
-        amount: parseFloat(row.amount),
+        debit: !isCredit ? numAmt : "",
+        credit: isCredit ? numAmt : "",
       });
     });
 

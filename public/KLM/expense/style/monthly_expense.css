@@ -204,6 +204,11 @@ th {
   cursor: pointer;
   position: relative;
   user-select: none;
+  border-right: 1px solid #334155;
+  border-bottom: 1px solid #334155;
+}
+th:last-child {
+  border-right: none;
 }
 .filter-icon {
   font-size: 10px;
@@ -212,9 +217,13 @@ th {
   transition: color 0.2s;
 }
 td {
-  border-bottom: 1px solid #e2e8f0;
-  padding: 12px 15px;
+  border-bottom: 1px solid #cbd5e1;
+  border-right: 1px solid #cbd5e1;
+  padding: 10px 14px;
   color: #334155;
+}
+td:last-child {
+  border-right: none;
 }
 tr:hover {
   background-color: #f8fafc;
