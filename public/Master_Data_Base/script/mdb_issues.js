@@ -693,14 +693,30 @@ function buildSiteEndIssues() {
 }
 
 function getExpiryState(value) {
-  const date = parseDateValue(value);
-  if (!date) return null;
+  if (!value) return null;
+  const lines = String(value)
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+
   const now = new Date();
   const today = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   );
-  const days = dayDifference(date, today);
-  return days <= 30 ? { date, days, value } : null;
+
+  let bestState = null;
+  for (const line of lines) {
+    const date = parseDateValue(line);
+    if (!date) continue;
+    const days = dayDifference(date, today);
+    if (days <= 30) {
+      if (!bestState || days < bestState.days) {
+        bestState = { date, days, value: line };
+      }
+    }
+  }
+  return bestState;
 }
 
 function buildExpiryIssues() {
@@ -717,8 +733,54 @@ function buildExpiryIssues() {
   };
   const combinedByPlate = new Map();
 
+  const splitLines = (val) =>
+    String(val || "")
+      .split(/\r?\n/)
+      .map((s) => s.trim());
+
   issueRecords.forEach((record) => {
     if (!isActiveRecord(record)) return;
+
+    const dNames = splitLines(record.driver);
+    const dMobs = splitLines(record.driverMobile);
+    const dIqamas = splitLines(record.iqamaNo);
+    const dIqamaExps = splitLines(record.iqamaExpiry);
+    const dLicExps = splitLines(record.licenceExpiry);
+    const driverCount = Math.max(
+      1,
+      dNames.length,
+      dMobs.length,
+      dIqamas.length,
+      dIqamaExps.length,
+      dLicExps.length,
+    );
+
+    for (let dIdx = 0; dIdx < driverCount; dIdx++) {
+      const driverRec =
+        driverCount === 1
+          ? record
+          : {
+              ...record,
+              driver: dNames[dIdx] || dNames[0] || "",
+              driverMobile: dMobs[dIdx] || "",
+              iqamaNo: dIqamas[dIdx] || "",
+              iqamaExpiry: dIqamaExps[dIdx] || "",
+              licenceExpiry: dLicExps[dIdx] || "",
+            };
+
+      const dIqama = getExpiryState(driverRec.iqamaExpiry);
+      const dLicence = getExpiryState(driverRec.licenceExpiry);
+
+      if (dIqama) categories.iqamaOnly.push({ ...driverRec, expiry: dIqama });
+      if (dLicence)
+        categories.licenceOnly.push({ ...driverRec, expiry: dLicence });
+      if (dIqama && dLicence)
+        categories.iqamaAndLicence.push({
+          ...driverRec,
+          iqama: dIqama,
+          licence: dLicence,
+        });
+    }
 
     const iqama = getExpiryState(record.iqamaExpiry);
     const licence = getExpiryState(record.licenceExpiry);
@@ -726,12 +788,6 @@ function buildExpiryIssues() {
     const fahs = getExpiryState(record.fahsExpiry);
     const operatorTuv = getExpiryState(record.operatorTuvExpiry);
     const eqTuv = getExpiryState(record.eqTuvExpiry);
-
-    if (iqama && licence)
-      categories.iqamaAndLicence.push({ ...record, iqama, licence });
-    else if (iqama) categories.iqamaOnly.push({ ...record, expiry: iqama });
-    else if (licence)
-      categories.licenceOnly.push({ ...record, expiry: licence });
 
     if (insurance && fahs)
       categories.insuranceAndFahs.push({ ...record, insurance, fahs });
@@ -2763,6 +2819,17 @@ function openQuickExpiryModal(event, dbId, tableId = "") {
 
   const record = issueRecords.find((r) => r.id === dbId);
   if (!record) return;
+
+  if (
+    (tableId.includes("iqama") && String(record.iqamaExpiry || "").includes("\n")) ||
+    (tableId.includes("licence") && String(record.licenceExpiry || "").includes("\n"))
+  ) {
+    showToast(
+      "Dual driver expiry — please update safely from Master Database (Driver Management).",
+      true,
+    );
+    return;
+  }
 
   document.getElementById("modalExpiryDbId").value = dbId;
   document.getElementById("modalPlateBadge").innerText = record.plate || "N/A";

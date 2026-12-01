@@ -974,6 +974,26 @@ function getLiveColIdxByName(colName) {
   return cachedHeaders.indexOf(colName);
 }
 
+function getWorstExpiryDiffDays(rawVal, todayMs) {
+  if (!rawVal) return null;
+  const lines = String(rawVal).split(/\r?\n/);
+  let worstDiff = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    const parsedDateStr = convertToInputDate(line);
+    if (!parsedDateStr) continue;
+    const expDate = new Date(`${parsedDateStr}T00:00:00`);
+    if (isNaN(expDate.getTime())) continue;
+    expDate.setHours(0, 0, 0, 0);
+    const diffDays = Math.ceil((expDate.getTime() - todayMs) / 86400000);
+    if (worstDiff === null || diffDays < worstDiff) {
+      worstDiff = diffDays;
+    }
+  }
+  return worstDiff;
+}
+
 $.fn.dataTable.ext.search.push(
   function (settings, searchData, index, rowData, counter) {
     for (let colName in activeFilters) {
@@ -987,9 +1007,12 @@ $.fn.dataTable.ext.search.push(
         String(v).startsWith("__COLOR_"),
       );
       if (colorFilterVal) {
-        let statusIdx = cachedHeaders.findIndex(
-          (h) => String(h).toUpperCase().trim() === "STATUS",
-        );
+        let statusIdx =
+          _cachedStatusIdx !== -1
+            ? _cachedStatusIdx
+            : cachedHeaders.findIndex(
+                (h) => String(h).toUpperCase().trim() === "STATUS",
+              );
         let statusVal =
           statusIdx !== -1
             ? String(rowData[statusIdx]).trim().toLowerCase()
@@ -997,26 +1020,17 @@ $.fn.dataTable.ext.search.push(
         let cellColor = "__COLOR_NONE__";
 
         if (statusVal === "running") {
-          let dateStr = rowData[cIdx];
-          if (dateStr && String(dateStr).trim() !== "") {
-            let parsedDateStr = convertToInputDate(dateStr);
-            if (parsedDateStr) {
-              let expDate = new Date(`${parsedDateStr}T00:00:00`);
-              if (!isNaN(expDate.getTime())) {
-                let today = new Date();
-                today.setHours(0, 0, 0, 0);
-                expDate.setHours(0, 0, 0, 0);
-                let diffDays = Math.ceil(
-                  (expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
-                );
-
-                if (diffDays < 0) cellColor = "__COLOR_EXPIRED__";
-                else if (diffDays >= 0 && diffDays <= 15)
-                  cellColor = "__COLOR_15_DAYS__";
-                else if (diffDays > 15 && diffDays <= 30)
-                  cellColor = "__COLOR_30_DAYS__";
-              }
-            }
+          let todayMs = _cachedTodayMs;
+          if (!todayMs) {
+            let t = new Date();
+            t.setHours(0, 0, 0, 0);
+            todayMs = t.getTime();
+          }
+          let diffDays = getWorstExpiryDiffDays(rowData[cIdx], todayMs);
+          if (diffDays !== null) {
+            if (diffDays < 0) cellColor = "__COLOR_EXPIRED__";
+            else if (diffDays <= 15) cellColor = "__COLOR_15_DAYS__";
+            else if (diffDays <= 30) cellColor = "__COLOR_30_DAYS__";
           }
         }
         if (colorFilterVal !== cellColor) return false;
@@ -1066,6 +1080,17 @@ function setDriverMode(mode) {
   );
   $("#tabPastLog").css(mode === "past" ? activeStyle : inactiveStyle);
 
+  const splitPair = (val, stripNum = false) => {
+    const parts = String(val || "").split(/\r?\n/);
+    const clean = (s) =>
+      stripNum
+        ? String(s || "")
+            .replace(/^\d+\.\s*/, "")
+            .trim()
+        : String(s || "").trim();
+    return [clean(parts[0] || ""), clean(parts[1] || "")];
+  };
+
   if (mode === "handover") {
     $("#formHandoverMode").show();
     $("#formCurrentUpdateMode").hide();
@@ -1073,6 +1098,8 @@ function setDriverMode(mode) {
     $("#handoverStartDateBlock").show();
     $("#pastLogDates").hide();
     $("#documentsBlock").show();
+    $("#dualDriverToggleWrap").show();
+    toggleDualDriverSection(false);
     $("#lblDriverName").text("New Driver Name");
     $("#lblDriverStart")
       .text("New Driver Start Date")
@@ -1085,12 +1112,9 @@ function setDriverMode(mode) {
       .css("background", "")
       .css("color", "");
 
-    // Clear out current specific data so user enters fresh
     $("#drvUpdateNewName").val("");
     $("#drvUpdateNewMob").val("");
     $("#drvUpdateNewStart").val("");
-
-    // 🟢 FIX: പുതിയ ഡ്രൈവറിലേക്ക് മാറുമ്പോൾ പഴയ ആളുടെ Iqama & Document വിവരങ്ങൾ ക്ലിയർ ചെയ്യുന്നു
     $("#drvUpdateIqamaNo").val("");
     $("#drvUpdateIqamaExp").val("");
     $("#drvUpdateLicenceExp").val("");
@@ -1104,6 +1128,7 @@ function setDriverMode(mode) {
     $("#handoverStartDateBlock").show();
     $("#pastLogDates").hide();
     $("#documentsBlock").show();
+    $("#dualDriverToggleWrap").show();
     $("#lblDriverName").text("Current Driver Name (Edit)");
     $("#lblDriverStart")
       .text("Current Driver Start Date (Edit)")
@@ -1115,20 +1140,43 @@ function setDriverMode(mode) {
       .css("background", "var(--primary)")
       .css("color", "white");
 
-    // Auto-fill existing current driver details & all documents
-    $("#drvUpdateNewName").val(contextDriverName || "");
-    $("#drvUpdateNewMob").val(contextDriverMob || "");
+    const [d1Name, d2Name] = splitPair(contextDriverName, true);
+    const [d1Mob, d2Mob] = splitPair(contextDriverMob);
+    const [d1Iqama, d2Iqama] = splitPair(contextDriverIqamaNo);
+    const [d1IqamaExp, d2IqamaExp] = splitPair(contextDriverIqamaExp);
+    const [d1LicExp, d2LicExp] = splitPair(contextDriverLicenceExp);
+    const [d1IqamaNote, d2IqamaNote] = splitPair(contextDriverIqamaNote);
+    const [d1LicNote, d2LicNote] = splitPair(contextDriverLicenceNote);
+    const [d1Nat, d2Nat] = splitPair(contextDriverNationality);
+
+    $("#drvUpdateNewName").val(d1Name);
+    $("#drvUpdateNewMob").val(d1Mob);
     if (contextDriverStart && contextDriverStart !== "IDK") {
       $("#drvUpdateNewStart").val(convertToInputDate(contextDriverStart));
     } else {
       $("#drvUpdateNewStart").val("");
     }
-    $("#drvUpdateIqamaNo").val(contextDriverIqamaNo || "");
-    $("#drvUpdateIqamaExp").val(convertToInputDate(contextDriverIqamaExp));
-    $("#drvUpdateLicenceExp").val(convertToInputDate(contextDriverLicenceExp));
-    $("#drvUpdateIqamaNote").val(contextDriverIqamaNote || "");
-    $("#drvUpdateLicenceNote").val(contextDriverLicenceNote || "");
-    $("#drvUpdateNationality").val(contextDriverNationality || "");
+    $("#drvUpdateIqamaNo").val(d1Iqama);
+    $("#drvUpdateIqamaExp").val(convertToInputDate(d1IqamaExp));
+    $("#drvUpdateLicenceExp").val(convertToInputDate(d1LicExp));
+    $("#drvUpdateIqamaNote").val(d1IqamaNote);
+    $("#drvUpdateLicenceNote").val(d1LicNote);
+    $("#drvUpdateNationality").val(d1Nat);
+
+    const hasDual = Boolean(
+      d2Name || d2Mob || d2Iqama || d2IqamaExp || d2LicExp,
+    );
+    toggleDualDriverSection(hasDual);
+    if (hasDual) {
+      $("#drv2Name").val(d2Name);
+      $("#drv2Mob").val(d2Mob);
+      $("#drv2IqamaNo").val(d2Iqama);
+      $("#drv2IqamaExp").val(convertToInputDate(d2IqamaExp));
+      $("#drv2LicenceExp").val(convertToInputDate(d2LicExp));
+      $("#drv2IqamaNote").val(d2IqamaNote);
+      $("#drv2LicenceNote").val(d2LicNote);
+      $("#drv2Nationality").val(d2Nat);
+    }
   } else {
     $("#formHandoverMode").hide();
     $("#formCurrentUpdateMode").hide();
@@ -1136,6 +1184,8 @@ function setDriverMode(mode) {
     $("#handoverStartDateBlock").hide();
     $("#pastLogDates").show();
     $("#documentsBlock").hide();
+    $("#dualDriverToggleWrap").hide();
+    toggleDualDriverSection(false);
     $("#lblDriverName").text("Driver Name");
     $("#btnSaveDriverAction")
       .text("Add to History")
@@ -1145,6 +1195,81 @@ function setDriverMode(mode) {
       .css("background", "")
       .css("color", "");
   }
+}
+
+function toggleDualDriverSection(forceState) {
+  const sec = $("#dualDriverSection");
+  const show =
+    typeof forceState === "boolean" ? forceState : !sec.is(":visible");
+  if (show) {
+    sec.slideDown(150);
+    $("#btnToggleDualDriver").hide();
+  } else {
+    sec.slideUp(150);
+    $("#btnToggleDualDriver").show();
+    $(
+      "#drv2Name, #drv2Mob, #drv2IqamaNo, #drv2IqamaExp, #drv2LicenceExp, #drv2IqamaNote, #drv2LicenceNote, #drv2Nationality",
+    ).val("");
+  }
+}
+
+function combineDualDriverFields() {
+  const d1Name = formatPersonName($("#drvUpdateNewName").val().trim());
+  const d1Mob = $("#drvUpdateNewMob").val().trim();
+  const d1IqamaNo = $("#drvUpdateIqamaNo").val().trim();
+  const d1IqamaExp = $("#drvUpdateIqamaExp").val()
+    ? formatToDDMMMYYYY($("#drvUpdateIqamaExp").val())
+    : "";
+  const d1LicExp = $("#drvUpdateLicenceExp").val()
+    ? formatToDDMMMYYYY($("#drvUpdateLicenceExp").val())
+    : "";
+  const d1IqamaNote = formatPersonName($("#drvUpdateIqamaNote").val().trim());
+  const d1LicNote = formatPersonName($("#drvUpdateLicenceNote").val().trim());
+  const d1Nat = formatPersonName($("#drvUpdateNationality").val().trim());
+
+  const isDual = $("#dualDriverSection").is(":visible");
+  const d2Name = isDual ? formatPersonName($("#drv2Name").val().trim()) : "";
+  const d2Mob = isDual ? $("#drv2Mob").val().trim() : "";
+  const d2IqamaNo = isDual ? $("#drv2IqamaNo").val().trim() : "";
+  const d2IqamaExp =
+    isDual && $("#drv2IqamaExp").val()
+      ? formatToDDMMMYYYY($("#drv2IqamaExp").val())
+      : "";
+  const d2LicExp =
+    isDual && $("#drv2LicenceExp").val()
+      ? formatToDDMMMYYYY($("#drv2LicenceExp").val())
+      : "";
+  const d2IqamaNote = isDual
+    ? formatPersonName($("#drv2IqamaNote").val().trim())
+    : "";
+  const d2LicNote = isDual
+    ? formatPersonName($("#drv2LicenceNote").val().trim())
+    : "";
+  const d2Nat = isDual
+    ? formatPersonName($("#drv2Nationality").val().trim())
+    : "";
+
+  const hasSecond = Boolean(
+    d2Name || d2Mob || d2IqamaNo || d2IqamaExp || d2LicExp,
+  );
+  const joinLines = (a, b) =>
+    hasSecond ? `${a || ""}\n${b || ""}`.trimEnd() : a;
+
+  return {
+    name:
+      hasSecond && d1Name && d2Name
+        ? `1. ${d1Name}\n2. ${d2Name}`
+        : hasSecond && d2Name
+          ? `1. ${d1Name}\n2. ${d2Name}`
+          : d1Name,
+    mob: joinLines(d1Mob, d2Mob),
+    iqamaNo: joinLines(d1IqamaNo, d2IqamaNo),
+    iqamaExp: joinLines(d1IqamaExp, d2IqamaExp),
+    licenceExp: joinLines(d1LicExp, d2LicExp),
+    iqamaNote: joinLines(d1IqamaNote, d2IqamaNote),
+    licenceNote: joinLines(d1LicNote, d2LicNote),
+    nationality: joinLines(d1Nat, d2Nat),
+  };
 }
 
 function reuseDriverDetails(name, mobile) {
@@ -1180,7 +1305,7 @@ function handleDriverAction(action) {
   } else if (action === "view_log") {
     $("#drvLogPlateDisplay").text("Plate: " + contextDriverPlate);
     $("#driverLogTableBody").html(
-      '<tr><td colspan="6" style="text-align:center;">Loading logs...</td></tr>',
+      '<tr><td colspan="9" style="text-align:center;">Loading logs...</td></tr>',
     );
     $("#driverLogModalOverlay").css("display", "flex");
     fetchDriverLogsForModal(contextDriverDbId);
@@ -1212,9 +1337,18 @@ async function fetchDriverLogsForModal(dbId) {
           ? '<span style="color:#059669; font-weight:700;">Present</span>'
           : l.end || l.work_end || "-";
 
+        const escLog = (v) =>
+          String(v || "-")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\n/g, "<br>");
         html += `<tr ${rowClass}>
-          <td style="font-weight: 600;">${l.name || l.driver_name || "-"}${badge}</td>
-          <td>${l.mob || l.mobile || "-"}</td>
+          <td style="font-weight: 600;">${escLog(l.name || l.driver_name)}${badge}</td>
+          <td>${escLog(l.mob || l.mobile)}</td>
+          <td>${escLog(l.iqama_no)}</td>
+          <td style="text-align: center;">${escLog(l.iqama_exp)}</td>
+          <td style="text-align: center;">${escLog(l.licence_exp)}</td>
           <td style="text-align: center;">${l.start || l.work_start || "-"}</td>
           <td style="text-align: center;">${endVal}</td>
           <td>${l.updated_by || "-"}</td>
@@ -1223,19 +1357,19 @@ async function fetchDriverLogsForModal(dbId) {
       });
       if (data.logs.length === 0)
         html =
-          '<tr><td colspan="6" style="text-align:center; padding: 24px; color: #64748b;">No history records found.</td></tr>';
+          '<tr><td colspan="9" style="text-align:center; padding: 24px; color: #64748b;">No history records found.</td></tr>';
       $("#driverLogTableBody").html(html);
     }
   } catch (e) {
     $("#driverLogTableBody").html(
-      '<tr><td colspan="6" style="text-align:center; color:var(--danger); padding: 20px;">Failed to load driver history.</td></tr>',
+      '<tr><td colspan="9" style="text-align:center; color:var(--danger); padding: 20px;">Failed to load driver history.</td></tr>',
     );
   }
 }
 
 async function fetchDriverLogsForSidePanel(dbId) {
   $("#sidePanelDriverLogs").html(
-    '<tr><td colspan="5" style="text-align:center; padding: 20px;">Loading history...</td></tr>',
+    '<tr><td colspan="8" style="text-align:center; padding: 20px;">Loading history...</td></tr>',
   );
   try {
     const res = await fetch("/api/get-driver-logs", {
@@ -1278,35 +1412,93 @@ async function fetchDriverLogsForSidePanel(dbId) {
         let badge = isCurrent
           ? '<span style="background:#0ea5e9; color:white; padding:2px 4px; border-radius:4px; font-size:9px; margin-left:5px;">CURRENT</span>'
           : "";
-        let reuseBtn = `<i class="material-icons" style="font-size:16px; cursor:pointer; color:#10b981;" onclick="reuseDriverDetails('${(l.name || l.driver_name || "").replace(/'/g, "\\'")}', '${l.mob || l.mobile || ""}')" title="Copy Details to Form">content_copy</i>`;
+        const escLogCell = (v) =>
+          String(v || "-")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\n/g, "<br>");
+        const escJs = (v) =>
+          String(v || "")
+            .replace(/\\/g, "\\\\")
+            .replace(/'/g, "\\'")
+            .replace(/\r?\n/g, "\\n");
+
+        let reuseBtn = `<i class="material-icons" style="font-size:16px; cursor:pointer; color:#10b981;" onclick="reuseDriverDetails('${escJs(l.name || l.driver_name)}', '${escJs(l.mob || l.mobile)}')" title="Copy Details to Form">content_copy</i>`;
         let editBtn = "",
           deleteBtn = "";
 
         if (currentUser.role !== "Viewer") {
-          editBtn = `<i class="material-icons" style="font-size:16px; cursor:pointer; color:var(--primary);" onclick="openEditLogModal('${l.id}', '${(l.name || l.driver_name || "").replace(/'/g, "\\'")}', '${l.mob || l.mobile || ""}', '${l.start || l.work_start || ""}', '${l.end || l.work_end || ""}', '${(l.status_remark || "").replace(/'/g, "\\'")}')" title="Edit Log">edit</i>`;
+          editBtn = `<i class="material-icons" style="font-size:16px; cursor:pointer; color:var(--primary);" onclick="openEditLogModal('${l.id}', '${escJs(l.name || l.driver_name)}', '${escJs(l.mob || l.mobile)}', '${escJs(l.start || l.work_start)}', '${escJs(l.end || l.work_end)}', '${escJs(l.status_remark)}', '${escJs(l.iqama_no)}', '${escJs(l.iqama_exp)}', '${escJs(l.licence_exp)}')" title="Edit Log">edit</i>`;
           if (!isCurrent)
             deleteBtn = `<i class="material-icons" style="font-size:16px; cursor:pointer; color:var(--danger);" onclick="deleteDriverLog('${l.id}')" title="Delete Log">delete</i>`;
         }
 
         let actionButtons = `<div style="display:flex; justify-content:center; gap:10px;">${reuseBtn}${editBtn}${deleteBtn}</div>`;
-        html += `<tr style="${rowStyle}"><td style="padding:8px; border-bottom:1px solid var(--border-color); font-weight:600;">${l.name || l.driver_name || "-"}${badge}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${l.mob || l.mobile || "-"}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${l.start || l.work_start || "-"}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${l.end || l.work_end || "-"}</td><td style="padding:8px; border-bottom:1px solid var(--border-color); text-align:center;">${actionButtons}</td></tr>`;
+        html += `<tr style="${rowStyle}"><td style="padding:8px; border-bottom:1px solid var(--border-color); font-weight:600;">${escLogCell(l.name || l.driver_name)}${badge}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${escLogCell(l.mob || l.mobile)}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${escLogCell(l.iqama_no)}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${escLogCell(l.iqama_exp)}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${escLogCell(l.licence_exp)}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${l.start || l.work_start || "-"}</td><td style="padding:8px; border-bottom:1px solid var(--border-color);">${l.end || l.work_end || "-"}</td><td style="padding:8px; border-bottom:1px solid var(--border-color); text-align:center;">${actionButtons}</td></tr>`;
       });
       if (logs.length === 0)
         html =
-          '<tr><td colspan="5" style="text-align:center; padding: 20px;">No history found.</td></tr>';
+          '<tr><td colspan="8" style="text-align:center; padding: 20px;">No history found.</td></tr>';
       $("#sidePanelDriverLogs").html(html);
     }
   } catch (e) {
     $("#sidePanelDriverLogs").html(
-      '<tr><td colspan="5" style="text-align:center; color:red; padding: 20px;">Failed to load.</td></tr>',
+      '<tr><td colspan="8" style="text-align:center; color:red; padding: 20px;">Failed to load.</td></tr>',
     );
   }
 }
 
-function openEditLogModal(id, name, mob, start, end, remark) {
+function openEditLogModal(
+  id,
+  name,
+  mob,
+  start,
+  end,
+  remark,
+  iqamaNo = "",
+  iqamaExp = "",
+  licenceExp = "",
+) {
+  const splitLogPair = (val, stripNum = false) => {
+    const parts = String(val || "").split(/\r?\n/);
+    const clean = (s) =>
+      stripNum
+        ? String(s || "")
+            .replace(/^\d+\.\s*/, "")
+            .trim()
+        : String(s || "").trim();
+    return [clean(parts[0] || ""), clean(parts[1] || "")];
+  };
+
+  const [n1, n2] = splitLogPair(name, true);
+  const [m1, m2] = splitLogPair(mob);
+  const [iq1, iq2] = splitLogPair(iqamaNo);
+  const [ie1, ie2] = splitLogPair(iqamaExp);
+  const [le1, le2] = splitLogPair(licenceExp);
+
   $("#editLogId").val(id);
-  $("#editLogName").val(name);
-  $("#editLogMob").val(mob);
+  $("#editLogName").val(n1);
+  $("#editLogMob").val(m1);
+  $("#editLogIqamaNo").val(iq1);
+  $("#editLogIqamaExp").val(ie1 ? convertToInputDate(ie1) : "");
+  $("#editLogLicenceExp").val(le1 ? convertToInputDate(le1) : "");
+
+  const isDual = Boolean(n2 || m2 || iq2 || ie2 || le2);
+  if (isDual) {
+    $("#editLogDualSection").show();
+    $("#editLogName2").val(n2);
+    $("#editLogMob2").val(m2);
+    $("#editLogIqamaNo2").val(iq2);
+    $("#editLogIqamaExp2").val(ie2 ? convertToInputDate(ie2) : "");
+    $("#editLogLicenceExp2").val(le2 ? convertToInputDate(le2) : "");
+  } else {
+    $("#editLogDualSection").hide();
+    $(
+      "#editLogName2, #editLogMob2, #editLogIqamaNo2, #editLogIqamaExp2, #editLogLicenceExp2",
+    ).val("");
+  }
+
   if (start === "IDK") $("#editLogStart").val("");
   else $("#editLogStart").val(convertToInputDate(start));
   if (id === "current") $("#editLogEnd").val("").prop("disabled", true);
@@ -1317,8 +1509,33 @@ function openEditLogModal(id, name, mob, start, end, remark) {
 
 async function submitEditLog() {
   let id = $("#editLogId").val(),
-    name = formatPersonName($("#editLogName").val().trim()),
-    mob = $("#editLogMob").val().trim(),
+    n1 = formatPersonName($("#editLogName").val().trim()),
+    m1 = $("#editLogMob").val().trim(),
+    iq1 = $("#editLogIqamaNo").val().trim(),
+    ie1 = $("#editLogIqamaExp").val()
+      ? formatToDDMMMYYYY($("#editLogIqamaExp").val())
+      : "",
+    le1 = $("#editLogLicenceExp").val()
+      ? formatToDDMMMYYYY($("#editLogLicenceExp").val())
+      : "",
+    isDual = $("#editLogDualSection").is(":visible"),
+    n2 = isDual ? formatPersonName($("#editLogName2").val().trim()) : "",
+    m2 = isDual ? $("#editLogMob2").val().trim() : "",
+    iq2 = isDual ? $("#editLogIqamaNo2").val().trim() : "",
+    ie2 =
+      isDual && $("#editLogIqamaExp2").val()
+        ? formatToDDMMMYYYY($("#editLogIqamaExp2").val())
+        : "",
+    le2 =
+      isDual && $("#editLogLicenceExp2").val()
+        ? formatToDDMMMYYYY($("#editLogLicenceExp2").val())
+        : "",
+    hasSecond = Boolean(n2 || m2 || iq2 || ie2 || le2),
+    name = hasSecond ? `1. ${n1}\n2. ${n2}` : n1,
+    mob = hasSecond ? `${m1}\n${m2}`.trimEnd() : m1,
+    iqamaNo = hasSecond ? `${iq1}\n${iq2}`.trimEnd() : iq1,
+    iqamaExp = hasSecond ? `${ie1}\n${ie2}`.trimEnd() : ie1,
+    licenceExp = hasSecond ? `${le1}\n${le2}`.trimEnd() : le1,
     startRaw = $("#editLogStart").val(),
     end = $("#editLogEnd").val();
   if (!name) return showToast("Name is required", "error");
@@ -1344,10 +1561,34 @@ async function submitEditLog() {
         cachedHeaders.find(
           (h) => h.replace(/\s+/g, "").toUpperCase() === "DRIVERSTATUSREMARK",
         ) || "Driver Status Remark";
+      let iqamaNoCol =
+        cachedHeaders.find((h) =>
+          ["IQAMANUMBER", "IQAMANO"].includes(
+            h.replace(/\s+/g, "").toUpperCase(),
+          ),
+        ) || "Iqama Number";
+      let iqamaExpCol =
+        cachedHeaders.find((h) =>
+          ["IQAMAEXPIREDATE", "IQAMAEXPIRE"].includes(
+            h.replace(/\s+/g, "").toUpperCase(),
+          ),
+        ) || "Iqama Expire Date";
+      let licExpCol =
+        cachedHeaders.find((h) =>
+          [
+            "LICENSEEXPIREDATE",
+            "LICENCEEXPIREDATE",
+            "LICENSEEXPIRE",
+            "LICENCEEXPIRE",
+          ].includes(h.replace(/\s+/g, "").toUpperCase()),
+        ) || "License Expire Date";
 
       let edits = [
         { dbId: contextDriverDbId, colName: dNameCol, newValue: name },
         { dbId: contextDriverDbId, colName: mobCol, newValue: mob },
+        { dbId: contextDriverDbId, colName: iqamaNoCol, newValue: iqamaNo },
+        { dbId: contextDriverDbId, colName: iqamaExpCol, newValue: iqamaExp },
+        { dbId: contextDriverDbId, colName: licExpCol, newValue: licenceExp },
         { dbId: contextDriverDbId, colName: dStartCol, newValue: start },
         {
           dbId: contextDriverDbId,
@@ -1370,6 +1611,9 @@ async function submitEditLog() {
         fetchDriverLogsForSidePanel(contextDriverDbId);
         contextDriverName = name;
         contextDriverMob = mob;
+        contextDriverIqamaNo = iqamaNo;
+        contextDriverIqamaExp = iqamaExp;
+        contextDriverLicenceExp = licenceExp;
         contextDriverStart = start;
         $("#drvUpdateCurrentName").text(name);
         $("#drvUpdateCurrentMob").text(mob);
@@ -1387,6 +1631,9 @@ async function submitEditLog() {
           logId: id,
           driverName: name,
           mobile: mob,
+          iqamaNo: iqamaNo,
+          iqamaExp: iqamaExp,
+          licenceExp: licenceExp,
           workStart: start,
           workEnd: formatToDDMMMYYYY(end),
           statusRemark: $("#editLogStatusRemark").val().trim(),
@@ -1442,22 +1689,21 @@ function deleteDriverLog(id) {
 
 // FIX: Driver Strict Date Validation and Release Handling
 async function submitDriverUpdate() {
-  let nName = formatPersonName($("#drvUpdateNewName").val().trim());
-  let nMob = $("#drvUpdateNewMob").val().trim();
+  const combined = combineDualDriverFields();
+  let nName = combined.name;
+  let nMob = combined.mob;
 
   if (currentDriverModalMode === "current_update") {
     let nStartRaw = $("#drvUpdateNewStart").val();
     if (!nName) return showToast("Name is required", "error");
 
     let start = nStartRaw ? formatToDDMMMYYYY(nStartRaw) : "IDK";
-    let iqamaNo = $("#drvUpdateIqamaNo").val().trim();
-    let iqamaExpRaw = $("#drvUpdateIqamaExp").val();
-    let iqamaExp = iqamaExpRaw ? formatToDDMMMYYYY(iqamaExpRaw) : "";
-    let licenceExpRaw = $("#drvUpdateLicenceExp").val();
-    let licenceExp = licenceExpRaw ? formatToDDMMMYYYY(licenceExpRaw) : "";
-    let iqamaNote = formatPersonName($("#drvUpdateIqamaNote").val().trim());
-    let licenceNote = formatPersonName($("#drvUpdateLicenceNote").val().trim());
-    let nationality = formatPersonName($("#drvUpdateNationality").val().trim());
+    let iqamaNo = combined.iqamaNo;
+    let iqamaExp = combined.iqamaExp;
+    let licenceExp = combined.licenceExp;
+    let iqamaNote = combined.iqamaNote;
+    let licenceNote = combined.licenceNote;
+    let nationality = combined.nationality;
 
     showToast("Updating Current Driver...", "info");
 
@@ -1579,14 +1825,12 @@ async function submitDriverUpdate() {
     let endRaw = $("#drvUpdateEnd").val();
     let nStartRaw = $("#drvUpdateNewStart").val();
 
-    let iqamaNo = $("#drvUpdateIqamaNo").val().trim();
-    let iqamaExpRaw = $("#drvUpdateIqamaExp").val();
-    let iqamaExp = iqamaExpRaw ? formatToDDMMMYYYY(iqamaExpRaw) : "";
-    let licenceExpRaw = $("#drvUpdateLicenceExp").val();
-    let licenceExp = licenceExpRaw ? formatToDDMMMYYYY(licenceExpRaw) : "";
-    let iqamaNote = $("#drvUpdateIqamaNote").val().trim();
-    let licenceNote = $("#drvUpdateLicenceNote").val().trim();
-    let nationality = $("#drvUpdateNationality").val().trim();
+    let iqamaNo = combined.iqamaNo;
+    let iqamaExp = combined.iqamaExp;
+    let licenceExp = combined.licenceExp;
+    let iqamaNote = combined.iqamaNote;
+    let licenceNote = combined.licenceNote;
+    let nationality = combined.nationality;
 
     if (!endRaw)
       return showToast("Current Driver End Date is required", "error");
@@ -1638,6 +1882,9 @@ async function submitDriverUpdate() {
           newMob: nMob,
           newWorkStart: finalNewStart,
           statusRemark: $("#drvUpdateStatusRemark").val().trim(),
+          currentIqamaNo: contextDriverIqamaNo || "",
+          currentIqamaExp: contextDriverIqamaExp || "",
+          currentLicenceExp: contextDriverLicenceExp || "",
           iqamaNo: iqamaNo,
           iqamaExp: iqamaExp,
           licenceExp: licenceExp,
@@ -2556,46 +2803,38 @@ function renderTable(response, preserveState = true) {
     return {
       colName,
       isSN,
+      isPlate,
+      isCenter,
+      isRight,
       isPersonName: isPersonNameColumn(colName),
       tdClass,
       baseStyle,
     };
   });
 
-  const tbodyParts = [];
+  const tableDataArray = [];
   for (let r = 0; r < response.rows.length; r++) {
     const row = response.rows[r];
     const dbId = row.pop();
-    const cClass = conflictMap[dbId] || "";
-    const rowParts = [`<tr data-sheetrow="${dbId}" class="${cClass}">`];
     for (let index = 0; index < row.length; index++) {
       const meta = colMeta[index];
-      let cell = row[index];
-      if (meta.isPersonName && cell) {
-        cell = formatPersonName(cell);
+      if (meta.isPersonName && row[index]) {
+        row[index] = formatPersonName(row[index]);
       }
       if (meta.isSN) {
-        cell = snCounter++;
+        row[index] = snCounter++;
       }
-      let styleAttr = meta.baseStyle ? ` style="${meta.baseStyle}"` : "";
-      if (typeof cell === "string" && cell.includes("\n")) {
-        styleAttr = meta.baseStyle
-          ? ` style="white-space: pre-line !important; ${meta.baseStyle}"`
-          : ' style="white-space: pre-line !important;"';
-      }
-      rowParts.push(
-        `<td data-colname="${meta.colName}"${meta.tdClass}${styleAttr}>${cell}</td>`,
-      );
     }
-    rowParts.push("</tr>");
-    tbodyParts.push(rowParts.join(""));
+    row._dbId = dbId;
+    tableDataArray.push(row);
   }
-  tableEl.innerHTML = theadHtml + tbodyParts.join("") + "</tbody>";
+  tableEl.innerHTML = theadHtml + "<tbody></tbody>";
 
   // Pagination buttons purathekku povathe 1 2 3 ... 14 aayi churukkaan
   $.fn.DataTable.ext.pager.numbers_length = 5;
 
   erpDataTable = $("#erpTable").DataTable({
+    data: tableDataArray,
     deferRender: true,
     bDestroy: true,
     processing: true,
@@ -2605,14 +2844,44 @@ function renderTable(response, preserveState = true) {
       preserveState && currentOrder && currentOrder.length > 0
         ? currentOrder
         : [],
-    columnDefs: cachedHeaders
-      .map((h, idx) => {
-        if (isDateColumnHeader(h)) {
-          return { type: "date-custom", targets: idx };
-        }
-        return null;
-      })
-      .filter(Boolean),
+    createdRow: function (row, data) {
+      const dbId = data._dbId;
+      if (dbId) row.setAttribute("data-sheetrow", dbId);
+      const cClass = conflictMap[dbId];
+      if (cClass) row.classList.add(cClass);
+    },
+    columnDefs: [
+      {
+        targets: "_all",
+        createdCell: function (td, cellData, rowData, rowIdx, colIdx) {
+          const meta = colMeta[colIdx];
+          if (!meta) return;
+          td.setAttribute("data-colname", meta.colName);
+          if (meta.isSN) {
+            td.classList.add("sn-column");
+            td.style.width = "40px";
+            td.style.minWidth = "40px";
+            td.style.maxWidth = "40px";
+            td.style.textAlign = "center";
+          } else {
+            if (meta.isPlate) td.classList.add("plate-column");
+            if (meta.isCenter) td.style.textAlign = "center";
+            else if (meta.isRight) td.style.textAlign = "right";
+          }
+          if (typeof cellData === "string" && cellData.includes("\n")) {
+            td.style.setProperty("white-space", "pre-line", "important");
+          }
+        },
+      },
+      ...cachedHeaders
+        .map((h, idx) => {
+          if (isDateColumnHeader(h)) {
+            return { type: "date-custom", targets: idx };
+          }
+          return null;
+        })
+        .filter(Boolean),
+    ],
     colReorder: { realtime: false },
     orderCellsTop: true,
     language: {
@@ -2640,7 +2909,9 @@ function renderTable(response, preserveState = true) {
       const sIdx = _cachedStatusIdx;
       let statusVal = "";
       if (sIdx !== -1) {
-        statusVal = String(data[sIdx] || "").trim().toLowerCase();
+        statusVal = String(data[sIdx] || "")
+          .trim()
+          .toLowerCase();
         row.classList.remove(
           "status-released",
           "status-replaced",
@@ -2649,7 +2920,8 @@ function renderTable(response, preserveState = true) {
         );
         if (statusVal === "released") row.classList.add("status-released");
         else if (statusVal === "replaced") row.classList.add("status-replaced");
-        else if (statusVal === "mobilizing") row.classList.add("status-mobilizing");
+        else if (statusVal === "mobilizing")
+          row.classList.add("status-mobilizing");
         else if (statusVal === "ideal") row.classList.add("status-ideal");
       }
 
@@ -2703,24 +2975,29 @@ function renderTable(response, preserveState = true) {
             cellData &&
             String(cellData).trim() !== ""
           ) {
-            const parsedDateStr = convertToInputDate(cellData);
-            if (parsedDateStr) {
-              const expDate = new Date(`${parsedDateStr}T00:00:00`);
-              if (!isNaN(expDate.getTime())) {
-                expDate.setHours(0, 0, 0, 0);
-                const diffDays = Math.ceil(
-                  (expDate.getTime() - todayMs) / 86400000,
+            const diffDays = getWorstExpiryDiffDays(cellData, todayMs);
+            if (diffDays !== null) {
+              if (diffDays < 0) {
+                td.style.setProperty(
+                  "background-color",
+                  "#800000",
+                  "important",
                 );
-                if (diffDays < 0) {
-                  td.style.setProperty("background-color", "#800000", "important");
-                  td.style.setProperty("color", "#ffffff", "important");
-                } else if (diffDays <= 15) {
-                  td.style.setProperty("background-color", "#FF9999", "important");
-                  td.style.setProperty("color", "#000000", "important");
-                } else if (diffDays <= 30) {
-                  td.style.setProperty("background-color", "#FFFF71", "important");
-                  td.style.setProperty("color", "#000000", "important");
-                }
+                td.style.setProperty("color", "#ffffff", "important");
+              } else if (diffDays <= 15) {
+                td.style.setProperty(
+                  "background-color",
+                  "#FF9999",
+                  "important",
+                );
+                td.style.setProperty("color", "#000000", "important");
+              } else if (diffDays <= 30) {
+                td.style.setProperty(
+                  "background-color",
+                  "#FFFF71",
+                  "important",
+                );
+                td.style.setProperty("color", "#000000", "important");
               }
             }
           }
@@ -3229,25 +3506,11 @@ function openFilterMenu(event, colName, iconElement) {
         let cellColor = "__COLOR_NONE__";
 
         if (statusVal === "running") {
-          let dateStr = rowData[fIdx];
-          if (dateStr && String(dateStr).trim() !== "") {
-            let parsedDateStr = convertToInputDate(dateStr);
-            if (parsedDateStr) {
-              let expDate = new Date(`${parsedDateStr}T00:00:00`);
-              if (!isNaN(expDate.getTime())) {
-                let today = new Date();
-                today.setHours(0, 0, 0, 0);
-                expDate.setHours(0, 0, 0, 0);
-                let diffDays = Math.ceil(
-                  (expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
-                );
-                if (diffDays < 0) cellColor = "__COLOR_EXPIRED__";
-                else if (diffDays >= 0 && diffDays <= 15)
-                  cellColor = "__COLOR_15_DAYS__";
-                else if (diffDays > 15 && diffDays <= 30)
-                  cellColor = "__COLOR_30_DAYS__";
-              }
-            }
+          let diffDays = getWorstExpiryDiffDays(rowData[fIdx], _cachedTodayMs);
+          if (diffDays !== null) {
+            if (diffDays < 0) cellColor = "__COLOR_EXPIRED__";
+            else if (diffDays <= 15) cellColor = "__COLOR_15_DAYS__";
+            else if (diffDays <= 30) cellColor = "__COLOR_30_DAYS__";
           }
         }
         if (colorFilterVal !== cellColor) {
@@ -3320,10 +3583,13 @@ function openFilterMenu(event, colName, iconElement) {
   });
 
   let allData = Array.from(allOptions).sort(),
-    isDateCol = false;
-  if (allData.length > 0) {
+    isDateCol = isDateColumnHeader(colName);
+  if (!isDateCol && allData.length > 0) {
     let sample = allData.find((v) => v && v.trim() !== "");
-    if (sample && /^\d{2}-[a-zA-Z]{3}-\d{4}$/.test(sample.trim()))
+    if (
+      sample &&
+      /^\d{1,2}-[a-zA-Z]{3}-\d{2,4}$/.test(sample.trim().split(/\s+/)[0])
+    )
       isDateCol = true;
   }
   let previouslySelected = activeFilters[colName] || [],
@@ -3361,21 +3627,54 @@ function openFilterMenu(event, colName, iconElement) {
         Nov: 11,
         Dec: 12,
       };
+    const dateKeyToVals = {};
+    const otherDateVals = [];
     allData.forEach((val) => {
       if (!val || val.trim() === "") {
         hasBlank = true;
         return;
       }
-      let p = convertToInputDate(val).split("-");
-      if (p.length === 3) {
-        let d = p[2],
-          originalParts = val.split(/[\/\- \.]/),
-          m = originalParts[1].substring(0, 3),
-          y = p[0];
+      const firstDatePart = val.trim().split(/\s+/)[0];
+      const parts = firstDatePart.split(/[\/\- \.]/);
+      let y = "",
+        m = "",
+        d = "";
+
+      if (parts.length === 3) {
+        if (/^\d{4}$/.test(parts[0])) {
+          // YYYY-MM-DD (or Hijri YYYY/MM/DD)
+          y = parts[0];
+          const moNum = parseInt(parts[1], 10);
+          m = !isNaN(moNum) && moNum >= 1 && moNum <= 12 ? monthNames[moNum - 1] : "";
+          d = parts[2].padStart(2, "0");
+        } else {
+          // DD-MMM-YYYY / DD-MM-YYYY / DD-MMM-YY
+          d = parts[0].padStart(2, "0");
+          const yrNum = parts[2].length === 2 ? "20" + parts[2] : parts[2];
+          y = /^\d{4}$/.test(yrNum) ? yrNum : "";
+          if (/^\d+$/.test(parts[1])) {
+            const moNum = parseInt(parts[1], 10);
+            m = moNum >= 1 && moNum <= 12 ? monthNames[moNum - 1] : "";
+          } else {
+            const mRaw = parts[1].substring(0, 3);
+            const mCap = mRaw.charAt(0).toUpperCase() + mRaw.slice(1).toLowerCase();
+            m = monthOrder[mCap] ? mCap : "";
+          }
+        }
+      }
+
+      const yInt = parseInt(y, 10);
+      const dInt = parseInt(d, 10);
+      if (y && m && monthOrder[m] && yInt >= 1900 && yInt <= 2100 && dInt >= 1 && dInt <= 31) {
         if (!dateTree[y]) dateTree[y] = {};
         if (!dateTree[y][m]) dateTree[y][m] = [];
         if (!dateTree[y][m].includes(d)) dateTree[y][m].push(d);
-      } else hasBlank = true;
+        const key = `${y}_${m}_${d}`;
+        if (!dateKeyToVals[key]) dateKeyToVals[key] = [];
+        dateKeyToVals[key].push(val);
+      } else {
+        otherDateVals.push(val);
+      }
     });
 
     if (hasBlank) {
@@ -3397,23 +3696,29 @@ function openFilterMenu(event, colName, iconElement) {
             dateTree[year][month]
               .sort((a, b) => parseInt(a) - parseInt(b))
               .forEach((day) => {
-                let dId = `flt_d_${year}_${month}_${day}`,
-                  matchStr = `${day}-${month}-${year}`,
-                  exactVal =
-                    allData.find(
-                      (v) =>
-                        v &&
-                        v.trim().toLowerCase() === matchStr.toLowerCase(),
-                    ) || matchStr,
-                  isChecked =
-                    isAllSelected || previouslySelected.includes(exactVal);
-                yearHtml += `<div class="filter-item filter-row-item"><input type="checkbox" id="${dId}" value="${exactVal}" ${isChecked ? "checked" : ""} class="col-filter-cb leaf-cb day-cb" data-year="${year}" data-month="${month}"><label for="${dId}" style="color:#64748b;">${day}</label></div>`;
+                const key = `${year}_${month}_${day}`;
+                const valsForDay = dateKeyToVals[key] || [
+                  `${day}-${month}-${year}`,
+                ];
+                valsForDay.forEach((exactVal, idx) => {
+                  let dId = `flt_d_${year}_${month}_${day}_${idx}`,
+                    isChecked =
+                      isAllSelected || previouslySelected.includes(exactVal);
+                  yearHtml += `<div class="filter-item filter-row-item"><input type="checkbox" id="${dId}" value="${escFilterHtml(exactVal)}" ${isChecked ? "checked" : ""} class="col-filter-cb leaf-cb day-cb" data-year="${year}" data-month="${month}"><label for="${dId}" style="color:#64748b;">${day}${valsForDay.length > 1 ? ` (${escFilterHtml(exactVal)})` : ""}</label></div>`;
+                });
               });
             yearHtml += `</div></div>`;
           });
         yearHtml += `</div></div>`;
         listContainer.append(yearHtml);
       });
+    otherDateVals.forEach((val, idx) => {
+      let id = `flt_other_${idx}`,
+        isChecked = isAllSelected || previouslySelected.includes(val);
+      listContainer.append(
+        `<div class="filter-item filter-row-item" style="padding-left:15px;"><input type="checkbox" id="${id}" value="${escFilterHtml(val)}" ${isChecked ? "checked" : ""} class="col-filter-cb leaf-cb"><label for="${id}">${escFilterHtml(val)}</label></div>`,
+      );
+    });
     updateParentCheckboxes();
     $(".year-cb").on("change", function () {
       let y = $(this).data("year"),
@@ -4027,8 +4332,38 @@ function openAddEntryModal(dbId = null, clone = false) {
     "directions_car",
     sec1Html,
   );
+  const modalDualDriverBlock = sec3Html
+    ? `
+      <div style="grid-column: 1 / -1; margin-top: 6px;">
+        <button type="button" id="btnModalDualDriver" class="btn btn-outline" onclick="toggleModalDualDriver()" style="font-size: 12px; font-weight: 600; border-style: dashed; color: #0284c7; border-color: #38bdf8; background: #f0f9ff;">
+          <span class="material-icons" style="font-size: 16px;">group_add</span>
+          + Add Dual Driver (2nd Shift)
+        </button>
+        <div id="modalDualDriverSection" style="display: none; margin-top: 10px; padding: 12px; border: 1px dashed #38bdf8; border-radius: 8px; background: #f0f9ff;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <span style="font-size: 12px; font-weight: 700; color: #0284c7;">2ND SHIFT / DUAL DRIVER DETAILS</span>
+            <button type="button" onclick="toggleModalDualDriver(false)" style="border: none; background: transparent; color: #dc2626; font-size: 12px; font-weight: 700; cursor: pointer;">Remove</button>
+          </div>
+          <div class="entry-section-grid">
+            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Name</label><input type="text" class="modal-input" id="mDrv2Name"></div>
+            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Mobile</label><input type="text" class="modal-input" id="mDrv2Mob"></div>
+            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Nationality</label><input type="text" class="modal-input" id="mDrv2Nat"></div>
+            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Iqama Number</label><input type="text" class="modal-input" id="mDrv2IqamaNo"></div>
+            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Iqama Expire Date</label><input type="date" class="modal-input" id="mDrv2IqamaExp"></div>
+            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 License Expire Date</label><input type="date" class="modal-input" id="mDrv2LicExp"></div>
+            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Iqama Note</label><input type="text" class="modal-input" id="mDrv2IqamaNote"></div>
+            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Licence Note</label><input type="text" class="modal-input" id="mDrv2LicNote"></div>
+          </div>
+        </div>
+      </div>`
+    : "";
+
   fullFormHtml += wrapSection("2. Owner Info", "badge", sec2Html);
-  fullFormHtml += wrapSection("3. Driver Info", "person", sec3Html);
+  fullFormHtml += wrapSection(
+    "3. Driver Info",
+    "person",
+    sec3Html + modalDualDriverBlock,
+  );
   fullFormHtml += wrapSection(
     "4. Co-Ordinators Info",
     "support_agent",
@@ -4154,8 +4489,51 @@ function openAddEntryModal(dbId = null, clone = false) {
       }
 
       let val = $row.find(`td[data-colname="${colName}"]`).text().trim();
-      if ($(this).attr("type") === "date" && val) {
-        $(this).val(convertToInputDate(val));
+      const firstLine = val.split(/\r?\n/)[0].trim();
+      if (colClean === "DRIVERNAME" && val.includes("\n")) {
+        const lines = val.split(/\r?\n/);
+        $(this).val(lines[0].replace(/^\d+\.\s*/, "").trim());
+        $("#mDrv2Name").val((lines[1] || "").replace(/^\d+\.\s*/, "").trim());
+        toggleModalDualDriver(true);
+      } else if (
+        val.includes("\n") &&
+        [
+          "MOBILE",
+          "MOBILES",
+          "NATIONALITY",
+          "IQAMANUMBER",
+          "IQAMANO",
+          "IQAMAEXPIREDATE",
+          "IQAMAEXPIRE",
+          "LICENSEEXPIREDATE",
+          "LICENCEEXPIREDATE",
+          "LICENSEEXPIRE",
+          "LICENCEEXPIRE",
+          "IQAMANOTE",
+          "LICENCENOTE",
+          "LICENSENOTE",
+        ].includes(colClean)
+      ) {
+        const lines = val.split(/\r?\n/);
+        const l1 = (lines[0] || "").trim();
+        const l2 = (lines[1] || "").trim();
+        $(this).val(
+          $(this).attr("type") === "date" && l1 ? convertToInputDate(l1) : l1,
+        );
+        if (colClean === "MOBILE" || colClean === "MOBILES")
+          $("#mDrv2Mob").val(l2);
+        else if (colClean === "NATIONALITY") $("#mDrv2Nat").val(l2);
+        else if (colClean === "IQAMANUMBER" || colClean === "IQAMANO")
+          $("#mDrv2IqamaNo").val(l2);
+        else if (colClean.includes("IQAMAEXPIRE"))
+          $("#mDrv2IqamaExp").val(l2 ? convertToInputDate(l2) : "");
+        else if (colClean.includes("LICEN")) {
+          if (colClean.includes("NOTE")) $("#mDrv2LicNote").val(l2);
+          else $("#mDrv2LicExp").val(l2 ? convertToInputDate(l2) : "");
+        } else if (colClean === "IQAMANOTE") $("#mDrv2IqamaNote").val(l2);
+        toggleModalDualDriver(true);
+      } else if ($(this).attr("type") === "date" && firstLine) {
+        $(this).val(convertToInputDate(firstLine));
       } else {
         $(this).val(val);
       }
@@ -4327,6 +4705,22 @@ function openAddEntryModal(dbId = null, clone = false) {
   $("#entryModalOverlay").css("display", "flex");
 }
 
+function toggleModalDualDriver(forceState) {
+  const sec = $("#modalDualDriverSection");
+  const show =
+    typeof forceState === "boolean" ? forceState : !sec.is(":visible");
+  if (show) {
+    sec.slideDown(150);
+    $("#btnModalDualDriver").hide();
+  } else {
+    sec.slideUp(150);
+    $("#btnModalDualDriver").show();
+    $(
+      "#mDrv2Name, #mDrv2Mob, #mDrv2Nat, #mDrv2IqamaNo, #mDrv2IqamaExp, #mDrv2LicExp, #mDrv2IqamaNote, #mDrv2LicNote",
+    ).val("");
+  }
+}
+
 async function submitNewEntry(keepOpen = false) {
   let rowDataObj = {};
   $(".entry-input").each(function () {
@@ -4346,6 +4740,57 @@ async function submitNewEntry(keepOpen = false) {
     else if (isPersonNameColumn(cName) && val) val = formatPersonName(val);
     rowDataObj[$(this).data("colname")] = val;
   });
+
+  if ($("#modalDualDriverSection").is(":visible")) {
+    const d2Name = formatPersonName($("#mDrv2Name").val().trim());
+    const d2Mob = $("#mDrv2Mob").val().trim();
+    const d2Nat = formatPersonName($("#mDrv2Nat").val().trim());
+    const d2IqamaNo = $("#mDrv2IqamaNo").val().trim();
+    const d2IqamaExp = $("#mDrv2IqamaExp").val()
+      ? formatToDDMMMYYYY($("#mDrv2IqamaExp").val())
+      : "";
+    const d2LicExp = $("#mDrv2LicExp").val()
+      ? formatToDDMMMYYYY($("#mDrv2LicExp").val())
+      : "";
+    const d2IqamaNote = formatPersonName($("#mDrv2IqamaNote").val().trim());
+    const d2LicNote = formatPersonName($("#mDrv2LicNote").val().trim());
+
+    if (d2Name || d2Mob || d2IqamaNo || d2IqamaExp || d2LicExp) {
+      const findKey = (norms) =>
+        Object.keys(rowDataObj).find((k) =>
+          norms.includes(k.replace(/[^A-Z0-9]/gi, "").toUpperCase()),
+        );
+      const mergePair = (norms, v2, isName = false) => {
+        const key = findKey(norms);
+        if (!key) return;
+        const v1 = String(rowDataObj[key] || "").trim();
+        if (isName) {
+          const clean1 = v1.replace(/^\d+\.\s*/, "").trim();
+          const clean2 = v2.replace(/^\d+\.\s*/, "").trim();
+          rowDataObj[key] = `1. ${clean1}\n2. ${clean2}`;
+        } else {
+          rowDataObj[key] = `${v1}\n${v2}`.trimEnd();
+        }
+      };
+
+      mergePair(["DRIVERNAME"], d2Name, true);
+      mergePair(["MOBILE", "MOBILES", "DRIVERMOBILE"], d2Mob);
+      mergePair(["NATIONALITY"], d2Nat);
+      mergePair(["IQAMANUMBER", "IQAMANO"], d2IqamaNo);
+      mergePair(["IQAMAEXPIREDATE", "IQAMAEXPIRE"], d2IqamaExp);
+      mergePair(
+        [
+          "LICENSEEXPIREDATE",
+          "LICENCEEXPIREDATE",
+          "LICENSEEXPIRE",
+          "LICENCEEXPIRE",
+        ],
+        d2LicExp,
+      );
+      mergePair(["IQAMANOTE"], d2IqamaNote);
+      mergePair(["LICENCENOTE", "LICENSENOTE"], d2LicNote);
+    }
+  }
 
   // 🟢 FIX: DRIVER START DATE എംപ്റ്റി ആണെങ്കിൽ WORK START ഓട്ടോമാറ്റിക് ആയി വെക്കുന്നു
   let wsColKey = Object.keys(rowDataObj).find(
@@ -4766,6 +5211,70 @@ function attachEditListeners() {
 
       let oldVal = $cell.text(),
         sheetRow = $cell.closest("tr").data("sheetrow");
+
+      const dualProtectedCols = [
+        "MOBILE",
+        "MOBILES",
+        "IQAMA NUMBER",
+        "IQAMA NO",
+        "IQAMA EXPIRE DATE",
+        "IQAMA EXPIRE",
+        "LICENSE EXPIRE DATE",
+        "LICENCE EXPIRE DATE",
+        "LICENSE EXPIRE",
+        "LICENCE EXPIRE",
+        "IQAMA NOTE",
+        "LICENCE NOTE",
+        "LICENSE NOTE",
+        "NATIONALITY",
+      ];
+      let $tr = $cell.closest("tr");
+      let drvCellTxt = $tr.find('td[data-colname="Driver Name"]').text().trim();
+      if (
+        dualProtectedCols.includes(colUpper) &&
+        (oldVal.includes("\n") || drvCellTxt.includes("\n"))
+      ) {
+        let plateIdx = cachedHeaders.findIndex(
+          (h) => h.trim().toLowerCase() === "plate number",
+        );
+        let getRowColVal = (matchStr) => {
+          let foundH = cachedHeaders.find(
+            (h) =>
+              h.replace(/\s+/g, "").toUpperCase() ===
+              matchStr.replace(/\s+/g, "").toUpperCase(),
+          );
+          return foundH
+            ? $tr.find(`td[data-colname="${foundH}"]`).text().trim()
+            : "";
+        };
+        contextDriverDbId = sheetRow;
+        contextDriverPlate =
+          plateIdx !== -1 ? $tr.find("td").eq(plateIdx).text().trim() : "";
+        contextDriverName = getRowColVal("DRIVERNAME");
+        contextDriverMob = getRowColVal("MOBILE");
+        contextDriverStart =
+          getRowColVal("DRIVERSTARTDATE") || getRowColVal("DRIVERSTART") || "";
+        contextDriverIqamaNo =
+          getRowColVal("IQAMANUMBER") || getRowColVal("IQAMANO");
+        contextDriverIqamaExp =
+          getRowColVal("IQAMAEXPIREDATE") || getRowColVal("IQAMAEXPIRE");
+        contextDriverLicenceExp =
+          getRowColVal("LICENSEEXPIREDATE") ||
+          getRowColVal("LICENCEEXPIREDATE") ||
+          getRowColVal("LICENSEEXPIRE") ||
+          getRowColVal("LICENCEEXPIRE");
+        contextDriverIqamaNote = getRowColVal("IQAMANOTE");
+        contextDriverLicenceNote =
+          getRowColVal("LICENCENOTE") || getRowColVal("LICENSENOTE");
+        contextDriverNationality = getRowColVal("NATIONALITY");
+        handleDriverAction("update");
+        setDriverMode("current_update");
+        showToast(
+          "Dual driver record — edit safely in Driver Management!",
+          "info",
+        );
+        return;
+      }
 
       // Helper function to open cell (Safe Fallback)
       const openCellForEditing = () => {

@@ -77,7 +77,9 @@ module.exports = function (pool, middlewares, helpers) {
 
     if (syncSite) {
       const siteCol = findDataKey(rowObj, ["SITE", "SITENAME"], "SITE");
-      const rawSite = String(rowObj[siteCol] || "").replace(/\s+/g, " ").trim();
+      const rawSite = String(rowObj[siteCol] || "")
+        .replace(/\s+/g, " ")
+        .trim();
       const siteKey = rawSite.toUpperCase();
       const projCol = findDataKey(rowObj, ["PROJECTNAME"], "Project Name");
 
@@ -96,8 +98,14 @@ module.exports = function (pool, middlewares, helpers) {
     }
 
     if (syncOwner) {
-      const ownerCol = findDataKey(rowObj, ["OWNERNAME", "OWNER"], "OWNER NAME");
-      const rawOwner = String(rowObj[ownerCol] || "").replace(/\s+/g, " ").trim();
+      const ownerCol = findDataKey(
+        rowObj,
+        ["OWNERNAME", "OWNER"],
+        "OWNER NAME",
+      );
+      const rawOwner = String(rowObj[ownerCol] || "")
+        .replace(/\s+/g, " ")
+        .trim();
       const ownerKey = rawOwner.toUpperCase();
       const vatCol = findDataKey(rowObj, ["VATNO"], "VAT No");
       const crnCol = findDataKey(rowObj, ["CRN", "CRNO"], "CRN");
@@ -181,12 +189,19 @@ module.exports = function (pool, middlewares, helpers) {
 
   router.post("/site-projects/save", verifyToken, async (req, res) => {
     if (!["Admin", "Super Admin"].includes(req.user.role)) {
-      return res.status(403).json({ success: false, message: "Admin access required." });
+      return res
+        .status(403)
+        .json({ success: false, message: "Admin access required." });
     }
-    const rawSite = String(req.body.site_name || "").replace(/\s+/g, " ").trim();
+    const rawSite = String(req.body.site_name || "")
+      .replace(/\s+/g, " ")
+      .trim();
     const projectName = String(req.body.project_name || "").trim();
     if (!rawSite || !projectName) {
-      return res.status(400).json({ success: false, message: "Site Name and Project Name are required." });
+      return res.status(400).json({
+        success: false,
+        message: "Site Name and Project Name are required.",
+      });
     }
     const siteKey = rawSite.toUpperCase();
 
@@ -235,10 +250,14 @@ module.exports = function (pool, middlewares, helpers) {
 
   router.post("/site-projects/delete", verifyToken, async (req, res) => {
     if (!["Admin", "Super Admin"].includes(req.user.role)) {
-      return res.status(403).json({ success: false, message: "Admin access required." });
+      return res
+        .status(403)
+        .json({ success: false, message: "Admin access required." });
     }
     try {
-      await pool.query("DELETE FROM site_project_mappings WHERE id = $1", [req.body.id]);
+      await pool.query("DELETE FROM site_project_mappings WHERE id = $1", [
+        req.body.id,
+      ]);
       res.json({ success: true });
     } catch (error) {
       handleError(res, error, req.user.role, "DELETE_SITE_PROJECT");
@@ -1328,12 +1347,18 @@ module.exports = function (pool, middlewares, helpers) {
         let payload = { [colName]: newValue };
         let simulatedRow = { ...currentData, ...payload };
 
-        const colNormEdit = String(colName || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+        const colNormEdit = String(colName || "")
+          .replace(/[^A-Z0-9]/gi, "")
+          .toUpperCase();
         if (["SITE", "SITENAME", "OWNER", "OWNERNAME"].includes(colNormEdit)) {
-          const syncedFields = await syncProjectAndOwnerFields(client, simulatedRow, {
-            syncSite: ["SITE", "SITENAME"].includes(colNormEdit),
-            syncOwner: ["OWNER", "OWNERNAME"].includes(colNormEdit),
-          });
+          const syncedFields = await syncProjectAndOwnerFields(
+            client,
+            simulatedRow,
+            {
+              syncSite: ["SITE", "SITENAME"].includes(colNormEdit),
+              syncOwner: ["OWNER", "OWNERNAME"].includes(colNormEdit),
+            },
+          );
           Object.assign(payload, syncedFields);
         }
 
@@ -1467,7 +1492,10 @@ module.exports = function (pool, middlewares, helpers) {
 
       await autoClosePreviousRecord(pool, plate, wsValNew);
 
-      await syncProjectAndOwnerFields(pool, rowDataObj, { syncSite: true, syncOwner: true });
+      await syncProjectAndOwnerFields(pool, rowDataObj, {
+        syncSite: true,
+        syncOwner: true,
+      });
 
       await pool.query(
         "INSERT INTO erp_records (sn, plate_number, site, record_data) VALUES ($1, $2, $3, $4)",
@@ -1595,7 +1623,10 @@ module.exports = function (pool, middlewares, helpers) {
         let calculatedUpdates = calculateDependentFields(rowObj);
         Object.assign(rowObj, calculatedUpdates);
 
-        await syncProjectAndOwnerFields(client, rowObj, { syncSite: true, syncOwner: true });
+        await syncProjectAndOwnerFields(client, rowObj, {
+          syncSite: true,
+          syncOwner: true,
+        });
 
         await client.query(
           "INSERT INTO erp_records (sn, plate_number, site, record_data) VALUES ($1, $2, $3, $4)",
@@ -1906,6 +1937,9 @@ module.exports = function (pool, middlewares, helpers) {
         newMob,
         newWorkStart,
         statusRemark,
+        currentIqamaNo,
+        currentIqamaExp,
+        currentLicenceExp,
         iqamaNo,
         iqamaExp,
         licenceExp,
@@ -1932,6 +1966,9 @@ module.exports = function (pool, middlewares, helpers) {
           id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
           name: currentDriver,
           mob: currentMob || "",
+          iqama_no: currentIqamaNo || "",
+          iqama_exp: currentIqamaExp || "",
+          licence_exp: currentLicenceExp || "",
           start: oldWorkStart || "IDK",
           end: finalWorkEnd,
           status_remark: statusRemark || "",
@@ -2109,6 +2146,18 @@ module.exports = function (pool, middlewares, helpers) {
 
       let currentDriverName = recData[getCol("DRIVER NAME")];
       let currentMob = recData[getCol("MOBILE")];
+      let currentIqamaNo =
+        recData[getCol("IQAMA NUMBER")] || recData[getCol("IQAMA NO")] || "";
+      let currentIqamaExp =
+        recData[getCol("IQAMA EXPIRE DATE")] ||
+        recData[getCol("IQAMA EXPIRE")] ||
+        "";
+      let currentLicenceExp =
+        recData[getCol("LICENSE EXPIRE DATE")] ||
+        recData[getCol("LICENCE EXPIRE DATE")] ||
+        recData[getCol("LICENSE EXPIRE")] ||
+        recData[getCol("LICENCE EXPIRE")] ||
+        "";
       let currentStart =
         recData[getCol("DRIVER START DATE")] ||
         recData["driver_start_date"] ||
@@ -2122,6 +2171,9 @@ module.exports = function (pool, middlewares, helpers) {
           id: "current",
           name: currentDriverName.trim(),
           mob: currentMob || "-",
+          iqama_no: currentIqamaNo || "-",
+          iqama_exp: currentIqamaExp || "-",
+          licence_exp: currentLicenceExp || "-",
           start: currentStart || "IDK",
           end: "Present",
           updated_by: "Active Driver",
@@ -2158,6 +2210,9 @@ module.exports = function (pool, middlewares, helpers) {
         logId,
         driverName,
         mobile,
+        iqamaNo,
+        iqamaExp,
+        licenceExp,
         workStart,
         workEnd,
         statusRemark,
@@ -2181,6 +2236,12 @@ module.exports = function (pool, middlewares, helpers) {
 
       prevData.driver_history[logIndex].name = driverName;
       prevData.driver_history[logIndex].mob = mobile;
+      if (iqamaNo !== undefined)
+        prevData.driver_history[logIndex].iqama_no = iqamaNo;
+      if (iqamaExp !== undefined)
+        prevData.driver_history[logIndex].iqama_exp = iqamaExp;
+      if (licenceExp !== undefined)
+        prevData.driver_history[logIndex].licence_exp = licenceExp;
       prevData.driver_history[logIndex].start = workStart || "IDK";
       prevData.driver_history[logIndex].end = workEnd || "01-Jan-1990";
       prevData.driver_history[logIndex].status_remark = statusRemark || "";
