@@ -289,10 +289,201 @@ function buildUserMenu() {
   }
   menu.insertAdjacentHTML(
     "beforeend",
-    `<button class="user-dropdown-item danger" onclick="performLogout()"><span class="material-icons" style="font-size:16px;">logout</span> Logout</button>`,
+    `<button class="user-dropdown-item" onclick="exportDatabaseAsPDF()"><span class="material-icons" style="font-size:16px; color:#dc2626;">picture_as_pdf</span> Export as PDF</button><div class="user-dropdown-divider"></div><button class="user-dropdown-item danger" onclick="performLogout()"><span class="material-icons" style="font-size:16px;">logout</span> Logout</button>`,
   );
 }
 buildUserMenu();
+
+async function exportDatabaseAsPDF() {
+  const menu = document.getElementById("userDropdownMenu");
+  if (menu) menu.classList.remove("show");
+
+  if (!erpDataTable) {
+    showToast("Table data is not loaded yet!", "warning");
+    return;
+  }
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showToast("PDF library not loaded!", "error");
+    return;
+  }
+
+  Swal.fire({
+    title: "Generating PDF...",
+    text: "Please wait while we prepare your document",
+    allowOutsideClick: false,
+    allowEscapeKey: false,
+    didOpen: () => Swal.showLoading(),
+  });
+  await new Promise((r) => setTimeout(r, 50));
+
+  try {
+    const visibleHeaders = [];
+    const colIndices = [];
+    erpDataTable.columns({ visible: true }).every(function (idx) {
+      const title =
+        $(this.header()).find(".col-title-text").text().trim() ||
+        $(this.header()).text().trim();
+      visibleHeaders.push(title);
+      colIndices.push(idx);
+    });
+
+    const tmpDiv = document.createElement("div");
+    const cleanCellText = (val) => {
+      if (val === null || val === undefined) return "";
+      const str = String(val);
+      if (!str.includes("<") && !str.includes("&")) return str.trim();
+      tmpDiv.innerHTML = str;
+      return (tmpDiv.textContent || tmpDiv.innerText || "").trim();
+    };
+
+    const visibleRows = [];
+    erpDataTable.rows({ search: "applied" }).every(function () {
+      const rowData = this.data();
+      visibleRows.push(colIndices.map((idx) => cleanCellText(rowData[idx])));
+    });
+
+    if (visibleRows.length === 0) {
+      showToast("No visible rows to export!", "warning");
+      return;
+    }
+
+    const wrapColNames = new Set([
+      "information received by",
+      "remark",
+      "remarks",
+    ]);
+    const statusColIdx = visibleHeaders.findIndex(
+      (h) => h.trim().toUpperCase() === "STATUS",
+    );
+
+    const { jsPDF } = window.jspdf;
+    const margin = 12;
+    const fontSize = 8.5;
+    const headerFontSize = 9;
+    const cellPadX = 10;
+    const wrapMaxWidth = 145;
+
+    // Measure exact fit-to-content widths
+    const measureDoc = new jsPDF({
+      orientation: "landscape",
+      unit: "pt",
+      format: [2000, 2000],
+    });
+
+    const colWidths = visibleHeaders.map((hdr, cIdx) => {
+      measureDoc.setFont("helvetica", "bold");
+      measureDoc.setFontSize(headerFontSize);
+      let maxW =
+        measureDoc.getTextWidth(String(hdr).toUpperCase()) + cellPadX + 4;
+
+      measureDoc.setFont("helvetica", "normal");
+      measureDoc.setFontSize(fontSize);
+      for (let r = 0; r < visibleRows.length; r++) {
+        const txt = String(visibleRows[r][cIdx] || "");
+        if (!txt) continue;
+        const lines = txt.split(/\r?\n/);
+        for (const line of lines) {
+          const w = measureDoc.getTextWidth(line) + cellPadX;
+          if (w > maxW) maxW = w;
+        }
+      }
+
+      const isWrapCol = wrapColNames.has(hdr.trim().toLowerCase());
+      if (isWrapCol) {
+        return Math.min(wrapMaxWidth, Math.max(85, Math.ceil(maxW)));
+      }
+      return Math.max(42, Math.ceil(maxW));
+    });
+
+    const maxPdfDim = 14000;
+    const totalTableWidth = colWidths.reduce((a, b) => a + b, 0);
+    const pageWidth = Math.min(maxPdfDim, totalTableWidth + margin * 2);
+
+    const columnStyles = {};
+    visibleHeaders.forEach((hdr, idx) => {
+      const isWrapCol = wrapColNames.has(hdr.trim().toLowerCase());
+      columnStyles[idx] = {
+        cellWidth: colWidths[idx],
+        overflow: isWrapCol ? "linebreak" : "visible",
+        halign: "left",
+      };
+    });
+
+    const buildTableConfig = () => ({
+      head: [visibleHeaders.map((h) => h.toUpperCase())],
+      body: visibleRows,
+      startY: margin,
+      margin: { top: margin, right: margin, bottom: margin, left: margin },
+      tableWidth: totalTableWidth,
+      theme: "grid",
+      pageBreak: "auto",
+      rowPageBreak: "avoid",
+      showHead: "everyPage",
+      styles: {
+        font: "helvetica",
+        fontSize: fontSize,
+        cellPadding: { top: 4, right: 5, bottom: 4, left: 5 },
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        lineWidth: 0.5,
+        valign: "middle",
+      },
+      headStyles: {
+        fillColor: [0, 176, 240],
+        textColor: [255, 255, 255],
+        fontStyle: "bold",
+        fontSize: headerFontSize,
+        halign: "center",
+        valign: "middle",
+      },
+      columnStyles,
+      didParseCell: function (data) {
+        if (data.section === "body" && statusColIdx !== -1) {
+          const st = String(visibleRows[data.row.index]?.[statusColIdx] || "")
+            .trim()
+            .toLowerCase();
+          if (st === "replaced") {
+            data.cell.styles.fillColor = [255, 229, 204];
+          } else if (st === "released") {
+            data.cell.styles.fillColor = [255, 204, 204];
+          }
+        }
+      },
+    });
+
+    // Dry-run within 14000pt limit to check if it fits on 1 page or needs clean pagination
+    const dryDoc = new jsPDF({
+      orientation: pageWidth >= maxPdfDim ? "landscape" : "portrait",
+      unit: "pt",
+      format: [Math.max(pageWidth, 500), maxPdfDim],
+    });
+    dryDoc.autoTable(buildTableConfig());
+    const totalPages = dryDoc.internal.getNumberOfPages();
+    const finalY = dryDoc.lastAutoTable.finalY || margin + 100;
+    const pageHeight =
+      totalPages > 1
+        ? maxPdfDim
+        : Math.min(maxPdfDim, Math.ceil(finalY + margin));
+
+    const finalDoc = new jsPDF({
+      orientation: pageWidth >= pageHeight ? "landscape" : "portrait",
+      unit: "pt",
+      format: [pageWidth, pageHeight],
+    });
+    finalDoc.autoTable(buildTableConfig());
+
+    finalDoc.save(
+      `Master_Data_Base_${new Date().toLocaleDateString("en-CA")}.pdf`,
+    );
+    Swal.close();
+    showToast("PDF Downloaded Successfully!", "success");
+  } catch (err) {
+    console.error("PDF Export Error:", err);
+    Swal.close();
+    showToast("Failed to export PDF", "error");
+  }
+}
 
 function performLogout(isAuto = false) {
   if (isAuto) {
@@ -729,12 +920,66 @@ async function fetchMasterDataInstant() {
   }
 }
 
+let _liveColIdxMap = {};
+let _liveVisibleCols = [];
+let _cachedColWraps = {};
+let _cachedTodayMs = 0;
+let _cachedStatusIdx = -1;
+
+function rebuildLiveColCache(api) {
+  const dt = api || erpDataTable;
+  _liveColIdxMap = {};
+  _liveVisibleCols = [];
+  _cachedColWraps = JSON.parse(localStorage.getItem("erpColWraps") || "{}");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  _cachedTodayMs = today.getTime();
+  _cachedStatusIdx = -1;
+
+  if (!dt) {
+    cachedHeaders.forEach((h, i) => {
+      _liveColIdxMap[h] = i;
+      if (String(h).trim().toLowerCase() === "status") _cachedStatusIdx = i;
+    });
+    return;
+  }
+
+  dt.columns().every(function (idx) {
+    const hdr = this.header();
+    const titleEl = hdr ? hdr.querySelector(".col-title-text") : null;
+    const colName = titleEl
+      ? titleEl.textContent.trim()
+      : hdr
+        ? hdr.textContent.trim()
+        : cachedHeaders[idx] || "";
+    if (colName) _liveColIdxMap[colName] = idx;
+
+    const colHead = String(colName).replace(/\s+/g, " ").trim().toUpperCase();
+    if (colHead === "STATUS") _cachedStatusIdx = idx;
+
+    if (this.visible()) {
+      const isAlertCol =
+        colHead.includes("IQAMA EXPIRE") ||
+        colHead.includes("LICENSE EXPIRE") ||
+        colHead.includes("LICENCE EXPIRE") ||
+        colHead.includes("EQ INSURAN") ||
+        colHead.includes("FAHS MVPI");
+      _liveVisibleCols.push({ dataIdx: idx, colName, colHead, isAlertCol });
+    }
+  });
+}
+
+function getLiveColIdxByName(colName) {
+  if (_liveColIdxMap[colName] !== undefined) return _liveColIdxMap[colName];
+  return cachedHeaders.indexOf(colName);
+}
+
 $.fn.dataTable.ext.search.push(
   function (settings, searchData, index, rowData, counter) {
     for (let colName in activeFilters) {
       let allowedValues = activeFilters[colName];
       if (!allowedValues || allowedValues.length === 0) continue;
-      let cIdx = cachedHeaders.indexOf(colName);
+      let cIdx = getLiveColIdxByName(colName);
       if (cIdx === -1) continue;
 
       // --- COLOR FILTER LOGIC ---
@@ -779,7 +1024,7 @@ $.fn.dataTable.ext.search.push(
       }
       // --- END COLOR FILTER LOGIC ---
 
-      let cellVal = String(searchData[cIdx] || "").trim();
+      let cellVal = cleanCellText(rowData[cIdx]);
       if (!allowedValues.includes(cellVal)) return false;
     }
     return true;
@@ -2266,78 +2511,86 @@ function renderTable(response, preserveState = true) {
   });
   theadHtml += "</tr></thead><tbody>";
 
-  let tbodyHtml = "";
-  response.rows.forEach((row) => {
-    let dbId = row.pop(),
-      cClass = conflictMap[dbId] || "";
-    tbodyHtml += `<tr data-sheetrow="${dbId}" class="${cClass}">`;
-    row.forEach((cell, index) => {
-      let colName = response.headers[index],
-        colTypeObj = cachedColTypes.find((c) => c.name === colName),
-        cType = colTypeObj ? colTypeObj.type : "varchar",
-        colHead = String(colName).replace(/\s+/g, " ").trim().toUpperCase(),
-        alignObj = cachedAlignments.find((a) => a.name === colName),
-        alignVal = alignObj ? alignObj.align : "left",
-        isCenter =
-          [
-            "PLATE NUMBER",
-            "SITE",
-            "IF SUB",
-            "COMPANY",
-            "CUSTOMER",
-            "ASSET CODE",
-            "VAT BILL OR NOT",
-            "LAST WORKING DAY",
-            "WORK START",
-            "DAYS WORKED",
-          ].includes(colHead) ||
-          cType === "date" ||
-          colHead.includes("DATE") ||
-          colHead.includes("EXPIRE") ||
-          colHead.includes("EQUIPMENT REACHED") ||
-          alignVal === "center",
-        isRight = alignVal === "right",
-        stylesArr = [];
-      if (isPersonNameColumn(colName) && cell) {
+  const centerHeadersSet = new Set([
+    "PLATE NUMBER",
+    "SITE",
+    "IF SUB",
+    "COMPANY",
+    "CUSTOMER",
+    "ASSET CODE",
+    "VAT BILL OR NOT",
+    "LAST WORKING DAY",
+    "WORK START",
+    "DAYS WORKED",
+  ]);
+  const colMeta = response.headers.map((colName) => {
+    const colTypeObj = cachedColTypes.find((c) => c.name === colName);
+    const cType = colTypeObj ? colTypeObj.type : "varchar";
+    const colHead = String(colName).replace(/\s+/g, " ").trim().toUpperCase();
+    const alignObj = cachedAlignments.find((a) => a.name === colName);
+    const alignVal = alignObj ? alignObj.align : "left";
+    const isSN = colHead === "SN";
+    const isPlate = colHead === "PLATE NUMBER" || colHead === "PLATE NO";
+    const isCenter =
+      centerHeadersSet.has(colHead) ||
+      cType === "date" ||
+      colHead.includes("DATE") ||
+      colHead.includes("EXPIRE") ||
+      colHead.includes("EQUIPMENT REACHED") ||
+      alignVal === "center";
+    const isRight = alignVal === "right";
+    let baseStyle = "";
+    if (isSN) {
+      baseStyle =
+        "width: 40px; min-width: 40px; max-width: 40px; text-align: center";
+    } else if (isCenter) {
+      baseStyle = "text-align: center";
+    } else if (isRight) {
+      baseStyle = "text-align: right";
+    }
+    const tdClass = isSN
+      ? ' class="sn-column"'
+      : isPlate
+        ? ' class="plate-column"'
+        : "";
+    return {
+      colName,
+      isSN,
+      isPersonName: isPersonNameColumn(colName),
+      tdClass,
+      baseStyle,
+    };
+  });
+
+  const tbodyParts = [];
+  for (let r = 0; r < response.rows.length; r++) {
+    const row = response.rows[r];
+    const dbId = row.pop();
+    const cClass = conflictMap[dbId] || "";
+    const rowParts = [`<tr data-sheetrow="${dbId}" class="${cClass}">`];
+    for (let index = 0; index < row.length; index++) {
+      const meta = colMeta[index];
+      let cell = row[index];
+      if (meta.isPersonName && cell) {
         cell = formatPersonName(cell);
       }
-      let isSN = colHead === "SN";
-      if (isSN) {
+      if (meta.isSN) {
         cell = snCounter++;
-        stylesArr.push(
-          "width: 40px",
-          "min-width: 40px",
-          "max-width: 40px",
-          "text-align: center",
-        );
       }
-      if (!isSN && isCenter) stylesArr.push("text-align: center");
-      else if (!isSN && isRight) stylesArr.push("text-align: right");
-
-      let isPlate = colHead === "PLATE NUMBER" || colHead === "PLATE NO";
-      let tdClass = isSN
-        ? 'class="sn-column"'
-        : isPlate
-          ? 'class="plate-column"'
-          : "";
-      let styleAttr =
-        stylesArr.length > 0 ? `style="${stylesArr.join("; ")}"` : "";
-
-      // FIX: Force line breaks to render in browser for array history
+      let styleAttr = meta.baseStyle ? ` style="${meta.baseStyle}"` : "";
       if (typeof cell === "string" && cell.includes("\n")) {
-        styleAttr = styleAttr.replace(
-          'style="',
-          'style="white-space: pre-line !important; ',
-        );
-        if (!styleAttr) styleAttr = 'style="white-space: pre-line !important;"';
+        styleAttr = meta.baseStyle
+          ? ` style="white-space: pre-line !important; ${meta.baseStyle}"`
+          : ' style="white-space: pre-line !important;"';
       }
-
-      tbodyHtml += `<td data-colname="${colName}" ${tdClass} ${styleAttr}>${cell}</td>`;
-    });
-    tbodyHtml += "</tr>";
-  });
-  tbodyHtml += "</tbody>";
-  tableEl.innerHTML = theadHtml + tbodyHtml;
+      rowParts.push(
+        `<td data-colname="${meta.colName}"${meta.tdClass}${styleAttr}>${cell}</td>`,
+      );
+    }
+    rowParts.push("</tr>");
+    tbodyParts.push(rowParts.join(""));
+  }
+  tableEl.innerHTML = theadHtml + tbodyParts.join("") + "</tbody>";
 
   // Pagination buttons purathekku povathe 1 2 3 ... 14 aayi churukkaan
   $.fn.DataTable.ext.pager.numbers_length = 5;
@@ -2378,115 +2631,101 @@ function renderTable(response, preserveState = true) {
     autoWidth: false,
     stateSave: false, // ബ്രൗസർ ലോക്കൽ സ്റ്റോറേജ് ഓവർഫ്ലോ ആയി ക്രാഷ് ആവാതിരിക്കാൻ stateSave ഒഴിവാക്കുന്നു
 
+    preDrawCallback: function () {
+      rebuildLiveColCache(this.api());
+    },
     rowCallback: function (row, data) {
-      if (data._dbId) $(row).attr("data-sheetrow", data._dbId);
+      if (data._dbId) row.setAttribute("data-sheetrow", data._dbId);
 
-      let sIdx = cachedHeaders.findIndex(
-          (h) => h.trim().toLowerCase() === "status",
-        ),
-        statusVal = "";
+      const sIdx = _cachedStatusIdx;
+      let statusVal = "";
       if (sIdx !== -1) {
-        statusVal = String(data[sIdx]).trim().toLowerCase();
-        $(row).removeClass(
-          "status-released status-replaced status-mobilizing status-ideal",
+        statusVal = String(data[sIdx] || "").trim().toLowerCase();
+        row.classList.remove(
+          "status-released",
+          "status-replaced",
+          "status-mobilizing",
+          "status-ideal",
         );
-        if (statusVal === "released") $(row).addClass("status-released");
-        else if (statusVal === "replaced") $(row).addClass("status-replaced");
-        else if (statusVal === "mobilizing")
-          $(row).addClass("status-mobilizing");
-        else if (statusVal === "ideal") $(row).addClass("status-ideal");
+        if (statusVal === "released") row.classList.add("status-released");
+        else if (statusVal === "replaced") row.classList.add("status-replaced");
+        else if (statusVal === "mobilizing") row.classList.add("status-mobilizing");
+        else if (statusVal === "ideal") row.classList.add("status-ideal");
       }
-      let today = new Date();
-      today.setHours(0, 0, 0, 0);
-      let colWraps = JSON.parse(localStorage.getItem("erpColWraps")) || {};
 
-      let api = this.api(); // Get DataTable API instance
+      const cells = row.cells;
+      const visCols = _liveVisibleCols;
+      const colWraps = _cachedColWraps;
+      const todayMs = _cachedTodayMs;
 
-      cachedHeaders.forEach((h, idx) => {
-        // Safely get the specific cell node (skips if column is hidden)
-        let cellNode = api.cell(row, idx).node();
+      for (let i = 0, len = cells.length; i < len; i++) {
+        const td = cells[i];
+        const colInfo = visCols[i];
+        const colName =
+          td.getAttribute("data-colname") || (colInfo ? colInfo.colName : "");
+        const idx =
+          _liveColIdxMap[colName] !== undefined
+            ? _liveColIdxMap[colName]
+            : colInfo
+              ? colInfo.dataIdx
+              : -1;
+        if (idx === -1) continue;
 
-        if (cellNode) {
-          let $td = $(cellNode);
-          let colHead = String(h).replace(/\s+/g, " ").trim().toUpperCase();
+        const wrapMode = colWraps[colName];
+        if (wrapMode === "wrap") {
+          td.style.setProperty("white-space", "normal", "important");
+          td.style.setProperty("word-break", "break-word", "important");
+          td.style.removeProperty("text-overflow");
+          td.style.removeProperty("overflow");
+        } else if (wrapMode === "nowrap") {
+          td.style.setProperty("white-space", "nowrap", "important");
+          td.style.setProperty("text-overflow", "ellipsis", "important");
+          td.style.setProperty("overflow", "hidden", "important");
+          td.style.removeProperty("word-break");
+        } else {
+          td.style.removeProperty("white-space");
+          td.style.removeProperty("word-break");
+          td.style.removeProperty("text-overflow");
+          td.style.removeProperty("overflow");
+        }
 
-          if (colWraps[h] === "wrap") {
-            $td[0].style.setProperty("white-space", "normal", "important");
-            $td[0].style.setProperty("word-break", "break-word", "important");
-          } else if (colWraps[h] === "nowrap") {
-            $td[0].style.setProperty("white-space", "nowrap", "important");
-            $td[0].style.setProperty("text-overflow", "ellipsis", "important");
-            $td[0].style.setProperty("overflow", "hidden", "important");
-          } else {
-            $td.css({
-              "white-space": "",
-              "word-break": "",
-              "text-overflow": "",
-              overflow: "",
-            });
-          }
+        const cellData = data[idx];
+        if (typeof cellData === "string" && cellData.includes("\n")) {
+          td.style.setProperty("white-space", "pre-line", "important");
+        }
 
-          // KEEP PRE-LINE FOR HISTORY NEWLINES OVERRIDING THE OTHERS
-          if (typeof data[idx] === "string" && data[idx].includes("\n")) {
-            $td[0].style.setProperty("white-space", "pre-line", "important");
-          }
+        if (colInfo && colInfo.isAlertCol) {
+          td.style.removeProperty("background-color");
+          td.style.removeProperty("color");
 
           if (
-            colHead.includes("IQAMA EXPIRE") ||
-            colHead.includes("LICENSE EXPIRE") ||
-            colHead.includes("LICENCE EXPIRE") ||
-            colHead.includes("EQ INSURAN") ||
-            colHead.includes("FAHS MVPI")
+            statusVal === "running" &&
+            cellData &&
+            String(cellData).trim() !== ""
           ) {
-            // Reset previous manual styles if any
-            $td[0].style.removeProperty("background-color");
-            $td[0].style.removeProperty("color");
-
-            if (statusVal === "running") {
-              let dateStr = data[idx];
-              if (dateStr && String(dateStr).trim() !== "") {
-                let parsedDateStr = convertToInputDate(dateStr);
-                if (parsedDateStr) {
-                  let expDate = new Date(`${parsedDateStr}T00:00:00`);
-                  if (!isNaN(expDate.getTime())) {
-                    expDate.setHours(0, 0, 0, 0);
-                    let diffDays = Math.ceil(
-                      (expDate.getTime() - today.getTime()) /
-                        (1000 * 60 * 60 * 24),
-                    );
-
-                    if (diffDays < 0) {
-                      // Already Expired (< 0 days)
-                      $td[0].style.setProperty(
-                        "background-color",
-                        "#800000",
-                        "important",
-                      );
-                      $td[0].style.setProperty("color", "#ffffff", "important");
-                    } else if (diffDays >= 0 && diffDays <= 15) {
-                      // 15 Days Gap (0 to 15 days)
-                      $td[0].style.setProperty(
-                        "background-color",
-                        "#FF9999",
-                        "important",
-                      );
-                      $td[0].style.setProperty("color", "#000000", "important");
-                    } else if (diffDays > 15 && diffDays <= 30) {
-                      // 30 Days Gap (16 to 30 days)
-                      $td[0].style.setProperty(
-                        "background-color",
-                        "#FFFF71",
-                        "important",
-                      );
-                      $td[0].style.setProperty("color", "#000000", "important");
-                    }
-                  }
+            const parsedDateStr = convertToInputDate(cellData);
+            if (parsedDateStr) {
+              const expDate = new Date(`${parsedDateStr}T00:00:00`);
+              if (!isNaN(expDate.getTime())) {
+                expDate.setHours(0, 0, 0, 0);
+                const diffDays = Math.ceil(
+                  (expDate.getTime() - todayMs) / 86400000,
+                );
+                if (diffDays < 0) {
+                  td.style.setProperty("background-color", "#800000", "important");
+                  td.style.setProperty("color", "#ffffff", "important");
+                } else if (diffDays <= 15) {
+                  td.style.setProperty("background-color", "#FF9999", "important");
+                  td.style.setProperty("color", "#000000", "important");
+                } else if (diffDays <= 30) {
+                  td.style.setProperty("background-color", "#FFFF71", "important");
+                  td.style.setProperty("color", "#000000", "important");
                 }
               }
             }
           }
         }
-      });
+      }
     },
     buttons: [
       {
@@ -2639,16 +2878,10 @@ function renderTable(response, preserveState = true) {
         className: "dt-button btn-outline",
         action: function () {
           document.querySelector(".dt-buttons").classList.remove("show");
-          erpDataTable.colReorder.reset();
-          erpDataTable.columns().visible(true);
-          erpDataTable.order([]);
-          activeFilters = {};
-          $(".filter-icon").removeClass("filter-active").text("filter_list");
-          erpDataTable.draw();
           localStorage.removeItem("erpColWidths_" + currentUser.username);
           localStorage.removeItem("erpColAligns_" + currentUser.username);
-          showToast("Reloading...", "info");
-          setTimeout(() => location.reload(), 1000);
+          showToast("Resetting...", "info");
+          location.reload();
         },
       },
       {
@@ -2890,6 +3123,7 @@ function openFilterMenu(event, colName, iconElement) {
   const menu = $("#excelFilterMenu"),
     listContainer = $("#filterChecklist");
   listContainer.empty();
+  rebuildLiveColCache(erpDataTable);
   let colIdx = erpDataTable.column($(iconElement).closest("th")).index();
 
   // --- COLOR FILTER UI INJECTION ---
@@ -2977,7 +3211,7 @@ function openFilterMenu(event, colName, iconElement) {
       if (filterCol === colName) continue;
       let allowedValues = activeFilters[filterCol];
       if (!allowedValues || allowedValues.length === 0) continue;
-      let fIdx = cachedHeaders.indexOf(filterCol);
+      let fIdx = getLiveColIdxByName(filterCol);
       if (fIdx === -1) continue;
 
       // Handle Color Filter in cascading check
@@ -3169,9 +3403,7 @@ function openFilterMenu(event, colName, iconElement) {
                     allData.find(
                       (v) =>
                         v &&
-                        v.includes(day) &&
-                        v.includes(month) &&
-                        v.includes(year),
+                        v.trim().toLowerCase() === matchStr.toLowerCase(),
                     ) || matchStr,
                   isChecked =
                     isAllSelected || previouslySelected.includes(exactVal);
@@ -3204,15 +3436,20 @@ function openFilterMenu(event, colName, iconElement) {
     });
     $(".day-cb, .leaf-cb").on("change", updateParentCheckboxes);
   } else {
-    allData.forEach((val) => {
-      let displayVal = val.trim() === "" ? "(Blank)" : escFilterHtml(val),
-        isChecked = isAllSelected || previouslySelected.includes(val),
-        id = "flt_" + Math.random().toString(36).substr(2, 9);
-      listContainer.append(
+    const itemsHtml = [];
+    for (let i = 0; i < allData.length; i++) {
+      const val = allData[i];
+      const displayVal = val.trim() === "" ? "(Blank)" : escFilterHtml(val);
+      const isChecked = isAllSelected || previouslySelected.includes(val);
+      const id = "flt_" + i;
+      itemsHtml.push(
         `<div class="filter-item filter-row-item"><input type="checkbox" id="${id}" value="${escFilterHtml(val)}" ${isChecked ? "checked" : ""} class="col-filter-cb"><label for="${id}">${displayVal}</label></div>`,
       );
-    });
-    $(".col-filter-cb").on("change", updateParentCheckboxes);
+    }
+    listContainer.html(itemsHtml.join(""));
+    listContainer
+      .off("change", ".col-filter-cb")
+      .on("change", ".col-filter-cb", updateParentCheckboxes);
   }
 
   $("#filterSearchInput")
@@ -3297,15 +3534,20 @@ function closeCustomFilter() {
 }
 
 function applyCustomFilter() {
-  let selectedValues = [],
-    totalVisible = $(".col-filter-cb").length,
-    checkedCount = 0;
-  $(".col-filter-cb").each(function () {
-    if ($(this).is(":checked")) {
-      selectedValues.push($(this).val());
+  const cbs = document.querySelectorAll("#filterChecklist .col-filter-cb");
+  const selectedValues = [];
+  const totalVisible = cbs.length;
+  let checkedCount = 0;
+
+  for (let i = 0; i < totalVisible; i++) {
+    if (cbs[i].checked) {
+      selectedValues.push(cbs[i].value);
       checkedCount++;
     }
-  });
+  }
+
+  closeCustomFilter();
+
   let targetTh = $("#erpTable th").filter(function () {
     return (
       $(this).find(".col-title-text").text().trim() === currentFilterColName
@@ -3321,15 +3563,13 @@ function applyCustomFilter() {
       icon.addClass("filter-active").text("filter_alt");
     }
   }
-  closeCustomFilter();
 
-  // 🟢 FIX: Search input value preserve cheyyunnu, maanju pokilla
   const $searchInput = $(".dataTables_filter input");
   const currentSearchText = $searchInput.val() || "";
   const currentMode =
     $("#searchModeSelector").val() || globalSearchMode || "general";
 
-  let getColIdxByMatch = (aliases) => {
+  const getColIdxByMatch = (aliases) => {
     return cachedHeaders.findIndex((h) => {
       const norm = h.replace(/[^A-Z0-9]/gi, "").toUpperCase();
       return aliases.some((a) =>
@@ -3338,37 +3578,37 @@ function applyCustomFilter() {
     });
   };
 
-  if (currentMode === "general") {
-    erpDataTable.search(currentSearchText).draw();
-  } else {
-    erpDataTable.search("");
-    let targetColIdx = -1;
-    if (currentMode === "plate")
-      targetColIdx = getColIdxByMatch(["PLATENUMBER", "PLATENO"]);
-    else if (currentMode === "iqama")
-      targetColIdx = getColIdxByMatch(["IQAMANUMBER", "IQAMANO"]);
-    else if (currentMode === "driver")
-      targetColIdx = getColIdxByMatch(["DRIVERNAME"]);
-    else if (currentMode === "driver_mob")
-      targetColIdx = getColIdxByMatch(["MOBILE", "DRIVERMOBILE"]);
-    else if (currentMode === "owner")
-      targetColIdx = getColIdxByMatch(["OWNERNAME", "OWNER"]);
-    else if (currentMode === "owner_mob")
-      targetColIdx = getColIdxByMatch([
-        "OWNERNUMBER",
-        "OWNERMOBILE",
-        "MOBILEOWNER",
-      ]);
-
-    if (targetColIdx !== -1) {
-      erpDataTable.column(targetColIdx).search(currentSearchText).draw();
-    } else {
+  requestAnimationFrame(() => {
+    if (currentMode === "general") {
       erpDataTable.search(currentSearchText).draw();
-    }
-  }
+    } else {
+      erpDataTable.search("");
+      let targetColIdx = -1;
+      if (currentMode === "plate")
+        targetColIdx = getColIdxByMatch(["PLATENUMBER", "PLATENO"]);
+      else if (currentMode === "iqama")
+        targetColIdx = getColIdxByMatch(["IQAMANUMBER", "IQAMANO"]);
+      else if (currentMode === "driver")
+        targetColIdx = getColIdxByMatch(["DRIVERNAME"]);
+      else if (currentMode === "driver_mob")
+        targetColIdx = getColIdxByMatch(["MOBILE", "DRIVERMOBILE"]);
+      else if (currentMode === "owner")
+        targetColIdx = getColIdxByMatch(["OWNERNAME", "OWNER"]);
+      else if (currentMode === "owner_mob")
+        targetColIdx = getColIdxByMatch([
+          "OWNERNUMBER",
+          "OWNERMOBILE",
+          "MOBILEOWNER",
+        ]);
 
-  // Ensure DOM input value remains visible
-  $searchInput.val(currentSearchText);
+      if (targetColIdx !== -1) {
+        erpDataTable.column(targetColIdx).search(currentSearchText).draw();
+      } else {
+        erpDataTable.search(currentSearchText).draw();
+      }
+    }
+    $searchInput.val(currentSearchText);
+  });
 }
 
 function openAddColumnModal() {
@@ -4887,8 +5127,21 @@ $(document).on(
           let colName = $targetTd.data("colname");
           if (!colName) return;
 
-          let colUpper = String(colName).replace(/\s+/g, " ").trim().toUpperCase();
-          if (["SN", "DAYS WORKED", "VAT NO", "CRN", "CR NO", "PROJECT NAME"].includes(colUpper)) return;
+          let colUpper = String(colName)
+            .replace(/\s+/g, " ")
+            .trim()
+            .toUpperCase();
+          if (
+            [
+              "SN",
+              "DAYS WORKED",
+              "VAT NO",
+              "CRN",
+              "CR NO",
+              "PROJECT NAME",
+            ].includes(colUpper)
+          )
+            return;
           if (
             globalLockedCols.includes(colName) &&
             currentUser.role !== "Super Admin"
@@ -4956,8 +5209,20 @@ $(document).on(
           let targetColIdx = startColIdx + cIdx;
           let colName = cachedHeaders[targetColIdx];
           if (colName) {
-            let colUpper = String(colName).replace(/\s+/g, " ").trim().toUpperCase();
-            if (!["SN", "DAYS WORKED", "VAT NO", "CRN", "CR NO", "PROJECT NAME"].includes(colUpper)) {
+            let colUpper = String(colName)
+              .replace(/\s+/g, " ")
+              .trim()
+              .toUpperCase();
+            if (
+              ![
+                "SN",
+                "DAYS WORKED",
+                "VAT NO",
+                "CRN",
+                "CR NO",
+                "PROJECT NAME",
+              ].includes(colUpper)
+            ) {
               let val = cellText.trim();
               if (colUpper === "PLATE NUMBER") val = formatPlateNumber(val);
               newRowData[colName] = val;
@@ -5383,7 +5648,8 @@ function closeSiteProjectsModal() {
 async function loadSiteProjectsTable() {
   const tbody = document.getElementById("spTableBody");
   const sel = document.getElementById("spSiteSelect");
-  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:12px;">Loading...</td></tr>';
+  tbody.innerHTML =
+    '<tr><td colspan="5" style="text-align:center; padding:12px;">Loading...</td></tr>';
   try {
     const res = await fetch("/api/site-projects", {
       headers: { Authorization: `Bearer ${localStorage.getItem("erpToken")}` },
@@ -5395,15 +5661,28 @@ async function loadSiteProjectsTable() {
       (data.mappings || []).map((m) => String(m.site_key || "").toUpperCase()),
     );
     const unmappedSites = Array.from(new Set(data.sites || []))
-      .filter((s) => !mappedKeys.has(String(s || "").replace(/\s+/g, " ").trim().toUpperCase()))
+      .filter(
+        (s) =>
+          !mappedKeys.has(
+            String(s || "")
+              .replace(/\s+/g, " ")
+              .trim()
+              .toUpperCase(),
+          ),
+      )
       .sort((a, b) => a.localeCompare(b));
     sel.innerHTML =
       '<option value="">Select Site Name</option>' +
-      unmappedSites.map((s) => `<option value="${s.replace(/"/g, "&quot;")}">${s}</option>`).join("");
+      unmappedSites
+        .map(
+          (s) => `<option value="${s.replace(/"/g, "&quot;")}">${s}</option>`,
+        )
+        .join("");
 
     const rows = data.mappings || [];
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:12px; color:#64748b;">No site project mappings saved yet.</td></tr>';
+      tbody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center; padding:12px; color:#64748b;">No site project mappings saved yet.</td></tr>';
       return;
     }
     tbody.innerHTML = rows
@@ -5455,7 +5734,8 @@ async function saveSiteProjectMapping(e) {
       body: JSON.stringify({ site_name, project_name }),
     });
     const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.message || "Save failed");
+    if (!res.ok || !data.success)
+      throw new Error(data.message || "Save failed");
     document.getElementById("spProjectInput").value = "";
     showToast(`Project Name updated for ${site_name}`, "success");
     await loadSiteProjectsTable();
@@ -5484,7 +5764,8 @@ async function deleteSiteProjectRow(id) {
       body: JSON.stringify({ id }),
     });
     const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.message || "Delete failed");
+    if (!res.ok || !data.success)
+      throw new Error(data.message || "Delete failed");
     showToast("Mapping deleted.", "success");
     await loadSiteProjectsTable();
   } catch (err) {
