@@ -37,6 +37,42 @@
         line-height: 1.5;
       }
 
+      body.dark-mode {
+        --bg-app: #0b1120;
+        --bg-card: #1e293b;
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --border-light: #334155;
+      }
+      body.dark-mode .form-group label,
+      body.dark-mode .panel-title,
+      body.dark-mode .dash-table th {
+        color: #e2e8f0;
+      }
+      body.dark-mode .dash-table th {
+        background: #0f172a;
+      }
+      body.dark-mode .dash-table tr:hover td {
+        background: #273549;
+      }
+      body.dark-mode .form-control,
+      body.dark-mode .btn-outline,
+      body.dark-mode .modal-card,
+      body.dark-mode .choice-btn {
+        background: #0f172a;
+        color: #f1f5f9;
+        border-color: #334155;
+      }
+      body.dark-mode .choice-btn strong {
+        color: #f8fafc;
+      }
+      body.dark-mode .choice-btn span {
+        color: #94a3b8;
+      }
+      body.dark-mode .preview-shell {
+        background: #0f172a;
+      }
+
       /* Compact & Neat Top Ribbon */
       .topbar {
         background: #0f172a;
@@ -268,29 +304,53 @@
         margin-top: 12px;
       }
 
+      @media (min-width: 1025px) {
+        .editor-grid .panel-card {
+          position: sticky;
+          top: 58px;
+          max-height: calc(100vh - 76px);
+          overflow-y: auto;
+        }
+      }
+
       /* ==================== A4 CERTIFICATE PREVIEW ==================== */
       .preview-shell {
         background: #cbd5e1;
         padding: 18px;
         border-radius: 10px;
-        overflow-x: auto;
+        overflow: auto;
+        height: calc(100vh - 76px);
         display: flex;
         flex-direction: column;
         align-items: center;
       }
 
+      #certificatePages {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        align-items: center;
+      }
+
       .a4-sheet {
         width: 210mm;
-        min-height: 297mm;
+        height: 296.5mm;
+        min-height: 296.5mm;
+        max-height: 296.5mm;
         background: #ffffff;
         color: #111827;
-        padding: 13mm 15mm;
+        padding: 12mm 15mm;
         box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
         position: relative;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         overflow: hidden;
+      }
+
+      .a4-sheet-page1 {
+        page-break-after: always;
+        break-after: page;
       }
 
       /* Al-Joda centered page watermark */
@@ -680,7 +740,7 @@
         text-align: center;
       }
       .confirm-table td {
-        height: 70px;
+        height: 115px;
         background: #ffffff;
       }
       .sig-inline-slot {
@@ -690,14 +750,14 @@
         vertical-align: middle;
       }
       .sig-inline-img {
-        max-height: 40px;
-        max-width: 110px;
+        max-height: 58px;
+        max-width: 155px;
         object-fit: contain;
         vertical-align: middle;
       }
       .seal-inline-img {
-        max-height: 76px;
-        max-width: 110px;
+        max-height: 95px;
+        max-width: 130px;
         object-fit: contain;
         vertical-align: middle;
       }
@@ -957,6 +1017,14 @@
         <button class="tab-btn" id="openSettingsBtn" type="button">
           Company Settings
         </button>
+        <button
+          class="tab-btn"
+          id="themeToggleBtn"
+          type="button"
+          title="Toggle Light / Dark Theme"
+        >
+          🌙
+        </button>
       </div>
     </header>
 
@@ -1121,217 +1189,261 @@
           </aside>
 
           <div class="preview-shell">
-            <div class="a4-sheet theme-haka" id="certificateSheet">
-              <img id="pageWatermark" class="page-watermark" src="" alt="" />
+            <div id="certificatePages">
+              <div
+                class="a4-sheet a4-sheet-page1 theme-haka"
+                id="certificateSheet1"
+              >
+                <img id="pageWatermark1" class="page-watermark" src="" alt="" />
 
-              <div class="a4-content">
-                <!-- Dynamic Company Letterhead -->
-                <div class="lh-header" id="lhHeader"></div>
+                <div class="a4-content">
+                  <!-- Dynamic Company Letterhead -->
+                  <div class="lh-header" id="lhHeader1"></div>
 
-                <!-- Clean Plain-Text Doc No & Date -->
-                <div class="doc-meta-bar">
-                  <span
-                    >Ref No / الرقم:
-                    <span id="prevDocNo">HAK-SBC-301</span></span
-                  >
-                  <span
-                    >Date / التاريخ:
-                    <span id="prevDate">02 / 12 / 2026</span></span
-                  >
-                </div>
-
-                <!-- Arabic Section -->
-                <div class="ar-block">
-                  <div class="cert-section-title">
-                    شهادة تأكيد الرصيد (مطابقة أرصدة الموردين لأغراض المراجعة)
-                  </div>
-                  <div>
-                    السادة /
-                    <span class="field-val" id="prevSupAr"
-                      >________________________</span
-                    >
-                  </div>
-                  <div>
-                    الرقم الضريبي:
-                    <span class="field-val" id="prevVatAr"
-                      >________________________</span
-                    >
-                  </div>
-                  <div style="margin-top: 3px">
-                    السلام عليكم ورحمة الله وبركاته،<br />تحية طيبة وبعد،
-                  </div>
-                  <div style="margin-top: 3px">
-                    نفيدكم بأنه وفقاً لسجلاتنا المحاسبية، فإن الرصيد المستحق لكم
-                    لدينا عن التوريدات حتى تاريخ
-                    <span class="field-val" id="prevSupDateAr">31/10/2026</span
-                    >، وبعد احتساب الدفعات المسددة حتى تاريخ
-                    <span class="field-val" id="prevPayDateAr">30/11/2026</span
-                    >، هو مبلغ
-                    <span class="field-val" id="prevAmountAr">__________</span>
-                    ريال سعودي.
-                  </div>
-                  <div>
-                    تم إصدار هذه الرسالة لغرض تأكيد الرصيد ومطابقة الحسابات
-                    المالية، وتزويد مراجع الحسابات بتأكيد مستقل من المورد.
-                  </div>
-                  <div>
-                    نرجو التكرم بتأكيد صحة الرصيد أعلاه بالتوقيع والختم على هذه
-                    الرسالة وإعادتها إلينا. وفي حال وجود أي اختلاف، يرجى تزويدنا
-                    بكشف حساب تفصيلي موضحاً به الفروق.
-                  </div>
-                  <div>شاكرين لكم حسن تعاونكم، ومع خالص التحية والتقدير،</div>
-                  <div style="margin-top: 3px">
-                    <strong>المدير العام / المفوض بالتوقيع:</strong>
-                    <span class="field-val" id="prevSignAr"
-                      >________________________</span
-                    >
-                  </div>
-                  <div class="sig-row">
-                    <span class="sig-inline-slot"
-                      >التوقيع:
-                      <span id="prevSigSlotAr"
-                        >______________________</span
-                      ></span
-                    >
-                    <span class="sig-inline-slot" id="prevStampSlotAr"
-                      >الختم: ______________________</span
-                    >
-                  </div>
-                </div>
-
-                <hr class="divider-line" />
-
-                <!-- English Section -->
-                <div class="en-block">
-                  <div class="cert-section-title">
-                    Balance Confirmation Certificate (Supplier Reconciliation
-                    for Audit Purposes)
-                  </div>
-                  <div>
-                    <strong>To:</strong>
-                    <span class="field-val" id="prevSupEn"
-                      >________________________</span
-                    >
-                  </div>
-                  <div>
-                    <strong>VAT Number:</strong>
-                    <span class="field-val" id="prevVatEn"
-                      >________________________</span
-                    >
-                  </div>
-                  <div style="margin-top: 3px">Dear Sir / Madam,</div>
-                  <div style="margin-top: 3px">
-                    As per our accounting records, the outstanding balance
-                    payable to you for supplies up to
-                    <span class="field-val" id="prevSupDateEn">31-Oct-2026</span
-                    >, after considering payments made up to
-                    <span class="field-val" id="prevPayDateEn">30-Nov-2026</span
-                    >, is
-                    <strong
-                      >SAR
-                      <span class="field-val" id="prevAmountEn"
-                        >__________</span
-                      ></strong
-                    >.
-                  </div>
-                  <div>
-                    This letter is issued for the purpose of balance
-                    confirmation and reconciliation of accounts, and to provide
-                    our auditor with independent confirmation from the supplier.
-                  </div>
-                  <div>
-                    Kindly confirm the accuracy of the above balance by signing
-                    and stamping this letter and returning it to us. In case of
-                    any difference, please provide a detailed statement of
-                    account showing the differences.
-                  </div>
-                  <div style="margin-top: 3px">
-                    Thank you for your cooperation.<br />Sincerely,
-                  </div>
-                  <div style="margin-top: 3px">
-                    <strong>General Manager / Authorized Signatory:</strong>
-                    <span class="field-val" id="prevSignEn"
-                      >________________________</span
-                    >
-                  </div>
-                  <div class="sig-row">
-                    <span class="sig-inline-slot"
-                      >Signature:
-                      <span id="prevSigSlotEn"
-                        >______________________</span
-                      ></span
-                    >
-                    <span class="sig-inline-slot" id="prevStampSlotEn"
-                      >Stamp: ______________________</span
-                    >
-                  </div>
-                </div>
-
-                <!-- Supplier Confirmation Box -->
-                <div class="confirm-box">
-                  <div class="confirm-header">
-                    تأكيد المورد | Supplier Confirmation
-                  </div>
-                  <div class="confirm-balance-row">
+                  <!-- Clean Plain-Text Doc No & Date -->
+                  <div class="doc-meta-bar">
                     <span
-                      >Balance as at end of day
-                      <span id="prevConfirmDateEn">30-Nov-2026</span>: SAR
-                      <span class="field-val" id="prevConfirmAmtEn"
-                        >__________</span
-                      ></span
+                      >Ref No / الرقم:
+                      <span id="prevDocNo">HAK-SBC-301</span></span
                     >
-                    <span class="check-ar"
-                      >في نهاية يوم
-                      <span id="prevConfirmDateAr">30/11/2026</span> يبلغ
-                      الرصيد:
-                      <span class="field-val" id="prevConfirmAmtAr"
+                    <span
+                      >Date / التاريخ:
+                      <span id="prevDate">02 / 12 / 2026</span></span
+                    >
+                  </div>
+
+                  <!-- Arabic Section -->
+                  <div class="ar-block">
+                    <div class="cert-section-title">
+                      شهادة تأكيد الرصيد (مطابقة أرصدة الموردين لأغراض المراجعة)
+                    </div>
+                    <div>
+                      السادة /
+                      <span class="field-val" id="prevSupAr"
+                        >________________________</span
+                      >
+                    </div>
+                    <div>
+                      الرقم الضريبي:
+                      <span class="field-val" id="prevVatAr"
+                        >________________________</span
+                      >
+                    </div>
+                    <div style="margin-top: 3px">
+                      السلام عليكم ورحمة الله وبركاته،<br />تحية طيبة وبعد،
+                    </div>
+                    <div style="margin-top: 3px">
+                      نفيدكم بأنه وفقاً لسجلاتنا المحاسبية، فإن الرصيد المستحق
+                      لكم لدينا عن التوريدات حتى تاريخ
+                      <span class="field-val" id="prevSupDateAr"
+                        >31/10/2026</span
+                      >، وبعد احتساب الدفعات المسددة حتى تاريخ
+                      <span class="field-val" id="prevPayDateAr"
+                        >30/11/2026</span
+                      >، هو مبلغ
+                      <span class="field-val" id="prevAmountAr"
                         >__________</span
                       >
-                      ريال سعودي</span
-                    >
-                  </div>
-                  <div class="check-lines">
-                    <div>&#9744; We confirm the above balance is correct</div>
-                    <div class="check-ar">&#9744; نؤكد صحة الرصيد أعلاه</div>
+                      ريال سعودي.
+                    </div>
                     <div>
-                      &#9744; We do not agree with the balance; difference: SAR
-                      __________
+                      تم إصدار هذه الرسالة لغرض تأكيد الرصيد ومطابقة الحسابات
+                      المالية، وتزويد مراجع الحسابات بتأكيد مستقل من المورد.
                     </div>
-                    <div class="check-ar">
-                      &#9744; لا نوافق على الرصيد، والفرق: __________ ريال سعودي
+                    <div>
+                      نرجو التكرم بتأكيد صحة الرصيد أعلاه بالتوقيع والختم على
+                      هذه الرسالة وإعادتها إلينا. وفي حال وجود أي اختلاف، يرجى
+                      تزويدنا بكشف حساب تفصيلي موضحاً به الفروق.
+                    </div>
+                    <div>شاكرين لكم حسن تعاونكم، ومع خالص التحية والتقدير،</div>
+                    <div style="margin-top: 3px">
+                      <strong>المدير العام / المفوض بالتوقيع:</strong>
+                      <span class="field-val" id="prevSignAr"
+                        >________________________</span
+                      >
+                    </div>
+                    <div class="sig-row">
+                      <span class="sig-inline-slot"
+                        >التوقيع:
+                        <span id="prevSigSlotAr"
+                          >______________________</span
+                        ></span
+                      >
+                      <span class="sig-inline-slot" id="prevStampSlotAr"
+                        >الختم: ______________________</span
+                      >
                     </div>
                   </div>
-                  <table class="confirm-table">
-                    <thead>
-                      <tr>
-                        <th>الاسم / Name</th>
-                        <th>التوقيع / Signature</th>
-                        <th>الختم / Stamp</th>
-                        <th>التاريخ / Date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                      </tr>
-                    </tbody>
-                  </table>
+
+                  <hr class="divider-line" />
+
+                  <!-- English Section -->
+                  <div class="en-block">
+                    <div class="cert-section-title">
+                      Balance Confirmation Certificate (Supplier Reconciliation
+                      for Audit Purposes)
+                    </div>
+                    <div>
+                      <strong>To:</strong>
+                      <span class="field-val" id="prevSupEn"
+                        >________________________</span
+                      >
+                    </div>
+                    <div>
+                      <strong>VAT Number:</strong>
+                      <span class="field-val" id="prevVatEn"
+                        >________________________</span
+                      >
+                    </div>
+                    <div style="margin-top: 3px">Dear Sir / Madam,</div>
+                    <div style="margin-top: 3px">
+                      As per our accounting records, the outstanding balance
+                      payable to you for supplies up to
+                      <span class="field-val" id="prevSupDateEn"
+                        >31-Oct-2026</span
+                      >, after considering payments made up to
+                      <span class="field-val" id="prevPayDateEn"
+                        >30-Nov-2026</span
+                      >, is
+                      <strong
+                        >SAR
+                        <span class="field-val" id="prevAmountEn"
+                          >__________</span
+                        ></strong
+                      >.
+                    </div>
+                    <div>
+                      This letter is issued for the purpose of balance
+                      confirmation and reconciliation of accounts, and to
+                      provide our auditor with independent confirmation from the
+                      supplier.
+                    </div>
+                    <div>
+                      Kindly confirm the accuracy of the above balance by
+                      signing and stamping this letter and returning it to us.
+                      In case of any difference, please provide a detailed
+                      statement of account showing the differences.
+                    </div>
+                    <div style="margin-top: 3px">
+                      Thank you for your cooperation.<br />Sincerely,
+                    </div>
+                    <div style="margin-top: 3px">
+                      <strong>General Manager / Authorized Signatory:</strong>
+                      <span class="field-val" id="prevSignEn"
+                        >________________________</span
+                      >
+                    </div>
+                    <div class="sig-row">
+                      <span class="sig-inline-slot"
+                        >Signature:
+                        <span id="prevSigSlotEn"
+                          >______________________</span
+                        ></span
+                      >
+                      <span class="sig-inline-slot" id="prevStampSlotEn"
+                        >Stamp: ______________________</span
+                      >
+                    </div>
+                  </div>
                 </div>
+
+                <footer class="lh-footer" style="margin-top: auto">
+                  <span id="lhFooterAddrEn1"></span>
+                  <span
+                    id="lhFooterAddrAr1"
+                    style="
+                      direction: rtl;
+                      font-family: &quot;Cairo&quot;, sans-serif;
+                    "
+                  ></span>
+                </footer>
               </div>
 
-              <footer class="lh-footer">
-                <span id="lhFooterAddrEn"></span>
-                <span
-                  id="lhFooterAddrAr"
-                  style="
-                    direction: rtl;
-                    font-family: &quot;Cairo&quot;, sans-serif;
-                  "
-                ></span>
-              </footer>
+              <!-- PAGE 2 -->
+              <div class="a4-sheet theme-haka" id="certificateSheet2">
+                <img id="pageWatermark2" class="page-watermark" src="" alt="" />
+
+                <div class="a4-content">
+                  <div class="lh-header" id="lhHeader2"></div>
+
+                  <div class="doc-meta-bar">
+                    <span
+                      >Ref No / الرقم:
+                      <span id="prevDocNo2">HAK-SBC-301</span></span
+                    >
+                    <span
+                      >Date / التاريخ:
+                      <span id="prevDate2">02 / 12 / 2026</span></span
+                    >
+                  </div>
+
+                  <!-- Supplier Confirmation Box -->
+                  <div class="confirm-box" style="margin-top: 16px">
+                    <div class="confirm-header">
+                      تأكيد المورد | Supplier Confirmation
+                    </div>
+                    <div class="confirm-balance-row">
+                      <span
+                        >Balance as at end of day
+                        <span id="prevConfirmDateEn">30-Nov-2026</span>: SAR
+                        <span class="field-val" id="prevConfirmAmtEn"
+                          >__________</span
+                        ></span
+                      >
+                      <span class="check-ar"
+                        >في نهاية يوم
+                        <span id="prevConfirmDateAr">30/11/2026</span> يبلغ
+                        الرصيد:
+                        <span class="field-val" id="prevConfirmAmtAr"
+                          >__________</span
+                        >
+                        ريال سعودي</span
+                      >
+                    </div>
+                    <div class="check-lines">
+                      <div>&#9744; We confirm the above balance is correct</div>
+                      <div class="check-ar">&#9744; نؤكد صحة الرصيد أعلاه</div>
+                      <div style="white-space: nowrap">
+                        &#9744; We do not agree with the balance; difference:
+                        SAR ________
+                      </div>
+                      <div class="check-ar">
+                        &#9744; لا نوافق على الرصيد، والفرق: __________ ريال
+                        سعودي
+                      </div>
+                    </div>
+                    <table class="confirm-table">
+                      <thead>
+                        <tr>
+                          <th>الاسم / Name</th>
+                          <th>التوقيع / Signature</th>
+                          <th>الختم / Stamp</th>
+                          <th>التاريخ / Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td></td>
+                          <td></td>
+                          <td></td>
+                          <td></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <footer class="lh-footer" style="margin-top: auto">
+                  <span id="lhFooterAddrEn2"></span>
+                  <span
+                    id="lhFooterAddrAr2"
+                    style="
+                      direction: rtl;
+                      font-family: &quot;Cairo&quot;, sans-serif;
+                    "
+                  ></span>
+                </footer>
+              </div>
             </div>
           </div>
         </div>
@@ -1720,25 +1832,26 @@
       }
 
       function renderCompanyHeader(comp) {
-        const hdr = document.getElementById("lhHeader");
-        const wm = document.getElementById("pageWatermark");
         const enName = escapeHtml(comp.company_name_en);
         const arName = escapeHtml(comp.company_name_ar || "");
         const vatCrEn = `VAT: ${escapeHtml(comp.vat_number || "-")} | CR: ${escapeHtml(comp.cr_number || "-")}`;
         const vatCrAr = `الرقم الضريبي: ${escapeHtml(comp.vat_number || "-")} | س.ت: ${escapeHtml(comp.cr_number || "-")}`;
 
-        // Centered watermark logo for all companies
-        if (comp.logo_url) {
-          wm.src = comp.logo_url;
-          wm.classList.add("has-logo");
-        } else {
-          wm.removeAttribute("src");
-          wm.classList.remove("has-logo");
-        }
+        ["pageWatermark1", "pageWatermark2"].forEach((id) => {
+          const wm = document.getElementById(id);
+          if (!wm) return;
+          if (comp.logo_url) {
+            wm.src = comp.logo_url;
+            wm.classList.add("has-logo");
+          } else {
+            wm.removeAttribute("src");
+            wm.classList.remove("has-logo");
+          }
+        });
 
+        let headerHtml = "";
         if (comp.company_key === "aljoda") {
-          // Al-Joda: No top logo, EN left, AR right, VAT & CR single line
-          hdr.innerHTML = `
+          headerHtml = `
           <div class="lh-layout-split">
             <div class="lh-col-left">
               <div class="lh-en-name">${enName}</div>
@@ -1748,8 +1861,7 @@
               <div class="lh-ar-name">${arName}</div>
               <div class="lh-meta">${vatCrAr}</div>
             </div>
-          </div>
-        `;
+          </div>`;
         } else if (comp.company_key === "masar") {
           const masarAddr = [
             comp.address_line_en,
@@ -1759,23 +1871,21 @@
             .filter(Boolean)
             .map((v) => escapeHtml(v))
             .join(" | ");
-          hdr.innerHTML = `
+          headerHtml = `
           <div class="lh-layout-masar">
-            <div class="lh-masar-bottom" style="align-items: center;">
+            <div class="lh-masar-bottom" style="align-items: flex-start;">
               <div class="lh-col-left">
                 <div class="lh-en-name">${enName}</div>
                 <div class="lh-ar-name" style="margin-top: 2px;">${arName}</div>
                 <div class="lh-meta" style="margin-top: 4px;">VAT No: ${escapeHtml(comp.vat_number || "-")} | CRN: ${escapeHtml(comp.cr_number || "-")}</div>
-                ${masarAddr ? `<div class="lh-meta">${masarAddr}</div>` : ""}
-                ${comp.address_line_ar ? `<div class="lh-meta" style="direction:rtl; text-align:left; font-family:'Cairo',sans-serif;">${escapeHtml(comp.address_line_ar)}</div>` : ""}
               </div>
-              <div class="lh-col-right">${buildLogoHtml(comp)}</div>
+              <div class="lh-col-right" style="margin-top: -4px;">${buildLogoHtml(comp)}</div>
             </div>
-          </div>
-        `;
+            ${masarAddr ? `<div class="lh-meta" style="white-space: nowrap; margin-top: 2px;">${masarAddr}</div>` : ""}
+            ${comp.address_line_ar ? `<div class="lh-meta" style="white-space: nowrap; direction:rtl; text-align:left; font-family:'Cairo',sans-serif;">${escapeHtml(comp.address_line_ar)}</div>` : ""}
+          </div>`;
         } else {
-          // Haka & We1: Logo in Center
-          hdr.innerHTML = `
+          headerHtml = `
           <div class="lh-layout-center">
             <div class="lh-col-left">
               <div class="lh-en-name">${enName}</div>
@@ -1786,27 +1896,33 @@
               <div class="lh-ar-name">${arName}</div>
               <div class="lh-meta">${vatCrAr}</div>
             </div>
-          </div>
-        `;
+          </div>`;
         }
 
-        // Footer Address (from companydata / e_invoice_companies)
+        document.getElementById("lhHeader1").innerHTML = headerHtml;
+        document.getElementById("lhHeader2").innerHTML = headerHtml;
+
         const addrEnParts = [
           comp.address_line_en,
           comp.phone ? `Tel: ${comp.phone}` : "",
           comp.email || "",
         ].filter(Boolean);
         const addrArParts = [comp.address_line_ar].filter(Boolean);
-        document.getElementById("lhFooterAddrEn").textContent =
-          addrEnParts.join(" | ") || comp.company_name_en;
-        document.getElementById("lhFooterAddrAr").textContent =
-          addrArParts.join(" | ") || comp.company_name_ar || "";
+        const fEn = addrEnParts.join(" | ") || comp.company_name_en;
+        const fAr = addrArParts.join(" | ") || comp.company_name_ar || "";
+
+        document.getElementById("lhFooterAddrEn1").textContent = fEn;
+        document.getElementById("lhFooterAddrAr1").textContent = fAr;
+        document.getElementById("lhFooterAddrEn2").textContent = fEn;
+        document.getElementById("lhFooterAddrAr2").textContent = fAr;
       }
 
       function renderPreview() {
         const comp = getSelectedCompany();
-        const sheet = document.getElementById("certificateSheet");
-        sheet.className = `a4-sheet ${comp.theme}`;
+        document.getElementById("certificateSheet1").className =
+          `a4-sheet a4-sheet-page1 ${comp.theme}`;
+        document.getElementById("certificateSheet2").className =
+          `a4-sheet ${comp.theme}`;
 
         renderCompanyHeader(comp);
 
@@ -1834,6 +1950,9 @@
 
         document.getElementById("prevDocNo").textContent = docNo;
         document.getElementById("prevDate").textContent =
+          formatDateSlash(issueDate);
+        document.getElementById("prevDocNo2").textContent = docNo;
+        document.getElementById("prevDate2").textContent =
           formatDateSlash(issueDate);
 
         document.getElementById("prevSupAr").textContent = supplierAr;
@@ -1917,9 +2036,16 @@
             ? `${cleanDoc}_Revised_${safeSup}.pdf`
             : `${cleanDoc}_${safeSup}.pdf`;
 
-        const element = document.getElementById("certificateSheet");
-        const prevShadow = element.style.boxShadow;
-        element.style.boxShadow = "none";
+        const element = document.getElementById("certificatePages");
+        const sheets = element.querySelectorAll(".a4-sheet");
+        const prevGap = element.style.gap;
+        element.style.gap = "0px";
+        sheets.forEach((s) => (s.style.boxShadow = "none"));
+
+        const restore = () => {
+          element.style.gap = prevGap;
+          sheets.forEach((s) => (s.style.boxShadow = ""));
+        };
 
         const opt = {
           margin: 0,
@@ -1927,22 +2053,13 @@
           image: { type: "jpeg", quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true, logging: false },
           jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-          pagebreak: { mode: ["avoid-all"] },
+          pagebreak: { mode: ["css"], after: ".a4-sheet-page1" },
         };
 
         if (typeof html2pdf === "function") {
-          html2pdf()
-            .set(opt)
-            .from(element)
-            .save()
-            .then(() => {
-              element.style.boxShadow = prevShadow;
-            })
-            .catch(() => {
-              element.style.boxShadow = prevShadow;
-            });
+          html2pdf().set(opt).from(element).save().then(restore).catch(restore);
         } else {
-          element.style.boxShadow = prevShadow;
+          restore();
           showToast("PDF library not loaded.");
         }
       }
@@ -2481,6 +2598,24 @@
               showToast(err.message);
             }
           });
+
+        const themeBtn = document.getElementById("themeToggleBtn");
+        const applyTheme = (isDark) => {
+          document.body.classList.toggle("dark-mode", isDark);
+          themeBtn.textContent = isDark ? "☀" : "🌙";
+          try {
+            localStorage.setItem(
+              "vatClearanceTheme",
+              isDark ? "dark" : "light",
+            );
+          } catch (e) {}
+        };
+        try {
+          applyTheme(localStorage.getItem("vatClearanceTheme") === "dark");
+        } catch (e) {}
+        themeBtn.addEventListener("click", () => {
+          applyTheme(!document.body.classList.contains("dark-mode"));
+        });
 
         document
           .getElementById("openSettingsBtn")
