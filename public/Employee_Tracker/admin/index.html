@@ -117,9 +117,27 @@
       const token = localStorage.getItem("emp_token");
       const empUser = localStorage.getItem("emp_user");
 
-      if (!token && !empUser) {
-        window.location.href = "../";
+      if (!token || !empUser) {
+        window.location.href = "../index.html";
       }
+
+      const _origFetch = window.fetch;
+      window.fetch = async (url, options = {}) => {
+        if (typeof url === "string" && url.startsWith("/api/employee-tracker/")) {
+          const t = localStorage.getItem("emp_token");
+          options.headers = {
+            ...(options.headers || {}),
+            ...(t ? { Authorization: `Bearer ${t}` } : {}),
+          };
+        }
+        const res = await _origFetch(url, options);
+        if (res.status === 401 && typeof url === "string" && url.startsWith("/api/employee-tracker/")) {
+          localStorage.removeItem("emp_token");
+          localStorage.removeItem("emp_user");
+          window.location.href = "../index.html";
+        }
+        return res;
+      };
 
       document.addEventListener("DOMContentLoaded", loadAllUsers);
 

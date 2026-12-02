@@ -1,6 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../config/db");
+const { verifySuperAdmin } = require("../middlewares/auth");
+
+router.use(verifySuperAdmin);
 
 // Get ALL users
 router.get("/all-users", async (req, res) => {
@@ -65,9 +68,7 @@ router.post("/demote-user", async (req, res) => {
 });
 
 // Delete a user
-const verifySuperAdmin = require("../middlewares/auth").verifySuperAdmin; // അഥവാ മിഡിൽവെയർ ഇമ്പോർട്ട് ചെയ്തിട്ടുണ്ടെങ്കിൽ
-
-router.delete("/delete-user/:id", verifySuperAdmin, async (req, res) => {
+router.delete("/delete-user/:id", async (req, res) => {
   const { deleteSecret } = req.body;
 
   if (deleteSecret !== process.env.DELETE_SECRET) {

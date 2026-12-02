@@ -512,10 +512,30 @@
 
     <script>
       const user = localStorage.getItem("emp_user");
-      if (!user) {
+      const _empToken = localStorage.getItem("emp_token");
+      if (!user || !_empToken) {
         window.location.href =
           "../index.html?redirect=" + encodeURIComponent(window.location.href);
       }
+
+      const _origFetch = window.fetch;
+      window.fetch = async (url, options = {}) => {
+        if (typeof url === "string" && url.startsWith("/api/employee-tracker/")) {
+          const token = localStorage.getItem("emp_token");
+          options.headers = {
+            ...(options.headers || {}),
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          };
+        }
+        const res = await _origFetch(url, options);
+        if (res.status === 401 && typeof url === "string" && url.startsWith("/api/employee-tracker/")) {
+          localStorage.removeItem("emp_token");
+          localStorage.removeItem("emp_user");
+          window.location.href =
+            "../index.html?redirect=" + encodeURIComponent(window.location.href);
+        }
+        return res;
+      };
 
       const EXPIRY_CATEGORIES = [
         {

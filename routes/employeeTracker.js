@@ -33,6 +33,12 @@ async function generateNextEmployeeId(initialCategory) {
   return `${prefix}-${String(nextNum).padStart(3, "0")}`;
 }
 
+const { verifyToken } = require("../middlewares/auth");
+router.use((req, res, next) => {
+  if (req.path === "/public-add") return next();
+  return verifyToken(req, res, next);
+});
+
 // 1. Get All Employees with Category Filter (Active Vehicle Expiry Guaranteed)
 router.get("/all", async (req, res) => {
   try {

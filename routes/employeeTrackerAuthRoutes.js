@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const pool = require("../config/db");
 const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 // User Signup (Status: Pending) - Password Hashed
 router.post("/signup", async (req, res) => {
@@ -59,7 +60,12 @@ router.post("/login", async (req, res) => {
     // Remove password from user object before sending to frontend
     delete user.password;
 
-    res.json({ success: true, user, token: "dummy_emp_token_123" });
+    const token = jwt.sign(
+      { id: user.id, username: user.username, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "12h" }
+    );
+    res.json({ success: true, user, token });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error during login." });
