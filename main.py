@@ -39,6 +39,8 @@ from routers.Spareparts_business.export_stock import router as sp_export_stock_r
 from routers import own_database_expiry
 from routers.Material_Shifting.material_shifting import router as material_shifting_router
 from routers.KSA_Office.clearence.vat_customers import router as vat_clearence_router
+from routers.manpower_db.db import router as manpower_db_router
+
 
 
 load_dotenv()
@@ -79,6 +81,7 @@ app.include_router(sp_export_dashboard_router)
 app.include_router(sp_export_list_router)
 app.include_router(sp_export_stock_router)
 app.include_router(own_database_expiry.router)
+app.include_router(manpower_db_router)
 app.include_router(material_shifting_router)
 app.include_router(vat_clearence_router)
 
