@@ -1,6 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../../config/db");
+const { verifyToken } = require("../../middlewares/auth");
+
+router.use(verifyToken);
 
 // 1. Fetch dashboard records
 router.get("/api/records", async (req, res) => {

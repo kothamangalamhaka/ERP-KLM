@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — Payment Clearance Document</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: radial-gradient(circle at 20% 20%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+        --card-bg: rgba(255, 255, 255, 0.08);
+        --card-border: rgba(255, 255, 255, 0.18);
+        --text: #f8fafc;
+        --muted: #cbd5e1;
+        --input-bg: rgba(15, 23, 42, 0.55);
+      }
+      [data-theme="light"] {
+        --bg: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 100%);
+        --card-bg: rgba(255, 255, 255, 0.85);
+        --card-border: rgba(15, 23, 42, 0.12);
+        --text: #0f172a;
+        --muted: #475569;
+        --input-bg: #ffffff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Inter", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .auth-card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--card-bg);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        padding: 26px 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      }
+      .top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .back-link {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      .theme-btn {
+        background: transparent;
+        border: 1px solid var(--card-border);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 4px 9px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      h2 { margin: 0 0 4px; font-size: 20px; }
+      p.sub { margin: 0 0 18px; font-size: 12.5px; color: var(--muted); }
+      .form-group { margin-bottom: 12px; }
+      label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--card-border);
+        background: var(--input-bg);
+        color: var(--text);
+        font-size: 13.5px;
+      }
+      input:focus { outline: none; border-color: #3b82f6; }
+      .btn {
+        width: 100%;
+        padding: 10px;
+        border: none;
+        border-radius: 8px;
+        background: #2563eb;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 6px;
+      }
+      .btn:hover { background: #1d4ed8; }
+      .switch-link {
+        text-align: center;
+        margin-top: 14px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .switch-link button {
+        background: none;
+        border: none;
+        color: #60a5fa;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .alert {
+        display: none;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        margin-bottom: 12px;
+      }
+      .alert-error { background: rgba(220, 38, 38, 0.18); border: 1px solid #ef4444; color: #fecaca; }
+      .alert-success { background: rgba(5, 150, 105, 0.2); border: 1px solid #10b981; color: #a7f3d0; }
+      [data-theme="light"] .alert-error { color: #991b1b; }
+      [data-theme="light"] .alert-success { color: #065f46; }
+    </style>
+  </head>
+  <body>
+    <div class="auth-card">
+      <div class="top-row">
+        <a href="../index.html" class="back-link" title="Office Portal" style="font-size: 18px">🏠</a>
+        <button type="button" class="theme-btn" id="themeBtn">☀</button>
+      </div>
+
+      <h2>Payment Clearance Document</h2>
+      <p class="sub">Sign in with your Office / Quotation account</p>
+
+      <div id="alertBox" class="alert"></div>
+
+      <div id="loginForm">
+        <div class="form-group">
+          <label for="loginUser">Username</label>
+          <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" />
+        </div>
+        <button type="button" class="btn" id="loginSubmitBtn">Login</button>
+        <div class="switch-link">
+          Don't have an account? <button type="button" id="showSignupBtn">Request Access</button>
+        </div>
+      </div>
+
+      <div id="signupForm" style="display: none">
+        <div class="form-group">
+          <label for="signupUser">Username</label>
+          <input type="text" id="signupUser" placeholder="Choose username" />
+        </div>
+        <div class="form-group">
+          <label for="signupPass">Password</label>
+          <input type="password" id="signupPass" placeholder="Choose password" />
+        </div>
+        <button type="button" class="btn" id="signupSubmitBtn">Submit Request</button>
+        <div class="switch-link">
+          Already registered? <button type="button" id="showLoginBtn">Back to Login</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      if (localStorage.getItem("nv_clearance_token")) {
+        window.location.replace("index.html");
+      }
+
+      const themeBtn = document.getElementById("themeBtn");
+      const applyTheme = (t) => {
+        document.documentElement.setAttribute("data-theme", t);
+        themeBtn.textContent = t === "dark" ? "☀" : "🌙";
+        try { localStorage.setItem("vatClearanceTheme", t); } catch (e) {}
+      };
+      try {
+        applyTheme(localStorage.getItem("vatClearanceTheme") === "light" ? "light" : "dark");
+      } catch (e) {}
+      themeBtn.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      function showAlert(msg, type) {
+        const box = document.getElementById("alertBox");
+        if (!msg) { box.style.display = "none"; return; }
+        box.className = `alert alert-${type}`;
+        box.textContent = msg;
+        box.style.display = "block";
+      }
+
+      document.getElementById("showSignupBtn").addEventListener("click", () => {
+        document.getElementById("loginForm").style.display = "none";
+        document.getElementById("signupForm").style.display = "block";
+        showAlert("", "");
+      });
+      document.getElementById("showLoginBtn").addEventListener("click", () => {
+        document.getElementById("signupForm").style.display = "none";
+        document.getElementById("loginForm").style.display = "block";
+        showAlert("", "");
+      });
+
+      async function doLogin() {
+        const username = document.getElementById("loginUser").value.trim();
+        const password = document.getElementById("loginPass").value;
+        if (!username || !password) return showAlert("Enter username and password", "error");
+        try {
+          const res = await fetch("/api/own-equipment/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showAlert(data.message || "Invalid credentials", "error");
+          if (data.token) localStorage.setItem("nv_clearance_token", data.token);
+          localStorage.setItem("nv_clearance_user", JSON.stringify(data.user || { username }));
+          const redir = new URLSearchParams(window.location.search).get("redirect");
+          window.location.replace(redir && !redir.includes("://") ? redir : "index.html");
+        } catch (err) {
+          showAlert("Server error. Try again.", "error");
+        }
+      }
+
+      async function doSignup() {
+        const username = document.getElementById("signupUser").value.trim();
+        const password = document.getElementById("signupPass").value;
+        if (!username || !password) return showAlert("Enter username and password", "error");
+        try {
+          const res = await fetch("/api/own-equipment/auth/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showAlert(data.message || "Signup failed", "error");
+          showAlert("Request submitted. Wait for Super Admin approval.", "success");
+          document.getElementById("showLoginBtn").click();
+        } catch (err) {
+          showAlert("Server error. Try again.", "error");
+        }
+      }
+
+      document.getElementById("loginSubmitBtn").addEventListener("click", doLogin);
+      document.getElementById("signupSubmitBtn").addEventListener("click", doSignup);
+      ["loginUser", "loginPass"].forEach((id) =>
+        document.getElementById(id).addEventListener("keydown", (e) => {
+          if (e.key === "Enter") doLogin();
+        }),
+      );
+    </script>
+  </body>
+</html>

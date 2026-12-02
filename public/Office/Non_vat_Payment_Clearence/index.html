@@ -380,7 +380,10 @@
 
     <!-- Top Ribbon -->
     <div class="top-ribbon">
-      <h2>Payment Clearance Document</h2>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <a href="../index.html" class="btn" style="background: rgba(255,255,255,0.14); color: #fff; text-decoration: none;" title="Office Portal">🏠</a>
+        <h2 style="margin: 0;">Payment Clearance Document</h2>
+      </div>
       <div class="btn-group">
         <button class="btn btn-edit" onclick="openEditModal()">✏️ Edit</button>
         <button class="btn btn-save" onclick="saveToDashboard()">
@@ -395,6 +398,8 @@
         <button class="btn btn-dashboard" onclick="openDashboard()">
           📊 Dashboard
         </button>
+        <a href="./admin/index.html" class="btn" id="nvAdminBtn" style="display: none; background: #475569; color: #fff; text-decoration: none;">Admin</a>
+        <button class="btn" id="nvLogoutBtn" style="background: #dc2626; color: #fff;">Logout</button>
       </div>
     </div>
 
@@ -609,6 +614,42 @@ This is the last payment/ هذا هو الدفعة الأخيرة</textarea
     <div id="customToast" class="toast-notification"></div>
 
     <script>
+      if (!localStorage.getItem("nv_clearance_token")) {
+        window.location.replace("login.html");
+      }
+
+      const _origNvFetch = window.fetch;
+      window.fetch = async (url, options = {}) => {
+        if (typeof url === "string" && url.startsWith("/office/nonvat-clearance/")) {
+          const t = localStorage.getItem("nv_clearance_token");
+          options.headers = {
+            ...(options.headers || {}),
+            ...(t ? { Authorization: `Bearer ${t}` } : {}),
+          };
+        }
+        const res = await _origNvFetch(url, options);
+        if (res.status === 401 && typeof url === "string" && url.startsWith("/office/nonvat-clearance/")) {
+          localStorage.removeItem("nv_clearance_token");
+          localStorage.removeItem("nv_clearance_user");
+          window.location.replace("login.html");
+        }
+        return res;
+      };
+
+      try {
+        const u = JSON.parse(localStorage.getItem("nv_clearance_user") || "null");
+        const r = String(u?.role || "").trim().toLowerCase().replace(/[_\s-]/g, "");
+        if (["admin", "superadmin"].includes(r)) {
+          document.getElementById("nvAdminBtn").style.display = "inline-block";
+        }
+      } catch (e) {}
+
+      document.getElementById("nvLogoutBtn").addEventListener("click", () => {
+        localStorage.removeItem("nv_clearance_token");
+        localStorage.removeItem("nv_clearance_user");
+        window.location.replace("login.html");
+      });
+
       function openEditModal() {
         document.getElementById("editModal").style.display = "flex";
       }

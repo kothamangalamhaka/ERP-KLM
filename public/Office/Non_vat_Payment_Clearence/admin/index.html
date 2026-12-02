@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Super Admin — Payment Clearance Document</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Inter", system-ui, sans-serif;
+        background: radial-gradient(circle at 15% 20%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+        color: #0f172a;
+        padding: 20px;
+      }
+      body.dark-mode { color: #f1f5f9; }
+      .container {
+        max-width: 920px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+      }
+      body.dark-mode .container {
+        background: #1e293b;
+        border: 1px solid #334155;
+      }
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+      body.dark-mode .header { border-color: #334155; }
+      .header h2 { margin: 0; font-size: 18px; }
+      .actions { display: flex; gap: 8px; align-items: center; }
+      .btn {
+        padding: 6px 12px;
+        border-radius: 7px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      body.dark-mode .btn {
+        background: #0f172a;
+        color: #f8fafc;
+        border-color: #475569;
+      }
+      .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+      .btn-success { background: #059669; color: #fff; border-color: #059669; }
+      .btn-warn { background: #d97706; color: #fff; border-color: #d97706; }
+      .btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+      body.dark-mode th, body.dark-mode td { border-color: #334155; }
+      th { background: #0f172a; color: #fff; }
+      .pill {
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .pill-approved { background: #dcfce7; color: #166534; }
+      .pill-pending { background: #fef3c7; color: #92400e; }
+      .pill-rejected { background: #fee2e2; color: #991b1b; }
+      .confirm-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 100;
+      }
+      .confirm-backdrop.open { display: flex; }
+      .confirm-card {
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 12px;
+        max-width: 400px;
+        width: 100%;
+        padding: 20px;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      }
+      body.dark-mode .confirm-card {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #334155;
+      }
+      .confirm-card h3 { margin: 0 0 8px; font-size: 16px; }
+      .confirm-card p { margin: 0 0 16px; font-size: 13px; opacity: 0.85; }
+      .confirm-btns { display: flex; justify-content: flex-end; gap: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="container" id="adminBox" style="display: none">
+      <div class="header">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <a href="../index.html" class="btn" title="Back">&larr;</a>
+          <h2>User Management System</h2>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="themeBtn">🌙</button>
+          <button type="button" class="btn btn-danger" id="logoutBtn">Logout</button>
+        </div>
+      </div>
+
+      <div style="overflow-x: auto">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="confirm-backdrop" id="confirmModal">
+      <div class="confirm-card">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <p id="confirmMessage">Are you sure you want to proceed?</p>
+        <div class="confirm-btns">
+          <button type="button" class="btn" id="confirmCancelBtn">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const token = localStorage.getItem("nv_clearance_token");
+      let user = null;
+      try { user = JSON.parse(localStorage.getItem("nv_clearance_user") || "null"); } catch (e) {}
+      const roleNorm = String(user?.role || "").trim().toLowerCase().replace(/[_\s-]/g, "");
+
+      if (!token) {
+        window.location.replace("../login.html?redirect=admin/index.html");
+      } else if (!["admin", "superadmin"].includes(roleNorm)) {
+        window.location.replace("../index.html");
+      } else {
+        document.getElementById("adminBox").style.display = "block";
+      }
+
+      const themeBtn = document.getElementById("themeBtn");
+      const applyTheme = (dark) => {
+        document.body.classList.toggle("dark-mode", dark);
+        themeBtn.textContent = dark ? "☀" : "🌙";
+        try { localStorage.setItem("vatClearanceTheme", dark ? "dark" : "light"); } catch (e) {}
+      };
+      try { applyTheme(localStorage.getItem("vatClearanceTheme") === "dark"); } catch (e) {}
+      themeBtn.addEventListener("click", () => applyTheme(!document.body.classList.contains("dark-mode")));
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.removeItem("nv_clearance_token");
+        localStorage.removeItem("nv_clearance_user");
+        window.location.replace("../login.html");
+      });
+
+      function authHeaders() {
+        return {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("nv_clearance_token") || ""}`,
+        };
+      }
+
+      async function loadUsers() {
+        const res = await fetch("/api/own-equipment/admin/all-users", { headers: authHeaders() });
+        if (res.status === 401 || res.status === 403) {
+          window.location.replace("../login.html");
+          return;
+        }
+        const users = await res.json();
+        const tbody = document.getElementById("usersBody");
+        tbody.innerHTML = users
+          .map((u) => {
+            const st = String(u.status || "pending").toLowerCase();
+            const cls = st === "approved" ? "pill-approved" : st === "rejected" ? "pill-rejected" : "pill-pending";
+            const isSuper = String(u.role || "").toLowerCase().replace(/[_\s-]/g, "") === "superadmin";
+            return `
+              <tr>
+                <td>${u.id}</td>
+                <td><strong>${u.username}</strong></td>
+                <td>${u.role}</td>
+                <td><span class="pill ${cls}">${u.status}</span></td>
+                <td style="white-space:nowrap; display:flex; gap:6px; flex-wrap:wrap;">
+                  ${st !== "approved" ? `<button class="btn btn-success" onclick="askConfirm('Approve User', 'Are you sure you want to approve ${u.username}?', 'btn-success', () => updateStatus(${u.id}, 'approved'))">Approve</button>` : ""}
+                  ${st !== "rejected" ? `<button class="btn btn-warn" onclick="askConfirm('Reject User', 'Are you sure you want to reject ${u.username}?', 'btn-warn', () => updateStatus(${u.id}, 'rejected'))">Reject</button>` : ""}
+                  ${!isSuper ? `<button class="btn btn-primary" onclick="askConfirm('Make Super Admin', 'Grant Super Admin access to ${u.username}?', 'btn-primary', () => changeRole(${u.id}, 'make-super-admin'))">Make Super Admin</button>` : `<button class="btn" onclick="askConfirm('Demote User', 'Remove Super Admin access from ${u.username}?', 'btn-warn', () => changeRole(${u.id}, 'demote-user'))">Demote</button>`}
+                  <button class="btn btn-danger" onclick="askConfirm('Delete User', 'Permanently delete user ${u.username}? This cannot be undone.', 'btn-danger', () => deleteUser(${u.id}))">Delete</button>
+                </td>
+              </tr>`;
+          })
+          .join("");
+      }
+
+      let pendingAction = null;
+      function askConfirm(title, message, btnClass, onConfirm) {
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmMessage").textContent = message;
+        const okBtn = document.getElementById("confirmOkBtn");
+        okBtn.className = "btn " + btnClass;
+        pendingAction = onConfirm;
+        document.getElementById("confirmModal").classList.add("open");
+      }
+
+      document.getElementById("confirmCancelBtn").addEventListener("click", () => {
+        pendingAction = null;
+        document.getElementById("confirmModal").classList.remove("open");
+      });
+
+      document.getElementById("confirmOkBtn").addEventListener("click", async () => {
+        const fn = pendingAction;
+        pendingAction = null;
+        document.getElementById("confirmModal").classList.remove("open");
+        if (fn) await fn();
+      });
+
+      async function updateStatus(id, status) {
+        await fetch("/api/own-equipment/admin/update-status", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ id, status }),
+        });
+        loadUsers();
+      }
+
+      async function changeRole(id, action) {
+        await fetch(`/api/own-equipment/admin/${action}`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ id }),
+        });
+        loadUsers();
+      }
+
+      async function deleteUser(id) {
+        await fetch(`/api/own-equipment/admin/delete-user/${id}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        loadUsers();
+      }
+
+      if (["admin", "superadmin"].includes(roleNorm)) loadUsers();
+    </script>
+  </body>
+</html>
