@@ -20,3 +20,12 @@ public/uploads/employee_docs/
 # Ignore all contents in the uploads folder but keep the folder itself (optional)
 public/uploads/*
 !public/uploads/.gitkeep
+
+# SSL / TLS Certificates & Keys
+*.key
+*.crt
+*.pem
+
+# Python cache
+__pycache__/
+*.pyc
