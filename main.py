@@ -38,6 +38,7 @@ from routers.Spareparts_business.Export_list import router as sp_export_list_rou
 from routers.Spareparts_business.export_stock import router as sp_export_stock_router
 from routers import own_database_expiry
 from routers.Material_Shifting.material_shifting import router as material_shifting_router
+from routers.KSA_Office.clearence.vat_customers import router as vat_clearence_router
 
 
 load_dotenv()
@@ -79,6 +80,7 @@ app.include_router(sp_export_list_router)
 app.include_router(sp_export_stock_router)
 app.include_router(own_database_expiry.router)
 app.include_router(material_shifting_router)
+app.include_router(vat_clearence_router)
 
 class ExportRequest(BaseModel):
     headers: list
