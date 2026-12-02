@@ -10,7 +10,12 @@
     />
     <style>
       :root {
-        --bg: radial-gradient(circle at 20% 20%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+        --bg: radial-gradient(
+          circle at 20% 20%,
+          #1e3a8a 0%,
+          #0f172a 55%,
+          #020617 100%
+        );
         --card-bg: rgba(255, 255, 255, 0.08);
         --card-border: rgba(255, 255, 255, 0.18);
         --text: #f8fafc;
@@ -25,7 +30,9 @@
         --muted: #475569;
         --input-bg: #ffffff;
       }
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         min-height: 100vh;
@@ -68,10 +75,25 @@
         cursor: pointer;
         font-size: 14px;
       }
-      h2 { margin: 0 0 4px; font-size: 20px; }
-      p.sub { margin: 0 0 18px; font-size: 12.5px; color: var(--muted); }
-      .form-group { margin-bottom: 12px; }
-      label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      p.sub {
+        margin: 0 0 18px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .form-group {
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 4px;
+        color: var(--muted);
+      }
       input {
         width: 100%;
         padding: 10px 12px;
@@ -81,7 +103,10 @@
         color: var(--text);
         font-size: 13.5px;
       }
-      input:focus { outline: none; border-color: #3b82f6; }
+      input:focus {
+        outline: none;
+        border-color: #3b82f6;
+      }
       .btn {
         width: 100%;
         padding: 10px;
@@ -94,7 +119,9 @@
         cursor: pointer;
         margin-top: 6px;
       }
-      .btn:hover { background: #1d4ed8; }
+      .btn:hover {
+        background: #1d4ed8;
+      }
       .switch-link {
         text-align: center;
         margin-top: 14px;
@@ -115,10 +142,22 @@
         font-size: 12.5px;
         margin-bottom: 12px;
       }
-      .alert-error { background: rgba(220, 38, 38, 0.18); border: 1px solid #ef4444; color: #fecaca; }
-      .alert-success { background: rgba(5, 150, 105, 0.2); border: 1px solid #10b981; color: #a7f3d0; }
-      [data-theme="light"] .alert-error { color: #991b1b; }
-      [data-theme="light"] .alert-success { color: #065f46; }
+      .alert-error {
+        background: rgba(220, 38, 38, 0.18);
+        border: 1px solid #ef4444;
+        color: #fecaca;
+      }
+      .alert-success {
+        background: rgba(5, 150, 105, 0.2);
+        border: 1px solid #10b981;
+        color: #a7f3d0;
+      }
+      [data-theme="light"] .alert-error {
+        color: #991b1b;
+      }
+      [data-theme="light"] .alert-success {
+        color: #065f46;
+      }
     </style>
   </head>
   <body>
@@ -136,15 +175,26 @@
       <div id="loginForm">
         <div class="form-group">
           <label for="loginUser">Username</label>
-          <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username" />
+          <input
+            type="text"
+            id="loginUser"
+            placeholder="Enter username"
+            autocomplete="username"
+          />
         </div>
         <div class="form-group">
           <label for="loginPass">Password</label>
-          <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" />
+          <input
+            type="password"
+            id="loginPass"
+            placeholder="Enter password"
+            autocomplete="current-password"
+          />
         </div>
         <button type="button" class="btn" id="loginSubmitBtn">Login</button>
         <div class="switch-link">
-          Don't have an account? <button type="button" id="showSignupBtn">Request Access</button>
+          Don't have an account?
+          <button type="button" id="showSignupBtn">Request Access</button>
         </div>
       </div>
 
@@ -155,11 +205,18 @@
         </div>
         <div class="form-group">
           <label for="signupPass">Password</label>
-          <input type="password" id="signupPass" placeholder="Choose password" />
+          <input
+            type="password"
+            id="signupPass"
+            placeholder="Choose password"
+          />
         </div>
-        <button type="button" class="btn" id="signupSubmitBtn">Submit Request</button>
+        <button type="button" class="btn" id="signupSubmitBtn">
+          Submit Request
+        </button>
         <div class="switch-link">
-          Already registered? <button type="button" id="showLoginBtn">Back to Login</button>
+          Already registered?
+          <button type="button" id="showLoginBtn">Back to Login</button>
         </div>
       </div>
     </div>
@@ -173,10 +230,16 @@
       const applyTheme = (t) => {
         document.documentElement.setAttribute("data-theme", t);
         themeBtn.textContent = t === "dark" ? "☀" : "🌙";
-        try { localStorage.setItem("manpowerDbTheme", t); } catch (e) {}
+        try {
+          localStorage.setItem("manpowerDbTheme", t);
+        } catch (e) {}
       };
       try {
-        applyTheme(localStorage.getItem("manpowerDbTheme") === "light" ? "light" : "dark");
+        applyTheme(
+          localStorage.getItem("manpowerDbTheme") === "light"
+            ? "light"
+            : "dark",
+        );
       } catch (e) {}
       themeBtn.addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-theme");
@@ -185,7 +248,10 @@
 
       function showAlert(msg, type) {
         const box = document.getElementById("alertBox");
-        if (!msg) { box.style.display = "none"; return; }
+        if (!msg) {
+          box.style.display = "none";
+          return;
+        }
         box.className = `alert alert-${type}`;
         box.textContent = msg;
         box.style.display = "block";
@@ -205,7 +271,8 @@
       async function doLogin() {
         const username = document.getElementById("loginUser").value.trim();
         const password = document.getElementById("loginPass").value;
-        if (!username || !password) return showAlert("Enter username and password", "error");
+        if (!username || !password)
+          return showAlert("Enter username and password", "error");
         try {
           const res = await fetch("/py/manpower-db/auth/login", {
             method: "POST",
@@ -213,11 +280,22 @@
             body: JSON.stringify({ username, password }),
           });
           const data = await res.json();
-          if (!res.ok) return showAlert(data.detail || data.message || "Invalid credentials", "error");
+          if (!res.ok)
+            return showAlert(
+              data.detail || data.message || "Invalid credentials",
+              "error",
+            );
           if (data.token) localStorage.setItem("manpower_db_token", data.token);
-          localStorage.setItem("manpower_db_user", JSON.stringify(data.user || { username }));
-          const redir = new URLSearchParams(window.location.search).get("redirect");
-          window.location.replace(redir && !redir.includes("://") ? redir : "index.html");
+          localStorage.setItem(
+            "manpower_db_user",
+            JSON.stringify(data.user || { username }),
+          );
+          const redir = new URLSearchParams(window.location.search).get(
+            "redirect",
+          );
+          window.location.replace(
+            redir && !redir.includes("://") ? redir : "index.html",
+          );
         } catch (err) {
           showAlert("Server error. Try again.", "error");
         }
@@ -226,7 +304,8 @@
       async function doSignup() {
         const username = document.getElementById("signupUser").value.trim();
         const password = document.getElementById("signupPass").value;
-        if (!username || !password) return showAlert("Enter username and password", "error");
+        if (!username || !password)
+          return showAlert("Enter username and password", "error");
         try {
           const res = await fetch("/py/manpower-db/auth/signup", {
             method: "POST",
@@ -234,16 +313,27 @@
             body: JSON.stringify({ username, password }),
           });
           const data = await res.json();
-          if (!res.ok) return showAlert(data.detail || data.message || "Signup failed", "error");
-          showAlert("Request submitted. Wait for Super Admin approval.", "success");
+          if (!res.ok)
+            return showAlert(
+              data.detail || data.message || "Signup failed",
+              "error",
+            );
+          showAlert(
+            "Request submitted. Wait for Super Admin approval.",
+            "success",
+          );
           document.getElementById("showLoginBtn").click();
         } catch (err) {
           showAlert("Server error. Try again.", "error");
         }
       }
 
-      document.getElementById("loginSubmitBtn").addEventListener("click", doLogin);
-      document.getElementById("signupSubmitBtn").addEventListener("click", doSignup);
+      document
+        .getElementById("loginSubmitBtn")
+        .addEventListener("click", doLogin);
+      document
+        .getElementById("signupSubmitBtn")
+        .addEventListener("click", doSignup);
       ["loginUser", "loginPass"].forEach((id) =>
         document.getElementById(id).addEventListener("keydown", (e) => {
           if (e.key === "Enter") doLogin();
