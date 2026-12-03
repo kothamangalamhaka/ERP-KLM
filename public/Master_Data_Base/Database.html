@@ -1281,22 +1281,12 @@
               </div>
               <div style="flex: 1; min-width: 45%">
                 <label style="font-size: 11px; font-weight: 600"
-                  >Iqama Note</label
-                >
-                <input
-                  type="text"
-                  id="drvUpdateIqamaNote"
-                  class="modal-input"
-                  style="padding: 6px; font-size: 12px; margin-bottom: 0"
-                />
-              </div>
-              <div style="flex: 1; min-width: 45%">
-                <label style="font-size: 11px; font-weight: 600"
                   >Nationality</label
                 >
                 <input
                   type="text"
                   id="drvUpdateNationality"
+                  list="datalist_drv_mgmt_nat"
                   class="modal-input"
                   style="padding: 6px; font-size: 12px; margin-bottom: 0"
                 />
@@ -1308,17 +1298,6 @@
                 <input
                   type="date"
                   id="drvUpdateLicenceExp"
-                  class="modal-input"
-                  style="padding: 6px; font-size: 12px; margin-bottom: 0"
-                />
-              </div>
-              <div style="flex: 1; min-width: 45%">
-                <label style="font-size: 11px; font-weight: 600"
-                  >Licence Note</label
-                >
-                <input
-                  type="text"
-                  id="drvUpdateLicenceNote"
                   class="modal-input"
                   style="padding: 6px; font-size: 12px; margin-bottom: 0"
                 />
@@ -1449,33 +1428,13 @@
                 <input
                   type="text"
                   id="drv2Nationality"
-                  class="modal-input"
-                  style="padding: 6px; font-size: 12px; margin-bottom: 0"
-                />
-              </div>
-              <div style="flex: 1; min-width: 45%">
-                <label style="font-size: 11px; font-weight: 600"
-                  >Iqama Note</label
-                >
-                <input
-                  type="text"
-                  id="drv2IqamaNote"
-                  class="modal-input"
-                  style="padding: 6px; font-size: 12px; margin-bottom: 0"
-                />
-              </div>
-              <div style="flex: 1; min-width: 45%">
-                <label style="font-size: 11px; font-weight: 600"
-                  >Licence Note</label
-                >
-                <input
-                  type="text"
-                  id="drv2LicenceNote"
+                  list="datalist_drv_mgmt_nat"
                   class="modal-input"
                   style="padding: 6px; font-size: 12px; margin-bottom: 0"
                 />
               </div>
             </div>
+            <datalist id="datalist_drv_mgmt_nat"></datalist>
           </div>
 
           <div

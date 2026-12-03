@@ -595,9 +595,6 @@ module.exports = function (pool, middlewares, helpers) {
       "REMARKS",
       "STATUSREMARK",
       "VATBILLSTATUS",
-      "IQAMANOTE",
-      "LICENCENOTE",
-      "LICENSENOTE",
     ].includes(clean);
   }
 
@@ -2015,8 +2012,6 @@ module.exports = function (pool, middlewares, helpers) {
         iqamaNo,
         iqamaExp,
         licenceExp,
-        iqamaNote,
-        licenceNote,
         nationality,
       } = req.body;
 
@@ -2087,10 +2082,6 @@ module.exports = function (pool, middlewares, helpers) {
           iqamaExp !== undefined ? iqamaExp : "";
         prevData[getCol("License Expire Date")] =
           licenceExp !== undefined ? licenceExp : "";
-        prevData[getCol("Iqama Note")] =
-          iqamaNote !== undefined ? iqamaNote : "";
-        prevData[getCol("Licence Note")] =
-          licenceNote !== undefined ? licenceNote : "";
         prevData[getCol("Nationality")] =
           nationality !== undefined ? nationality : "";
       } else {
@@ -2102,8 +2093,6 @@ module.exports = function (pool, middlewares, helpers) {
         prevData[getCol("Iqama Number")] = "";
         prevData[getCol("Iqama Expire Date")] = "";
         prevData[getCol("License Expire Date")] = "";
-        prevData[getCol("Iqama Note")] = "";
-        prevData[getCol("Licence Note")] = "";
         prevData[getCol("Nationality")] = "";
       }
 

@@ -95,20 +95,42 @@ router.post("/log/history", verifyToken, async (req, res) => {
   }
 });
 
+const allowedLogColumns = {
+  SiteLog: ["site_name", "mob_date", "work_end_date", "replaced_date", "old_eq", "new_eq"],
+  DriverLog: [
+    "driver_name",
+    "driver_mobile",
+    "salary",
+    "join_date",
+    "work_end_date",
+    "iqama_no",
+    "iqama_expiry",
+    "licence_expiry",
+    "passport_no",
+    "passport_expiry",
+  ],
+  VehicleTypeLog: ["vehicle_type", "start_date", "end_date"],
+  OwnerLog: ["owner_name", "start_date", "end_date"],
+  SanthookLog: ["santhook_name", "start_date", "end_date"],
+};
+
 // 3. Add or Update Log Entry
 router.post("/log/save", verifyEditor, async (req, res) => {
   const client = await pool.connect();
   try {
     const { type, plate_no, id, data } = req.body;
     const tableName = logTableMapping[type];
-    if (!tableName) throw new Error("Invalid Log Type");
+    const allowedCols = allowedLogColumns[type];
+    if (!tableName || !allowedCols) throw new Error("Invalid Log Type");
+    if (!data || typeof data !== "object") throw new Error("Invalid log data");
+
+    const columns = Object.keys(data).filter((col) => allowedCols.includes(col));
+    if (columns.length === 0) throw new Error("No valid fields provided");
+    const values = columns.map((col) => data[col]);
 
     await client.query("BEGIN");
 
     if (id) {
-      // Update Existing Log
-      const columns = Object.keys(data);
-      const values = Object.values(data);
       const setString = columns
         .map((col, index) => `${col} = $${index + 1}`)
         .join(", ");
@@ -118,9 +140,6 @@ router.post("/log/save", verifyEditor, async (req, res) => {
         values,
       );
     } else {
-      // Insert New Log
-      const columns = Object.keys(data);
-      const values = Object.values(data);
       columns.push("plate_no");
       values.push(plate_no);
 

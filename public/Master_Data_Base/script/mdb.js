@@ -586,8 +586,6 @@ let contextColName = "",
   contextDriverIqamaNo = "",
   contextDriverIqamaExp = "",
   contextDriverLicenceExp = "",
-  contextDriverIqamaNote = "",
-  contextDriverLicenceNote = "",
   contextDriverNationality = "";
 
 let globalSearchMode = "general";
@@ -665,9 +663,6 @@ function isPersonNameColumn(colName) {
     "REMARKS",
     "STATUSREMARK",
     "VATBILLSTATUS",
-    "IQAMANOTE",
-    "LICENCENOTE",
-    "LICENSENOTE",
   ].includes(clean);
 }
 
@@ -1118,8 +1113,6 @@ function setDriverMode(mode) {
     $("#drvUpdateIqamaNo").val("");
     $("#drvUpdateIqamaExp").val("");
     $("#drvUpdateLicenceExp").val("");
-    $("#drvUpdateIqamaNote").val("");
-    $("#drvUpdateLicenceNote").val("");
     $("#drvUpdateNationality").val("");
   } else if (mode === "current_update") {
     $("#formHandoverMode").hide();
@@ -1145,8 +1138,6 @@ function setDriverMode(mode) {
     const [d1Iqama, d2Iqama] = splitPair(contextDriverIqamaNo);
     const [d1IqamaExp, d2IqamaExp] = splitPair(contextDriverIqamaExp);
     const [d1LicExp, d2LicExp] = splitPair(contextDriverLicenceExp);
-    const [d1IqamaNote, d2IqamaNote] = splitPair(contextDriverIqamaNote);
-    const [d1LicNote, d2LicNote] = splitPair(contextDriverLicenceNote);
     const [d1Nat, d2Nat] = splitPair(contextDriverNationality);
 
     $("#drvUpdateNewName").val(d1Name);
@@ -1159,8 +1150,6 @@ function setDriverMode(mode) {
     $("#drvUpdateIqamaNo").val(d1Iqama);
     $("#drvUpdateIqamaExp").val(convertToInputDate(d1IqamaExp));
     $("#drvUpdateLicenceExp").val(convertToInputDate(d1LicExp));
-    $("#drvUpdateIqamaNote").val(d1IqamaNote);
-    $("#drvUpdateLicenceNote").val(d1LicNote);
     $("#drvUpdateNationality").val(d1Nat);
 
     const hasDual = Boolean(
@@ -1173,8 +1162,6 @@ function setDriverMode(mode) {
       $("#drv2IqamaNo").val(d2Iqama);
       $("#drv2IqamaExp").val(convertToInputDate(d2IqamaExp));
       $("#drv2LicenceExp").val(convertToInputDate(d2LicExp));
-      $("#drv2IqamaNote").val(d2IqamaNote);
-      $("#drv2LicenceNote").val(d2LicNote);
       $("#drv2Nationality").val(d2Nat);
     }
   } else {
@@ -1208,7 +1195,7 @@ function toggleDualDriverSection(forceState) {
     sec.slideUp(150);
     $("#btnToggleDualDriver").show();
     $(
-      "#drv2Name, #drv2Mob, #drv2IqamaNo, #drv2IqamaExp, #drv2LicenceExp, #drv2IqamaNote, #drv2LicenceNote, #drv2Nationality",
+      "#drv2Name, #drv2Mob, #drv2IqamaNo, #drv2IqamaExp, #drv2LicenceExp, #drv2Nationality",
     ).val("");
   }
 }
@@ -1223,8 +1210,6 @@ function combineDualDriverFields() {
   const d1LicExp = $("#drvUpdateLicenceExp").val()
     ? formatToDDMMMYYYY($("#drvUpdateLicenceExp").val())
     : "";
-  const d1IqamaNote = formatPersonName($("#drvUpdateIqamaNote").val().trim());
-  const d1LicNote = formatPersonName($("#drvUpdateLicenceNote").val().trim());
   const d1Nat = formatPersonName($("#drvUpdateNationality").val().trim());
 
   const isDual = $("#dualDriverSection").is(":visible");
@@ -1239,12 +1224,6 @@ function combineDualDriverFields() {
     isDual && $("#drv2LicenceExp").val()
       ? formatToDDMMMYYYY($("#drv2LicenceExp").val())
       : "";
-  const d2IqamaNote = isDual
-    ? formatPersonName($("#drv2IqamaNote").val().trim())
-    : "";
-  const d2LicNote = isDual
-    ? formatPersonName($("#drv2LicenceNote").val().trim())
-    : "";
   const d2Nat = isDual
     ? formatPersonName($("#drv2Nationality").val().trim())
     : "";
@@ -1266,8 +1245,6 @@ function combineDualDriverFields() {
     iqamaNo: joinLines(d1IqamaNo, d2IqamaNo),
     iqamaExp: joinLines(d1IqamaExp, d2IqamaExp),
     licenceExp: joinLines(d1LicExp, d2LicExp),
-    iqamaNote: joinLines(d1IqamaNote, d2IqamaNote),
-    licenceNote: joinLines(d1LicNote, d2LicNote),
     nationality: joinLines(d1Nat, d2Nat),
   };
 }
@@ -1296,9 +1273,33 @@ function handleDriverAction(action) {
     $("#drvUpdateIqamaNo").val("");
     $("#drvUpdateIqamaExp").val("");
     $("#drvUpdateLicenceExp").val("");
-    $("#drvUpdateIqamaNote").val("");
-    $("#drvUpdateLicenceNote").val("");
     $("#drvUpdateNationality").val("");
+
+    const natColIdx = cachedHeaders.findIndex(
+      (h) => h.replace(/[^A-Z0-9]/gi, "").toUpperCase() === "NATIONALITY",
+    );
+    if (natColIdx !== -1 && erpDataTable) {
+      const natSet = new Set();
+      erpDataTable
+        .column(natColIdx)
+        .data()
+        .each((val) => {
+          if (val && String(val).trim() !== "") {
+            String(val)
+              .split(/\r?\n/)
+              .forEach((p) => {
+                const clean = formatPersonName(p.trim());
+                if (clean) natSet.add(clean);
+              });
+          }
+        });
+      $("#datalist_drv_mgmt_nat").html(
+        Array.from(natSet)
+          .sort()
+          .map((v) => `<option value="${String(v).replace(/"/g, "&quot;")}">`)
+          .join(""),
+      );
+    }
 
     fetchDriverLogsForSidePanel(contextDriverDbId);
     $("#driverUpdateModalOverlay").css("display", "flex");
@@ -1701,8 +1702,6 @@ async function submitDriverUpdate() {
     let iqamaNo = combined.iqamaNo;
     let iqamaExp = combined.iqamaExp;
     let licenceExp = combined.licenceExp;
-    let iqamaNote = combined.iqamaNote;
-    let licenceNote = combined.licenceNote;
     let nationality = combined.nationality;
 
     showToast("Updating Current Driver...", "info");
@@ -1762,24 +1761,6 @@ async function submitDriverUpdate() {
         dbId: contextDriverDbId,
         colName:
           cachedHeaders.find(
-            (h) => h.replace(/\s+/g, "").toUpperCase() === "IQAMANOTE",
-          ) || "Iqama Note",
-        newValue: iqamaNote,
-      },
-      {
-        dbId: contextDriverDbId,
-        colName:
-          cachedHeaders.find(
-            (h) =>
-              h.replace(/\s+/g, "").toUpperCase() === "LICENCENOTE" ||
-              h.replace(/\s+/g, "").toUpperCase() === "LICENSENOTE",
-          ) || "Licence Note",
-        newValue: licenceNote,
-      },
-      {
-        dbId: contextDriverDbId,
-        colName:
-          cachedHeaders.find(
             (h) => h.replace(/\s+/g, "").toUpperCase() === "NATIONALITY",
           ) || "Nationality",
         newValue: nationality,
@@ -1806,8 +1787,6 @@ async function submitDriverUpdate() {
         contextDriverIqamaNo = iqamaNo;
         contextDriverIqamaExp = iqamaExp;
         contextDriverLicenceExp = licenceExp;
-        contextDriverIqamaNote = iqamaNote;
-        contextDriverLicenceNote = licenceNote;
         contextDriverNationality = nationality;
         $("#drvUpdateCurrentName").text(nName);
         $("#drvUpdateCurrentMob").text(nMob);
@@ -1828,8 +1807,6 @@ async function submitDriverUpdate() {
     let iqamaNo = combined.iqamaNo;
     let iqamaExp = combined.iqamaExp;
     let licenceExp = combined.licenceExp;
-    let iqamaNote = combined.iqamaNote;
-    let licenceNote = combined.licenceNote;
     let nationality = combined.nationality;
 
     if (!endRaw)
@@ -1888,8 +1865,6 @@ async function submitDriverUpdate() {
           iqamaNo: iqamaNo,
           iqamaExp: iqamaExp,
           licenceExp: licenceExp,
-          iqamaNote: iqamaNote,
-          licenceNote: licenceNote,
           nationality: nationality,
         }),
       });
@@ -2197,9 +2172,6 @@ function attachContextMenus() {
           getCellVal("LICENCEEXPIREDATE") ||
           getCellVal("LICENSEEXPIRE") ||
           getCellVal("LICENCEEXPIRE");
-        contextDriverIqamaNote = getCellVal("IQAMANOTE");
-        contextDriverLicenceNote =
-          getCellVal("LICENCENOTE") || getCellVal("LICENSENOTE");
         contextDriverNationality = getCellVal("NATIONALITY");
 
         $("#rowContextMenu")
@@ -2242,9 +2214,6 @@ function attachContextMenus() {
           getCellVal("LICENCEEXPIREDATE") ||
           getCellVal("LICENSEEXPIRE") ||
           getCellVal("LICENCEEXPIRE");
-        contextDriverIqamaNote = getCellVal("IQAMANOTE");
-        contextDriverLicenceNote =
-          getCellVal("LICENCENOTE") || getCellVal("LICENSENOTE");
         contextDriverNationality = getCellVal("NATIONALITY");
 
         $("#driverContextMenu")
@@ -4048,10 +4017,16 @@ function openAddEntryModal(dbId = null, clone = false) {
           .data()
           .each((val) => {
             if (val && String(val).trim() !== "") {
-              let cleanVal = isPersonNameColumn(header)
-                ? formatPersonName(String(val).trim())
-                : String(val).trim();
-              uniqueVals.add(cleanVal);
+              String(val)
+                .split(/\r?\n/)
+                .forEach((part) => {
+                  let p = part.replace(/^\d+\.\s*/, "").trim();
+                  if (!p) return;
+                  let cleanVal = isPersonNameColumn(header)
+                    ? formatPersonName(p)
+                    : p;
+                  uniqueVals.add(cleanVal);
+                });
             }
           });
       }
@@ -4164,9 +4139,6 @@ function openAddEntryModal(dbId = null, clone = false) {
     "LICENCEEXPIRE",
     "OPERATORTUVEXPIREDATE",
     "OPERATORTUVEXPIRE",
-    "IQAMANOTE",
-    "LICENCENOTE",
-    "LICENSENOTE",
   ];
 
   const section4Keys = [
@@ -4332,28 +4304,30 @@ function openAddEntryModal(dbId = null, clone = false) {
     "directions_car",
     sec1Html,
   );
+  const natColIdx = cachedHeaders.findIndex((h) => normStr(h) === "NATIONALITY");
+  const natDatalistAttr =
+    natColIdx !== -1 ? `list="datalist_entry_${natColIdx}"` : "";
+
   const modalDualDriverBlock = sec3Html
     ? `
-      <div style="grid-column: 1 / -1; margin-top: 6px;">
-        <button type="button" id="btnModalDualDriver" class="btn btn-outline" onclick="toggleModalDualDriver()" style="font-size: 12px; font-weight: 600; border-style: dashed; color: #0284c7; border-color: #38bdf8; background: #f0f9ff;">
+      <div class="form-group" style="display: flex; align-items: flex-end;">
+        <button type="button" id="btnModalDualDriver" class="btn btn-outline" onclick="toggleModalDualDriver()" style="width: 100%; height: 40px; margin-bottom: 15px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; border-style: dashed; color: #0284c7; border-color: #38bdf8; background: #f0f9ff; white-space: nowrap;">
           <span class="material-icons" style="font-size: 16px;">group_add</span>
-          + Add Dual Driver (2nd Shift)
+          + Add Dual Driver
         </button>
-        <div id="modalDualDriverSection" style="display: none; margin-top: 10px; padding: 12px; border: 1px dashed #38bdf8; border-radius: 8px; background: #f0f9ff;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <span style="font-size: 12px; font-weight: 700; color: #0284c7;">2ND SHIFT / DUAL DRIVER DETAILS</span>
-            <button type="button" onclick="toggleModalDualDriver(false)" style="border: none; background: transparent; color: #dc2626; font-size: 12px; font-weight: 700; cursor: pointer;">Remove</button>
-          </div>
-          <div class="entry-section-grid">
-            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Name</label><input type="text" class="modal-input" id="mDrv2Name"></div>
-            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Mobile</label><input type="text" class="modal-input" id="mDrv2Mob"></div>
-            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Nationality</label><input type="text" class="modal-input" id="mDrv2Nat"></div>
-            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Iqama Number</label><input type="text" class="modal-input" id="mDrv2IqamaNo"></div>
-            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Iqama Expire Date</label><input type="date" class="modal-input" id="mDrv2IqamaExp"></div>
-            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 License Expire Date</label><input type="date" class="modal-input" id="mDrv2LicExp"></div>
-            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Iqama Note</label><input type="text" class="modal-input" id="mDrv2IqamaNote"></div>
-            <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Licence Note</label><input type="text" class="modal-input" id="mDrv2LicNote"></div>
-          </div>
+      </div>
+      <div id="modalDualDriverSection" style="grid-column: 1 / -1; display: none; margin-top: 6px; padding: 12px; border: 1px dashed #38bdf8; border-radius: 8px; background: #f0f9ff;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <span style="font-size: 12px; font-weight: 700; color: #0284c7;">2ND SHIFT / DUAL DRIVER DETAILS</span>
+          <button type="button" onclick="toggleModalDualDriver(false)" style="border: none; background: transparent; color: #dc2626; font-size: 12px; font-weight: 700; cursor: pointer;">Remove</button>
+        </div>
+        <div class="entry-section-grid">
+          <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Name</label><input type="text" class="modal-input" id="mDrv2Name"></div>
+          <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Mobile</label><input type="text" class="modal-input" id="mDrv2Mob"></div>
+          <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Nationality</label><input type="text" class="modal-input" id="mDrv2Nat" ${natDatalistAttr}></div>
+          <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Iqama Number</label><input type="text" class="modal-input" id="mDrv2IqamaNo"></div>
+          <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 Iqama Expire Date</label><input type="date" class="modal-input" id="mDrv2IqamaExp"></div>
+          <div class="form-group"><label class="form-label" style="display:block; margin-bottom:5px; font-weight:600; color:#334155; font-size:12px;">Driver 2 License Expire Date</label><input type="date" class="modal-input" id="mDrv2LicExp"></div>
         </div>
       </div>`
     : "";
@@ -4446,6 +4420,45 @@ function openAddEntryModal(dbId = null, clone = false) {
     },
   );
 
+  $(document)
+    .off("contextmenu.dateSync", "#dynamicFormFields .form-group label.form-label")
+    .on("contextmenu.dateSync", "#dynamicFormFields .form-group label.form-label", function (e) {
+      const $thisInput = $(this).closest(".form-group").find(".entry-input");
+      if (!$thisInput.length) return;
+      const thisNorm = normStr($thisInput.data("colname"));
+      if (thisNorm !== "EQUIPMENTREACHEDATSITE" && thisNorm !== "WORKSTART") return;
+
+      e.preventDefault();
+      const $eqInput = $("#dynamicFormFields .entry-input").filter(function () {
+        return normStr($(this).data("colname")) === "EQUIPMENTREACHEDATSITE";
+      });
+      const $wsInput = $("#dynamicFormFields .entry-input").filter(function () {
+        return normStr($(this).data("colname")) === "WORKSTART";
+      });
+      if (!$eqInput.length || !$wsInput.length) return;
+
+      const eqVal = $eqInput.val();
+      const wsVal = $wsInput.val();
+
+      if (thisNorm === "EQUIPMENTREACHEDATSITE") {
+        if (eqVal) {
+          $wsInput.val(eqVal).trigger("change");
+          showToast("Work Start synced with Equipment Reached at Site", "success");
+        } else if (wsVal) {
+          $eqInput.val(wsVal).trigger("change");
+          showToast("Equipment Reached at Site synced with Work Start", "success");
+        }
+      } else {
+        if (wsVal) {
+          $eqInput.val(wsVal).trigger("change");
+          showToast("Equipment Reached at Site synced with Work Start", "success");
+        } else if (eqVal) {
+          $wsInput.val(eqVal).trigger("change");
+          showToast("Work Start synced with Equipment Reached at Site", "success");
+        }
+      }
+    });
+
   // If editing an existing row OR cloning an existing row:
   if (sourceDbId) {
     let $row = $(`#erpTable tbody tr[data-sheetrow="${sourceDbId}"]`);
@@ -4509,9 +4522,6 @@ function openAddEntryModal(dbId = null, clone = false) {
           "LICENCEEXPIREDATE",
           "LICENSEEXPIRE",
           "LICENCEEXPIRE",
-          "IQAMANOTE",
-          "LICENCENOTE",
-          "LICENSENOTE",
         ].includes(colClean)
       ) {
         const lines = val.split(/\r?\n/);
@@ -4527,10 +4537,8 @@ function openAddEntryModal(dbId = null, clone = false) {
           $("#mDrv2IqamaNo").val(l2);
         else if (colClean.includes("IQAMAEXPIRE"))
           $("#mDrv2IqamaExp").val(l2 ? convertToInputDate(l2) : "");
-        else if (colClean.includes("LICEN")) {
-          if (colClean.includes("NOTE")) $("#mDrv2LicNote").val(l2);
-          else $("#mDrv2LicExp").val(l2 ? convertToInputDate(l2) : "");
-        } else if (colClean === "IQAMANOTE") $("#mDrv2IqamaNote").val(l2);
+        else if (colClean.includes("LICEN"))
+          $("#mDrv2LicExp").val(l2 ? convertToInputDate(l2) : "");
         toggleModalDualDriver(true);
       } else if ($(this).attr("type") === "date" && firstLine) {
         $(this).val(convertToInputDate(firstLine));
@@ -4716,7 +4724,7 @@ function toggleModalDualDriver(forceState) {
     sec.slideUp(150);
     $("#btnModalDualDriver").show();
     $(
-      "#mDrv2Name, #mDrv2Mob, #mDrv2Nat, #mDrv2IqamaNo, #mDrv2IqamaExp, #mDrv2LicExp, #mDrv2IqamaNote, #mDrv2LicNote",
+      "#mDrv2Name, #mDrv2Mob, #mDrv2Nat, #mDrv2IqamaNo, #mDrv2IqamaExp, #mDrv2LicExp",
     ).val("");
   }
 }
@@ -4752,8 +4760,6 @@ async function submitNewEntry(keepOpen = false) {
     const d2LicExp = $("#mDrv2LicExp").val()
       ? formatToDDMMMYYYY($("#mDrv2LicExp").val())
       : "";
-    const d2IqamaNote = formatPersonName($("#mDrv2IqamaNote").val().trim());
-    const d2LicNote = formatPersonName($("#mDrv2LicNote").val().trim());
 
     if (d2Name || d2Mob || d2IqamaNo || d2IqamaExp || d2LicExp) {
       const findKey = (norms) =>
@@ -4787,17 +4793,18 @@ async function submitNewEntry(keepOpen = false) {
         ],
         d2LicExp,
       );
-      mergePair(["IQAMANOTE"], d2IqamaNote);
-      mergePair(["LICENCENOTE", "LICENSENOTE"], d2LicNote);
     }
   }
 
-  // 🟢 FIX: DRIVER START DATE എംപ്റ്റി ആണെങ്കിൽ WORK START ഓട്ടോമാറ്റിക് ആയി വെക്കുന്നു
+  // 🟢 FIX: DRIVER START DATE അല്ലെങ്കിൽ EQUIPMENT REACHED AT SITE എംപ്റ്റി ആണെങ്കിൽ WORK START ഓട്ടോമാറ്റിക് ആയി വെക്കുന്നു
   let wsColKey = Object.keys(rowDataObj).find(
     (k) => k.replace(/\s+/g, "").toUpperCase() === "WORKSTART",
   );
   let drvStartKey = Object.keys(rowDataObj).find(
     (k) => k.replace(/\s+/g, "").toUpperCase() === "DRIVERSTARTDATE",
+  );
+  let eqReachedKey = Object.keys(rowDataObj).find(
+    (k) => k.replace(/\s+/g, "").toUpperCase() === "EQUIPMENTREACHEDATSITE",
   );
   if (wsColKey && rowDataObj[wsColKey]) {
     if (
@@ -4807,6 +4814,12 @@ async function submitNewEntry(keepOpen = false) {
       rowDataObj[drvStartKey] = rowDataObj[wsColKey];
     } else if (!drvStartKey) {
       rowDataObj["DRIVER START DATE"] = rowDataObj[wsColKey];
+    }
+    if (
+      eqReachedKey &&
+      (!rowDataObj[eqReachedKey] || rowDataObj[eqReachedKey] === "")
+    ) {
+      rowDataObj[eqReachedKey] = rowDataObj[wsColKey];
     }
   }
 
@@ -5118,9 +5131,9 @@ function autoCalculateRow(dbId) {
   let statusVal = getVal("STATUS").toLowerCase();
   let mobVal = getVal("EQUIPMENTREACHED");
 
-  if (mobVal && !wsVal) {
-    setVal("WORKSTART", mobVal);
-    wsVal = mobVal;
+  if (wsVal && !mobVal) {
+    setVal("EQUIPMENTREACHED", wsVal);
+    mobVal = wsVal;
   }
 
   if (wsVal && lwdVal && String(lwdVal).trim() !== "") {
@@ -5223,9 +5236,6 @@ function attachEditListeners() {
         "LICENCE EXPIRE DATE",
         "LICENSE EXPIRE",
         "LICENCE EXPIRE",
-        "IQAMA NOTE",
-        "LICENCE NOTE",
-        "LICENSE NOTE",
         "NATIONALITY",
       ];
       let $tr = $cell.closest("tr");
@@ -5263,9 +5273,6 @@ function attachEditListeners() {
           getRowColVal("LICENCEEXPIREDATE") ||
           getRowColVal("LICENSEEXPIRE") ||
           getRowColVal("LICENCEEXPIRE");
-        contextDriverIqamaNote = getRowColVal("IQAMANOTE");
-        contextDriverLicenceNote =
-          getRowColVal("LICENCENOTE") || getRowColVal("LICENSENOTE");
         contextDriverNationality = getRowColVal("NATIONALITY");
         handleDriverAction("update");
         setDriverMode("current_update");

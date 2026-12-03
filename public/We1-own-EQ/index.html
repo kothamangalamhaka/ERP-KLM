@@ -2515,6 +2515,11 @@
       // Helper to check if current form has inputs
       function logHasUnsavedData(type) {
         if (!logConfigs[type] || type === "Equipment") return false;
+        if (type === "PlateLog") {
+          const newPlateVal = (document.getElementById("f_new_plate_no")?.value || "").trim();
+          const reasonVal = (document.getElementById("f_reason")?.value || "").trim();
+          return newPlateVal !== "" || reasonVal !== "";
+        }
         let hasData = false;
         const check = (f) => {
           const elem = document.getElementById(f.id);
@@ -4127,27 +4132,45 @@
             },
           };
 
-          try {
-            const [res1, res2] = await Promise.all([
-              fetch("/api/we1-own-eq/log/save", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: "Bearer " + token,
-                },
-                body: JSON.stringify(vTypePayload),
-              }).then((r) => r.json()),
-              fetch("/api/we1-own-eq/log/save", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: "Bearer " + token,
-                },
-                body: JSON.stringify(santhookPayload),
-              }).then((r) => r.json()),
-            ]);
+          const shouldSaveVType = Boolean(id || vTypeVal !== "");
+          const shouldSaveSanthook = Boolean(santhookLogId || santhookVal !== "");
 
-            if (res1.success && res2.success) {
+          if (!shouldSaveVType && !shouldSaveSanthook) {
+            if (!isAutoSave) alert("Please enter Vehicle Type or Santhook.");
+            return false;
+          }
+
+          try {
+            const requests = [];
+            if (shouldSaveVType) {
+              requests.push(
+                fetch("/api/we1-own-eq/log/save", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: "Bearer " + token,
+                  },
+                  body: JSON.stringify(vTypePayload),
+                }).then((r) => r.json()),
+              );
+            }
+            if (shouldSaveSanthook) {
+              requests.push(
+                fetch("/api/we1-own-eq/log/save", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: "Bearer " + token,
+                  },
+                  body: JSON.stringify(santhookPayload),
+                }).then((r) => r.json()),
+              );
+            }
+
+            const results = await Promise.all(requests);
+            const failed = results.find((r) => !r.success);
+
+            if (!failed) {
               document.getElementById("editLogId").value = "";
               document.getElementById("editSanthookLogId").value = "";
               if (!isAutoSave) {
@@ -4157,9 +4180,7 @@
               loadTableData();
               return true;
             } else {
-              alert(
-                "Error saving merged log: " + (res1.message || res2.message),
-              );
+              alert("Error saving merged log: " + failed.message);
               return false;
             }
           } catch (e) {
