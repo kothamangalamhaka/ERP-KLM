@@ -15,14 +15,25 @@
     <!-- Link the external CSS -->
     <link rel="stylesheet" href="style/timesheet.css" />
 
+    <style>
+      html.auth-checking body {
+        opacity: 0;
+        pointer-events: none;
+      }
+      html.auth-ready body {
+        opacity: 1;
+        transition: opacity 0.18s ease-in;
+      }
+    </style>
     <script>
+      document.documentElement.classList.add("auth-checking");
       if (
         !localStorage.getItem("timesheetToken") ||
         !localStorage.getItem("timesheetUser")
       ) {
         localStorage.removeItem("timesheetToken");
         localStorage.removeItem("timesheetUser");
-        window.location.replace("index.html");
+        window.location.replace("index.html?redirect=Timesheet.html");
       }
     </script>
   </head>

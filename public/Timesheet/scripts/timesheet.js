@@ -11,20 +11,16 @@ document.addEventListener(
   { passive: true },
 );
 
-document.addEventListener("DOMContentLoaded", () => {
-  const token = localStorage.getItem("timesheetToken");
-  const userStr = localStorage.getItem("timesheetUser");
-  let userRole = "";
+let isVerifyingDashboardSession = false;
 
-  if (!token || !userStr) {
-    localStorage.removeItem("timesheetToken");
-    localStorage.removeItem("timesheetUser");
-    window.location.replace("index.html");
-    return;
-  }
+function redirectToTimesheetLogin() {
+  localStorage.removeItem("timesheetToken");
+  localStorage.removeItem("timesheetUser");
+  window.location.replace("index.html?redirect=Timesheet.html");
+}
 
-  const user = JSON.parse(userStr);
-  userRole = user.role;
+function renderDashboardForUser(user) {
+  const userRole = user.role;
   document.getElementById("userInfo").innerText =
     `👤 ${user.username} (${userRole})`;
 
@@ -48,6 +44,74 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("cardAdmin").style.display = "flex";
     document.getElementById("cardEntryLock").style.display = "flex";
     fetchRules();
+  }
+
+  document.documentElement.classList.remove("auth-checking");
+  document.documentElement.classList.add("auth-ready");
+}
+
+async function verifyDashboardSession(isInitialLoad = false) {
+  const token = localStorage.getItem("timesheetToken");
+  const userStr = localStorage.getItem("timesheetUser");
+
+  if (!token || !userStr) {
+    redirectToTimesheetLogin();
+    return false;
+  }
+  if (isVerifyingDashboardSession) return true;
+  isVerifyingDashboardSession = true;
+
+  try {
+    const res = await fetch("/timesheet/api/verify-session", {
+      headers: {
+        Authorization: "Bearer " + token,
+        "Cache-Control": "no-cache",
+      },
+      cache: "no-store",
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      redirectToTimesheetLogin();
+      return false;
+    }
+
+    const vData = await res.json().catch(() => ({}));
+    if (!res.ok || !vData.success || !vData.user) {
+      redirectToTimesheetLogin();
+      return false;
+    }
+
+    if (vData.token) {
+      localStorage.setItem("timesheetToken", vData.token);
+    }
+    localStorage.setItem("timesheetUser", JSON.stringify(vData.user));
+
+    if (isInitialLoad) {
+      renderDashboardForUser(vData.user);
+    }
+    return true;
+  } catch (err) {
+    console.warn("Session verify network error:", err.message);
+    if (isInitialLoad) {
+      try {
+        renderDashboardForUser(JSON.parse(userStr));
+      } catch (e) {
+        redirectToTimesheetLogin();
+      }
+    }
+    return false;
+  } finally {
+    isVerifyingDashboardSession = false;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  verifyDashboardSession(true);
+});
+
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    verifyDashboardSession(false);
   }
 });
 

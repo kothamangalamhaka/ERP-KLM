@@ -198,27 +198,44 @@ router.post("/login", async (req, res) => {
 });
 
 // 🟢 Instant Session Verification & Auto-Refresh on Page Load / Focus
-router.get("/api/verify-session", verifyToken, (req, res) => {
-  const refreshedToken = jwt.sign(
-    {
-      id: req.user.id,
-      username: req.user.username,
-      role: req.user.role,
-      email: req.user.email,
-    },
-    JWT_SECRET,
-    { expiresIn: "365d" },
-  );
+router.get("/api/verify-session", verifyToken, async (req, res) => {
+  try {
+    const userRes = await pool.query(
+      "SELECT id, username, role, email, status FROM timesheet_users WHERE id = $1",
+      [req.user.id],
+    );
+    const dbUser = userRes.rows[0];
+    if (!dbUser || dbUser.status !== "Active") {
+      return res
+        .status(401)
+        .json({ success: false, message: "Account inactive or not found." });
+    }
 
-  res.json({
-    success: true,
-    token: refreshedToken,
-    user: {
-      username: req.user.username,
-      role: req.user.role,
-      email: req.user.email,
-    },
-  });
+    const refreshedToken = jwt.sign(
+      {
+        id: dbUser.id,
+        username: dbUser.username,
+        role: dbUser.role,
+        email: dbUser.email,
+      },
+      JWT_SECRET,
+      { expiresIn: "365d" },
+    );
+
+    res.json({
+      success: true,
+      token: refreshedToken,
+      user: {
+        username: dbUser.username,
+        role: dbUser.role,
+        email: dbUser.email,
+      },
+    });
+  } catch (err) {
+    res
+      .status(500)
+      .json({ success: false, message: "Session verification failed." });
+  }
 });
 
 router.post("/forgot-password/request", async (req, res) => {
