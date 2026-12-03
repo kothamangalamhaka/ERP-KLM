@@ -254,6 +254,7 @@ class SaveCertificatePayload(BaseModel):
     supplier_name: str
     supplier_name_ar: Optional[str] = ""
     supplier_vat: Optional[str] = ""
+    supplier_crn: Optional[str] = ""
     amount: str
     issue_date: Optional[str] = ""
     supplies_date: Optional[str] = ""
@@ -376,15 +377,15 @@ def save_certificate(payload: SaveCertificatePayload, user=Depends(verify_jwt)):
                 cur.execute(
                     """
                     INSERT INTO vat_clearance_certificates (
-                        doc_no, company_key, company_name, supplier_name, supplier_name_ar, supplier_vat,
+                        doc_no, company_key, company_name, supplier_name, supplier_name_ar, supplier_vat, supplier_crn,
                         amount, issue_date, supplies_date, payments_date, signatory, status, parent_id
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Revised', %s)
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Revised', %s)
                     RETURNING *
                     """,
                     (
                         doc_no, comp["company_key"], comp["company_name_en"],
                         payload.supplier_name.strip(), (payload.supplier_name_ar or "").strip(),
-                        (payload.supplier_vat or "").strip(),
+                        (payload.supplier_vat or "").strip(), (payload.supplier_crn or "").strip(),
                         payload.amount.strip(), payload.issue_date, payload.supplies_date,
                         payload.payments_date, (payload.signatory or "").strip(), orig["id"],
                     ),
@@ -395,7 +396,7 @@ def save_certificate(payload: SaveCertificatePayload, user=Depends(verify_jwt)):
                 cur.execute(
                     """
                     UPDATE vat_clearance_certificates
-                    SET company_key = %s, company_name = %s, supplier_name = %s, supplier_name_ar = %s, supplier_vat = %s,
+                    SET company_key = %s, company_name = %s, supplier_name = %s, supplier_name_ar = %s, supplier_vat = %s, supplier_crn = %s,
                         amount = %s, issue_date = %s, supplies_date = %s, payments_date = %s,
                         signatory = %s, status = 'Replaced', updated_at = NOW()
                     WHERE id = %s
@@ -404,7 +405,7 @@ def save_certificate(payload: SaveCertificatePayload, user=Depends(verify_jwt)):
                     (
                         comp["company_key"], comp["company_name_en"],
                         payload.supplier_name.strip(), (payload.supplier_name_ar or "").strip(),
-                        (payload.supplier_vat or "").strip(),
+                        (payload.supplier_vat or "").strip(), (payload.supplier_crn or "").strip(),
                         payload.amount.strip(), payload.issue_date, payload.supplies_date,
                         payload.payments_date, (payload.signatory or "").strip(), orig["id"],
                     ),
@@ -420,15 +421,15 @@ def save_certificate(payload: SaveCertificatePayload, user=Depends(verify_jwt)):
             cur.execute(
                 """
                 INSERT INTO vat_clearance_certificates (
-                    doc_no, company_key, company_name, supplier_name, supplier_name_ar, supplier_vat,
+                    doc_no, company_key, company_name, supplier_name, supplier_name_ar, supplier_vat, supplier_crn,
                     amount, issue_date, supplies_date, payments_date, signatory, status
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'New')
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'New')
                 RETURNING *
                 """,
                 (
                     doc_no, comp["company_key"], comp["company_name_en"],
                     payload.supplier_name.strip(), (payload.supplier_name_ar or "").strip(),
-                    (payload.supplier_vat or "").strip(),
+                    (payload.supplier_vat or "").strip(), (payload.supplier_crn or "").strip(),
                     payload.amount.strip(), payload.issue_date, payload.supplies_date,
                     payload.payments_date, (payload.signatory or "").strip(),
                 ),
