@@ -215,21 +215,21 @@ def ensure_tables(conn):
                 ),
             )
         else:
-            # Keep prefix + e_invoice_companies details (logo, address, vat, cr) synced
+            # Keep prefix synced; preserve user-saved settings and only fill empty fields from e_invoice_companies
             cur.execute(
                 """
                 UPDATE vat_clearance_sequences
                 SET prefix = %s,
-                    company_name_en = COALESCE(%s, company_name_en),
-                    company_name_ar = COALESCE(%s, company_name_ar),
-                    vat_number = COALESCE(%s, vat_number),
-                    cr_number = COALESCE(%s, cr_number),
-                    logo_url = COALESCE(%s, logo_url),
-                    seal_url = COALESCE(seal_url, %s),
-                    address_line_en = COALESCE(%s, address_line_en),
-                    address_line_ar = COALESCE(%s, address_line_ar),
-                    phone = COALESCE(%s, phone),
-                    email = COALESCE(%s, email)
+                    company_name_en = COALESCE(NULLIF(company_name_en, ''), %s),
+                    company_name_ar = COALESCE(NULLIF(company_name_ar, ''), %s),
+                    vat_number = COALESCE(NULLIF(vat_number, ''), %s),
+                    cr_number = COALESCE(NULLIF(cr_number, ''), %s),
+                    logo_url = COALESCE(NULLIF(%s, ''), logo_url),
+                    seal_url = COALESCE(NULLIF(seal_url, ''), %s),
+                    address_line_en = COALESCE(NULLIF(address_line_en, ''), %s),
+                    address_line_ar = COALESCE(NULLIF(address_line_ar, ''), %s),
+                    phone = COALESCE(NULLIF(phone, ''), %s),
+                    email = COALESCE(NULLIF(email, ''), %s)
                 WHERE company_key = %s
                 """,
                 (
