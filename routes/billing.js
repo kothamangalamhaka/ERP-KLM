@@ -52,25 +52,19 @@ function calculateLogHours(
         return dayDate >= start && dayDate <= end;
       });
 
-      const previousSiteLog = activeSiteLog
-        ? null
-        : siteLogs
-            .filter((log) => {
-              if (!log.work_end_date) return false;
-              const end = new Date(log.work_end_date);
-              end.setHours(23, 59, 59, 999);
-              return end < dayDate;
-            })
-            .sort(
-              (a, b) => new Date(b.work_end_date) - new Date(a.work_end_date),
-            )[0];
-      const assignedSite = String(
-        activeSiteLog?.site_name || previousSiteLog?.site_name || "N/A",
-      )
+      if (!activeSiteLog) continue;
+
+      const assignedSite = String(activeSiteLog.site_name || "N/A")
         .trim()
         .toUpperCase();
 
-      if (assignedSite !== targetSite) continue;
+      if (
+        assignedSite === "N/A" ||
+        assignedSite.startsWith("PREV:") ||
+        assignedSite !== targetSite
+      ) {
+        continue;
+      }
     }
 
     const record = records.find(
