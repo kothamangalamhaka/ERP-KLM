@@ -82,12 +82,62 @@
         justify-content: center;
         border-radius: 4px;
         overflow: hidden;
+        cursor: zoom-in;
       }
       .page-thumb-wrapper img {
         max-width: 100%;
         max-height: 100%;
         object-fit: contain;
         transition: transform 0.2s ease-in-out;
+      }
+
+      /* Page Preview / Reader Modal */
+      #pagePreviewModal .modal-dialog {
+        max-width: 95vw;
+        height: calc(100vh - 20px);
+        margin: 10px auto;
+      }
+      #pagePreviewModal .modal-content {
+        background: var(--card-bg);
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      #pagePreviewModal .modal-header,
+      #pagePreviewModal .modal-footer {
+        border-color: var(--border-color);
+        flex-shrink: 0;
+      }
+      #pagePreviewModal .modal-body {
+        flex: 1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      body.dark-mode #pagePreviewModal .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+      }
+      .preview-canvas-stage {
+        background: #1e293b;
+        flex: 1;
+        width: 100%;
+        overflow: auto;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 16px;
+        position: relative;
+      }
+      #previewCanvas {
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        background: #ffffff;
+        display: block;
+      }
+      #previewCanvas.fit-mode {
+        max-width: 100%;
+        height: auto !important;
       }
 
       .btn-delete-item {
@@ -532,6 +582,119 @@
                 <i class="fa-solid fa-image me-2"></i> PNG Images
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Preview / Reader Modal -->
+    <div
+      class="modal fade"
+      id="pagePreviewModal"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header py-2 gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2 me-auto">
+              <i class="fa-solid fa-file-lines text-primary"></i>
+              <h6
+                class="modal-title fw-bold mb-0 text-truncate"
+                id="previewModalTitle"
+                style="max-width: 340px"
+              >
+                Page Preview
+              </h6>
+              <span
+                class="badge bg-secondary-subtle text-secondary border"
+                id="previewModalCounter"
+              ></span>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                onclick="rotateFromPreview()"
+                title="Rotate 90° Clockwise"
+              >
+                <i class="fa-solid fa-rotate-right"></i>
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                onclick="removeFromPreview()"
+                title="Remove Page"
+              >
+                <i class="fa-solid fa-trash"></i>
+              </button>
+              <div class="btn-group btn-group-sm" role="group">
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  onclick="changePreviewZoom(-0.3)"
+                  title="Zoom Out"
+                >
+                  <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary fw-semibold"
+                  id="previewZoomLabel"
+                  onclick="resetPreviewZoom()"
+                  title="Reset to Fit Width"
+                >
+                  Fit
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  onclick="changePreviewZoom(0.3)"
+                  title="Zoom In"
+                >
+                  <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+              </div>
+              <button
+                type="button"
+                class="btn-close ms-2"
+                data-bs-dismiss="modal"
+                aria-label="Close"
+              ></button>
+            </div>
+          </div>
+          <div class="modal-body p-0">
+            <div class="preview-canvas-stage" id="previewStage">
+              <div
+                id="previewLoading"
+                class="position-absolute top-50 start-50 translate-middle text-white text-center d-none"
+              >
+                <div class="spinner-border text-light mb-2" role="status"></div>
+                <div class="small">Rendering high-res page...</div>
+              </div>
+              <canvas id="previewCanvas" class="fit-mode"></canvas>
+            </div>
+          </div>
+          <div class="modal-footer py-2 justify-content-between">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary fw-semibold"
+              id="btnPreviewPrev"
+              onclick="navigatePreview(-1)"
+            >
+              <i class="fa-solid fa-chevron-left me-1"></i> Previous
+            </button>
+            <small class="text-muted d-none d-sm-inline">
+              Use &larr; / &rarr; keys to switch pages &bull; Esc to close
+            </small>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary fw-semibold"
+              id="btnPreviewNext"
+              onclick="navigatePreview(1)"
+            >
+              Next <i class="fa-solid fa-chevron-right ms-1"></i>
+            </button>
           </div>
         </div>
       </div>
@@ -1014,13 +1177,13 @@
           card.dataset.id = page.id;
 
           card.innerHTML = `
-        <div class="btn-rotate-item" onclick="rotateSinglePage('${page.id}')" title="Rotate 90° Clockwise">
+        <div class="btn-rotate-item" onclick="event.stopPropagation(); rotateSinglePage('${page.id}')" title="Rotate 90° Clockwise">
           <i class="fa-solid fa-rotate-right"></i>
         </div>
-        <div class="btn-delete-item" onclick="removeSinglePage('${page.id}')" title="Delete Page">
+        <div class="btn-delete-item" onclick="event.stopPropagation(); removeSinglePage('${page.id}')" title="Delete Page">
           <i class="fa-solid fa-xmark"></i>
         </div>
-        <div class="page-thumb-wrapper" id="thumb_${page.id}">
+        <div class="page-thumb-wrapper" id="thumb_${page.id}" onclick="openPagePreview('${page.id}')" title="Click to open & read page">
           ${page.imgUrl ? `<img src="${page.imgUrl}" style="transform: rotate(${page.rotation || 0}deg);">` : `<i class="fa-solid fa-spinner fa-spin text-secondary"></i>`}
         </div>
         <div class="mt-1 text-center" style="font-size: 11px;">
@@ -1317,6 +1480,189 @@
           btnMerge.disabled = false;
         }
       }
+
+      // --- PAGE PREVIEW / READER ---
+      let currentPreviewPageId = null;
+      let previewZoom = 2.0;
+      let previewFitMode = true;
+      let previewRenderTask = null;
+
+      function getNavigablePages() {
+        if (
+          currentView === "single_file_edit" &&
+          activeEditingFileIndex !== null
+        ) {
+          return pageStore.filter(
+            (p) => p.fileIndex === activeEditingFileIndex,
+          );
+        }
+        return pageStore;
+      }
+
+      function openPagePreview(pageId) {
+        const pageObj = pageStore.find((p) => p.id === pageId);
+        if (!pageObj) return;
+
+        currentPreviewPageId = pageId;
+        previewZoom = 2.0;
+        previewFitMode = true;
+
+        const modalEl = document.getElementById("pagePreviewModal");
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+        renderPreviewPage();
+      }
+
+      async function renderPreviewPage() {
+        const list = getNavigablePages();
+        const idx = list.findIndex((p) => p.id === currentPreviewPageId);
+        if (idx === -1) return;
+
+        const pageObj = list[idx];
+        document.getElementById("previewModalTitle").textContent =
+          `P. ${pageObj.pageNum} — ${pageObj.fileName}`;
+        document.getElementById("previewModalCounter").textContent =
+          `${idx + 1} / ${list.length}`;
+
+        document.getElementById("btnPreviewPrev").disabled = idx <= 0;
+        document.getElementById("btnPreviewNext").disabled =
+          idx >= list.length - 1;
+
+        const zoomLabel = document.getElementById("previewZoomLabel");
+        const canvas = document.getElementById("previewCanvas");
+        if (previewFitMode) {
+          zoomLabel.textContent = "Fit";
+          canvas.classList.add("fit-mode");
+        } else {
+          zoomLabel.textContent = `${Math.round((previewZoom / 2.0) * 100)}%`;
+          canvas.classList.remove("fit-mode");
+        }
+
+        const loadingEl = document.getElementById("previewLoading");
+        loadingEl.classList.remove("d-none");
+
+        try {
+          if (previewRenderTask) {
+            try {
+              previewRenderTask.cancel();
+            } catch (_) {}
+          }
+
+          const page = await pageObj.pdfRef.getPage(pageObj.pageNum);
+          const originalRotation = page.rotate || 0;
+          const finalRotation =
+            (originalRotation + (pageObj.rotation || 0)) % 360;
+
+          const viewport = page.getViewport({
+            scale: previewZoom,
+            rotation: finalRotation,
+          });
+
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d");
+
+          previewRenderTask = page.render({
+            canvasContext: ctx,
+            viewport: viewport,
+          });
+          await previewRenderTask.promise;
+        } catch (err) {
+          if (err && err.name !== "RenderingCancelledException") {
+            console.error("Preview render error:", err);
+            showToast("Failed to render page preview", "error");
+          }
+        } finally {
+          loadingEl.classList.add("d-none");
+        }
+      }
+
+      function navigatePreview(step) {
+        const list = getNavigablePages();
+        const idx = list.findIndex((p) => p.id === currentPreviewPageId);
+        const targetIdx = idx + step;
+        if (targetIdx < 0 || targetIdx >= list.length) return;
+
+        currentPreviewPageId = list[targetIdx].id;
+        document.getElementById("previewStage").scrollTop = 0;
+        renderPreviewPage();
+      }
+
+      function changePreviewZoom(delta) {
+        previewFitMode = false;
+        previewZoom = Math.min(4.5, Math.max(0.8, previewZoom + delta));
+        renderPreviewPage();
+      }
+
+      function resetPreviewZoom() {
+        previewFitMode = true;
+        previewZoom = 2.0;
+        renderPreviewPage();
+      }
+
+      function rotateFromPreview() {
+        if (!currentPreviewPageId) return;
+        rotateSinglePage(currentPreviewPageId);
+        renderPreviewPage();
+      }
+
+      function removeFromPreview() {
+        if (!currentPreviewPageId) return;
+
+        const listBefore = getNavigablePages();
+        const idx = listBefore.findIndex((p) => p.id === currentPreviewPageId);
+
+        removeSinglePage(currentPreviewPageId);
+        showToast("Page removed", "info");
+
+        const remaining = getNavigablePages();
+        if (remaining.length === 0) {
+          currentPreviewPageId = null;
+          const modalEl = document.getElementById("pagePreviewModal");
+          const modal = bootstrap.Modal.getInstance(modalEl);
+          if (modal) modal.hide();
+          return;
+        }
+
+        const nextIdx = Math.min(Math.max(idx, 0), remaining.length - 1);
+        currentPreviewPageId = remaining[nextIdx].id;
+        document.getElementById("previewStage").scrollTop = 0;
+        renderPreviewPage();
+      }
+
+      document.addEventListener("keydown", (e) => {
+        const modalEl = document.getElementById("pagePreviewModal");
+        if (!modalEl.classList.contains("show")) return;
+
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          navigatePreview(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          navigatePreview(1);
+        } else if (e.key === "+" || e.key === "=") {
+          e.preventDefault();
+          changePreviewZoom(0.3);
+        } else if (e.key === "-") {
+          e.preventDefault();
+          changePreviewZoom(-0.3);
+        }
+      });
+
+      document.getElementById("previewStage").addEventListener(
+        "wheel",
+        (e) => {
+          const modalEl = document.getElementById("pagePreviewModal");
+          if (!modalEl.classList.contains("show")) return;
+
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            const step = e.deltaY < 0 ? 0.25 : -0.25;
+            changePreviewZoom(step);
+          }
+        },
+        { passive: false },
+      );
     </script>
   </body>
 </html>
