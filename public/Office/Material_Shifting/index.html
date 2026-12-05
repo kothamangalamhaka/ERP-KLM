@@ -8,7 +8,9 @@
       (function () {
         const saved =
           localStorage.getItem("materialShiftingTheme") ||
-          (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          (window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light");
         document.documentElement.setAttribute("data-theme", saved);
       })();
     </script>
@@ -37,25 +39,36 @@
         --table-header-color: #f8fafc;
         --accent: #3b82f6;
       }
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         background: var(--bg);
         color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         height: 100vh;
         display: flex;
         flex-direction: column;
         overflow: hidden;
       }
-      /* Glassmorphism Auth Overlay */
       .auth-overlay {
         position: fixed;
         inset: 0;
         z-index: 9000;
-        background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.28), transparent 45%),
-                    radial-gradient(circle at bottom right, rgba(16, 185, 129, 0.22), transparent 45%),
-                    var(--bg);
+        background:
+          radial-gradient(
+            circle at top left,
+            rgba(37, 99, 235, 0.28),
+            transparent 45%
+          ),
+          radial-gradient(
+            circle at bottom right,
+            rgba(16, 185, 129, 0.22),
+            transparent 45%
+          ),
+          var(--bg);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -100,7 +113,6 @@
         background: var(--accent);
         color: #fff;
       }
-      /* Top Ribbon */
       .top-ribbon {
         display: flex;
         flex-wrap: wrap;
@@ -135,7 +147,6 @@
         cursor: pointer;
         height: 31px;
       }
-      /* Main Table Container with Sticky Header */
       .main-content {
         flex: 1;
         padding: 12px 16px;
@@ -198,6 +209,18 @@
         color: #000000 !important;
         border: 1px solid #ca8a04 !important;
       }
+      td.cell-uploaded {
+        background-color: #22c55e !important;
+        color: #000000 !important;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      td.cell-pending {
+        background-color: #facc15 !important;
+        color: #000000 !important;
+        font-weight: 600;
+        cursor: pointer;
+      }
       .ms-modal-box .table,
       .items-popup-table {
         --bs-table-bg: var(--surface);
@@ -227,16 +250,6 @@
       .kpi-text-strip span strong {
         font-weight: 700;
       }
-      .outstanding-badge {
-        background: #dc2626;
-        color: #fff;
-        font-size: 10.5px;
-        font-weight: 700;
-        padding: 2px 7px;
-        border-radius: 6px;
-        display: inline-block;
-      }
-      /* Custom Context Menu */
       .ctx-menu {
         position: fixed;
         z-index: 9500;
@@ -265,7 +278,6 @@
       .ctx-menu button:hover {
         background: var(--surface-alt);
       }
-      /* Modals */
       .ms-modal-backdrop {
         position: fixed;
         inset: 0;
@@ -283,16 +295,22 @@
         border: 1px solid var(--border);
         border-radius: 14px;
         width: 100%;
-        max-width: 960px;
+        max-width: 980px;
         max-height: 92vh;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
       }
-      .ms-modal-box.sm { max-width: 480px; }
-      .ms-modal-box.md { max-width: 720px; }
-      .ms-modal-box.xl { max-width: 1120px; }
+      .ms-modal-box.sm {
+        max-width: 480px;
+      }
+      .ms-modal-box.md {
+        max-width: 760px;
+      }
+      .ms-modal-box.xl {
+        max-width: 1160px;
+      }
       .ms-modal-header {
         padding: 12px 18px;
         border-bottom: 1px solid var(--border);
@@ -314,14 +332,48 @@
         gap: 8px;
         background: var(--surface-alt);
       }
-      .form-control, .form-select {
+      .form-control,
+      .form-select {
         background: var(--surface);
         color: var(--text);
         border-color: var(--border);
       }
-      .form-control:focus, .form-select:focus {
+      .form-control:focus,
+      .form-select:focus {
         background: var(--surface);
         color: var(--text);
+      }
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+      }
+      .vat-select {
+        text-align: center;
+        text-align-last: center;
+        padding: 2px 24px 2px 8px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .vat-select option {
+        background: var(--surface);
+        color: var(--text);
+        text-align: center;
+      }
+      [data-theme="light"] .btn-outline-warning {
+        color: #0f172a !important;
+        border-color: #ca8a04 !important;
+      }
+      [data-theme="light"] .btn-outline-warning:hover {
+        background-color: #facc15 !important;
+        color: #0f172a !important;
+      }
+      [data-theme="light"] .text-warning {
+        color: #0f172a !important;
       }
       .client-info-box {
         background: var(--surface-alt);
@@ -329,6 +381,19 @@
         border-radius: 8px;
         padding: 10px 12px;
         font-size: 12px;
+      }
+      .payment-division-box {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      .section-card {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 10px;
       }
       .items-popup-table th {
         background: var(--table-header-bg);
@@ -344,60 +409,127 @@
     </style>
   </head>
   <body>
-    <!-- Glassmorphism Login Overlay -->
     <div id="authOverlay" class="auth-overlay">
       <div class="auth-glass-card">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="m-0 fw-bold">
-            <i class="fa-solid fa-truck-moving me-2 text-primary"></i>Material Shifting
+            <i class="fa-solid fa-truck-moving me-2 text-primary"></i>Material
+            Shifting
           </h5>
-          <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <button
+            class="theme-toggle-btn"
+            onclick="toggleTheme()"
+            title="Toggle Theme"
+          >
             <span class="theme-icon-sync">🌙</span>
           </button>
         </div>
 
         <div class="auth-tabs">
-          <button type="button" id="tabLoginBtn" class="auth-tab-btn active" onclick="switchAuthTab('login')">Login</button>
-          <button type="button" id="tabSignupBtn" class="auth-tab-btn" onclick="switchAuthTab('signup')">Signup</button>
+          <button
+            type="button"
+            id="tabLoginBtn"
+            class="auth-tab-btn active"
+            onclick="switchAuthTab('login')"
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            id="tabSignupBtn"
+            class="auth-tab-btn"
+            onclick="switchAuthTab('signup')"
+          >
+            Signup
+          </button>
         </div>
 
-        <div id="authMsg" class="alert py-2 px-3 small" style="display: none;"></div>
+        <div
+          id="authMsg"
+          class="alert py-2 px-3 small"
+          style="display: none"
+        ></div>
 
         <form id="loginForm" onsubmit="handleLogin(event)">
           <div class="mb-2">
             <label class="form-label small fw-semibold mb-1">Username</label>
-            <input type="text" id="loginUsername" class="form-control form-control-sm" required />
+            <input
+              type="text"
+              id="loginUsername"
+              class="form-control form-control-sm"
+              required
+            />
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold mb-1">Password</label>
-            <input type="password" id="loginPassword" class="form-control form-control-sm" required />
+            <input
+              type="password"
+              id="loginPassword"
+              class="form-control form-control-sm"
+              required
+            />
           </div>
-          <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold py-2">Login</button>
+          <button
+            type="submit"
+            class="btn btn-primary btn-sm w-100 fw-semibold py-2"
+          >
+            Login
+          </button>
         </form>
 
-        <form id="signupForm" onsubmit="handleSignup(event)" style="display: none;">
+        <form
+          id="signupForm"
+          onsubmit="handleSignup(event)"
+          style="display: none"
+        >
           <div class="mb-2">
             <label class="form-label small fw-semibold mb-1">Username</label>
-            <input type="text" id="signupUsername" class="form-control form-control-sm" required />
+            <input
+              type="text"
+              id="signupUsername"
+              class="form-control form-control-sm"
+              required
+            />
           </div>
           <div class="mb-2">
             <label class="form-label small fw-semibold mb-1">Full Name</label>
-            <input type="text" id="signupFullName" class="form-control form-control-sm" />
+            <input
+              type="text"
+              id="signupFullName"
+              class="form-control form-control-sm"
+            />
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold mb-1">Password</label>
-            <input type="password" id="signupPassword" class="form-control form-control-sm" required />
+            <input
+              type="password"
+              id="signupPassword"
+              class="form-control form-control-sm"
+              required
+            />
           </div>
-          <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold py-2">Request Access</button>
+          <button
+            type="submit"
+            class="btn btn-success btn-sm w-100 fw-semibold py-2"
+          >
+            Request Access
+          </button>
         </form>
       </div>
     </div>
 
-    <!-- Main Application -->
-    <div id="mainApp" style="display: none; height: 100vh; flex-direction: column;">
+    <div
+      id="mainApp"
+      style="display: none; height: 100vh; flex-direction: column"
+    >
       <div class="top-ribbon">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <div class="ribbon-title me-2" style="cursor: pointer;" onclick="toggleHighlights()" title="Click to toggle row highlights">
+          <div
+            class="ribbon-title me-2"
+            style="cursor: pointer"
+            onclick="toggleHighlights()"
+            title="Click to toggle row highlights"
+          >
             <i class="fa-solid fa-truck-ramp-box text-primary"></i>
             <span>Material Shifting</span>
           </div>
@@ -408,12 +540,11 @@
             <span>Partial: <strong id="kpiPartial">0</strong></span>
             <span>Excess: <strong id="kpiExcess">0</strong></span>
             <span>Outstanding: <strong id="kpiOutstanding">0</strong></span>
-            <span style="opacity: 0.4;">|</span>
-            <span style="opacity: 0.4;">|</span>
+            <span style="opacity: 0.4">|</span>
             <span>Delivery: <strong id="kpiDeliverySum">0.00</strong></span>
-            <span style="opacity: 0.4;">|</span>
+            <span style="opacity: 0.4">|</span>
             <span>Received: <strong id="kpiReceivedSum">0.00</strong></span>
-            <span style="opacity: 0.4;">|</span>
+            <span style="opacity: 0.4">|</span>
             <span>Remaining: <strong id="kpiRemainingSum">0.00</strong></span>
           </div>
         </div>
@@ -423,14 +554,20 @@
             type="text"
             id="searchInput"
             class="form-control form-control-sm"
-            style="width: 210px;"
-            placeholder="Search client, PO, quote..."
+            style="width: 210px"
+            placeholder="Search client, RFQ, PO..."
             oninput="renderEntriesTable()"
           />
-          <button class="btn btn-outline-primary btn-sm" onclick="openCustomersModal()">
-            <i class="fa-solid fa-users me-1"></i> Add New Customers
+          <button
+            class="btn btn-outline-primary btn-sm"
+            onclick="openCustomersModal()"
+          >
+            <i class="fa-solid fa-users me-1"></i> Customers
           </button>
-          <button class="btn btn-outline-secondary btn-sm" onclick="openItemListModal()">
+          <button
+            class="btn btn-outline-secondary btn-sm"
+            onclick="openItemListModal()"
+          >
             <i class="fa-solid fa-boxes-packing me-1"></i> Item List
           </button>
           <button class="btn btn-primary btn-sm" onclick="openEntryModal()">
@@ -439,26 +576,56 @@
           <button class="btn btn-success btn-sm" onclick="exportEntriesExcel()">
             <i class="fa-solid fa-file-excel me-1"></i> Export Excel
           </button>
-          <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <button
+            class="theme-toggle-btn"
+            onclick="toggleTheme()"
+            title="Toggle Theme"
+          >
             <span class="theme-icon-sync">🌙</span>
           </button>
           <div class="position-relative">
-            <button type="button" class="theme-toggle-btn" onclick="toggleUserMenu(event)" title="User Menu">
+            <button
+              type="button"
+              class="theme-toggle-btn"
+              onclick="toggleUserMenu(event)"
+              title="User Menu"
+            >
               👤
             </button>
-            <div id="userMenuDropdown" class="ctx-menu" style="right: 0; left: auto; top: 38px; min-width: 170px;">
-              <div id="userMenuName" class="px-2 py-1 small fw-bold border-bottom mb-1" style="opacity: 0.75;"></div>
-              <button type="button" onclick="window.location.href='./Dashboard.html'">
+            <div
+              id="userMenuDropdown"
+              class="ctx-menu"
+              style="right: 0; left: auto; top: 38px; min-width: 170px"
+            >
+              <div
+                id="userMenuName"
+                class="px-2 py-1 small fw-bold border-bottom mb-1"
+                style="opacity: 0.75"
+              ></div>
+              <button
+                type="button"
+                onclick="window.location.href = './Dashboard.html'"
+              >
                 <i class="fa-solid fa-chart-line text-primary"></i> Dashboard
               </button>
-              <button type="button" onclick="window.location.href='./Clint.html'">
-                <i class="fa-solid fa-file-invoice-dollar text-success"></i> Client Statement
+              <button
+                type="button"
+                onclick="window.location.href = './Clint.html'"
+              >
+                <i class="fa-solid fa-file-invoice-dollar text-success"></i>
+                Client Statement
               </button>
-              <button type="button" id="adminNavBtn" style="display: none;" onclick="window.location.href='./admin/index.html'">
+              <button
+                type="button"
+                id="adminNavBtn"
+                style="display: none"
+                onclick="window.location.href = './admin/index.html'"
+              >
                 <i class="fa-solid fa-user-shield text-warning"></i> Admin
               </button>
               <button type="button" onclick="logout()">
-                <i class="fa-solid fa-right-from-bracket text-danger"></i> Logout
+                <i class="fa-solid fa-right-from-bracket text-danger"></i>
+                Logout
               </button>
             </div>
           </div>
@@ -466,7 +633,20 @@
       </div>
 
       <div class="main-content">
-        <div id="toastMsg" class="alert py-2 px-3 small mb-2" style="display: none;"></div>
+        <div
+          id="toastMsg"
+          class="alert py-2 px-3 small shadow-lg"
+          style="
+            display: none;
+            position: fixed;
+            left: 18px;
+            bottom: 18px;
+            z-index: 9950;
+            min-width: 240px;
+            max-width: 420px;
+            margin: 0;
+          "
+        ></div>
         <div class="table-scroll-wrap">
           <table class="main-table">
             <thead>
@@ -474,23 +654,32 @@
                 <th>#</th>
                 <th>Client ID</th>
                 <th>Client Name</th>
+                <th>RFQ No</th>
+                <th>Quotation Date</th>
+                <th>RFQ Docs</th>
+                <th>RFQ Amount</th>
                 <th>PO No</th>
-                <th>PO File</th>
-                <th>Quote No</th>
-                <th>Quote File</th>
-                <th>Quotation Amount</th>
+                <th>PO Date</th>
+                <th>Prepared By</th>
+                <th>Email ID</th>
+                <th>PO Docs</th>
+                <th>PO Amount</th>
                 <th>Delivery Note No</th>
                 <th>Delivery Date</th>
                 <th>Location</th>
-                <th>Delivery Note</th>
+                <th>Delivery Docs</th>
                 <th>Delivery Amount</th>
                 <th>Gap (Days)</th>
                 <th>Payment Date</th>
                 <th>Remaining Gap</th>
                 <th>Payment Status</th>
+                <th>Advance</th>
                 <th>Payment Received</th>
+                <th>Total Received</th>
                 <th>Remaining Balance</th>
                 <th>Purchase Cost</th>
+                <th>Transportation</th>
+                <th>Fuel</th>
                 <th>Other Exp</th>
                 <th>Total Cost</th>
                 <th>Profit / Loss</th>
@@ -498,38 +687,47 @@
               </tr>
             </thead>
             <tbody id="entriesBody">
-              <tr><td colspan="23" class="text-center py-4">Loading...</td></tr>
+              <tr>
+                <td colspan="33" class="text-center py-4">Loading...</td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- Right-Click Context Menu for Uploaded Files -->
-    <div id="fileCtxMenu" class="ctx-menu">
-      <button onclick="ctxDownloadFile()"><i class="fa-solid fa-download text-primary"></i> Download</button>
-      <button onclick="ctxReplaceFile()"><i class="fa-solid fa-rotate text-warning"></i> Replace</button>
-      <button onclick="ctxDeleteFile()"><i class="fa-solid fa-trash text-danger"></i> Delete</button>
-    </div>
-
-    <!-- Popup 1: Customers List -->
     <div id="customersModal" class="ms-modal-backdrop">
       <div class="ms-modal-box">
         <div class="ms-modal-header">
-          <h6 class="m-0 fw-bold"><i class="fa-solid fa-address-book me-2 text-primary"></i>Customers List</h6>
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-address-book me-2 text-primary"></i>Customers
+            List
+          </h6>
           <div class="d-flex align-items-center gap-2">
-            <button class="btn btn-success btn-sm" onclick="exportClientsExcel()">
+            <button
+              class="btn btn-success btn-sm"
+              onclick="exportClientsExcel()"
+            >
               <i class="fa-solid fa-file-excel me-1"></i> Export Excel
             </button>
-            <button class="btn btn-primary btn-sm" onclick="openAddClientModal()">
+            <button
+              class="btn btn-primary btn-sm"
+              onclick="openAddClientModal(false)"
+            >
               <i class="fa-solid fa-user-plus me-1"></i> Add New Client
             </button>
-            <button class="btn-close" onclick="closeModal('customersModal')"></button>
+            <button
+              class="btn-close"
+              onclick="closeModal('customersModal')"
+            ></button>
           </div>
         </div>
         <div class="ms-modal-body">
           <div class="table-responsive">
-            <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 12.5px;">
+            <table
+              class="table table-sm table-bordered align-middle mb-0"
+              style="font-size: 12.5px"
+            >
               <thead>
                 <tr>
                   <th>Client ID</th>
@@ -538,6 +736,7 @@
                   <th>VAT No</th>
                   <th>CRN</th>
                   <th>Email Address</th>
+                  <th>Address</th>
                   <th>Edit</th>
                 </tr>
               </thead>
@@ -548,215 +747,670 @@
       </div>
     </div>
 
-    <!-- Popup 2: Add / Edit Client -->
-    <div id="addClientModal" class="ms-modal-backdrop" style="z-index: 5200;">
+    <div id="addClientModal" class="ms-modal-backdrop" style="z-index: 5300">
       <div class="ms-modal-box sm">
         <div class="ms-modal-header">
           <h6 class="m-0 fw-bold" id="clientModalTitle">Add New Client</h6>
-          <button class="btn-close" onclick="closeModal('addClientModal')"></button>
+          <button
+            class="btn-close"
+            onclick="closeModal('addClientModal')"
+          ></button>
         </div>
         <form onsubmit="saveClient(event)">
           <div class="ms-modal-body">
             <input type="hidden" id="editClientId" />
             <div class="mb-2">
-              <label class="form-label small fw-semibold mb-1">Client ID (Auto-Generated)</label>
-              <input type="text" id="clientCodeInput" class="form-control form-control-sm fw-semibold" readonly disabled style="background: var(--surface-alt); cursor: not-allowed; opacity: 0.85;" value="MS-CUS-1" />
+              <label class="form-label small fw-semibold mb-1"
+                >Client ID (Auto-Generated)</label
+              >
+              <input
+                type="text"
+                id="clientCodeInput"
+                class="form-control form-control-sm fw-semibold"
+                readonly
+                disabled
+                style="
+                  background: var(--surface-alt);
+                  cursor: not-allowed;
+                  opacity: 0.85;
+                "
+                value="MS-CUS-1"
+              />
             </div>
             <div class="mb-2">
-              <label class="form-label small fw-semibold mb-1">Client Name (English) *</label>
-              <input type="text" id="clientNameEn" class="form-control form-control-sm" required />
+              <label class="form-label small fw-semibold mb-1"
+                >Client Name (English) *</label
+              >
+              <input
+                type="text"
+                id="clientNameEn"
+                class="form-control form-control-sm"
+                required
+              />
             </div>
             <div class="mb-2">
-              <label class="form-label small fw-semibold mb-1">Client Name (Arabic)</label>
-              <input type="text" id="clientNameAr" class="form-control form-control-sm" dir="rtl" />
+              <label class="form-label small fw-semibold mb-1"
+                >Client Name (Arabic)</label
+              >
+              <input
+                type="text"
+                id="clientNameAr"
+                class="form-control form-control-sm"
+                dir="rtl"
+              />
             </div>
             <div class="row g-2 mb-2">
               <div class="col-6">
                 <label class="form-label small fw-semibold mb-1">VAT No</label>
-                <input type="text" id="clientVatNo" class="form-control form-control-sm" />
+                <input
+                  type="text"
+                  id="clientVatNo"
+                  class="form-control form-control-sm"
+                />
               </div>
               <div class="col-6">
                 <label class="form-label small fw-semibold mb-1">CRN</label>
-                <input type="text" id="clientCrn" class="form-control form-control-sm" />
+                <input
+                  type="text"
+                  id="clientCrn"
+                  class="form-control form-control-sm"
+                />
               </div>
             </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1"
+                >Email Address</label
+              >
+              <input
+                type="email"
+                id="clientEmail"
+                class="form-control form-control-sm"
+              />
+            </div>
             <div class="mb-1">
-              <label class="form-label small fw-semibold mb-1">Email Address</label>
-              <input type="email" id="clientEmail" class="form-control form-control-sm" />
+              <label class="form-label small fw-semibold mb-1"
+                >Complete Address</label
+              >
+              <textarea
+                id="clientAddress"
+                class="form-control form-control-sm"
+                rows="2"
+                placeholder="Building, Street, District, City, Postal Code..."
+              ></textarea>
             </div>
           </div>
           <div class="ms-modal-footer">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('addClientModal')">Cancel</button>
-            <button type="submit" class="btn btn-primary btn-sm">Save Client</button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              onclick="closeModal('addClientModal')"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary btn-sm">
+              Save Client
+            </button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Popup 3: Add / Edit Entry -->
     <div id="entryModal" class="ms-modal-backdrop">
-      <div class="ms-modal-box">
+      <div class="ms-modal-box xl">
         <div class="ms-modal-header">
-          <h6 class="m-0 fw-bold" id="entryModalTitle">Add Material Shifting Entry</h6>
+          <h6 class="m-0 fw-bold" id="entryModalTitle">
+            Add Material Shifting Entry
+          </h6>
           <button class="btn-close" onclick="closeModal('entryModal')"></button>
         </div>
         <form onsubmit="saveEntry(event)">
           <div class="ms-modal-body">
             <input type="hidden" id="editEntryId" />
 
-            <!-- Client Selection + Details -->
-            <div class="row g-3 mb-3">
+            <div class="row g-3 mb-3 align-items-start">
               <div class="col-md-5">
-                <label class="form-label small fw-semibold mb-1">Client *</label>
-                <select id="entryClientId" class="form-select form-select-sm" required onchange="onEntryClientChange()">
+                <label class="form-label small fw-semibold mb-1"
+                  >Client *</label
+                >
+                <select
+                  id="entryClientId"
+                  class="form-select form-select-sm"
+                  required
+                  onchange="onEntryClientChange()"
+                >
                   <option value="">-- Select Client --</option>
                 </select>
               </div>
               <div class="col-md-7">
-                <label class="form-label small fw-semibold mb-1">Selected Client Details</label>
+                <label class="form-label small fw-semibold mb-1"
+                  >Selected Client Details</label
+                >
                 <div id="entryClientDetails" class="client-info-box text-muted">
                   Select a client to view Arabic Name, VAT No, CRN, and Email.
                 </div>
               </div>
             </div>
 
-            <!-- PO & Quotation -->
-            <div class="row g-3 mb-3">
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">PO No</label>
-                <input type="text" id="entryPoNo" class="form-control form-control-sm" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Upload PO</label>
-                <input type="file" id="entryPoFile" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Quote No</label>
-                <input type="text" id="entryQuoteNo" class="form-control form-control-sm" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Upload Quotation</label>
-                <input type="file" id="entryQuoteFile" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" />
-              </div>
-            </div>
-
-            <!-- Quotation Items, Delivery Note No, Delivery Date & Delivery Location -->
             <div class="row g-3 mb-3 align-items-end">
               <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Quotation Items</label>
-                <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="openItemsModal('quotation')">
-                  <i class="fa-solid fa-list-check me-1"></i> Quote Items (<span id="qItemsCount">0</span>)
-                </button>
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Delivery Note No</label>
-                <input type="text" id="entryDeliveryNoteNo" class="form-control form-control-sm" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Delivery Date</label>
-                <input type="date" id="entryDeliveryDate" class="form-control form-control-sm" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Delivery Location</label>
-                <input type="text" id="entryDeliveryLocation" class="form-control form-control-sm" />
-              </div>
-            </div>
-
-            <!-- Delivery Note Upload, Delivery Items, Delivery Items Sum & Quote vs Delivery -->
-            <div class="row g-3 mb-3 align-items-end">
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Delivery Note (Upload)</label>
-                <input type="file" id="entryDeliveryFile" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Delivery Items</label>
-                <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="openItemsModal('delivery')">
-                  <i class="fa-solid fa-boxes-stacked me-1"></i> Delivery Items (<span id="dItemsCount">0</span>)
-                </button>
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Delivery Items Sum</label>
-                <input type="text" id="entryDeliveryAmountDisplay" class="form-control form-control-sm fw-bold" readonly disabled style="background: var(--surface-alt); cursor: not-allowed; opacity: 0.85;" value="0.00" />
-              </div>
-              <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Quote vs Delivery</label>
-                <div id="quoteVsDeliveryDiff" class="form-control form-control-sm bg-transparent fw-semibold">Diff: 0.00</div>
-              </div>
-            </div>
-
-            <!-- Payment Gap, Payment Received, Purchased Item & Cost, Other Expenses -->
-            <div class="row g-3 align-items-end">
-              <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Payment Gap</label>
-                <input type="number" id="entryPaymentGap" class="form-control form-control-sm" value="30" min="0" />
-              </div>
-              <div class="col-md-4">
-                <label class="form-label small fw-semibold mb-1">
-                  Payment Received <small class="text-muted">(+ - * /)</small>
-                </label>
+                <label class="form-label small fw-semibold mb-1"
+                  >RFQ No (Unique ID)</label
+                >
                 <input
                   type="text"
-                  id="entryAmountReceived"
+                  id="entryQuoteNo"
                   class="form-control form-control-sm"
-                  placeholder="e.g. 5000+2500"
-                  oninput="previewMathAmount()"
-                  onblur="commitMathAmount()"
-                  onkeydown="if(event.key==='Enter'){event.preventDefault();commitMathAmount();}"
+                  placeholder="Enter RFQ No..."
                 />
-                <div id="mathPreviewLabel" class="small text-primary mt-1" style="font-size: 11px;"></div>
               </div>
               <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Purchased Item &amp; Cost</label>
-                <button type="button" class="btn btn-outline-warning btn-sm w-100" onclick="openItemsModal('po')">
-                  <i class="fa-solid fa-cart-shopping me-1"></i> Items (<span id="pItemsCount">0</span>) | <span id="pCostSum">0.00</span>
+                <label class="form-label small fw-semibold mb-1"
+                  >RFQ Documents</label
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm w-100"
+                  onclick="openRfqDocsModal()"
+                >
+                  <i class="fa-solid fa-file-pdf me-1"></i> RFQ Documents (<span
+                    id="rfqDocsCount"
+                    >0</span
+                  >)
                 </button>
               </div>
               <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Other Expenses</label>
-                <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="openOtherExpModal()">
-                  <i class="fa-solid fa-receipt me-1"></i> Exp (<span id="oExpCount">0</span>) | <span id="oExpSum">0.00</span>
+                <label class="form-label small fw-semibold mb-1"
+                  >RFQ Items (Latest Revised)</label
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm w-100"
+                  onclick="openRfqVersionsModal()"
+                >
+                  <i class="fa-solid fa-list-check me-1"></i> RFQ Items (<span
+                    id="qItemsCount"
+                    >0</span
+                  >) | <span id="qAmtSum">0.00</span>
                 </button>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1"
+                  >RFQ vs Delivery</label
+                >
+                <div
+                  id="quoteVsDeliveryDiff"
+                  class="form-control form-control-sm bg-transparent fw-semibold"
+                >
+                  Diff: 0.00
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1"
+                  >Customer POs</label
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm w-100"
+                  onclick="openPoModal()"
+                >
+                  <i class="fa-solid fa-file-contract me-1"></i> Add PO (<span
+                    id="poCount"
+                    >0</span
+                  >) | <span id="poAmtSum">0.00</span>
+                </button>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1"
+                  >Deliveries</label
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-info btn-sm w-100"
+                  onclick="openDeliveryModal()"
+                >
+                  <i class="fa-solid fa-truck-fast me-1"></i> Add Delivery
+                  (<span id="delCount">0</span>) |
+                  <span id="delAmtSum">0.00</span>
+                </button>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1"
+                  >Delivery Items Sum</label
+                >
+                <input
+                  type="text"
+                  id="entryDeliveryAmountDisplay"
+                  class="form-control form-control-sm fw-bold"
+                  readonly
+                  disabled
+                  style="
+                    background: var(--surface-alt);
+                    cursor: not-allowed;
+                    opacity: 0.85;
+                  "
+                  value="0.00"
+                />
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3 align-items-end">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1"
+                  >Purchase Bills</label
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-warning btn-sm w-100"
+                  onclick="openPurchaseBillsModal()"
+                >
+                  <i class="fa-solid fa-file-invoice-dollar me-1"></i> Add
+                  Purchase Bill (<span id="pBillCount">0</span>) |
+                  <span id="pBillSum">0.00</span>
+                </button>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1"
+                  >Other Expenses (Fuel, Delivery, Transport &amp; Misc)</label
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm w-100"
+                  onclick="openOtherExpModal()"
+                >
+                  <i class="fa-solid fa-receipt me-1"></i> Other Expenses (<span
+                    id="oExpCount"
+                    >0</span
+                  >) | <span id="oExpSum">0.00</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="payment-division-box">
+              <div class="small fw-bold text-primary mb-2">
+                <i class="fa-solid fa-money-check-dollar me-1"></i> Payment
+                Details
+              </div>
+              <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1"
+                    >Payment Gap (Days)</label
+                  >
+                  <input
+                    type="number"
+                    id="entryPaymentGap"
+                    class="form-control form-control-sm"
+                    value="30"
+                    min="0"
+                    oninput="recalcPaymentDate()"
+                  />
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1"
+                    >Payment Date</label
+                  >
+                  <input
+                    type="text"
+                    id="entryPaymentDateDisplay"
+                    class="form-control form-control-sm fw-semibold"
+                    readonly
+                    disabled
+                    style="
+                      background: var(--surface);
+                      cursor: not-allowed;
+                      opacity: 0.85;
+                    "
+                    value="-"
+                  />
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1"
+                    >Payment Received</label
+                  >
+                  <button
+                    type="button"
+                    class="btn btn-outline-success btn-sm w-100"
+                    onclick="openPaymentRecordsModal()"
+                  >
+                    <i class="fa-solid fa-hand-holding-dollar me-1"></i>
+                    Payments (<span id="payRecCount">0</span>) |
+                    <span id="payRecSum">0.00</span>
+                  </button>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1"
+                    >Total Received Payment</label
+                  >
+                  <input
+                    type="text"
+                    id="entryTotalReceivedDisplay"
+                    class="form-control form-control-sm fw-bold text-success"
+                    readonly
+                    disabled
+                    style="background: var(--surface); cursor: not-allowed"
+                    value="0.00"
+                  />
+                </div>
               </div>
             </div>
           </div>
           <div class="ms-modal-footer">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('entryModal')">Cancel</button>
-            <button type="submit" class="btn btn-primary btn-sm">Save Entry</button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              onclick="closeModal('entryModal')"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary btn-sm"
+              id="saveEntryBtn"
+            >
+              Save Entry
+            </button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Popup 4 & 5: Quotation / Delivery Items Modal -->
-    <div id="itemsModal" class="ms-modal-backdrop" style="z-index: 5400;">
+    <div id="rfqDocsModal" class="ms-modal-backdrop" style="z-index: 5250">
       <div class="ms-modal-box xl">
         <div class="ms-modal-header">
-          <h6 class="m-0 fw-bold" id="itemsModalTitle">Quotation Items</h6>
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-file-lines me-2 text-primary"></i>RFQ
+            Documents (Latest on Top)
+          </h6>
           <div class="d-flex align-items-center gap-2">
-            <input type="number" id="addRowCountInput" class="form-control form-control-sm text-center" value="1" min="1" max="500" style="width: 72px;" title="Number of rows to add" />
-            <button type="button" class="btn btn-outline-primary btn-sm" onclick="addItemRow()">
-              <i class="fa-solid fa-plus me-1"></i> Add Row
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm"
+              onclick="triggerRfqUpload()"
+            >
+              <i class="fa-solid fa-upload me-1"></i>
+              <span id="rfqUploadBtnLabel">Upload RFQ</span>
             </button>
-            <button type="button" class="btn-close" onclick="closeItemsModal()"></button>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick="closeRfqDocsModal()"
+            >
+              Done
+            </button>
+            <button
+              type="button"
+              class="btn-close"
+              onclick="closeRfqDocsModal()"
+            ></button>
           </div>
         </div>
         <div class="ms-modal-body">
-          <div id="deliveryPickerHint" class="alert alert-info py-1 px-2 small mb-2" style="display: none;">
-            Tip: Select an item from Quotation Items in the dropdown, and adjust Quantity, Rate, or VAT % as needed.
+          <div class="small text-muted mb-2">
+            Upload the initial RFQ or add Revised RFQs (automatically named
+            <strong>Revised V1</strong>, <strong>Revised V2</strong>, ...). Use
+            <strong>Set as Final</strong> on the right to lock the active RFQ.
           </div>
-          <div class="table-responsive" style="overflow: visible;">
+          <div id="rfqDocsList"></div>
+          <div id="rfqFinalNotesWrap" class="mt-3" style="display: none">
+            <div class="small fw-bold mb-1">
+              <i class="fa-solid fa-note-sticky me-1 text-primary"></i>Final RFQ
+              Change Notes
+            </div>
+            <div id="rfqFinalNotesList" class="client-info-box"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="finalRfqReasonModal"
+      class="ms-modal-backdrop"
+      style="z-index: 9850"
+    >
+      <div class="ms-modal-box sm">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold text-danger">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i>Change Final
+            RFQ
+          </h6>
+          <button
+            type="button"
+            class="btn-close"
+            onclick="closeModal('finalRfqReasonModal')"
+          ></button>
+        </div>
+        <div class="ms-modal-body">
+          <p id="finalRfqWarnMsg" class="small mb-2"></p>
+          <label class="form-label small fw-semibold mb-1"
+            >Reason for changing Final RFQ *</label
+          >
+          <textarea
+            id="finalRfqReasonInput"
+            class="form-control form-control-sm"
+            rows="3"
+            placeholder="Enter reason..."
+            required
+          ></textarea>
+        </div>
+        <div class="ms-modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            onclick="closeModal('finalRfqReasonModal')"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger btn-sm"
+            onclick="confirmChangeFinalRfq()"
+          >
+            OK, Set as Final
+          </button>
+        </div>
+      </div>
+    </div>
+    <input
+      type="file"
+      id="rfqDocFileInput"
+      style="display: none"
+      accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx"
+    />
+
+    <div id="rfqVersionsModal" class="ms-modal-backdrop" style="z-index: 5260">
+      <div class="ms-modal-box sm">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-layer-group me-2 text-primary"></i>Select RFQ
+            Version
+          </h6>
+          <button
+            type="button"
+            class="btn-close"
+            onclick="closeModal('rfqVersionsModal')"
+          ></button>
+        </div>
+        <div class="ms-modal-body">
+          <div class="small text-muted mb-2">
+            Latest revised RFQ appears at the top and determines the entry's
+            active Quotation/RFQ amount.
+          </div>
+          <div id="rfqVersionsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="poModal" class="ms-modal-backdrop" style="z-index: 5250">
+      <div class="ms-modal-box">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-file-contract me-2 text-primary"></i>Purchase
+            Orders (PO)
+          </h6>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm"
+              onclick="addPoRow()"
+            >
+              <i class="fa-solid fa-plus me-1"></i> Add PO
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick="closePoModal()"
+            >
+              Done &amp; Apply
+            </button>
+            <button
+              type="button"
+              class="btn-close"
+              onclick="closePoModal()"
+            ></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div id="poListContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="deliveryModal" class="ms-modal-backdrop" style="z-index: 5250">
+      <div class="ms-modal-box xl">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-truck-fast me-2 text-info"></i>Deliveries
+          </h6>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-info btn-sm text-white"
+              onclick="addDeliveryRow()"
+            >
+              <i class="fa-solid fa-plus me-1"></i> Add Delivery
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick="closeDeliveryModal()"
+            >
+              Done &amp; Apply
+            </button>
+            <button
+              type="button"
+              class="btn-close"
+              onclick="closeDeliveryModal()"
+            ></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div id="deliveryListContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="purchaseBillsModal"
+      class="ms-modal-backdrop"
+      style="z-index: 5250"
+    >
+      <div class="ms-modal-box xl">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-file-invoice-dollar me-2 text-warning"></i
+            >Purchase Bills
+          </h6>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-warning btn-sm"
+              onclick="addPurchaseBillRow()"
+            >
+              <i class="fa-solid fa-plus me-1"></i> Add Purchase Bill
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick="closePurchaseBillsModal()"
+            >
+              Done &amp; Apply
+            </button>
+            <button
+              type="button"
+              class="btn-close"
+              onclick="closePurchaseBillsModal()"
+            ></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div id="purchaseBillsListContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="itemsModal" class="ms-modal-backdrop" style="z-index: 5450">
+      <div class="ms-modal-box xl">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold" id="itemsModalTitle">Items</h6>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              id="editItemsToggleBtn"
+              class="btn btn-outline-primary btn-sm"
+              onclick="enableItemsEditMode()"
+              title="Edit Items"
+            >
+              <i class="fa-solid fa-pen me-1"></i> Edit
+            </button>
+            <input
+              type="number"
+              id="addRowCountInput"
+              class="form-control form-control-sm text-center"
+              value="1"
+              min="1"
+              max="500"
+              style="width: 72px"
+              title="Number of rows to add"
+            />
+            <button
+              type="button"
+              id="addItemRowBtn"
+              class="btn btn-outline-primary btn-sm"
+              onclick="addItemRow()"
+            >
+              <i class="fa-solid fa-plus me-1"></i> Add Row
+            </button>
+            <button
+              type="button"
+              id="itemsDoneBtn"
+              class="btn btn-primary btn-sm"
+              onclick="closeItemsModal()"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              class="btn-close"
+              onclick="closeItemsModal()"
+            ></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div class="table-responsive" style="overflow: visible">
             <table class="table table-sm table-bordered items-popup-table mb-0">
               <thead>
                 <tr>
-                  <th style="width: 48px;">SN</th>
-                  <th style="width: 135px;">Item No</th>
+                  <th style="width: 48px">SN</th>
+                  <th style="width: 135px">Item No</th>
                   <th>Item Name / Description</th>
-                  <th style="width: 100px;">Quantity</th>
-                  <th style="width: 115px;">Rate</th>
-                  <th style="width: 85px;">VAT %</th>
-                  <th style="width: 115px;">VAT</th>
-                  <th style="width: 125px;">Amount</th>
-                  <th style="width: 50px;">Del</th>
+                  <th style="width: 100px">Quantity</th>
+                  <th style="width: 115px">Rate</th>
+                  <th style="width: 85px">VAT %</th>
+                  <th style="width: 115px">VAT</th>
+                  <th style="width: 125px">Amount</th>
+                  <th style="width: 50px">Del</th>
                 </tr>
               </thead>
               <tbody id="itemsTableBody"></tbody>
@@ -766,29 +1420,44 @@
                   <td id="itemsTotalRate" class="text-end">0.00</td>
                   <td></td>
                   <td id="itemsTotalVat" class="text-end">0.00</td>
-                  <td id="itemsTotalAmount" class="text-end text-primary">0.00</td>
+                  <td id="itemsTotalAmount" class="text-end text-primary">
+                    0.00
+                  </td>
                   <td></td>
                 </tr>
               </tfoot>
             </table>
           </div>
         </div>
-        <div class="ms-modal-footer">
-          <button type="button" class="btn btn-primary btn-sm" onclick="closeItemsModal()">Done & Apply Total</button>
-        </div>
       </div>
     </div>
 
-    <!-- Other Expenses Modal -->
-    <div id="otherExpModal" class="ms-modal-backdrop" style="z-index: 5450;">
+    <div id="otherExpModal" class="ms-modal-backdrop" style="z-index: 5400">
       <div class="ms-modal-box md">
         <div class="ms-modal-header">
           <h6 class="m-0 fw-bold" id="otherExpModalTitle">Other Expenses</h6>
-          <div class="d-flex gap-2">
-            <button type="button" id="addOtherExpBtn" class="btn btn-outline-primary btn-sm" onclick="addOtherExpRow()">
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              id="addOtherExpBtn"
+              class="btn btn-outline-primary btn-sm"
+              onclick="addOtherExpRow()"
+            >
               <i class="fa-solid fa-plus me-1"></i> Add Row
             </button>
-            <button type="button" class="btn-close" onclick="closeOtherExpModal()"></button>
+            <button
+              type="button"
+              id="otherExpDoneBtn"
+              class="btn btn-primary btn-sm"
+              onclick="closeOtherExpModal()"
+            >
+              Done &amp; Apply Total
+            </button>
+            <button
+              type="button"
+              class="btn-close"
+              onclick="closeOtherExpModal()"
+            ></button>
           </div>
         </div>
         <div class="ms-modal-body">
@@ -796,53 +1465,135 @@
             <table class="table table-sm table-bordered items-popup-table mb-0">
               <thead>
                 <tr>
-                  <th style="width: 50px;">SN</th>
-                  <th>Description</th>
-                  <th style="width: 120px;">Amount</th>
-                  <th style="width: 110px;">VAT</th>
-                  <th style="width: 125px;">Total</th>
-                  <th style="width: 50px;">Del</th>
+                  <th style="width: 50px">SN</th>
+                  <th>Expense Head / Description</th>
+                  <th style="width: 120px">Amount</th>
+                  <th style="width: 110px">VAT</th>
+                  <th style="width: 125px">Total</th>
+                  <th style="width: 50px">Del</th>
                 </tr>
               </thead>
               <tbody id="otherExpBody"></tbody>
               <tfoot>
                 <tr class="fw-bold">
                   <td colspan="4" class="text-end">Total Other Expenses:</td>
-                  <td id="otherExpGrandTotal" class="text-end text-primary">0.00</td>
+                  <td id="otherExpGrandTotal" class="text-end text-primary">
+                    0.00
+                  </td>
                   <td></td>
                 </tr>
               </tfoot>
             </table>
           </div>
         </div>
-        <div class="ms-modal-footer">
-          <button type="button" id="otherExpDoneBtn" class="btn btn-primary btn-sm" onclick="closeOtherExpModal()">Done & Apply Total</button>
-        </div>
       </div>
     </div>
 
-    <!-- Master Item List Modal -->
-    <div id="itemListModal" class="ms-modal-backdrop">
-      <div class="ms-modal-box">
+    <div
+      id="paymentRecordsModal"
+      class="ms-modal-backdrop"
+      style="z-index: 5400"
+    >
+      <div class="ms-modal-box md">
         <div class="ms-modal-header">
-          <h6 class="m-0 fw-bold"><i class="fa-solid fa-boxes-packing me-2 text-primary"></i>Item List</h6>
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-hand-holding-dollar me-2 text-success"></i
+            >Payment Received Details
+          </h6>
           <div class="d-flex align-items-center gap-2">
-            <input type="text" id="itemListSearch" class="form-control form-control-sm" style="width: 200px;" placeholder="Filter items..." oninput="renderMasterItemsTable()" />
-            <button class="btn btn-success btn-sm" onclick="exportMasterItemsExcel()">
-              <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+            <button
+              type="button"
+              class="btn btn-outline-success btn-sm"
+              onclick="addPaymentRecordRow()"
+            >
+              <i class="fa-solid fa-plus me-1"></i> Add Row
             </button>
-            <button class="btn-close" onclick="closeModal('itemListModal')"></button>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick="closePaymentRecordsModal()"
+            >
+              Done &amp; Apply Total
+            </button>
+            <button
+              type="button"
+              class="btn-close"
+              onclick="closePaymentRecordsModal()"
+            ></button>
           </div>
         </div>
         <div class="ms-modal-body">
           <div class="table-responsive">
-            <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 12.5px;">
+            <table class="table table-sm table-bordered items-popup-table mb-0">
               <thead>
                 <tr>
-                  <th style="width: 60px;">SN</th>
-                  <th style="width: 150px;">Item No</th>
+                  <th style="width: 48px">SN</th>
+                  <th style="width: 150px">Payment Date</th>
+                  <th style="width: 140px">Amount</th>
+                  <th>Description</th>
+                  <th style="width: 50px">Del</th>
+                </tr>
+              </thead>
+              <tbody id="paymentRecordsBody"></tbody>
+              <tfoot>
+                <tr class="fw-bold">
+                  <td colspan="2" class="text-end">Total Payment Received:</td>
+                  <td
+                    id="paymentRecordsGrandTotal"
+                    class="text-end text-success"
+                  >
+                    0.00
+                  </td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="itemListModal" class="ms-modal-backdrop">
+      <div class="ms-modal-box">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-boxes-packing me-2 text-primary"></i>Item List
+          </h6>
+          <div class="d-flex align-items-center gap-2">
+            <input
+              type="text"
+              id="itemListSearch"
+              class="form-control form-control-sm"
+              style="width: 200px"
+              placeholder="Filter items..."
+              oninput="renderMasterItemsTable()"
+            />
+            <button
+              class="btn btn-success btn-sm"
+              onclick="exportMasterItemsExcel()"
+            >
+              <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+            </button>
+            <button
+              class="btn-close"
+              onclick="closeModal('itemListModal')"
+            ></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div class="table-responsive">
+            <table
+              class="table table-sm table-bordered align-middle mb-0"
+              style="font-size: 12.5px"
+            >
+              <thead>
+                <tr>
+                  <th style="width: 60px">SN</th>
+                  <th style="width: 150px">Item No</th>
                   <th>Item Name / Description</th>
-                  <th style="width: 190px;" class="text-end">Delivered Quantity (Total)</th>
+                  <th style="width: 190px" class="text-end">
+                    Delivered Quantity (Total)
+                  </th>
                 </tr>
               </thead>
               <tbody id="masterItemsBody"></tbody>
@@ -852,47 +1603,81 @@
       </div>
     </div>
 
-    <!-- File Preview Modal -->
-    <div id="filePreviewModal" class="ms-modal-backdrop" style="z-index: 5600;">
-      <div class="ms-modal-box xl" style="height: 86vh;">
+    <div id="filePreviewModal" class="ms-modal-backdrop" style="z-index: 5600">
+      <div class="ms-modal-box xl" style="height: 86vh">
         <div class="ms-modal-header">
           <h6 class="m-0 fw-bold" id="filePreviewTitle">File Preview</h6>
           <div class="d-flex gap-2">
-            <a id="filePreviewDownloadBtn" href="#" class="btn btn-primary btn-sm" target="_blank">
+            <a
+              id="filePreviewDownloadBtn"
+              href="#"
+              class="btn btn-primary btn-sm"
+              target="_blank"
+            >
               <i class="fa-solid fa-download me-1"></i> Download
             </a>
             <button class="btn-close" onclick="closeFilePreview()"></button>
           </div>
         </div>
-        <div class="ms-modal-body p-0" style="display: flex; align-items: center; justify-content: center; background: #0f172a;">
-          <iframe id="filePreviewFrame" style="width: 100%; height: 100%; border: none; display: none;"></iframe>
-          <img id="filePreviewImg" style="max-width: 100%; max-height: 100%; object-fit: contain; display: none;" />
+        <div
+          class="ms-modal-body p-0"
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+          "
+        >
+          <iframe
+            id="filePreviewFrame"
+            style="width: 100%; height: 100%; border: none; display: none"
+          ></iframe>
+          <img
+            id="filePreviewImg"
+            style="
+              max-width: 100%;
+              max-height: 100%;
+              object-fit: contain;
+              display: none;
+            "
+          />
         </div>
       </div>
     </div>
 
-    <!-- Custom Warning / Confirmation Modal -->
-    <div id="confirmModal" class="ms-modal-backdrop" style="z-index: 9800;">
+    <div id="confirmModal" class="ms-modal-backdrop" style="z-index: 9800">
       <div class="ms-modal-box sm">
         <div class="ms-modal-header">
-          <h6 class="m-0 fw-bold text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Warning</h6>
+          <h6 class="m-0 fw-bold text-danger">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i>Warning
+          </h6>
           <button class="btn-close" onclick="closeConfirm()"></button>
         </div>
         <div class="ms-modal-body">
           <p id="confirmMessage" class="mb-2 small"></p>
-          <div id="deleteCodeWrap" style="display: none;">
-            <label class="form-label small fw-semibold mb-1">Enter Delete Security Code (.env)</label>
-            <input type="password" id="deleteCodeInput" class="form-control form-control-sm" placeholder="Enter code..." autocomplete="off" />
+          <div id="deleteCodeWrap" style="display: none">
+            <label class="form-label small fw-semibold mb-1"
+              >Enter Delete Security Code (.env)</label
+            >
+            <input
+              type="password"
+              id="deleteCodeInput"
+              class="form-control form-control-sm"
+              placeholder="Enter code..."
+              autocomplete="off"
+            />
           </div>
         </div>
         <div class="ms-modal-footer">
-          <button class="btn btn-secondary btn-sm" onclick="closeConfirm()">Cancel</button>
-          <button id="confirmOkBtn" class="btn btn-danger btn-sm">Yes, Proceed</button>
+          <button class="btn btn-secondary btn-sm" onclick="closeConfirm()">
+            Cancel
+          </button>
+          <button id="confirmOkBtn" class="btn btn-danger btn-sm">
+            Yes, Proceed
+          </button>
         </div>
       </div>
     </div>
-
-    <input type="file" id="quickUploadInput" style="display: none;" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" />
 
     <script>
       const TOKEN_KEY = "materialShiftingToken";
@@ -902,24 +1687,25 @@
       let currentUser = null;
       let clientsCache = [];
       let entriesCache = [];
-      let activeQuotationItems = [];
-      let activePoItems = [];
-      let activeDeliveryItems = [];
+      let selectNewClientAfterSave = false;
+
+      let activeRfqDocs = [];
+      let activeRfqFinalHistory = [];
+      let pendingFinalRfqIdx = null;
+      let activePos = [];
+      let activeDeliveries = [];
+      let activePurchaseBills = [];
       let activeOtherExpenses = [];
-      let activeItemsMode = "quotation"; // 'quotation' | 'po' | 'delivery'
+      let activePaymentRecords = [];
+      let activeFuelCost = 0;
+      let activeDeliveryCharge = 0;
+      let activeTransportationCharge = 0;
+
+      let itemsTargetRef = null;
       let isReadOnlyItemsModal = false;
       let isReadOnlyOtherExp = false;
-      let standaloneItemsEntryId = null;
-      let highlightsEnabled = localStorage.getItem("msHighlightsEnabled") === "true";
-
-      function toggleHighlights() {
-        highlightsEnabled = !highlightsEnabled;
-        localStorage.setItem("msHighlightsEnabled", String(highlightsEnabled));
-        renderEntriesTable();
-        showToast(highlightsEnabled ? "Row highlights ON" : "Row highlights OFF", "info");
-      }
-      let ctxTarget = null; // { entryId, docType }
-      let quickUploadTarget = null;
+      let highlightsEnabled =
+        localStorage.getItem("msHighlightsEnabled") === "true";
       let confirmCb = null;
 
       function escHtml(str) {
@@ -932,14 +1718,16 @@
       }
 
       function syncThemeIcons() {
-        const t = document.documentElement.getAttribute("data-theme") || "light";
+        const t =
+          document.documentElement.getAttribute("data-theme") || "light";
         document.querySelectorAll(".theme-icon-sync").forEach((el) => {
           el.textContent = t === "dark" ? "☀" : "🌙";
         });
       }
 
       function toggleTheme() {
-        const cur = document.documentElement.getAttribute("data-theme") || "light";
+        const cur =
+          document.documentElement.getAttribute("data-theme") || "light";
         const next = cur === "dark" ? "light" : "dark";
         document.documentElement.setAttribute("data-theme", next);
         localStorage.setItem("materialShiftingTheme", next);
@@ -947,16 +1735,34 @@
       }
       syncThemeIcons();
 
-      function showToast(msg, type = "success") {
-        const el = document.getElementById("toastMsg");
-        el.className = `alert alert-${type} py-2 px-3 small mb-2`;
-        el.textContent = msg;
-        el.style.display = "block";
-        setTimeout(() => { el.style.display = "none"; }, 4000);
+      function toggleHighlights() {
+        highlightsEnabled = !highlightsEnabled;
+        localStorage.setItem("msHighlightsEnabled", String(highlightsEnabled));
+        renderEntriesTable();
+        showToast(
+          highlightsEnabled ? "Row highlights ON" : "Row highlights OFF",
+          "info",
+        );
       }
 
-      function openModal(id) { document.getElementById(id).style.display = "flex"; }
-      function closeModal(id) { document.getElementById(id).style.display = "none"; }
+      let toastTimer = null;
+      function showToast(msg, type = "success") {
+        const el = document.getElementById("toastMsg");
+        el.className = `alert alert-${type} py-2 px-3 small shadow-lg`;
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.style.display = "none";
+        }, 4500);
+      }
+
+      function openModal(id) {
+        document.getElementById(id).style.display = "flex";
+      }
+      function closeModal(id) {
+        document.getElementById(id).style.display = "none";
+      }
 
       function openConfirm(msg, cb, requireCode = false) {
         document.getElementById("confirmMessage").textContent = msg;
@@ -985,19 +1791,24 @@
       });
 
       function authHeaders(json = true) {
-        const h = { Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || "") };
+        const h = {
+          Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || ""),
+        };
         if (json) h["Content-Type"] = "application/json";
         return h;
       }
 
-      // ===========================
-      // Auth Logic
-      // ===========================
       function switchAuthTab(tab) {
-        document.getElementById("tabLoginBtn").classList.toggle("active", tab === "login");
-        document.getElementById("tabSignupBtn").classList.toggle("active", tab === "signup");
-        document.getElementById("loginForm").style.display = tab === "login" ? "block" : "none";
-        document.getElementById("signupForm").style.display = tab === "signup" ? "block" : "none";
+        document
+          .getElementById("tabLoginBtn")
+          .classList.toggle("active", tab === "login");
+        document
+          .getElementById("tabSignupBtn")
+          .classList.toggle("active", tab === "signup");
+        document.getElementById("loginForm").style.display =
+          tab === "login" ? "block" : "none";
+        document.getElementById("signupForm").style.display =
+          tab === "signup" ? "block" : "none";
         document.getElementById("authMsg").style.display = "none";
       }
 
@@ -1030,7 +1841,9 @@
       async function handleSignup(e) {
         e.preventDefault();
         const username = document.getElementById("signupUsername").value.trim();
-        const full_name = document.getElementById("signupFullName").value.trim();
+        const full_name = document
+          .getElementById("signupFullName")
+          .value.trim();
         const password = document.getElementById("signupPassword").value;
         try {
           const res = await fetch(`${PY_API}/auth/signup`, {
@@ -1060,13 +1873,16 @@
           return;
         }
         try {
-          const res = await fetch(`${PY_API}/auth/me`, { headers: authHeaders() });
+          const res = await fetch(`${PY_API}/auth/me`, {
+            headers: authHeaders(),
+          });
           if (!res.ok) throw new Error("Session invalid");
           const data = await res.json();
           currentUser = data.user;
           document.getElementById("authOverlay").style.display = "none";
           document.getElementById("mainApp").style.display = "flex";
-          document.getElementById("userMenuName").textContent = currentUser.full_name || currentUser.username;
+          document.getElementById("userMenuName").textContent =
+            currentUser.full_name || currentUser.username;
           document.getElementById("adminNavBtn").style.display =
             currentUser.role === "super_admin" ? "flex" : "none";
           await Promise.all([loadClients(), loadEntries()]);
@@ -1077,11 +1893,10 @@
         }
       }
 
-      // ===========================
-      // Clients
-      // ===========================
       async function loadClients() {
-        const res = await fetch(`${PY_API}/clients`, { headers: authHeaders() });
+        const res = await fetch(`${PY_API}/clients`, {
+          headers: authHeaders(),
+        });
         const data = await res.json();
         if (res.ok) {
           clientsCache = data.clients || [];
@@ -1093,7 +1908,8 @@
       function renderClientsList() {
         const tbody = document.getElementById("clientsListBody");
         if (!clientsCache.length) {
-          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3">No clients added yet.</td></tr>';
+          tbody.innerHTML =
+            '<tr><td colspan="8" class="text-center py-3">No clients added yet.</td></tr>';
           return;
         }
         tbody.innerHTML = clientsCache
@@ -1106,25 +1922,30 @@
             <td>${escHtml(c.vat_no || "-")}</td>
             <td>${escHtml(c.crn || "-")}</td>
             <td>${escHtml(c.email || "-")}</td>
+            <td>${escHtml(c.address || "-")}</td>
             <td class="text-center">
               <button class="btn btn-outline-primary btn-sm py-0 px-2" onclick="openEditClientModal(${c.id})">
                 <i class="fa-solid fa-pen"></i>
               </button>
             </td>
-          </tr>`
+          </tr>`,
           )
           .join("");
       }
 
-      function populateClientDropdown() {
+      function populateClientDropdown(forceSelectId = null) {
         const sel = document.getElementById("entryClientId");
-        const curVal = sel.value;
+        const curVal = forceSelectId ? String(forceSelectId) : sel.value;
         sel.innerHTML =
           '<option value="">-- Select Client --</option>' +
           clientsCache
-            .map((c) => `<option value="${c.id}">${escHtml(c.client_code)} - ${escHtml(c.name_en)}</option>`)
-            .join("");
-        if (curVal) sel.value = curVal;
+            .map(
+              (c) =>
+                `<option value="${c.id}">${escHtml(c.client_code)} - ${escHtml(c.name_en)}</option>`,
+            )
+            .join("") +
+          '<option value="__ADD_NEW__">+ Add New Client</option>';
+        if (curVal && curVal !== "__ADD_NEW__") sel.value = curVal;
       }
 
       function openCustomersModal() {
@@ -1132,27 +1953,36 @@
         openModal("customersModal");
       }
 
-      async function openAddClientModal() {
-        document.getElementById("clientModalTitle").textContent = "Add New Client";
+      async function openAddClientModal(fromEntry = false) {
+        selectNewClientAfterSave = Boolean(fromEntry);
+        document.getElementById("clientModalTitle").textContent =
+          "Add New Client";
         document.getElementById("editClientId").value = "";
-        const nextNum = clientsCache.length ? Math.max(...clientsCache.map((c) => Number(c.id) || 0)) + 1 : 1;
+        const nextNum = clientsCache.length
+          ? Math.max(...clientsCache.map((c) => Number(c.id) || 0)) + 1
+          : 1;
         document.getElementById("clientCodeInput").value = `MS-CUS-${nextNum}`;
         document.getElementById("clientNameEn").value = "";
         document.getElementById("clientNameAr").value = "";
         document.getElementById("clientVatNo").value = "";
         document.getElementById("clientCrn").value = "";
         document.getElementById("clientEmail").value = "";
+        document.getElementById("clientAddress").value = "";
         openModal("addClientModal");
         try {
-          const res = await fetch(`${PY_API}/clients/next-id`, { headers: authHeaders() });
+          const res = await fetch(`${PY_API}/clients/next-id`, {
+            headers: authHeaders(),
+          });
           const data = await res.json();
           if (res.ok && data.next_client_code) {
-            document.getElementById("clientCodeInput").value = data.next_client_code;
+            document.getElementById("clientCodeInput").value =
+              data.next_client_code;
           }
         } catch {}
       }
 
       function openEditClientModal(id) {
+        selectNewClientAfterSave = false;
         const c = clientsCache.find((x) => x.id === id);
         if (!c) return;
         document.getElementById("clientModalTitle").textContent = "Edit Client";
@@ -1163,6 +1993,7 @@
         document.getElementById("clientVatNo").value = c.vat_no || "";
         document.getElementById("clientCrn").value = c.crn || "";
         document.getElementById("clientEmail").value = c.email || "";
+        document.getElementById("clientAddress").value = c.address || "";
         openModal("addClientModal");
       }
 
@@ -1176,8 +2007,11 @@
           vat_no: document.getElementById("clientVatNo").value.trim(),
           crn: document.getElementById("clientCrn").value.trim(),
           email: document.getElementById("clientEmail").value.trim(),
+          address: document.getElementById("clientAddress").value.trim(),
         };
-        const url = editId ? `${PY_API}/clients/${editId}` : `${PY_API}/clients`;
+        const url = editId
+          ? `${PY_API}/clients/${editId}`
+          : `${PY_API}/clients`;
         const method = editId ? "PUT" : "POST";
         const res = await fetch(url, {
           method,
@@ -1185,9 +2019,15 @@
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (!res.ok) return showToast(data.detail || "Failed to save client", "danger");
+        if (!res.ok)
+          return showToast(data.detail || "Failed to save client", "danger");
         closeModal("addClientModal");
         await loadClients();
+        if (selectNewClientAfterSave && data.client && data.client.id) {
+          populateClientDropdown(data.client.id);
+          onEntryClientChange();
+        }
+        selectNewClientAfterSave = false;
         showToast("Client saved successfully.");
       }
 
@@ -1196,11 +2036,10 @@
         window.open(`${PY_API}/clients/export?token=${token}`, "_blank");
       }
 
-      // ===========================
-      // Entries & Main Table
-      // ===========================
       async function loadEntries() {
-        const res = await fetch(`${PY_API}/entries`, { headers: authHeaders() });
+        const res = await fetch(`${PY_API}/entries`, {
+          headers: authHeaders(),
+        });
         const data = await res.json();
         if (res.ok) {
           entriesCache = data.entries || [];
@@ -1208,16 +2047,11 @@
         }
       }
 
-      function renderFileBadge(entryId, docType, hasFile) {
-        if (hasFile) {
-          return `<span class="file-pill uploaded" onclick="viewFile(${entryId}, '${docType}')" oncontextmenu="openFileCtxMenu(event, ${entryId}, '${docType}')">Uploaded</span>`;
-        }
-        return `<span class="file-pill pending" onclick="triggerQuickUpload(${entryId}, '${docType}')">Pending</span>`;
-      }
-
       function renderEntriesTable() {
         const tbody = document.getElementById("entriesBody");
-        const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+        const q = (document.getElementById("searchInput").value || "")
+          .trim()
+          .toLowerCase();
         const todayStr = new Date().toLocaleDateString("en-CA");
 
         const filtered = entriesCache.filter((e) => {
@@ -1227,15 +2061,21 @@
             (e.client_name_en || "").toLowerCase().includes(q) ||
             (e.po_no || "").toLowerCase().includes(q) ||
             (e.quote_no || "").toLowerCase().includes(q) ||
+            (e.delivery_note_no || "").toLowerCase().includes(q) ||
             (e.delivery_location || "").toLowerCase().includes(q)
           );
         });
 
-        // Update Top Ribbon KPI Counts & Totals
         const [ty, tm, td] = todayStr.split("-").map(Number);
         const todayLocal = new Date(ty, tm - 1, td);
-        let cntRec = 0, cntNot = 0, cntPart = 0, cntExc = 0, cntOut = 0;
-        let sumDel = 0, sumRec = 0, sumRem = 0;
+        let cntRec = 0,
+          cntNot = 0,
+          cntPart = 0,
+          cntExc = 0,
+          cntOut = 0;
+        let sumDel = 0,
+          sumRec = 0,
+          sumRem = 0;
         entriesCache.forEach((e) => {
           const dA = Number(e.delivery_total_amount || 0);
           const pR = Number(e.amount_received || 0);
@@ -1255,12 +2095,16 @@
         document.getElementById("kpiPartial").textContent = cntPart;
         document.getElementById("kpiExcess").textContent = cntExc;
         document.getElementById("kpiOutstanding").textContent = cntOut;
-        document.getElementById("kpiDeliverySum").textContent = sumDel.toFixed(2);
-        document.getElementById("kpiReceivedSum").textContent = sumRec.toFixed(2);
-        document.getElementById("kpiRemainingSum").textContent = sumRem.toFixed(2);
+        document.getElementById("kpiDeliverySum").textContent =
+          sumDel.toFixed(2);
+        document.getElementById("kpiReceivedSum").textContent =
+          sumRec.toFixed(2);
+        document.getElementById("kpiRemainingSum").textContent =
+          sumRem.toFixed(2);
 
         if (!filtered.length) {
-          tbody.innerHTML = '<tr><td colspan="23" class="text-center py-4">No entries found.</td></tr>';
+          tbody.innerHTML =
+            '<tr><td colspan="33" class="text-center py-4">No entries found.</td></tr>';
           return;
         }
 
@@ -1272,56 +2116,162 @@
               const pDt = new Date(py, pm - 1, pd);
               remGapDays = Math.round((pDt - todayLocal) / 86400000);
             }
-            const delAmt = Math.round(Number(e.delivery_total_amount || 0) * 100) / 100;
-            const payRec = Math.round(Number(e.amount_received || 0) * 100) / 100;
+            const delAmt =
+              Math.round(Number(e.delivery_total_amount || 0) * 100) / 100;
+            const advRec =
+              Math.round(Number(e.advance_received || 0) * 100) / 100;
+            const regRec =
+              Math.round(
+                Number(
+                  e.regular_payment_received ??
+                    (advRec === 0 ? e.amount_received || 0 : 0),
+                ) * 100,
+              ) / 100;
+            const payRec =
+              Math.round(Number(e.amount_received || advRec + regRec) * 100) /
+              100;
             const remBal = Math.round((delAmt - payRec) * 100) / 100;
-            const purCost = Math.round(Number(e.po_total_amount || 0) * 100) / 100;
-            const othExp = Math.round(Number(e.other_exp_total_amount || 0) * 100) / 100;
-            const totCost = Math.round((purCost + othExp) * 100) / 100;
+            const purCost =
+              Math.round(Number(e.purchase_total_amount || 0) * 100) / 100;
+            const transCost =
+              Math.round(Number(e.transportation_charge || 0) * 100) / 100;
+            const fuelCost = Math.round(Number(e.fuel_cost || 0) * 100) / 100;
+            const othExpTotal =
+              Math.round(Number(e.other_exp_total_amount || 0) * 100) / 100;
+            const othExpOnly = Math.max(
+              0,
+              Math.round((othExpTotal - transCost - fuelCost) * 100) / 100,
+            );
+            const totCost =
+              Math.round((purCost + transCost + fuelCost + othExpOnly) * 100) /
+              100;
             const pnl = Math.round((payRec - totCost) * 100) / 100;
-            const autoStatus = payRec === 0 ? "Not Received" : remBal === 0 ? "Payment Received" : remBal < 0 ? "Excess Received" : "Partial Received";
+            const autoStatus = !e.payment_date
+              ? "Not Delivered"
+              : payRec === 0
+                ? "Not Received"
+                : remBal === 0
+                  ? "Payment Received"
+                  : remBal < 0
+                    ? "Excess Received"
+                    : "Partial Received";
 
-            let remGapHtml = Math.max(remGapDays, 0);
-            if (e.payment_date && remGapDays <= 0) {
-              remGapHtml = remBal <= 0 ? '<span class="fw-bold">Settled</span>' : '<span class="fw-bold">Outstanding</span>';
+            let remGapHtml = "";
+            if (e.payment_date) {
+              if (remGapDays <= 0) {
+                remGapHtml =
+                  remBal <= 0
+                    ? '<span class="fw-bold">Settled</span>'
+                    : '<span class="fw-bold">Outstanding</span>';
+              } else {
+                remGapHtml = Math.max(remGapDays, 0);
+              }
             }
 
             let rowStyle = "";
             if (highlightsEnabled && e.payment_date && remGapDays <= 0) {
-              if (remBal === 0) rowStyle = "background-color: #47D359; color: #0f172a;";
-              else if (remBal < 0) rowStyle = "background-color: #01D5FF; color: #0f172a;";
-              else if (payRec === 0) rowStyle = "background-color: #FF0000; color: #ffffff;";
-              else if (remBal > 0 && remBal < delAmt) rowStyle = "background-color: #EDED2D; color: #0f172a;";
+              if (remBal === 0)
+                rowStyle = "background-color: #47D359; color: #0f172a;";
+              else if (remBal < 0)
+                rowStyle = "background-color: #01D5FF; color: #0f172a;";
+              else if (payRec === 0)
+                rowStyle = "background-color: #FF0000; color: #ffffff;";
+              else if (remBal > 0 && remBal < delAmt)
+                rowStyle = "background-color: #EDED2D; color: #0f172a;";
             }
 
-            let pnlStyle = "background-color: transparent !important; color: inherit;";
-            if (pnl > 0) pnlStyle = "background-color: #47D359 !important; color: #0f172a !important;";
-            else if (pnl < 0) pnlStyle = "background-color: #FF0000 !important; color: #ffffff !important;";
-            else pnlStyle = "background-color: var(--surface) !important; color: var(--text) !important;";
+            let pnlStyle =
+              "background-color: var(--surface) !important; color: var(--text) !important;";
+            if (pnl > 0)
+              pnlStyle =
+                "background-color: #47D359 !important; color: #0f172a !important;";
+            else if (pnl < 0)
+              pnlStyle =
+                "background-color: #FF0000 !important; color: #ffffff !important;";
+
+            const rfqDocs = Array.isArray(e.rfq_docs) ? e.rfq_docs : [];
+            const posData = Array.isArray(e.pos_data) ? e.pos_data : [];
+            const delData = Array.isArray(e.deliveries_data)
+              ? e.deliveries_data
+              : [];
+
+            const rfqCell = rfqDocs.length
+              ? `<td class="text-center cell-uploaded" onclick="openEditEntryModal(${e.id}, 'rfq')">${rfqDocs.length} Doc(s)</td>`
+              : e.quote_file
+                ? `<td class="text-center cell-uploaded" onclick="viewLegacyFile(${e.id}, 'quote')">Uploaded</td>`
+                : `<td class="text-center cell-pending" onclick="openEditEntryModal(${e.id}, 'rfq')">Pending</td>`;
+
+            const poFileCount = posData.filter((x) => x && x.file_name).length;
+            const hasPoDoc = poFileCount > 0 || Boolean(e.po_file);
+            const poCell =
+              posData.length && poFileCount > 0
+                ? `<td class="text-center cell-uploaded" onclick="openEditEntryModal(${e.id}, 'po')">${poFileCount}/${posData.length}</td>`
+                : e.po_file
+                  ? `<td class="text-center cell-uploaded" onclick="viewLegacyFile(${e.id}, 'po')">Uploaded</td>`
+                  : `<td class="text-center cell-pending" onclick="openEditEntryModal(${e.id}, 'po')">Pending</td>`;
+
+            const delFileCount = delData.filter((x) => x && x.file_name).length;
+            const delCell = !hasPoDoc
+              ? `<td class="text-center"></td>`
+              : delData.length && delFileCount > 0
+                ? `<td class="text-center cell-uploaded" onclick="openEditEntryModal(${e.id}, 'delivery')">${delFileCount}/${delData.length}</td>`
+                : e.delivery_note_file
+                  ? `<td class="text-center cell-uploaded" onclick="viewLegacyFile(${e.id}, 'delivery_note')">Uploaded</td>`
+                  : `<td class="text-center cell-pending" onclick="openEditEntryModal(${e.id}, 'delivery')">Pending</td>`;
+
+            const delAmtDisplay = delAmt > 0 ? delAmt.toFixed(2) : "";
+            const gapDaysDisplay = e.delivery_date
+              ? (e.payment_gap_days ?? 0)
+              : "";
+            const activeRfqRow = rfqDocs.length
+              ? rfqDocs.find((d) => d.is_final) || rfqDocs[0]
+              : null;
+            const activeQuoteDate = activeRfqRow?.quote_date || "-";
+            const poDatesStr = posData
+              .map((p) => p.po_date)
+              .filter(Boolean)
+              .join(", ");
+            const poPrepStr = posData
+              .map((p) => p.prepared_by)
+              .filter(Boolean)
+              .join(", ");
+            const poEmailStr = posData
+              .map((p) => p.prepared_email)
+              .filter(Boolean)
+              .join(", ");
 
             return `
             <tr style="${rowStyle}">
               <td class="text-center">${idx + 1}</td>
               <td class="fw-semibold">${escHtml(e.client_code)}</td>
               <td>${escHtml(e.client_name_en)}</td>
+              <td class="fw-semibold">${escHtml(e.quote_no || "-")}</td>
+              <td class="text-center">${escHtml(activeQuoteDate)}</td>
+              ${rfqCell}
+              <td class="text-end fw-semibold">${Number(e.quotation_total_amount || 0).toFixed(2)}</td>
               <td>${escHtml(e.po_no || "-")}</td>
-              <td class="text-center">${renderFileBadge(e.id, "po", Boolean(e.po_file))}</td>
-              <td>${escHtml(e.quote_no || "-")}</td>
-              <td class="text-center">${renderFileBadge(e.id, "quote", Boolean(e.quote_file))}</td>
-              <td class="text-end fw-semibold" style="cursor: context-menu;" title="Right-click to view Quotation Items" oncontextmenu="openEntryItemsFromTable(event, ${e.id}, 'quotation', true)">${Number(e.quotation_total_amount || 0).toFixed(2)}</td>
+              <td class="text-center">${escHtml(poDatesStr || "-")}</td>
+              <td>${escHtml(poPrepStr || "-")}</td>
+              <td>${escHtml(poEmailStr || "-")}</td>
+              ${poCell}
+              <td class="text-end fw-semibold">${Number(e.po_total_amount || 0).toFixed(2)}</td>
               <td>${escHtml(e.delivery_note_no || "-")}</td>
               <td class="text-center">${escHtml(e.delivery_date || "-")}</td>
               <td>${escHtml(e.delivery_location || "-")}</td>
-              <td class="text-center">${renderFileBadge(e.id, "delivery_note", Boolean(e.delivery_note_file))}</td>
-              <td class="text-end fw-semibold" style="cursor: context-menu;" title="Right-click to view Delivery Items" oncontextmenu="openEntryItemsFromTable(event, ${e.id}, 'delivery', true)">${delAmt.toFixed(2)}</td>
-              <td class="text-center">${e.payment_gap_days ?? 0}</td>
-              <td class="text-center">${escHtml(e.payment_date || "-")}</td>
+              ${delCell}
+              <td class="text-end fw-semibold">${delAmtDisplay}</td>
+              <td class="text-center">${gapDaysDisplay}</td>
+              <td class="text-center">${escHtml(e.payment_date || "")}</td>
               <td class="text-center fw-bold">${remGapHtml}</td>
               <td class="text-center fw-semibold">${autoStatus}</td>
+              <td class="text-end">${advRec.toFixed(2)}</td>
+              <td class="text-end">${regRec.toFixed(2)}</td>
               <td class="text-end fw-semibold">${payRec.toFixed(2)}</td>
               <td class="text-end fw-bold">${remBal.toFixed(2)}</td>
-              <td class="text-end fw-semibold" style="cursor: context-menu;" title="Right-click to view Purchased Items" oncontextmenu="openEntryItemsFromTable(event, ${e.id}, 'po', true)">${purCost.toFixed(2)}</td>
-              <td class="text-end fw-semibold" style="cursor: context-menu;" title="Right-click to view Other Expenses" oncontextmenu="openEntryOtherExpFromTable(event, ${e.id})">${othExp.toFixed(2)}</td>
+              <td class="text-end fw-semibold">${purCost.toFixed(2)}</td>
+              <td class="text-end fw-semibold">${transCost.toFixed(2)}</td>
+              <td class="text-end fw-semibold">${fuelCost.toFixed(2)}</td>
+              <td class="text-end fw-semibold">${othExpOnly.toFixed(2)}</td>
               <td class="text-end fw-bold">${totCost.toFixed(2)}</td>
               <td class="text-end fw-bold" style="${pnlStyle}">${pnl.toFixed(2)}</td>
               <td class="text-center">
@@ -1338,33 +2288,54 @@
       }
 
       function onEntryClientChange() {
-        const cid = parseInt(document.getElementById("entryClientId").value, 10);
-        const c = clientsCache.find((x) => x.id === cid);
+        const sel = document.getElementById("entryClientId");
         const box = document.getElementById("entryClientDetails");
+        if (sel.value === "__ADD_NEW__") {
+          sel.value = "";
+          box.innerHTML =
+            "Select a client to view Arabic Name, VAT No, CRN, and Email.";
+          openAddClientModal(true);
+          return;
+        }
+        const cid = parseInt(sel.value, 10);
+        const c = clientsCache.find((x) => x.id === cid);
         if (!c) {
-          box.innerHTML = "Select a client to view Arabic Name, VAT No, CRN, and Email.";
+          box.innerHTML =
+            "Select a client to view Arabic Name, VAT No, CRN, and Email.";
           return;
         }
         box.innerHTML = `
           <div><strong>Arabic:</strong> <span dir="rtl">${escHtml(c.name_ar || "-")}</span></div>
           <div><strong>VAT No:</strong> ${escHtml(c.vat_no || "-")} | <strong>CRN:</strong> ${escHtml(c.crn || "-")}</div>
           <div><strong>Email:</strong> ${escHtml(c.email || "-")}</div>
+          <div><strong>Address:</strong> ${escHtml(c.address || "-")}</div>
         `;
       }
 
+      function getLatestDeliveryDate() {
+        const dates = activeDeliveries
+          .map((d) => (d.delivery_date || "").trim())
+          .filter(Boolean)
+          .sort();
+        return dates.length ? dates[dates.length - 1] : "";
+      }
+
       function recalcPaymentDate() {
-        const dStr = document.getElementById("entryDeliveryDate").value;
-        const gap = parseInt(document.getElementById("entryPaymentGap").value || "0", 10);
+        const dStr = getLatestDeliveryDate();
+        const gap = parseInt(
+          document.getElementById("entryPaymentGap").value || "0",
+          10,
+        );
+        const out = document.getElementById("entryPaymentDateDisplay");
         if (!dStr) {
-          document.getElementById("entryPaymentDate").value = "";
+          out.value = "-";
           return;
         }
         const [y, m, d] = dStr.split("-").map(Number);
         const dt = new Date(y, m - 1, d + (isNaN(gap) ? 0 : gap));
-        document.getElementById("entryPaymentDate").value = dt.toLocaleDateString("en-CA");
+        out.value = dt.toLocaleDateString("en-CA");
       }
 
-      // Safe Math Expression Evaluator (+ - * /) without eval()
       function safeEvalMath(expr) {
         const cleaned = String(expr || "").replace(/\s+/g, "");
         if (!cleaned) return 0;
@@ -1387,7 +2358,7 @@
             while (tokens[pos] === "*" || tokens[pos] === "/") {
               const op = tokens[pos++];
               const rhs = parseFactor();
-              val = op === "*" ? val * rhs : (rhs === 0 ? NaN : val / rhs);
+              val = op === "*" ? val * rhs : rhs === 0 ? NaN : val / rhs;
             }
             return val;
           }
@@ -1405,158 +2376,471 @@
             return parseFloat(tokens[pos++]);
           }
           const result = parseExpr();
-          return pos === tokens.length && isFinite(result) ? Math.round(result * 100) / 100 : NaN;
+          return pos === tokens.length && isFinite(result)
+            ? Math.round(result * 100) / 100
+            : NaN;
         } catch {
           return NaN;
         }
       }
 
-      function previewMathAmount() {
-        const raw = document.getElementById("entryAmountReceived").value;
+      function previewPaymentMath(inputId, labelId) {
+        const raw = document.getElementById(inputId).value;
         const val = safeEvalMath(raw);
-        const lbl = document.getElementById("mathPreviewLabel");
-        if (!raw.trim()) { lbl.textContent = ""; return; }
-        lbl.textContent = isNaN(val) ? "Invalid expression" : `= ${val.toFixed(2)}`;
+        const lbl = document.getElementById(labelId);
+        if (!raw.trim()) {
+          lbl.textContent = "";
+        } else {
+          lbl.textContent = isNaN(val)
+            ? "Invalid expression"
+            : `= ${val.toFixed(2)}`;
+        }
+        updateTotalReceivedDisplay();
       }
 
-      function commitMathAmount() {
-        const input = document.getElementById("entryAmountReceived");
+      function commitPaymentMath(inputId, labelId) {
+        const input = document.getElementById(inputId);
         const val = safeEvalMath(input.value);
         if (!isNaN(val)) {
           input.value = val.toFixed(2);
-          document.getElementById("mathPreviewLabel").textContent = "";
+          document.getElementById(labelId).textContent = "";
         }
+        updateTotalReceivedDisplay();
+      }
+
+      function getPaymentRecordsSum() {
+        return (
+          Math.round(
+            activePaymentRecords.reduce(
+              (s, r) => s + Number(r.amount || 0),
+              0,
+            ) * 100,
+          ) / 100
+        );
+      }
+
+      function updateTotalReceivedDisplay() {
+        const reg = getPaymentRecordsSum();
+        document.getElementById("payRecCount").textContent =
+          activePaymentRecords.length;
+        document.getElementById("payRecSum").textContent = reg.toFixed(2);
+        document.getElementById("entryTotalReceivedDisplay").value =
+          reg.toFixed(2);
+      }
+
+      function openPaymentRecordsModal() {
+        if (!activePaymentRecords.length) {
+          activePaymentRecords.push({
+            date: new Date().toLocaleDateString("en-CA"),
+            amount: 0,
+            description: "Payment Received",
+          });
+        }
+        renderPaymentRecordsTable();
+        openModal("paymentRecordsModal");
+      }
+
+      function closePaymentRecordsModal() {
+        activePaymentRecords = activePaymentRecords
+          .filter((r) => Number(r.amount || 0) !== 0 || (r.date || "").trim())
+          .map((r) => ({
+            date: (r.date || "").trim(),
+            amount: Math.round((Number(r.amount) || 0) * 100) / 100,
+            description:
+              (r.description || "Payment Received").trim() ||
+              "Payment Received",
+          }));
+        updateTotalReceivedDisplay();
+        closeModal("paymentRecordsModal");
+      }
+
+      function addPaymentRecordRow() {
+        activePaymentRecords.push({
+          date: new Date().toLocaleDateString("en-CA"),
+          amount: 0,
+          description: "Payment Received",
+        });
+        renderPaymentRecordsTable();
+      }
+
+      function removePaymentRecordRow(idx) {
+        activePaymentRecords.splice(idx, 1);
+        renderPaymentRecordsTable();
+      }
+
+      function updatePaymentRecordField(idx, field, val) {
+        const row = activePaymentRecords[idx];
+        if (!row) return;
+        if (field === "amount") row.amount = parseFloat(val) || 0;
+        else row[field] = val;
+        document.getElementById("paymentRecordsGrandTotal").textContent =
+          getPaymentRecordsSum().toFixed(2);
+      }
+
+      function renderPaymentRecordsTable() {
+        const tbody = document.getElementById("paymentRecordsBody");
+        if (!activePaymentRecords.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="5" class="text-center py-3">No payments added. Click "+ Add Row".</td></tr>';
+          document.getElementById("paymentRecordsGrandTotal").textContent =
+            "0.00";
+          return;
+        }
+        tbody.innerHTML = activePaymentRecords
+          .map(
+            (r, i) => `
+          <tr>
+            <td class="text-center fw-semibold">${i + 1}</td>
+            <td><input type="date" class="form-control form-control-sm" value="${escHtml(r.date || "")}" onchange="updatePaymentRecordField(${i}, 'date', this.value)" /></td>
+            <td><input type="number" step="any" class="form-control form-control-sm text-end" value="${Number(r.amount || 0)}" oninput="updatePaymentRecordField(${i}, 'amount', this.value)" /></td>
+            <td><input type="text" class="form-control form-control-sm" value="${escHtml(r.description ?? "Payment Received")}" oninput="updatePaymentRecordField(${i}, 'description', this.value)" /></td>
+            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removePaymentRecordRow(${i})"><i class="fa-solid fa-xmark"></i></button></td>
+          </tr>`,
+          )
+          .join("");
+        document.getElementById("paymentRecordsGrandTotal").textContent =
+          getPaymentRecordsSum().toFixed(2);
       }
 
       function openEntryModal() {
-        document.getElementById("entryModalTitle").textContent = "Add Material Shifting Entry";
+        document.getElementById("entryModalTitle").textContent =
+          "Add Material Shifting Entry";
         document.getElementById("editEntryId").value = "";
         document.getElementById("entryClientId").value = "";
         onEntryClientChange();
-        document.getElementById("entryPoNo").value = "";
-        document.getElementById("entryPoFile").value = "";
         document.getElementById("entryQuoteNo").value = "";
-        document.getElementById("entryQuoteFile").value = "";
-        document.getElementById("entryDeliveryNoteNo").value = "";
-        document.getElementById("entryDeliveryDate").value = "";
-        document.getElementById("entryDeliveryLocation").value = "";
-        document.getElementById("entryDeliveryFile").value = "";
         document.getElementById("entryPaymentGap").value = "30";
-        document.getElementById("entryAmountReceived").value = "0.00";
-        document.getElementById("mathPreviewLabel").textContent = "";
-        activeQuotationItems = [];
-        activePoItems = [];
-        activeDeliveryItems = [];
+        activeRfqDocs = [];
+        activeRfqFinalHistory = [];
+        activePos = [];
+        activeDeliveries = [];
+        activePurchaseBills = [];
         activeOtherExpenses = [];
+        activePaymentRecords = [];
+        activeFuelCost = 0;
+        activeDeliveryCharge = 0;
+        activeTransportationCharge = 0;
         syncEntryItemTotalsUI();
+        recalcPaymentDate();
+        updateTotalReceivedDisplay();
         openModal("entryModal");
       }
 
-      function openEditEntryModal(id) {
+      function openEditEntryModal(id, autoOpenSection = null) {
         const e = entriesCache.find((x) => x.id === id);
         if (!e) return;
-        document.getElementById("entryModalTitle").textContent = "Edit Material Shifting Entry";
+        document.getElementById("entryModalTitle").textContent =
+          "Edit Material Shifting Entry";
         document.getElementById("editEntryId").value = e.id;
         document.getElementById("entryClientId").value = e.client_id;
         onEntryClientChange();
-        document.getElementById("entryPoNo").value = e.po_no || "";
-        document.getElementById("entryPoFile").value = "";
         document.getElementById("entryQuoteNo").value = e.quote_no || "";
-        document.getElementById("entryQuoteFile").value = "";
-        document.getElementById("entryDeliveryNoteNo").value = e.delivery_note_no || "";
-        document.getElementById("entryDeliveryDate").value = e.delivery_date || "";
-        document.getElementById("entryDeliveryLocation").value = e.delivery_location || "";
-        document.getElementById("entryDeliveryFile").value = "";
-        document.getElementById("entryPaymentGap").value = e.payment_gap_days ?? 30;
-        document.getElementById("entryAmountReceived").value = Number(e.amount_received || 0).toFixed(2);
-        document.getElementById("mathPreviewLabel").textContent = "";
-        activeQuotationItems = JSON.parse(JSON.stringify(e.quotation_items || []));
-        activePoItems = JSON.parse(JSON.stringify(e.po_items || []));
-        activeDeliveryItems = JSON.parse(JSON.stringify(e.delivery_items || []));
-        activeOtherExpenses = JSON.parse(JSON.stringify(e.other_expenses || []));
+        document.getElementById("entryPaymentGap").value =
+          e.payment_gap_days ?? 30;
+
+        const advVal = Number(e.advance_received || 0);
+        const regVal =
+          e.regular_payment_received !== undefined &&
+          e.regular_payment_received !== null
+            ? Number(e.regular_payment_received)
+            : advVal === 0
+              ? Number(e.amount_received || 0)
+              : 0;
+
+        if (Array.isArray(e.payment_records) && e.payment_records.length) {
+          activePaymentRecords = JSON.parse(JSON.stringify(e.payment_records));
+        } else {
+          activePaymentRecords = [];
+          if (advVal > 0)
+            activePaymentRecords.push({
+              date: "",
+              amount: advVal,
+              description: "Advance Received",
+            });
+          if (regVal > 0)
+            activePaymentRecords.push({
+              date: "",
+              amount: regVal,
+              description: "Payment Received",
+            });
+        }
+
+        if (Array.isArray(e.rfq_docs) && e.rfq_docs.length) {
+          activeRfqDocs = JSON.parse(JSON.stringify(e.rfq_docs));
+        } else if (
+          e.quote_file ||
+          (e.quotation_items && e.quotation_items.length)
+        ) {
+          activeRfqDocs = [
+            {
+              id: "rfq_1",
+              label: "Original",
+              file_name: e.quote_file || "",
+              uploaded_at: "",
+              is_final: false,
+              items: JSON.parse(JSON.stringify(e.quotation_items || [])),
+            },
+          ];
+        } else {
+          activeRfqDocs = [];
+        }
+        activeRfqFinalHistory = Array.isArray(e.rfq_final_history)
+          ? JSON.parse(JSON.stringify(e.rfq_final_history))
+          : [];
+
+        if (Array.isArray(e.pos_data) && e.pos_data.length) {
+          activePos = JSON.parse(JSON.stringify(e.pos_data));
+        } else if (e.po_no || e.po_file || (e.po_items && e.po_items.length)) {
+          activePos = [
+            {
+              id: "po_1",
+              po_no: e.po_no || "",
+              file_name: e.po_file || "",
+              items: JSON.parse(JSON.stringify(e.po_items || [])),
+            },
+          ];
+        } else {
+          activePos = [];
+        }
+
+        if (Array.isArray(e.deliveries_data) && e.deliveries_data.length) {
+          activeDeliveries = JSON.parse(JSON.stringify(e.deliveries_data));
+        } else if (
+          e.delivery_note_no ||
+          e.delivery_date ||
+          e.delivery_note_file ||
+          (e.delivery_items && e.delivery_items.length)
+        ) {
+          activeDeliveries = [
+            {
+              id: "del_1",
+              delivery_date: e.delivery_date || "",
+              delivery_note_no: e.delivery_note_no || "",
+              delivery_location: e.delivery_location || "",
+              delivery_charge: Number(e.delivery_charge || 0),
+              transportation_cost: Number(e.transportation_charge || 0),
+              file_name: e.delivery_note_file || "",
+              items: JSON.parse(JSON.stringify(e.delivery_items || [])),
+            },
+          ];
+        } else {
+          activeDeliveries = [];
+        }
+
+        activePurchaseBills = Array.isArray(e.purchase_bills)
+          ? JSON.parse(JSON.stringify(e.purchase_bills))
+          : [];
+        activeOtherExpenses = Array.isArray(e.other_expenses)
+          ? JSON.parse(JSON.stringify(e.other_expenses))
+          : [];
+        activeFuelCost = Number(e.fuel_cost || 0);
+        activeDeliveryCharge = Number(e.delivery_charge || 0);
+        activeTransportationCharge = Number(e.transportation_charge || 0);
+
         syncEntryItemTotalsUI();
+        recalcPaymentDate();
+        updateTotalReceivedDisplay();
         openModal("entryModal");
+
+        if (autoOpenSection === "rfq") openRfqDocsModal();
+        else if (autoOpenSection === "po") openPoModal();
+        else if (autoOpenSection === "delivery") openDeliveryModal();
+      }
+
+      function sumItemsAmt(items) {
+        return (items || []).reduce((s, r) => s + Number(r.amount || 0), 0);
+      }
+
+      function getActiveRfqDoc() {
+        if (!activeRfqDocs.length) return null;
+        return activeRfqDocs.find((d) => d.is_final) || activeRfqDocs[0];
       }
 
       function syncEntryItemTotalsUI() {
-        const qTot = activeQuotationItems.reduce((s, r) => s + Number(r.amount || 0), 0);
-        const pTot = activePoItems.reduce((s, r) => s + Number(r.amount || 0), 0);
-        const dTot = activeDeliveryItems.reduce((s, r) => s + Number(r.amount || 0), 0);
-        const oTot = activeOtherExpenses.reduce((s, r) => s + Number(r.total || 0), 0);
-        document.getElementById("qItemsCount").textContent = activeQuotationItems.length;
-        document.getElementById("pItemsCount").textContent = activePoItems.length;
-        document.getElementById("pCostSum").textContent = pTot.toFixed(2);
-        document.getElementById("dItemsCount").textContent = activeDeliveryItems.length;
-        document.getElementById("oExpCount").textContent = activeOtherExpenses.length;
+        const activeRfq = getActiveRfqDoc();
+        const latestRfqItems = activeRfq ? activeRfq.items || [] : [];
+        const qTot = sumItemsAmt(latestRfqItems);
+        const poTot = activePos.reduce((s, p) => s + sumItemsAmt(p.items), 0);
+        const delTot = activeDeliveries.reduce(
+          (s, d) => s + sumItemsAmt(d.items),
+          0,
+        );
+        const billTot = activePurchaseBills.reduce(
+          (s, b) => s + sumItemsAmt(b.items),
+          0,
+        );
+
+        const delChgFromDeliveries = activeDeliveries.reduce(
+          (s, d) => s + Number(d.delivery_charge || 0),
+          0,
+        );
+        const transChgFromDeliveries = activeDeliveries.reduce(
+          (s, d) => s + Number(d.transportation_cost || 0),
+          0,
+        );
+        if (delChgFromDeliveries > 0)
+          activeDeliveryCharge = Math.round(delChgFromDeliveries * 100) / 100;
+        if (transChgFromDeliveries > 0)
+          activeTransportationCharge =
+            Math.round(transChgFromDeliveries * 100) / 100;
+
+        const oRowsTot = activeOtherExpenses.reduce(
+          (s, r) => s + Number(r.total || 0),
+          0,
+        );
+        const oTot =
+          activeFuelCost +
+          activeDeliveryCharge +
+          activeTransportationCharge +
+          oRowsTot;
+
+        document.getElementById("rfqDocsCount").textContent =
+          activeRfqDocs.length;
+        document.getElementById("qItemsCount").textContent =
+          latestRfqItems.length;
+        document.getElementById("qAmtSum").textContent = qTot.toFixed(2);
+        document.getElementById("poCount").textContent = activePos.length;
+        document.getElementById("poAmtSum").textContent = poTot.toFixed(2);
+        document.getElementById("delCount").textContent =
+          activeDeliveries.length;
+        document.getElementById("delAmtSum").textContent = delTot.toFixed(2);
+        document.getElementById("entryDeliveryAmountDisplay").value =
+          delTot.toFixed(2);
+        document.getElementById("quoteVsDeliveryDiff").textContent =
+          `Diff: ${(qTot - delTot).toFixed(2)}`;
+        document.getElementById("pBillCount").textContent =
+          activePurchaseBills.length;
+        document.getElementById("pBillSum").textContent = billTot.toFixed(2);
+        document.getElementById("oExpCount").textContent =
+          activeOtherExpenses.length;
         document.getElementById("oExpSum").textContent = oTot.toFixed(2);
-        document.getElementById("entryDeliveryAmountDisplay").value = dTot.toFixed(2);
-        document.getElementById("quoteVsDeliveryDiff").textContent = `Diff: ${(qTot - dTot).toFixed(2)}`;
+        recalcPaymentDate();
+      }
+
+      async function uploadPendingFile(file) {
+        const content_base64 = await fileToBase64(file);
+        const res = await fetch(`${NODE_FILE_API}/upload-doc-json`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ filename: file.name, content_base64 }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "File upload failed");
+        return data.filename;
       }
 
       async function saveEntry(e) {
         e.preventDefault();
-        commitMathAmount();
-        const editId = document.getElementById("editEntryId").value;
-        const amtRec = safeEvalMath(document.getElementById("entryAmountReceived").value);
-        if (isNaN(amtRec)) {
-          return showToast("Invalid math expression in Payment Received.", "danger");
-        }
+        const advRec = 0;
+        const regRec = getPaymentRecordsSum();
 
-        const payload = {
-          client_id: parseInt(document.getElementById("entryClientId").value, 10),
-          po_no: document.getElementById("entryPoNo").value.trim(),
-          po_items: activePoItems,
-          quote_no: document.getElementById("entryQuoteNo").value.trim(),
-          quotation_items: activeQuotationItems,
-          delivery_note_no: document.getElementById("entryDeliveryNoteNo").value.trim(),
-          delivery_date: document.getElementById("entryDeliveryDate").value || null,
-          delivery_location: document.getElementById("entryDeliveryLocation").value.trim(),
-          delivery_items: activeDeliveryItems,
-          other_expenses: activeOtherExpenses,
-          payment_gap_days: parseInt(document.getElementById("entryPaymentGap").value || "0", 10),
-          amount_received: amtRec,
-        };
+        const btn = document.getElementById("saveEntryBtn");
+        btn.disabled = true;
+        btn.textContent = "Saving...";
 
-        const url = editId ? `${PY_API}/entries/${editId}` : `${PY_API}/entries`;
-        const method = editId ? "PUT" : "POST";
-        const res = await fetch(url, {
-          method,
-          headers: authHeaders(),
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (!res.ok) return showToast(data.detail || "Failed to save entry", "danger");
-
-        const savedId = data.entry.id;
-        // Upload attached files if selected
-        const fileUploads = [
-          { inputId: "entryPoFile", docType: "po" },
-          { inputId: "entryQuoteFile", docType: "quote" },
-          { inputId: "entryDeliveryFile", docType: "delivery_note" },
-        ];
-        for (const f of fileUploads) {
-          const fileEl = document.getElementById(f.inputId);
-          if (fileEl.files && fileEl.files[0]) {
-            await uploadFileToEntry(savedId, f.docType, fileEl.files[0]);
+        try {
+          for (const d of activeRfqDocs) {
+            if (d._pendingFile) {
+              d.file_name = await uploadPendingFile(d._pendingFile);
+              delete d._pendingFile;
+            }
           }
-        }
+          for (const p of activePos) {
+            if (p._pendingFile) {
+              p.file_name = await uploadPendingFile(p._pendingFile);
+              delete p._pendingFile;
+            }
+          }
+          for (const d of activeDeliveries) {
+            if (d._pendingFile) {
+              d.file_name = await uploadPendingFile(d._pendingFile);
+              delete d._pendingFile;
+            }
+          }
+          for (const b of activePurchaseBills) {
+            if (b._pendingFile) {
+              b.file_name = await uploadPendingFile(b._pendingFile);
+              delete b._pendingFile;
+            }
+          }
 
-        closeModal("entryModal");
-        await loadEntries();
-        showToast("Entry saved successfully.");
+          const editId = document.getElementById("editEntryId").value;
+          const cleanRfq = activeRfqDocs.map(
+            ({ _pendingFile, ...rest }) => rest,
+          );
+          const cleanPos = activePos.map(({ _pendingFile, ...rest }) => rest);
+          const cleanDels = activeDeliveries.map(
+            ({ _pendingFile, ...rest }) => rest,
+          );
+          const cleanBills = activePurchaseBills.map(
+            ({ _pendingFile, ...rest }) => rest,
+          );
+
+          const payload = {
+            client_id: parseInt(
+              document.getElementById("entryClientId").value,
+              10,
+            ),
+            quote_no: document.getElementById("entryQuoteNo").value.trim(),
+            rfq_docs: cleanRfq,
+            rfq_final_history: activeRfqFinalHistory,
+            pos_data: cleanPos,
+            deliveries_data: cleanDels,
+            purchase_bills: cleanBills,
+            other_expenses: activeOtherExpenses,
+            fuel_cost: activeFuelCost,
+            delivery_charge: activeDeliveryCharge,
+            transportation_charge: activeTransportationCharge,
+            payment_gap_days: parseInt(
+              document.getElementById("entryPaymentGap").value || "0",
+              10,
+            ),
+            advance_received: advRec,
+            regular_payment_received: regRec,
+            payment_records: activePaymentRecords,
+            amount_received: Math.round((advRec + regRec) * 100) / 100,
+          };
+
+          const url = editId
+            ? `${PY_API}/entries/${editId}`
+            : `${PY_API}/entries`;
+          const method = editId ? "PUT" : "POST";
+          const res = await fetch(url, {
+            method,
+            headers: authHeaders(),
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok)
+            return showToast(data.detail || "Failed to save entry", "danger");
+
+          closeModal("entryModal");
+          await loadEntries();
+          showToast("Entry saved successfully.");
+        } catch (err) {
+          showToast(err.message || "Error saving entry", "danger");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Save Entry";
+        }
       }
 
       function confirmDeleteEntry(id) {
-        openConfirm("Are you sure you want to delete this entry?", async (deleteCode) => {
-          const res = await fetch(`${PY_API}/entries/${id}`, {
-            method: "DELETE",
-            headers: { ...authHeaders(), "x-delete-code": deleteCode },
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) return showToast(data.detail || "Delete failed", "danger");
-          await loadEntries();
-          showToast("Entry deleted.");
-        }, true);
+        openConfirm(
+          "Are you sure you want to delete this entry?",
+          async (deleteCode) => {
+            const res = await fetch(`${PY_API}/entries/${id}`, {
+              method: "DELETE",
+              headers: { ...authHeaders(), "x-delete-code": deleteCode },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok)
+              return showToast(data.detail || "Delete failed", "danger");
+            await loadEntries();
+            showToast("Entry deleted.");
+          },
+          true,
+        );
       }
 
       function exportEntriesExcel() {
@@ -1564,154 +2848,798 @@
         window.open(`${PY_API}/entries/export?token=${token}`, "_blank");
       }
 
-      // ===========================
-      // Items Popups (Quotation & Delivery)
-      // ===========================
-      function getActiveItemsArray() {
-        if (activeItemsMode === "quotation") return activeQuotationItems;
-        if (activeItemsMode === "po") return activePoItems;
-        return activeDeliveryItems;
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Failed to read file"));
+          reader.readAsDataURL(file);
+        });
       }
 
-      function openItemsModal(mode, readOnly = false) {
-        activeItemsMode = mode;
+      async function parseItemsFromDoc(pendingFile, storedFilename) {
+        try {
+          if (pendingFile) {
+            const content_base64 = await fileToBase64(pendingFile);
+            const res = await fetch(`${PY_API}/parse-doc`, {
+              method: "POST",
+              headers: authHeaders(),
+              body: JSON.stringify({
+                filename: pendingFile.name,
+                content_base64,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Parse failed");
+            return data;
+          }
+          if (storedFilename) {
+            const res = await fetch(`${PY_API}/parse-stored-doc`, {
+              method: "POST",
+              headers: authHeaders(),
+              body: JSON.stringify({ filename: storedFilename }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Parse failed");
+            return data;
+          }
+        } catch (err) {
+          showToast(err.message, "warning");
+        }
+        return { items: [], message: "" };
+      }
+
+      async function openRfqDocsModal() {
+        renderRfqDocsList();
+        openModal("rfqDocsModal");
+        let updated = false;
+        for (const d of activeRfqDocs) {
+          if (!d.quote_date && d.file_name && !d._pendingFile) {
+            const res = await parseItemsFromDoc(null, d.file_name);
+            if (res.quote_date) {
+              d.quote_date = res.quote_date;
+              updated = true;
+            }
+          }
+        }
+        if (updated) {
+          renderRfqDocsList();
+        }
+      }
+
+      function closeRfqDocsModal() {
+        syncEntryItemTotalsUI();
+        closeModal("rfqDocsModal");
+      }
+
+      function triggerRfqUpload() {
+        const inp = document.getElementById("rfqDocFileInput");
+        inp.value = "";
+        inp.click();
+      }
+
+      document
+        .getElementById("rfqDocFileInput")
+        .addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const revNum = activeRfqDocs.length;
+          const label = revNum === 0 ? "Original" : `Revised V${revNum}`;
+          const newDoc = {
+            id: `rfq_${Date.now()}`,
+            label,
+            file_name: file.name,
+            _pendingFile: file,
+            uploaded_at: new Date().toLocaleString(),
+            is_final: false,
+            items: [],
+          };
+          activeRfqDocs.unshift(newDoc);
+          renderRfqDocsList();
+          syncEntryItemTotalsUI();
+          showToast(`${label} added. Reading items...`, "info");
+          const res = await parseItemsFromDoc(file, null);
+          if (res.quote_date) {
+            newDoc.quote_date = res.quote_date;
+          }
+          if (res.items && res.items.length) {
+            newDoc.items = res.items;
+            showToast(`${label}: ${res.message}`, "success");
+          } else if (res.message) {
+            showToast(res.message, "warning");
+          }
+          renderRfqDocsList();
+          syncEntryItemTotalsUI();
+        });
+
+      function setFinalRfq(idx) {
+        const target = activeRfqDocs[idx];
+        if (!target || target.is_final) return;
+        const currentFinal = activeRfqDocs.find((d) => d.is_final);
+        if (!currentFinal) {
+          target.is_final = true;
+          renderRfqDocsList();
+          syncEntryItemTotalsUI();
+          showToast(`${target.label} marked as Final RFQ.`);
+          return;
+        }
+        pendingFinalRfqIdx = idx;
+        document.getElementById("finalRfqWarnMsg").innerHTML =
+          `<strong>${escHtml(currentFinal.label)}</strong> is already set as Final RFQ. Changing it to <strong>${escHtml(target.label)}</strong> requires a reason.`;
+        document.getElementById("finalRfqReasonInput").value = "";
+        openModal("finalRfqReasonModal");
+        setTimeout(
+          () => document.getElementById("finalRfqReasonInput").focus(),
+          80,
+        );
+      }
+
+      function confirmChangeFinalRfq() {
+        const reason = document
+          .getElementById("finalRfqReasonInput")
+          .value.trim();
+        if (!reason) {
+          showToast("Please enter a reason to change the Final RFQ.", "danger");
+          return;
+        }
+        const target = activeRfqDocs[pendingFinalRfqIdx];
+        const currentFinal = activeRfqDocs.find((d) => d.is_final);
+        if (target && currentFinal) {
+          const oldLabel = currentFinal.label;
+          activeRfqDocs.forEach((d) => {
+            d.is_final = false;
+          });
+          target.is_final = true;
+          activeRfqFinalHistory.push({
+            old_final: oldLabel,
+            new_final: target.label,
+            reason,
+            changed_at: new Date().toLocaleString(),
+          });
+        }
+        pendingFinalRfqIdx = null;
+        closeModal("finalRfqReasonModal");
+        renderRfqDocsList();
+        syncEntryItemTotalsUI();
+        showToast("Final RFQ updated.");
+      }
+
+      function renderRfqDocsList() {
+        document.getElementById("rfqUploadBtnLabel").textContent =
+          activeRfqDocs.length === 0 ? "Upload RFQ" : "Add Revised RFQ";
+        const box = document.getElementById("rfqDocsList");
+        if (!activeRfqDocs.length) {
+          box.innerHTML =
+            '<div class="text-center text-muted py-4 small">No RFQ documents uploaded yet. Click "Upload RFQ" above.</div>';
+        } else {
+          box.innerHTML = `
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered items-popup-table align-middle mb-0" style="font-size: 12.5px;">
+                <thead>
+                  <tr>
+                    <th style="width: 45px;">SN</th>
+                    <th style="width: 135px;">Version</th>
+                    <th>Document</th>
+                    <th style="width: 145px;">Quotation Date</th>
+                    <th style="width: 70px;">Items</th>
+                    <th style="width: 110px;">Total</th>
+                    <th style="width: 200px;">Actions</th>
+                    <th style="width: 120px;">Final</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${activeRfqDocs
+                    .map((d, idx) => {
+                      const isLatest = idx === 0;
+                      const isPending = Boolean(d._pendingFile);
+                      const itemSum = sumItemsAmt(d.items);
+                      const finalCell = d.is_final
+                        ? `<span class="badge bg-success w-100 py-2"><i class="fa-solid fa-check me-1"></i>Final</span>`
+                        : `<button type="button" class="btn btn-outline-success btn-sm w-100" onclick="setFinalRfq(${idx})">Set as Final</button>`;
+                      return `
+                    <tr>
+                      <td class="text-center fw-semibold">${idx + 1}</td>
+                      <td>
+                        <span class="badge ${isLatest ? "bg-primary" : "bg-secondary"}">${escHtml(d.label)}${isLatest ? " (Latest)" : ""}</span>
+                      </td>
+                      <td>
+                        <span class="fw-semibold">${escHtml(d.file_name || "No file")}</span>
+                        ${isPending ? '<span class="badge bg-warning text-dark ms-1">Pending Save</span>' : ""}
+                      </td>
+                      <td>
+                        <input type="date" class="form-control form-control-sm" value="${escHtml(d.quote_date || "")}" onchange="activeRfqDocs[${idx}].quote_date = this.value" />
+                      </td>
+                      <td class="text-center fw-semibold">${(d.items || []).length}</td>
+                      <td class="text-end fw-semibold">${itemSum.toFixed(2)}</td>
+                      <td class="text-center">
+                        <div class="d-flex justify-content-center gap-1">
+                          <button type="button" class="btn btn-outline-success btn-sm py-0 px-2" onclick="extractAndOpenRfqItems(${idx})">
+                            <i class="fa-solid fa-table-list me-1"></i> List Items
+                          </button>
+                          ${
+                            !isPending && d.file_name
+                              ? `
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="viewStoredFile('${escHtml(d.file_name)}', '${escHtml(d.label)}')" title="View">
+                              <i class="fa-solid fa-eye"></i>
+                            </button>`
+                              : ""
+                          }
+                          <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeRfqDoc(${idx})" title="Delete">
+                            <i class="fa-solid fa-trash"></i>
+                          </button>
+                        </div>
+                      </td>
+                      <td class="text-center">${finalCell}</td>
+                    </tr>`;
+                    })
+                    .join("")}
+                </tbody>
+              </table>
+            </div>`;
+        }
+
+        const notesWrap = document.getElementById("rfqFinalNotesWrap");
+        const notesList = document.getElementById("rfqFinalNotesList");
+        if (activeRfqFinalHistory.length) {
+          notesWrap.style.display = "block";
+          notesList.innerHTML = activeRfqFinalHistory
+            .map(
+              (h, i) => `
+              <div class="${i > 0 ? "mt-1 pt-1 border-top" : ""}">
+                <strong>Old Final:</strong> ${escHtml(h.old_final)} &rarr;
+                <strong>New Final:</strong> ${escHtml(h.new_final)} |
+                <strong>Reason:</strong> ${escHtml(h.reason)}
+                ${h.changed_at ? `<span class="text-muted ms-1">(${escHtml(h.changed_at)})</span>` : ""}
+              </div>`,
+            )
+            .join("");
+        } else {
+          notesWrap.style.display = "none";
+          notesList.innerHTML = "";
+        }
+      }
+
+      async function extractAndOpenRfqItems(idx) {
+        const doc = activeRfqDocs[idx];
+        if (!doc) return;
+        if (
+          (!doc.items || !doc.items.length) &&
+          (doc._pendingFile || doc.file_name)
+        ) {
+          showToast("Reading items from document...", "info");
+          const res = await parseItemsFromDoc(
+            doc._pendingFile,
+            doc._pendingFile ? null : doc.file_name,
+          );
+          if (res.quote_date && !doc.quote_date) {
+            doc.quote_date = res.quote_date;
+          }
+          if (res.items && res.items.length) {
+            doc.items = res.items;
+            showToast(res.message, "success");
+          } else if (res.message) {
+            showToast(res.message, "warning");
+          }
+        }
+        renderRfqDocsList();
+        openItemsModalFor("rfq", idx, `${doc.label} — Items`);
+      }
+
+      function removeRfqDoc(idx) {
+        const doc = activeRfqDocs[idx];
+        if (!doc) return;
+        if (doc._pendingFile || !doc.file_name) {
+          activeRfqDocs.splice(idx, 1);
+          renderRfqDocsList();
+          syncEntryItemTotalsUI();
+          return;
+        }
+        openConfirm(
+          `Delete ${doc.label} document?`,
+          async (deleteCode) => {
+            const res = await fetch(
+              `${NODE_FILE_API}/delete-file/${encodeURIComponent(doc.file_name)}`,
+              {
+                method: "DELETE",
+                headers: { ...authHeaders(false), "x-delete-code": deleteCode },
+              },
+            );
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok)
+              return showToast(data.detail || "Delete failed", "danger");
+            activeRfqDocs.splice(idx, 1);
+            renderRfqDocsList();
+            syncEntryItemTotalsUI();
+            showToast("RFQ document deleted.");
+          },
+          true,
+        );
+      }
+
+      function openRfqVersionsModal() {
+        const list = document.getElementById("rfqVersionsList");
+        if (!activeRfqDocs.length) {
+          activeRfqDocs.push({
+            id: "rfq_1",
+            label: "Original",
+            file_name: "",
+            uploaded_at: "",
+            is_final: false,
+            items: [],
+          });
+        }
+        list.innerHTML = activeRfqDocs
+          .map((d, idx) => {
+            const isLatest = idx === 0;
+            return `
+            <button type="button" class="btn btn-outline-primary w-100 text-start mb-2 d-flex justify-content-between align-items-center" onclick="closeModal('rfqVersionsModal'); openItemsModalFor('rfq', ${idx}, '${escHtml(d.label)} — Items')">
+              <span>
+                <strong>${escHtml(d.label)}</strong>
+                ${d.is_final ? '<span class="badge bg-success ms-1">Final</span>' : ""}
+                ${isLatest ? '<span class="badge bg-primary ms-1">Latest</span>' : ""}
+              </span>
+              <span class="small">${(d.items || []).length} items | ${sumItemsAmt(d.items).toFixed(2)}</span>
+            </button>`;
+          })
+          .join("");
+        openModal("rfqVersionsModal");
+      }
+
+      function openPoModal() {
+        if (!activePos.length) addPoRow(false);
+        renderPoList();
+        openModal("poModal");
+      }
+
+      function closePoModal() {
+        syncEntryItemTotalsUI();
+        closeModal("poModal");
+      }
+
+      function addPoRow(render = true) {
+        activePos.push({
+          id: `po_${Date.now()}_${activePos.length}`,
+          po_no: "",
+          po_date: "",
+          payment_gap: "",
+          prepared_by: "",
+          prepared_email: "",
+          file_name: "",
+          items: [],
+        });
+        if (render) renderPoList();
+      }
+
+      function removePoRow(idx) {
+        activePos.splice(idx, 1);
+        renderPoList();
+        syncEntryItemTotalsUI();
+      }
+
+      function renderPoList() {
+        const box = document.getElementById("poListContainer");
+        if (!activePos.length) {
+          box.innerHTML =
+            '<div class="text-center text-muted py-3 small">No POs added. Click "Add PO".</div>';
+          return;
+        }
+        box.innerHTML = activePos
+          .map(
+            (p, idx) => `
+          <div class="section-card">
+            <div class="row g-2 align-items-end mb-2">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">PO #${idx + 1} No</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(p.po_no)}" oninput="activePos[${idx}].po_no = this.value" placeholder="PO Number..." />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">PO Date</label>
+                <input type="date" class="form-control form-control-sm" value="${escHtml(p.po_date || "")}" onchange="activePos[${idx}].po_date = this.value" />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Payment Gap</label>
+                <input type="number" min="0" class="form-control form-control-sm" value="${escHtml(p.payment_gap ?? "")}" oninput="onPoPaymentGapInput(${idx}, this.value)" placeholder="Days" />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Prepared By</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(p.prepared_by || "")}" oninput="activePos[${idx}].prepared_by = this.value" placeholder="Name..." />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Email ID</label>
+                <input type="email" class="form-control form-control-sm" value="${escHtml(p.prepared_email || "")}" oninput="activePos[${idx}].prepared_email = this.value" placeholder="email@domain.com" />
+              </div>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">PO Document ${p.file_name ? `<span class="text-success">(${escHtml(p.file_name)})</span>` : ""}</label>
+                <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onPoFileSelect(${idx}, this)" />
+              </div>
+              <div class="col-md-4">
+                <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="openItemsModalFor('po', ${idx}, 'PO #${idx + 1} Items')">
+                  <i class="fa-solid fa-table-list me-1"></i> Items (${(p.items || []).length}) | ${sumItemsAmt(p.items).toFixed(2)}
+                </button>
+              </div>
+              <div class="col-md-2 d-flex gap-1">
+                ${!p._pendingFile && p.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewStoredFile('${escHtml(p.file_name)}', 'PO File')"><i class="fa-solid fa-eye"></i></button>` : ""}
+                <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removePoRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+          </div>`,
+          )
+          .join("");
+      }
+
+      function onPoPaymentGapInput(idx, val) {
+        const num = val === "" ? null : parseInt(val, 10);
+        activePos[idx].payment_gap = isNaN(num) ? null : num;
+        if (num !== null && !isNaN(num)) {
+          document.getElementById("entryPaymentGap").value = num;
+          recalcPaymentDate();
+        }
+      }
+
+      async function onPoFileSelect(idx, inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        activePos[idx]._pendingFile = file;
+        activePos[idx].file_name = file.name;
+        showToast("Assessing items from PO document...", "info");
+        const res = await parseItemsFromDoc(file, null);
+        if (res.items && res.items.length) {
+          activePos[idx].items = res.items;
+          showToast(res.message, "success");
+        } else if (res.message) {
+          showToast(res.message, "warning");
+        }
+        renderPoList();
+        syncEntryItemTotalsUI();
+      }
+
+      function openDeliveryModal() {
+        if (!activeDeliveries.length) addDeliveryRow(false);
+        renderDeliveryList();
+        openModal("deliveryModal");
+      }
+
+      function closeDeliveryModal() {
+        syncEntryItemTotalsUI();
+        closeModal("deliveryModal");
+      }
+
+      function addDeliveryRow(render = true) {
+        activeDeliveries.push({
+          id: `del_${Date.now()}_${activeDeliveries.length}`,
+          delivery_date: "",
+          delivery_note_no: "",
+          delivery_location: "",
+          delivery_charge: 0,
+          transportation_cost: 0,
+          file_name: "",
+          items: [],
+        });
+        if (render) renderDeliveryList();
+      }
+
+      function removeDeliveryRow(idx) {
+        activeDeliveries.splice(idx, 1);
+        renderDeliveryList();
+        syncEntryItemTotalsUI();
+      }
+
+      function renderDeliveryList() {
+        const box = document.getElementById("deliveryListContainer");
+        if (!activeDeliveries.length) {
+          box.innerHTML =
+            '<div class="text-center text-muted py-3 small">No deliveries added. Click "Add Delivery".</div>';
+          return;
+        }
+        box.innerHTML = activeDeliveries
+          .map(
+            (d, idx) => `
+          <div class="section-card">
+            <div class="row g-2 align-items-end mb-2">
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Delivery Date</label>
+                <input type="date" class="form-control form-control-sm" value="${escHtml(d.delivery_date || "")}" onchange="activeDeliveries[${idx}].delivery_date = this.value; recalcPaymentDate();" />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Document No</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(d.delivery_note_no || "")}" oninput="activeDeliveries[${idx}].delivery_note_no = this.value" placeholder="DN No..." />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Location</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(d.delivery_location || "")}" oninput="activeDeliveries[${idx}].delivery_location = this.value" placeholder="Location..." />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Delivery Charge</label>
+                <input type="number" step="any" class="form-control form-control-sm text-end" value="${Number(d.delivery_charge || 0)}" oninput="activeDeliveries[${idx}].delivery_charge = parseFloat(this.value) || 0; syncEntryItemTotalsUI();" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Transportation Cost</label>
+                <input type="number" step="any" class="form-control form-control-sm text-end" value="${Number(d.transportation_cost || 0)}" oninput="activeDeliveries[${idx}].transportation_cost = parseFloat(this.value) || 0; syncEntryItemTotalsUI();" />
+              </div>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Delivery Note Doc ${d.file_name ? `<span class="text-success">(${escHtml(d.file_name)})</span>` : ""}</label>
+                <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onDeliveryFileSelect(${idx}, this)" />
+              </div>
+              <div class="col-md-4">
+                <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="openItemsModalFor('delivery', ${idx}, 'Delivery #${idx + 1} Items')">
+                  <i class="fa-solid fa-boxes-stacked me-1"></i> Items (${(d.items || []).length}) | ${sumItemsAmt(d.items).toFixed(2)}
+                </button>
+              </div>
+              <div class="col-md-2 d-flex gap-1">
+                ${!d._pendingFile && d.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewStoredFile('${escHtml(d.file_name)}', 'Delivery Note')"><i class="fa-solid fa-eye"></i></button>` : ""}
+                <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removeDeliveryRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+          </div>`,
+          )
+          .join("");
+      }
+
+      async function onDeliveryFileSelect(idx, inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        activeDeliveries[idx]._pendingFile = file;
+        activeDeliveries[idx].file_name = file.name;
+        showToast("Recognising items from Delivery Note...", "info");
+        const res = await parseItemsFromDoc(file, null);
+        if (res.items && res.items.length) {
+          activeDeliveries[idx].items = res.items;
+          showToast(res.message, "success");
+        } else if (res.message) {
+          showToast(res.message, "warning");
+        }
+        renderDeliveryList();
+        syncEntryItemTotalsUI();
+      }
+
+      function openPurchaseBillsModal() {
+        if (!activePurchaseBills.length) addPurchaseBillRow(false);
+        renderPurchaseBillsList();
+        openModal("purchaseBillsModal");
+      }
+
+      function closePurchaseBillsModal() {
+        syncEntryItemTotalsUI();
+        closeModal("purchaseBillsModal");
+      }
+
+      function addPurchaseBillRow(render = true) {
+        activePurchaseBills.push({
+          id: `bill_${Date.now()}_${activePurchaseBills.length}`,
+          bill_date: "",
+          bill_no: "",
+          payment_made_by: "",
+          payment_through: "By Cash",
+          file_name: "",
+          items: [],
+        });
+        if (render) renderPurchaseBillsList();
+      }
+
+      function removePurchaseBillRow(idx) {
+        activePurchaseBills.splice(idx, 1);
+        renderPurchaseBillsList();
+        syncEntryItemTotalsUI();
+      }
+
+      function renderPurchaseBillsList() {
+        const box = document.getElementById("purchaseBillsListContainer");
+        if (!activePurchaseBills.length) {
+          box.innerHTML =
+            '<div class="text-center text-muted py-3 small">No purchase bills added. Click "Add Purchase Bill".</div>';
+          return;
+        }
+        const methods = ["By Cash", "By Bank", "By Card", "By Credit"];
+        box.innerHTML = activePurchaseBills
+          .map(
+            (b, idx) => `
+          <div class="section-card">
+            <div class="row g-2 align-items-end mb-2">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Bill Date</label>
+                <input type="date" class="form-control form-control-sm" value="${escHtml(b.bill_date || "")}" onchange="activePurchaseBills[${idx}].bill_date = this.value" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Bill No</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(b.bill_no || "")}" oninput="activePurchaseBills[${idx}].bill_no = this.value" placeholder="Bill No..." />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Payment Made By</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(b.payment_made_by || "")}" oninput="activePurchaseBills[${idx}].payment_made_by = this.value" placeholder="Name..." />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Payment Through</label>
+                <select class="form-select form-select-sm" onchange="activePurchaseBills[${idx}].payment_through = this.value">
+                  ${methods.map((m) => `<option value="${m}" ${b.payment_through === m ? "selected" : ""}>${m}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Bill Doc ${b.file_name ? `<span class="text-success">(${escHtml(b.file_name)})</span>` : ""}</label>
+                <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onPurchaseBillFileSelect(${idx}, this)" />
+              </div>
+              <div class="col-md-4">
+                <button type="button" class="btn btn-outline-warning btn-sm w-100" onclick="openItemsModalFor('bill', ${idx}, 'Bill #${idx + 1} Items')">
+                  <i class="fa-solid fa-table-list me-1"></i> Items (${(b.items || []).length}) | ${sumItemsAmt(b.items).toFixed(2)}
+                </button>
+              </div>
+              <div class="col-md-2 d-flex gap-1">
+                ${!b._pendingFile && b.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewStoredFile('${escHtml(b.file_name)}', 'Purchase Bill')"><i class="fa-solid fa-eye"></i></button>` : ""}
+                <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removePurchaseBillRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+          </div>`,
+          )
+          .join("");
+      }
+
+      async function onPurchaseBillFileSelect(idx, inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        activePurchaseBills[idx]._pendingFile = file;
+        activePurchaseBills[idx].file_name = file.name;
+        showToast("Recognising items from Purchase Bill...", "info");
+        const res = await parseItemsFromDoc(file, null);
+        if (res.items && res.items.length) {
+          activePurchaseBills[idx].items = res.items;
+          showToast(res.message, "success");
+        } else if (res.message) {
+          showToast(res.message, "warning");
+        }
+        renderPurchaseBillsList();
+        syncEntryItemTotalsUI();
+      }
+
+      function getTargetItemsArray() {
+        if (!itemsTargetRef) return [];
+        if (itemsTargetRef.type === "rfq")
+          return activeRfqDocs[itemsTargetRef.idx]?.items || [];
+        if (itemsTargetRef.type === "po")
+          return activePos[itemsTargetRef.idx]?.items || [];
+        if (itemsTargetRef.type === "delivery")
+          return activeDeliveries[itemsTargetRef.idx]?.items || [];
+        if (itemsTargetRef.type === "bill")
+          return activePurchaseBills[itemsTargetRef.idx]?.items || [];
+        return [];
+      }
+
+      let itemsModalBaseTitle = "Items";
+
+      function openItemsModalFor(type, idx, title, readOnly = true) {
+        itemsTargetRef = { type, idx };
+        itemsModalBaseTitle = title;
         isReadOnlyItemsModal = readOnly;
-        const titles = { quotation: "Quotation Items", po: "Purchased Item & Cost", delivery: "Delivery Items" };
-        document.getElementById("itemsModalTitle").textContent = titles[mode] + (readOnly ? " (View Only)" : "");
-        document.getElementById("deliveryPickerHint").style.display = !readOnly && (mode === "delivery" || mode === "po") ? "block" : "none";
-        document.getElementById("addRowCountInput").style.display = readOnly ? "none" : "inline-block";
-        document.querySelector('#itemsModal button[onclick="addItemRow()"]').style.display = readOnly ? "none" : "inline-block";
-        document.querySelector('#itemsModal button[onclick="closeItemsModal()"].btn-primary').textContent = readOnly ? "Close" : "Done & Apply Total";
-        const arr = getActiveItemsArray();
-        if (!readOnly && !arr.length) arr.push({ item_no: "", item_name: "", quantity: 1, rate: 0, vat_percent: 15, vat_amount: 0, amount: 0 });
+        syncItemsModalModeUI();
         renderItemsTable();
         openModal("itemsModal");
       }
 
-      // Prevent mouse-wheel scroll from changing number input values
-      document.addEventListener("wheel", (e) => {
-        if (document.activeElement && document.activeElement.type === "number") {
-          document.activeElement.blur();
-        }
-      }, { passive: true });
+      function syncItemsModalModeUI() {
+        document.getElementById("itemsModalTitle").textContent =
+          itemsModalBaseTitle + (isReadOnlyItemsModal ? "" : " (Editing)");
+        document.getElementById("editItemsToggleBtn").style.display =
+          isReadOnlyItemsModal ? "inline-block" : "none";
+        document.getElementById("addRowCountInput").style.display =
+          isReadOnlyItemsModal ? "none" : "inline-block";
+        document.getElementById("addItemRowBtn").style.display =
+          isReadOnlyItemsModal ? "none" : "inline-block";
+        document.getElementById("itemsDoneBtn").textContent =
+          isReadOnlyItemsModal ? "Close" : "Done & Apply Total";
+      }
 
-      async function resolveQuotationItemCodes() {
-        const names = activeQuotationItems
-          .map((r) => (r.item_name || "").trim())
-          .filter(Boolean);
-        if (!names.length) return;
-        try {
-          const res = await fetch(`${PY_API}/items/resolve`, {
-            method: "POST",
-            headers: authHeaders(),
-            body: JSON.stringify({ names }),
+      function enableItemsEditMode() {
+        isReadOnlyItemsModal = false;
+        const arr = getTargetItemsArray();
+        if (!arr.length) {
+          arr.push({
+            item_no: "",
+            item_name: "",
+            quantity: 1,
+            rate: 0,
+            vat_percent: 15,
+            vat_amount: 0,
+            amount: 0,
           });
-          const data = await res.json();
-          if (res.ok && data.resolved) {
-            activeQuotationItems.forEach((r) => {
-              const key = (r.item_name || "").trim();
-              if (key && data.resolved[key]) {
-                r.item_no = data.resolved[key].item_no;
-                r.item_name = data.resolved[key].item_name;
-              }
-            });
-          }
-        } catch {}
+        }
+        syncItemsModalModeUI();
+        renderItemsTable();
       }
 
-      function openEntryItemsFromTable(e, entryId, mode, readOnly = false) {
-        if (e) e.preventDefault();
-        const entry = entriesCache.find((x) => x.id === entryId);
-        if (!entry) return;
-        standaloneItemsEntryId = readOnly ? null : entryId;
-        activeQuotationItems = JSON.parse(JSON.stringify(entry.quotation_items || []));
-        activePoItems = JSON.parse(JSON.stringify(entry.po_items || []));
-        activeDeliveryItems = JSON.parse(JSON.stringify(entry.delivery_items || []));
-        openItemsModal(mode, readOnly);
-      }
+      document.addEventListener(
+        "wheel",
+        (e) => {
+          if (
+            document.activeElement &&
+            document.activeElement.type === "number"
+          ) {
+            e.preventDefault();
+            document.activeElement.blur();
+          }
+        },
+        { passive: false },
+      );
 
       async function closeItemsModal() {
-        if (isReadOnlyItemsModal) {
-          isReadOnlyItemsModal = false;
-          closeModal("itemsModal");
-          return;
-        }
-        if (activeItemsMode === "quotation") {
-          await resolveQuotationItemCodes();
-        }
-        if (standaloneItemsEntryId) {
-          const entry = entriesCache.find((x) => x.id === standaloneItemsEntryId);
-          if (entry) {
-            const payload = {
-              client_id: entry.client_id,
-              po_no: entry.po_no || "",
-              po_items: activePoItems,
-              quote_no: entry.quote_no || "",
-              quotation_items: activeQuotationItems,
-              delivery_note_no: entry.delivery_note_no || "",
-              delivery_date: entry.delivery_date || null,
-              delivery_location: entry.delivery_location || "",
-              delivery_items: activeDeliveryItems,
-              other_expenses: entry.other_expenses || [],
-              payment_gap_days: entry.payment_gap_days ?? 0,
-              amount_received: Number(entry.amount_received || 0),
-            };
-            const res = await fetch(`${PY_API}/entries/${standaloneItemsEntryId}`, {
-              method: "PUT",
-              headers: authHeaders(),
-              body: JSON.stringify(payload),
-            });
-            if (res.ok) {
-              await loadEntries();
-              showToast("Items updated successfully.");
-            }
+        if (!isReadOnlyItemsModal && itemsTargetRef) {
+          const arr = getTargetItemsArray();
+          const names = arr
+            .map((r) => (r.item_name || "").trim())
+            .filter(Boolean);
+          if (names.length) {
+            try {
+              const res = await fetch(`${PY_API}/items/resolve`, {
+                method: "POST",
+                headers: authHeaders(),
+                body: JSON.stringify({ names }),
+              });
+              const data = await res.json();
+              if (res.ok && data.resolved) {
+                arr.forEach((r) => {
+                  const k = (r.item_name || "").trim();
+                  if (k && data.resolved[k] && !r.item_no) {
+                    r.item_no = data.resolved[k].item_no;
+                  }
+                });
+              }
+            } catch {}
           }
-          standaloneItemsEntryId = null;
-        } else {
+          if (itemsTargetRef.type === "rfq") renderRfqDocsList();
+          else if (itemsTargetRef.type === "po") renderPoList();
+          else if (itemsTargetRef.type === "delivery") renderDeliveryList();
+          else if (itemsTargetRef.type === "bill") renderPurchaseBillsList();
           syncEntryItemTotalsUI();
         }
+        isReadOnlyItemsModal = false;
+        itemsTargetRef = null;
         closeModal("itemsModal");
       }
 
       function addItemRow() {
-        const countEl = document.getElementById("addRowCountInput");
-        const count = Math.min(Math.max(parseInt(countEl?.value || "1", 10) || 1, 1), 500);
-        const arr = getActiveItemsArray();
+        const count = Math.min(
+          Math.max(
+            parseInt(
+              document.getElementById("addRowCountInput")?.value || "1",
+              10,
+            ) || 1,
+            1,
+          ),
+          500,
+        );
+        const arr = getTargetItemsArray();
         for (let i = 0; i < count; i++) {
-          arr.push({ item_no: "", item_name: "", quantity: 1, rate: 0, vat_percent: 15, vat_amount: 0, amount: 0 });
+          arr.push({
+            item_no: "",
+            item_name: "",
+            quantity: 1,
+            rate: 0,
+            vat_percent: 15,
+            vat_amount: 0,
+            amount: 0,
+          });
         }
         renderItemsTable();
       }
 
       function removeItemRow(idx) {
-        const arr = getActiveItemsArray();
+        const arr = getTargetItemsArray();
         arr.splice(idx, 1);
         renderItemsTable();
       }
 
-      function onPickQuotationItem(rowIdx, qIdxStr) {
-        const arr = getActiveItemsArray();
-        if (qIdxStr === "") {
-          arr[rowIdx] = { item_no: "", item_name: "", quantity: 1, rate: 0, vat_percent: 15, vat_amount: 0, amount: 0 };
-          renderItemsTable();
-          return;
-        }
-        const qItem = activeQuotationItems[parseInt(qIdxStr, 10)];
-        if (!qItem) return;
-        arr[rowIdx] = { ...qItem };
-        renderItemsTable();
-      }
-
       function updateItemField(idx, field, val) {
-        const arr = getActiveItemsArray();
+        const arr = getTargetItemsArray();
         const row = arr[idx];
-        if (field === "item_no" || field === "item_name") {
-          row[field] = val;
-        } else {
-          row[field] = parseFloat(val) || 0;
-        }
-        const base = row.quantity * row.rate;
-        row.vat_amount = Math.round(base * (row.vat_percent / 100) * 100) / 100;
+        if (!row) return;
+        if (field === "item_no" || field === "item_name") row[field] = val;
+        else row[field] = parseFloat(val) || 0;
+        const base = (row.quantity || 0) * (row.rate || 0);
+        row.vat_amount =
+          Math.round(base * ((row.vat_percent ?? 15) / 100) * 100) / 100;
         row.amount = Math.round((base + row.vat_amount) * 100) / 100;
         renderItemsTableTotalsOnly(idx, row);
       }
@@ -1719,23 +3647,28 @@
       function renderItemsTableTotalsOnly(idx, row) {
         const vatCell = document.getElementById(`itemVatCell_${idx}`);
         const amtCell = document.getElementById(`itemAmtCell_${idx}`);
-        if (vatCell) vatCell.textContent = row.vat_amount.toFixed(2);
-        if (amtCell) amtCell.textContent = row.amount.toFixed(2);
+        if (vatCell)
+          vatCell.textContent = Number(row.vat_amount || 0).toFixed(2);
+        if (amtCell) amtCell.textContent = Number(row.amount || 0).toFixed(2);
 
-        const arr = getActiveItemsArray();
-        let tRate = 0, tVat = 0, tAmt = 0;
+        const arr = getTargetItemsArray();
+        let tRate = 0,
+          tVat = 0,
+          tAmt = 0;
         arr.forEach((r) => {
-          tRate += r.quantity * r.rate;
-          tVat += r.vat_amount;
-          tAmt += r.amount;
+          tRate += (r.quantity || 0) * (r.rate || 0);
+          tVat += Number(r.vat_amount || 0);
+          tAmt += Number(r.amount || 0);
         });
-        document.getElementById("itemsTotalRate").textContent = tRate.toFixed(2);
+        document.getElementById("itemsTotalRate").textContent =
+          tRate.toFixed(2);
         document.getElementById("itemsTotalVat").textContent = tVat.toFixed(2);
-        document.getElementById("itemsTotalAmount").textContent = tAmt.toFixed(2);
+        document.getElementById("itemsTotalAmount").textContent =
+          tAmt.toFixed(2);
       }
 
       let itemSearchTimer = null;
-      function onQuotationItemNameInput(idx, val) {
+      function onItemNameInput(idx, val) {
         updateItemField(idx, "item_name", val);
         const box = document.getElementById(`itemSuggest_${idx}`);
         if (!box) return;
@@ -1747,7 +3680,10 @@
         }
         itemSearchTimer = setTimeout(async () => {
           try {
-            const res = await fetch(`${PY_API}/items/search?q=${encodeURIComponent(q)}`, { headers: authHeaders() });
+            const res = await fetch(
+              `${PY_API}/items/search?q=${encodeURIComponent(q)}`,
+              { headers: authHeaders() },
+            );
             const data = await res.json();
             const items = data.items || [];
             if (!items.length) {
@@ -1756,9 +3692,11 @@
             }
             box.innerHTML = items
               .map(
-                (it) => `<button type="button" class="dropdown-item small py-1 px-2" onmousedown="selectSuggestedItem(${idx}, '${escHtml(it.item_no)}', '${escHtml(it.item_name)}')">
+                (
+                  it,
+                ) => `<button type="button" class="dropdown-item small py-1 px-2" onmousedown="selectSuggestedItem(${idx}, '${escHtml(it.item_no)}', '${escHtml(it.item_name)}')">
                            <strong>${escHtml(it.item_no)}</strong> — ${escHtml(it.item_name)}
-                         </button>`
+                         </button>`,
               )
               .join("");
             box.style.display = "block";
@@ -1767,8 +3705,10 @@
       }
 
       function selectSuggestedItem(idx, itemNo, itemName) {
-        activeQuotationItems[idx].item_no = itemNo;
-        activeQuotationItems[idx].item_name = itemName;
+        const arr = getTargetItemsArray();
+        if (!arr[idx]) return;
+        arr[idx].item_no = itemNo;
+        arr[idx].item_name = itemName;
         const noEl = document.getElementById(`itemNoInput_${idx}`);
         const nameEl = document.getElementById(`itemNameInput_${idx}`);
         const box = document.getElementById(`itemSuggest_${idx}`);
@@ -1777,35 +3717,13 @@
         if (box) box.style.display = "none";
       }
 
-      async function onQuotationItemNameBlur(idx) {
-        setTimeout(() => {
-          const box = document.getElementById(`itemSuggest_${idx}`);
-          if (box) box.style.display = "none";
-        }, 180);
-        const row = activeQuotationItems[idx];
-        const name = (row?.item_name || "").trim();
-        if (!name || row.item_no) return;
-        try {
-          const res = await fetch(`${PY_API}/items/resolve`, {
-            method: "POST",
-            headers: authHeaders(),
-            body: JSON.stringify({ names: [name] }),
-          });
-          const data = await res.json();
-          if (res.ok && data.resolved && data.resolved[name]) {
-            row.item_no = data.resolved[name].item_no;
-            const noEl = document.getElementById(`itemNoInput_${idx}`);
-            if (noEl) noEl.value = row.item_no;
-          }
-        } catch {}
-      }
-
       function renderItemsTable() {
-        const arr = getActiveItemsArray();
+        const arr = getTargetItemsArray();
         const tbody = document.getElementById("itemsTableBody");
 
         if (!arr.length && isReadOnlyItemsModal) {
-          tbody.innerHTML = '<tr><td colspan="9" class="text-center py-3">No items recorded.</td></tr>';
+          tbody.innerHTML =
+            '<tr><td colspan="9" class="text-center py-3">No items recorded.</td></tr>';
           renderItemsTableTotalsOnly(0, { vat_amount: 0, amount: 0 });
           return;
         }
@@ -1813,7 +3731,8 @@
         tbody.innerHTML = arr
           .map((r, i) => {
             const base = (r.quantity || 0) * (r.rate || 0);
-            r.vat_amount = Math.round(base * ((r.vat_percent ?? 15) / 100) * 100) / 100;
+            r.vat_amount =
+              Math.round(base * ((r.vat_percent ?? 15) / 100) * 100) / 100;
             r.amount = Math.round((base + r.vat_amount) * 100) / 100;
 
             if (isReadOnlyItemsModal) {
@@ -1831,47 +3750,32 @@
               </tr>`;
             }
 
-            let nameCellHtml = "";
-            if (activeItemsMode === "quotation") {
-              nameCellHtml = `
+            return `
+            <tr>
+              <td class="text-center fw-semibold">${i + 1}</td>
+              <td>
+                <input type="text" id="itemNoInput_${i}" class="form-control form-control-sm fw-semibold" value="${escHtml(r.item_no)}" oninput="updateItemField(${i}, 'item_no', this.value)" placeholder="Auto / Code" />
+              </td>
+              <td style="position: relative;">
                 <input
                   type="text"
                   id="itemNameInput_${i}"
                   class="form-control form-control-sm"
                   value="${escHtml(r.item_name)}"
-                  placeholder="Type item name (auto-suggests)..."
-                  oninput="onQuotationItemNameInput(${i}, this.value)"
-                  onblur="onQuotationItemNameBlur(${i})"
+                  placeholder="Item name..."
+                  oninput="onItemNameInput(${i}, this.value)"
+                  onblur="setTimeout(()=>{const b=document.getElementById('itemSuggest_${i}');if(b)b.style.display='none';},180)"
                   autocomplete="off"
                 />
-                <div id="itemSuggest_${i}" class="dropdown-menu w-100 shadow-sm" style="display: none; max-height: 180px; overflow-y: auto; z-index: 6000;"></div>`;
-            } else {
-              const selectedIdx = activeQuotationItems.findIndex((q) => q.item_no === r.item_no && q.item_name === r.item_name);
-              const opts = activeQuotationItems
-                .map((q, qi) => `<option value="${qi}" ${qi === selectedIdx ? "selected" : ""}>${escHtml(q.item_name || "Item")}</option>`)
-                .join("");
-              nameCellHtml = `
-                <select class="form-select form-select-sm" onchange="onPickQuotationItem(${i}, this.value)">
-                  <option value="">-- Select Item Name --</option>
-                  ${opts}
-                </select>`;
-            }
-
-            return `
-            <tr>
-              <td class="text-center fw-semibold">${i + 1}</td>
-              <td>
-                <input type="text" id="itemNoInput_${i}" class="form-control form-control-sm fw-semibold" readonly disabled style="background: var(--surface-alt); cursor: not-allowed; opacity: 0.85;" value="${escHtml(r.item_no)}" placeholder="Auto" />
+                <div id="itemSuggest_${i}" class="dropdown-menu w-100 shadow-sm" style="display: none; max-height: 180px; overflow-y: auto; z-index: 6000;"></div>
               </td>
-              <td style="position: relative;">${nameCellHtml}</td>
+              <td><input type="number" step="any" class="form-control form-control-sm text-end" value="${r.quantity}" oninput="updateItemField(${i}, 'quantity', this.value)" /></td>
+              <td><input type="number" step="any" class="form-control form-control-sm text-end" value="${r.rate}" oninput="updateItemField(${i}, 'rate', this.value)" /></td>
               <td>
-                <input type="number" step="any" class="form-control form-control-sm text-end" value="${r.quantity}" oninput="updateItemField(${i}, 'quantity', this.value)" />
-              </td>
-              <td>
-                <input type="number" step="any" class="form-control form-control-sm text-end" value="${r.rate}" oninput="updateItemField(${i}, 'rate', this.value)" />
-              </td>
-              <td>
-                <input type="number" step="any" class="form-control form-control-sm text-end" value="${r.vat_percent}" oninput="updateItemField(${i}, 'vat_percent', this.value)" />
+                <select class="form-select form-select-sm vat-select" onchange="updateItemField(${i}, 'vat_percent', this.value)">
+                  <option value="0" ${Number(r.vat_percent) === 0 ? "selected" : ""}>0%</option>
+                  <option value="15" ${Number(r.vat_percent ?? 15) !== 0 ? "selected" : ""}>15%</option>
+                </select>
               </td>
               <td id="itemVatCell_${i}" class="text-end">${r.vat_amount.toFixed(2)}</td>
               <td id="itemAmtCell_${i}" class="text-end fw-semibold">${r.amount.toFixed(2)}</td>
@@ -1886,115 +3790,223 @@
         renderItemsTableTotalsOnly(0, arr[0] || { vat_amount: 0, amount: 0 });
       }
 
-      // ===========================
-      // Other Expenses Modal Logic
-      // ===========================
+      let otherExpModalRows = [];
+
       function openOtherExpModal(readOnly = false) {
         isReadOnlyOtherExp = readOnly;
-        document.getElementById("otherExpModalTitle").textContent = readOnly ? "Other Expenses (View Only)" : "Other Expenses";
-        document.getElementById("addOtherExpBtn").style.display = readOnly ? "none" : "inline-block";
-        document.getElementById("otherExpDoneBtn").textContent = readOnly ? "Close" : "Done & Apply Total";
-        if (!readOnly && !activeOtherExpenses.length) {
-          activeOtherExpenses.push({ description: "", amount: 0, vat_amount: 0, total: 0 });
-        }
+        document.getElementById("otherExpModalTitle").textContent = readOnly
+          ? "Other Expenses (View Only)"
+          : "Other Expenses";
+        document.getElementById("addOtherExpBtn").style.display = readOnly
+          ? "none"
+          : "inline-block";
+        document.getElementById("otherExpDoneBtn").textContent = readOnly
+          ? "Close"
+          : "Done & Apply Total";
+
+        const delChgFromDeliveries = activeDeliveries.reduce(
+          (s, d) => s + Number(d.delivery_charge || 0),
+          0,
+        );
+        const transChgFromDeliveries = activeDeliveries.reduce(
+          (s, d) => s + Number(d.transportation_cost || 0),
+          0,
+        );
+        const delVal =
+          delChgFromDeliveries > 0
+            ? delChgFromDeliveries
+            : activeDeliveryCharge;
+        const transVal =
+          transChgFromDeliveries > 0
+            ? transChgFromDeliveries
+            : activeTransportationCharge;
+
+        otherExpModalRows = [
+          {
+            _fixedKey: "fuel",
+            description: "Fuel Cost",
+            amount: activeFuelCost,
+            vat_amount: 0,
+            total: activeFuelCost,
+            _locked: false,
+          },
+          {
+            _fixedKey: "delivery",
+            description: "Delivery Charge",
+            amount: delVal,
+            vat_amount: 0,
+            total: delVal,
+            _locked: delChgFromDeliveries > 0,
+          },
+          {
+            _fixedKey: "transport",
+            description: "Transportation Charge",
+            amount: transVal,
+            vat_amount: 0,
+            total: transVal,
+            _locked: transChgFromDeliveries > 0,
+          },
+          ...activeOtherExpenses.map((r) => ({ ...r })),
+        ];
+
         renderOtherExpTable();
         openModal("otherExpModal");
       }
 
-      function openEntryOtherExpFromTable(e, entryId) {
-        if (e) e.preventDefault();
-        const entry = entriesCache.find((x) => x.id === entryId);
-        if (!entry) return;
-        activeOtherExpenses = JSON.parse(JSON.stringify(entry.other_expenses || []));
-        openOtherExpModal(true);
-      }
-
       function closeOtherExpModal() {
-        if (!isReadOnlyOtherExp) syncEntryItemTotalsUI();
+        if (!isReadOnlyOtherExp) {
+          const fuelRow = otherExpModalRows.find((r) => r._fixedKey === "fuel");
+          const delRow = otherExpModalRows.find(
+            (r) => r._fixedKey === "delivery",
+          );
+          const transRow = otherExpModalRows.find(
+            (r) => r._fixedKey === "transport",
+          );
+          activeFuelCost = fuelRow ? Number(fuelRow.total || 0) : 0;
+          activeDeliveryCharge = delRow ? Number(delRow.total || 0) : 0;
+          activeTransportationCharge = transRow
+            ? Number(transRow.total || 0)
+            : 0;
+          activeOtherExpenses = otherExpModalRows
+            .filter(
+              (r) =>
+                !r._fixedKey &&
+                ((r.description || "").trim() || Number(r.total || 0) > 0),
+            )
+            .map(({ _fixedKey, _locked, ...rest }) => rest);
+          syncEntryItemTotalsUI();
+        }
         isReadOnlyOtherExp = false;
         closeModal("otherExpModal");
       }
 
       function addOtherExpRow() {
-        activeOtherExpenses.push({ description: "", amount: 0, vat_amount: 0, total: 0 });
+        otherExpModalRows.push({
+          description: "",
+          amount: 0,
+          vat_amount: 0,
+          total: 0,
+        });
         renderOtherExpTable();
       }
 
       function removeOtherExpRow(idx) {
-        activeOtherExpenses.splice(idx, 1);
+        if (otherExpModalRows[idx]?._fixedKey) return;
+        otherExpModalRows.splice(idx, 1);
         renderOtherExpTable();
       }
 
       function updateOtherExpField(idx, field, val) {
-        const row = activeOtherExpenses[idx];
+        const row = otherExpModalRows[idx];
+        if (!row) return;
         if (field === "description") row.description = val;
         else row[field] = parseFloat(val) || 0;
-        row.total = Math.round(((row.amount || 0) + (row.vat_amount || 0)) * 100) / 100;
+        const vatPct = Number(
+          row.vat_percent ?? (Number(row.vat_amount || 0) > 0 ? 15 : 0),
+        );
+        row.vat_percent = vatPct;
+        row.vat_amount =
+          Math.round(Number(row.amount || 0) * (vatPct / 100) * 100) / 100;
+        row.total =
+          Math.round((Number(row.amount || 0) + row.vat_amount) * 100) / 100;
         const totEl = document.getElementById(`otherExpTot_${idx}`);
         if (totEl) totEl.textContent = row.total.toFixed(2);
-        const grand = activeOtherExpenses.reduce((s, r) => s + Number(r.total || 0), 0);
-        document.getElementById("otherExpGrandTotal").textContent = grand.toFixed(2);
+        recalcOtherExpSummary();
+      }
+
+      function recalcOtherExpSummary() {
+        const grand = otherExpModalRows.reduce(
+          (s, r) => s + Number(r.total || 0),
+          0,
+        );
+        document.getElementById("otherExpGrandTotal").textContent =
+          grand.toFixed(2);
       }
 
       function renderOtherExpTable() {
         const tbody = document.getElementById("otherExpBody");
-        if (!activeOtherExpenses.length && isReadOnlyOtherExp) {
-          tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3">No other expenses recorded.</td></tr>';
-          document.getElementById("otherExpGrandTotal").textContent = "0.00";
-          return;
-        }
-        tbody.innerHTML = activeOtherExpenses
+        tbody.innerHTML = otherExpModalRows
           .map((r, i) => {
-            r.total = Math.round(((r.amount || 0) + (r.vat_amount || 0)) * 100) / 100;
+            if (r.vat_percent === undefined) {
+              r.vat_percent = Number(r.vat_amount || 0) > 0 ? 15 : 0;
+            }
+            r.vat_amount =
+              Math.round(
+                Number(r.amount || 0) * (Number(r.vat_percent) / 100) * 100,
+              ) / 100;
+            r.total =
+              Math.round((Number(r.amount || 0) + r.vat_amount) * 100) / 100;
+            const isFixed = Boolean(r._fixedKey);
+            const isLocked = Boolean(r._locked) || isReadOnlyOtherExp;
             if (isReadOnlyOtherExp) {
               return `
               <tr>
                 <td class="text-center fw-semibold">${i + 1}</td>
-                <td>${escHtml(r.description || "-")}</td>
+                <td class="${isFixed ? "fw-semibold" : ""}">${escHtml(r.description || "-")}</td>
                 <td class="text-end">${Number(r.amount || 0).toFixed(2)}</td>
-                <td class="text-end">${Number(r.vat_amount || 0).toFixed(2)}</td>
+                <td class="text-end">${r.vat_percent}% (${r.vat_amount.toFixed(2)})</td>
                 <td class="text-end fw-semibold">${r.total.toFixed(2)}</td>
                 <td></td>
               </tr>`;
             }
+            const descCell = isFixed
+              ? `<div class="form-control form-control-sm fw-semibold bg-transparent border-0">${escHtml(r.description)} ${r._locked ? '<span class="badge bg-info text-dark ms-1">from Delivery</span>' : ""}</div>`
+              : `<input type="text" class="form-control form-control-sm" value="${escHtml(r.description)}" oninput="updateOtherExpField(${i}, 'description', this.value)" placeholder="Expense description..." />`;
+            const delBtn = isFixed
+              ? `<span class="text-muted small">—</span>`
+              : `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeOtherExpRow(${i})"><i class="fa-solid fa-xmark"></i></button>`;
             return `
             <tr>
               <td class="text-center fw-semibold">${i + 1}</td>
-              <td><input type="text" class="form-control form-control-sm" value="${escHtml(r.description)}" oninput="updateOtherExpField(${i}, 'description', this.value)" /></td>
-              <td><input type="number" step="any" class="form-control form-control-sm text-end" value="${r.amount}" oninput="updateOtherExpField(${i}, 'amount', this.value)" /></td>
-              <td><input type="number" step="any" class="form-control form-control-sm text-end" value="${r.vat_amount}" oninput="updateOtherExpField(${i}, 'vat_amount', this.value)" /></td>
+              <td>${descCell}</td>
+              <td><input type="number" step="any" class="form-control form-control-sm text-end" value="${r.amount}" ${isLocked ? "disabled" : ""} oninput="updateOtherExpField(${i}, 'amount', this.value)" /></td>
+              <td>
+                <select class="form-select form-select-sm vat-select" ${isLocked ? "disabled" : ""} onchange="updateOtherExpField(${i}, 'vat_percent', this.value)">
+                  <option value="0" ${Number(r.vat_percent) === 0 ? "selected" : ""}>0%</option>
+                  <option value="15" ${Number(r.vat_percent) === 15 ? "selected" : ""}>15%</option>
+                </select>
+              </td>
               <td id="otherExpTot_${i}" class="text-end fw-semibold">${r.total.toFixed(2)}</td>
-              <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeOtherExpRow(${i})"><i class="fa-solid fa-xmark"></i></button></td>
+              <td class="text-center">${delBtn}</td>
             </tr>`;
           })
           .join("");
-        const grand = activeOtherExpenses.reduce((s, r) => s + Number(r.total || 0), 0);
-        document.getElementById("otherExpGrandTotal").textContent = grand.toFixed(2);
+        recalcOtherExpSummary();
       }
 
       let masterItemsCache = [];
       async function openItemListModal() {
         openModal("itemListModal");
         const tbody = document.getElementById("masterItemsBody");
-        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3">Loading items...</td></tr>';
+        tbody.innerHTML =
+          '<tr><td colspan="4" class="text-center py-3">Loading items...</td></tr>';
         try {
-          const res = await fetch(`${PY_API}/items`, { headers: authHeaders() });
+          const res = await fetch(`${PY_API}/items`, {
+            headers: authHeaders(),
+          });
           const data = await res.json();
           masterItemsCache = data.items || [];
           renderMasterItemsTable();
         } catch {
-          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Failed to load items.</td></tr>';
+          tbody.innerHTML =
+            '<tr><td colspan="4" class="text-center text-danger py-3">Failed to load items.</td></tr>';
         }
       }
 
       function renderMasterItemsTable() {
-        const q = (document.getElementById("itemListSearch").value || "").trim().toLowerCase();
+        const q = (document.getElementById("itemListSearch").value || "")
+          .trim()
+          .toLowerCase();
         const filtered = masterItemsCache.filter(
-          (it) => !q || (it.item_no || "").toLowerCase().includes(q) || (it.item_name || "").toLowerCase().includes(q)
+          (it) =>
+            !q ||
+            (it.item_no || "").toLowerCase().includes(q) ||
+            (it.item_name || "").toLowerCase().includes(q),
         );
         const tbody = document.getElementById("masterItemsBody");
         if (!filtered.length) {
-          tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3">No items found.</td></tr>';
+          tbody.innerHTML =
+            '<tr><td colspan="4" class="text-center py-3">No items found.</td></tr>';
           return;
         }
         tbody.innerHTML = filtered
@@ -2005,7 +4017,7 @@
             <td class="fw-semibold">${escHtml(it.item_no)}</td>
             <td>${escHtml(it.item_name)}</td>
             <td class="text-end fw-bold">${Number(it.delivered_quantity || 0).toFixed(2)}</td>
-          </tr>`
+          </tr>`,
           )
           .join("");
       }
@@ -2015,74 +4027,44 @@
         window.open(`${PY_API}/items/export?token=${token}`, "_blank");
       }
 
-      // ===========================
-      // File Upload / View / Context Menu (Node.js)
-      // ===========================
-      async function uploadFileToEntry(entryId, docType, file) {
-        const fd = new FormData();
-        fd.append("file", file);
-        const res = await fetch(`${NODE_FILE_API}/upload/${entryId}/${docType}`, {
-          method: "POST",
-          headers: { Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || "") },
-          body: fd,
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Upload failed");
-      }
-
-      function triggerQuickUpload(entryId, docType) {
-        quickUploadTarget = { entryId, docType };
-        const inp = document.getElementById("quickUploadInput");
-        inp.value = "";
-        inp.click();
-      }
-
-      document.getElementById("quickUploadInput").addEventListener("change", async (e) => {
-        const file = e.target.files[0];
-        if (!file || !quickUploadTarget) return;
-        const { entryId, docType } = quickUploadTarget;
-        try {
-          await uploadFileToEntry(entryId, docType, file);
-          await loadEntries();
-          showToast("File uploaded successfully.");
-          if (docType === "quote") {
-            openEntryItemsFromTable(null, entryId, "quotation");
-          } else if (docType === "po") {
-            openEntryItemsFromTable(null, entryId, "po");
-          } else if (docType === "delivery_note") {
-            openEntryItemsFromTable(null, entryId, "delivery");
-          }
-        } catch (err) {
-          showToast(err.message, "danger");
-        }
-      });
-
-      function viewFile(entryId, docType) {
-        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
-        const viewUrl = `${NODE_FILE_API}/view/${entryId}/${docType}?token=${token}`;
-        const dlUrl = `${NODE_FILE_API}/view/${entryId}/${docType}?download=1&token=${token}`;
-        document.getElementById("filePreviewTitle").textContent = `${docType.toUpperCase()} File Preview`;
+      function showPreviewUrls(viewUrl, dlUrl, title, filenameHint = "") {
+        document.getElementById("filePreviewTitle").textContent = title;
         document.getElementById("filePreviewDownloadBtn").href = dlUrl;
         const frame = document.getElementById("filePreviewFrame");
         const img = document.getElementById("filePreviewImg");
-        frame.style.display = "block";
-        img.style.display = "none";
-        frame.src = viewUrl;
+        const isImg = /\.(png|jpg|jpeg|webp)$/i.test(filenameHint);
+        if (isImg) {
+          frame.style.display = "none";
+          frame.src = "";
+          img.src = viewUrl;
+          img.style.display = "block";
+        } else {
+          img.style.display = "none";
+          img.src = "";
+          frame.src = viewUrl;
+          frame.style.display = "block";
+        }
         openModal("filePreviewModal");
+      }
+
+      function viewStoredFile(filename, title = "File Preview") {
+        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
+        const viewUrl = `${NODE_FILE_API}/view-file/${encodeURIComponent(filename)}?token=${token}`;
+        const dlUrl = `${NODE_FILE_API}/view-file/${encodeURIComponent(filename)}?download=1&token=${token}`;
+        showPreviewUrls(viewUrl, dlUrl, title, filename);
+      }
+
+      function viewLegacyFile(entryId, docType) {
+        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
+        const viewUrl = `${NODE_FILE_API}/view/${entryId}/${docType}?token=${token}`;
+        const dlUrl = `${NODE_FILE_API}/view/${entryId}/${docType}?download=1&token=${token}`;
+        showPreviewUrls(viewUrl, dlUrl, `${docType.toUpperCase()} Preview`, "");
       }
 
       function closeFilePreview() {
         document.getElementById("filePreviewFrame").src = "";
+        document.getElementById("filePreviewImg").src = "";
         closeModal("filePreviewModal");
-      }
-
-      function openFileCtxMenu(e, entryId, docType) {
-        e.preventDefault();
-        ctxTarget = { entryId, docType };
-        const menu = document.getElementById("fileCtxMenu");
-        menu.style.left = `${e.clientX}px`;
-        menu.style.top = `${e.clientY}px`;
-        menu.style.display = "block";
       }
 
       function toggleUserMenu(e) {
@@ -2092,36 +4074,9 @@
       }
 
       document.addEventListener("click", () => {
-        document.getElementById("fileCtxMenu").style.display = "none";
         const um = document.getElementById("userMenuDropdown");
         if (um) um.style.display = "none";
       });
-
-      function ctxDownloadFile() {
-        if (!ctxTarget) return;
-        const token = encodeURIComponent(localStorage.getItem(TOKEN_KEY) || "");
-        window.open(`${NODE_FILE_API}/view/${ctxTarget.entryId}/${ctxTarget.docType}?download=1&token=${token}`, "_blank");
-      }
-
-      function ctxReplaceFile() {
-        if (!ctxTarget) return;
-        triggerQuickUpload(ctxTarget.entryId, ctxTarget.docType);
-      }
-
-      function ctxDeleteFile() {
-        if (!ctxTarget) return;
-        const { entryId, docType } = ctxTarget;
-        openConfirm(`Are you sure you want to delete this ${docType.replace("_", " ")} file?`, async (deleteCode) => {
-          const res = await fetch(`${NODE_FILE_API}/${entryId}/${docType}`, {
-            method: "DELETE",
-            headers: { ...authHeaders(false), "x-delete-code": deleteCode },
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) return showToast(data.detail || "Failed to delete file", "danger");
-          await loadEntries();
-          showToast("File deleted.");
-        }, true);
-      }
 
       initApp();
     </script>

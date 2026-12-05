@@ -9,10 +9,15 @@ const pool = require("../../config/db");
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET === "fallback_secret") {
-  throw new Error("CRITICAL SECURITY ERROR: JWT_SECRET must be explicitly set in .env");
+  throw new Error(
+    "CRITICAL SECURITY ERROR: JWT_SECRET must be explicitly set in .env",
+  );
 }
 
-const UPLOAD_ROOT = path.resolve(__dirname, "../../public/uploads/Material_Shifting");
+const UPLOAD_ROOT = path.resolve(
+  __dirname,
+  "../../public/uploads/Material_Shifting",
+);
 fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
 
 const DOC_COL_MAP = {
@@ -43,25 +48,34 @@ async function authenticateMSUser(req, res, next) {
       token = String(req.query.token).trim();
     }
     if (!token) {
-      return res.status(401).json({ success: false, detail: "Authentication required." });
+      return res
+        .status(401)
+        .json({ success: false, detail: "Authentication required." });
     }
 
     const decoded = jwt.verify(token, JWT_SECRET);
     if (decoded.module !== "material_shifting") {
-      return res.status(403).json({ success: false, detail: "Invalid module token." });
+      return res
+        .status(403)
+        .json({ success: false, detail: "Invalid module token." });
     }
 
     const { rows } = await pool.query(
       "SELECT id, username, role, is_verified FROM material_shifting_users WHERE id = $1",
-      [decoded.user_id]
+      [decoded.user_id],
     );
     if (!rows.length || !rows[0].is_verified) {
-      return res.status(403).json({ success: false, detail: "Account not verified by Super Admin." });
+      return res.status(403).json({
+        success: false,
+        detail: "Account not verified by Super Admin.",
+      });
     }
     req.msUser = rows[0];
     next();
   } catch (err) {
-    return res.status(401).json({ success: false, detail: "Invalid or expired session." });
+    return res
+      .status(401)
+      .json({ success: false, detail: "Invalid or expired session." });
   }
 }
 
@@ -86,7 +100,9 @@ const upload = multer({
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname || "").toLowerCase();
     if (!ALLOWED_EXT.has(ext)) {
-      return cb(new Error("Unsupported file type. Allowed: PDF, Images, Excel, Word."));
+      return cb(
+        new Error("Unsupported file type. Allowed: PDF, Images, Excel, Word."),
+      );
     }
     cb(null, true);
   },
@@ -101,6 +117,111 @@ function resolveSafeFilePath(storedFilename) {
   return resolved;
 }
 
+function verifyDeleteCode(req, res) {
+  const expectedCode = process.env.MS_DELETE_CODE;
+  if (!expectedCode) {
+    res.status(500).json({
+      success: false,
+      detail: "MS_DELETE_CODE is not configured in .env.",
+    });
+    return false;
+  }
+  const providedCode = String(req.headers["x-delete-code"] || "");
+  if (
+    providedCode.length !== expectedCode.length ||
+    !crypto.timingSafeEqual(
+      Buffer.from(providedCode),
+      Buffer.from(expectedCode),
+    )
+  ) {
+    res
+      .status(403)
+      .json({ success: false, detail: "Invalid delete security code." });
+    return false;
+  }
+  return true;
+}
+
+router.post("/upload-doc-json", authenticateMSUser, async (req, res) => {
+  try {
+    const origName = String(req.body?.filename || "file");
+    const rawB64 = String(req.body?.content_base64 || "");
+    if (!rawB64) {
+      return res
+        .status(400)
+        .json({ success: false, detail: "No file content provided." });
+    }
+    const ext = path.extname(origName).toLowerCase();
+    if (!ALLOWED_EXT.has(ext)) {
+      return res.status(400).json({
+        success: false,
+        detail: "Unsupported file type. Allowed: PDF, Images, Excel, Word.",
+      });
+    }
+    const base64Data = rawB64.includes(",") ? rawB64.split(",", 2)[1] : rawB64;
+    const buf = Buffer.from(base64Data, "base64");
+    if (!buf.length || buf.length > 25 * 1024 * 1024) {
+      return res
+        .status(400)
+        .json({ success: false, detail: "File empty or exceeds 25MB limit." });
+    }
+    const safeBase = path
+      .basename(origName, ext)
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .slice(0, 40);
+    const unique = crypto.randomBytes(6).toString("hex");
+    const finalName = `${Date.now()}_${unique}_${safeBase}${ext}`;
+    const destPath = resolveSafeFilePath(finalName);
+    if (!destPath) {
+      return res
+        .status(400)
+        .json({ success: false, detail: "Invalid filename." });
+    }
+    fs.writeFileSync(destPath, buf);
+    return res.json({ success: true, filename: finalName });
+  } catch (err) {
+    return res.status(500).json({ success: false, detail: err.message });
+  }
+});
+
+router.post(
+  "/upload-doc",
+  authenticateMSUser,
+  upload.single("file"),
+  async (req, res) => {
+    if (!req.file) {
+      return res
+        .status(400)
+        .json({ success: false, detail: "No file uploaded." });
+    }
+    return res.json({ success: true, filename: req.file.filename });
+  },
+);
+
+router.get("/view-file/:filename", authenticateMSUser, async (req, res) => {
+  const filePath = resolveSafeFilePath(req.params.filename);
+  if (!filePath || !fs.existsSync(filePath)) {
+    return res.status(404).json({ success: false, detail: "File not found." });
+  }
+  if (req.query.download === "1") {
+    return res.download(filePath, path.basename(filePath));
+  }
+  return res.sendFile(filePath);
+});
+
+router.delete(
+  "/delete-file/:filename",
+  authenticateMSUser,
+  async (req, res) => {
+    if (!verifyDeleteCode(req, res)) return;
+    const filePath = resolveSafeFilePath(req.params.filename);
+    if (filePath && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+    return res.json({ success: true });
+  },
+);
+
 // Upload or Replace File for an Entry
 router.post(
   "/upload/:entryId/:docType",
@@ -113,26 +234,32 @@ router.post(
       if (req.file && req.file.path && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
       }
-      return res.status(400).json({ success: false, detail: "Invalid entry ID or document type." });
+      return res
+        .status(400)
+        .json({ success: false, detail: "Invalid entry ID or document type." });
     }
     if (!req.file) {
-      return res.status(400).json({ success: false, detail: "No file uploaded." });
+      return res
+        .status(400)
+        .json({ success: false, detail: "No file uploaded." });
     }
 
     try {
       const existing = await pool.query(
         `SELECT ${colName} AS old_file FROM material_shifting_entries WHERE id = $1`,
-        [entryId]
+        [entryId],
       );
       if (!existing.rows.length) {
         fs.unlinkSync(req.file.path);
-        return res.status(404).json({ success: false, detail: "Entry not found." });
+        return res
+          .status(404)
+          .json({ success: false, detail: "Entry not found." });
       }
 
       const oldFile = existing.rows[0].old_file;
       await pool.query(
         `UPDATE material_shifting_entries SET ${colName} = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
-        [req.file.filename, entryId]
+        [req.file.filename, entryId],
       );
 
       if (oldFile) {
@@ -149,7 +276,7 @@ router.post(
       }
       return res.status(500).json({ success: false, detail: err.message });
     }
-  }
+  },
 );
 
 // View Inline or Download File
@@ -163,15 +290,19 @@ router.get("/view/:entryId/:docType", authenticateMSUser, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT ${colName} AS file_name FROM material_shifting_entries WHERE id = $1`,
-      [entryId]
+      [entryId],
     );
     if (!rows.length || !rows[0].file_name) {
-      return res.status(404).json({ success: false, detail: "File not found." });
+      return res
+        .status(404)
+        .json({ success: false, detail: "File not found." });
     }
 
     const filePath = resolveSafeFilePath(rows[0].file_name);
     if (!filePath || !fs.existsSync(filePath)) {
-      return res.status(404).json({ success: false, detail: "File missing on server." });
+      return res
+        .status(404)
+        .json({ success: false, detail: "File missing on server." });
     }
 
     if (req.query.download === "1") {
@@ -187,14 +318,22 @@ router.get("/view/:entryId/:docType", authenticateMSUser, async (req, res) => {
 router.delete("/:entryId/:docType", authenticateMSUser, async (req, res) => {
   const expectedCode = process.env.MS_DELETE_CODE;
   if (!expectedCode) {
-    return res.status(500).json({ success: false, detail: "MS_DELETE_CODE is not configured in .env." });
+    return res.status(500).json({
+      success: false,
+      detail: "MS_DELETE_CODE is not configured in .env.",
+    });
   }
   const providedCode = String(req.headers["x-delete-code"] || "");
   if (
     providedCode.length !== expectedCode.length ||
-    !crypto.timingSafeEqual(Buffer.from(providedCode), Buffer.from(expectedCode))
+    !crypto.timingSafeEqual(
+      Buffer.from(providedCode),
+      Buffer.from(expectedCode),
+    )
   ) {
-    return res.status(403).json({ success: false, detail: "Invalid delete security code." });
+    return res
+      .status(403)
+      .json({ success: false, detail: "Invalid delete security code." });
   }
 
   const entryId = parseInt(req.params.entryId, 10);
@@ -206,16 +345,18 @@ router.delete("/:entryId/:docType", authenticateMSUser, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT ${colName} AS file_name FROM material_shifting_entries WHERE id = $1`,
-      [entryId]
+      [entryId],
     );
     if (!rows.length) {
-      return res.status(404).json({ success: false, detail: "Entry not found." });
+      return res
+        .status(404)
+        .json({ success: false, detail: "Entry not found." });
     }
 
     const oldFile = rows[0].file_name;
     await pool.query(
       `UPDATE material_shifting_entries SET ${colName} = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
-      [entryId]
+      [entryId],
     );
 
     if (oldFile) {

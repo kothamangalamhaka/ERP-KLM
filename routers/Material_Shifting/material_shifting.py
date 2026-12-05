@@ -2,6 +2,7 @@ import os
 import io
 import re
 import json
+import base64
 import hashlib
 import hmac
 import secrets
@@ -11,7 +12,68 @@ import jwt
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel
-from fastapi import APIRouter, HTTPException, Query, Header, Depends
+from fastapi import APIRouter, HTTPException, Query, Header, Depends, UploadFile, File
+from concurrent.futures import ThreadPoolExecutor
+from pypdf import PdfReader
+try:
+    import pypdfium2 as pdfium
+    import pytesseract
+    from PIL import Image
+    HAS_LOCAL_OCR = True
+except Exception:
+    HAS_LOCAL_OCR = False
+
+
+def _ocr_pil_image(img) -> str:
+    if not HAS_LOCAL_OCR:
+        return ""
+    try:
+        return pytesseract.image_to_string(img, config="--oem 1 --psm 6") or ""
+    except Exception:
+        return ""
+
+
+def _extract_doc_text_fast(file_bytes: bytes, filename: str) -> str:
+    ext = os.path.splitext(filename or "")[1].lower()
+    if ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        if not HAS_LOCAL_OCR:
+            return ""
+        try:
+            img = Image.open(io.BytesIO(file_bytes)).convert("RGB")
+            return _ocr_pil_image(img)
+        except Exception:
+            return ""
+
+    if ext != ".pdf":
+        return ""
+
+    text = ""
+    try:
+        reader = PdfReader(io.BytesIO(file_bytes))
+        text = "\n".join((page.extract_text() or "") for page in reader.pages)
+    except Exception:
+        text = ""
+
+    if len(text.strip()) >= 30 or not HAS_LOCAL_OCR:
+        return text
+
+    try:
+        pdf = pdfium.PdfDocument(file_bytes)
+        scale = 200 / 72.0
+        images = []
+        for i in range(len(pdf)):
+            page = pdf[i]
+            bitmap = page.render(scale=scale)
+            images.append(bitmap.to_pil())
+            page.close()
+        pdf.close()
+
+        if len(images) == 1:
+            return _ocr_pil_image(images[0])
+        with ThreadPoolExecutor(max_workers=min(4, len(images))) as pool:
+            return "\n".join(pool.map(_ocr_pil_image, images))
+    except Exception:
+        return text
 from fastapi.responses import Response
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -198,6 +260,7 @@ class ClientPayload(BaseModel):
     vat_no: Optional[str] = ""
     crn: Optional[str] = ""
     email: Optional[str] = ""
+    address: Optional[str] = ""
 
 
 class LineItemPayload(BaseModel):
@@ -217,6 +280,70 @@ class OtherExpensePayload(BaseModel):
     total: float = 0
 
 
+class RfqDocPayload(BaseModel):
+    id: Optional[str] = ""
+    label: Optional[str] = "Original"
+    file_name: Optional[str] = ""
+    quote_date: Optional[str] = ""
+    uploaded_at: Optional[str] = ""
+    is_final: bool = False
+    items: List[LineItemPayload] = []
+
+
+class RfqFinalHistoryPayload(BaseModel):
+    old_final: Optional[str] = ""
+    new_final: Optional[str] = ""
+    reason: Optional[str] = ""
+    changed_at: Optional[str] = ""
+
+
+class PoDocPayload(BaseModel):
+    id: Optional[str] = ""
+    po_no: Optional[str] = ""
+    po_date: Optional[str] = None
+    payment_gap: Optional[int] = None
+    prepared_by: Optional[str] = ""
+    prepared_email: Optional[str] = ""
+    file_name: Optional[str] = ""
+    items: List[LineItemPayload] = []
+    total_rate: float = 0
+    total_vat: float = 0
+    total_amount: float = 0
+
+
+class DeliveryDocPayload(BaseModel):
+    id: Optional[str] = ""
+    delivery_date: Optional[str] = None
+    delivery_note_no: Optional[str] = ""
+    delivery_location: Optional[str] = ""
+    delivery_charge: float = 0
+    transportation_cost: float = 0
+    file_name: Optional[str] = ""
+    items: List[LineItemPayload] = []
+    total_rate: float = 0
+    total_vat: float = 0
+    total_amount: float = 0
+
+
+class PurchaseBillPayload(BaseModel):
+    id: Optional[str] = ""
+    bill_date: Optional[str] = None
+    bill_no: Optional[str] = ""
+    payment_made_by: Optional[str] = ""
+    payment_through: Optional[str] = "By Cash"
+    file_name: Optional[str] = ""
+    items: List[LineItemPayload] = []
+    total_rate: float = 0
+    total_vat: float = 0
+    total_amount: float = 0
+
+
+class PaymentRecordPayload(BaseModel):
+    date: Optional[str] = ""
+    amount: float = 0
+    description: Optional[str] = "Payment Received"
+
+
 class EntryPayload(BaseModel):
     client_id: int
     po_no: Optional[str] = ""
@@ -230,6 +357,26 @@ class EntryPayload(BaseModel):
     other_expenses: List[OtherExpensePayload] = []
     payment_gap_days: int = 0
     amount_received: float = 0
+    rfq_docs: List[RfqDocPayload] = []
+    pos_data: List[PoDocPayload] = []
+    deliveries_data: List[DeliveryDocPayload] = []
+    purchase_bills: List[PurchaseBillPayload] = []
+    fuel_cost: float = 0
+    delivery_charge: float = 0
+    transportation_charge: float = 0
+    advance_received: float = 0
+    regular_payment_received: float = 0
+    payment_records: List[PaymentRecordPayload] = []
+    rfq_final_history: List[RfqFinalHistoryPayload] = []
+
+
+class ParseStoredDocRequest(BaseModel):
+    filename: str
+
+
+class ParseUploadedDocRequest(BaseModel):
+    filename: str
+    content_base64: str
 
 
 # ===========================
@@ -439,7 +586,7 @@ def list_clients(user: dict = Depends(get_current_user)):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute(
-            "SELECT id, client_code, name_en, name_ar, vat_no, crn, email, created_at FROM material_shifting_clients ORDER BY id DESC"
+            "SELECT id, client_code, name_en, name_ar, vat_no, crn, email, address, created_at FROM material_shifting_clients ORDER BY id DESC"
         )
         return {"success": True, "clients": cur.fetchall()}
     finally:
@@ -453,6 +600,7 @@ def list_clients(user: dict = Depends(get_current_user)):
 def create_client(payload: ClientPayload, user: dict = Depends(get_current_user)):
     if not payload.name_en or not payload.name_en.strip():
         raise HTTPException(status_code=400, detail="Client Name (English) is required.")
+    name_en = payload.name_en.strip()
 
     conn = None
     cur = None
@@ -463,17 +611,18 @@ def create_client(payload: ClientPayload, user: dict = Depends(get_current_user)
 
         cur.execute(
             """
-            INSERT INTO material_shifting_clients (client_code, name_en, name_ar, vat_no, crn, email, created_by)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
-            RETURNING id, client_code, name_en, name_ar, vat_no, crn, email
+            INSERT INTO material_shifting_clients (client_code, name_en, name_ar, vat_no, crn, email, address, created_by)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id, client_code, name_en, name_ar, vat_no, crn, email, address
             """,
             (
                 code,
-                payload.name_en.strip(),
+                name_en,
                 (payload.name_ar or "").strip(),
                 (payload.vat_no or "").strip(),
                 (payload.crn or "").strip(),
                 (payload.email or "").strip(),
+                (payload.address or "").strip(),
                 user["id"],
             ),
         )
@@ -491,6 +640,7 @@ def create_client(payload: ClientPayload, user: dict = Depends(get_current_user)
 def update_client(client_id: int, payload: ClientPayload, user: dict = Depends(get_current_user)):
     if not payload.name_en or not payload.name_en.strip():
         raise HTTPException(status_code=400, detail="Client Name (English) is required.")
+    name_en = payload.name_en.strip()
 
     conn = None
     cur = None
@@ -500,16 +650,17 @@ def update_client(client_id: int, payload: ClientPayload, user: dict = Depends(g
         cur.execute(
             """
             UPDATE material_shifting_clients
-            SET name_en = %s, name_ar = %s, vat_no = %s, crn = %s, email = %s, updated_at = CURRENT_TIMESTAMP
+            SET name_en = %s, name_ar = %s, vat_no = %s, crn = %s, email = %s, address = %s, updated_at = CURRENT_TIMESTAMP
             WHERE id = %s
-            RETURNING id, client_code, name_en, name_ar, vat_no, crn, email
+            RETURNING id, client_code, name_en, name_ar, vat_no, crn, email, address
             """,
             (
-                payload.name_en.strip(),
+                name_en,
                 (payload.name_ar or "").strip(),
                 (payload.vat_no or "").strip(),
                 (payload.crn or "").strip(),
                 (payload.email or "").strip(),
+                (payload.address or "").strip(),
                 client_id,
             ),
         )
@@ -533,12 +684,12 @@ def export_clients(user: dict = Depends(get_current_user)):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute(
-            "SELECT client_code, name_en, name_ar, vat_no, crn, email FROM material_shifting_clients ORDER BY id ASC"
+            "SELECT client_code, name_en, name_ar, vat_no, crn, email, address FROM material_shifting_clients ORDER BY id ASC"
         )
         clients = cur.fetchall()
-        headers = ["Client ID", "Client Name (English)", "Client Name (Arabic)", "VAT No", "CRN", "Email Address"]
+        headers = ["Client ID", "Client Name (English)", "Client Name (Arabic)", "VAT No", "CRN", "Email Address", "Address"]
         rows = [
-            [c["client_code"], c["name_en"], c["name_ar"], c["vat_no"], c["crn"], c["email"]]
+            [c["client_code"], c["name_en"], c["name_ar"], c["vat_no"], c["crn"], c["email"], c["address"]]
             for c in clients
         ]
         xlsx_bytes = _build_styled_excel(headers, rows, "Clients")
@@ -625,7 +776,9 @@ def list_entries(user: dict = Depends(get_current_user)):
             conn.close()
 
 
-def _compute_payment_status(del_amt: float, pay_rec: float) -> str:
+def _compute_payment_status(del_amt: float, pay_rec: float, p_date: Optional[str] = None) -> str:
+    if not p_date:
+        return "Not Delivered"
     rem_bal = round(del_amt - pay_rec, 2)
     if pay_rec == 0:
         return "Not Received"
@@ -653,16 +806,548 @@ def _compute_other_expenses_totals(expenses: List[OtherExpensePayload]):
     return cleaned, round(tot_sum, 2)
 
 
+def _sanitize_rfq_docs(rfq_docs: List[RfqDocPayload]):
+    cleaned = []
+    final_seen = False
+    for idx, doc in enumerate(rfq_docs):
+        items, t_rate, t_vat, t_amt = _compute_items_totals(doc.items)
+        is_final = bool(doc.is_final) and not final_seen
+        if is_final:
+            final_seen = True
+        cleaned.append({
+            "id": (doc.id or f"rfq_{idx + 1}").strip(),
+            "label": (doc.label or ("Original" if idx == 0 else f"Revised V{idx}")).strip(),
+            "file_name": (doc.file_name or "").strip(),
+            "quote_date": (doc.quote_date or "").strip(),
+            "uploaded_at": (doc.uploaded_at or "").strip(),
+            "is_final": is_final,
+            "items": items,
+            "total_rate": t_rate,
+            "total_vat": t_vat,
+            "total_amount": t_amt,
+        })
+    return cleaned
+
+
+def _sanitize_pos_data(pos_data: List[PoDocPayload]):
+    cleaned = []
+    all_items = []
+    po_nos = []
+    tot_rate = 0.0
+    tot_vat = 0.0
+    tot_amt = 0.0
+    first_file = ""
+    for idx, p in enumerate(pos_data):
+        items, r, v, a = _compute_items_totals(p.items)
+        pno = (p.po_no or "").strip()
+        fname = (p.file_name or "").strip()
+        if pno:
+            po_nos.append(pno)
+        if fname and not first_file:
+            first_file = fname
+        all_items.extend(items)
+        tot_rate += r
+        tot_vat += v
+        tot_amt += a
+        cleaned.append({
+            "id": (p.id or f"po_{idx + 1}").strip(),
+            "po_no": pno,
+            "po_date": (p.po_date or "").strip() or None,
+            "payment_gap": p.payment_gap,
+            "prepared_by": (p.prepared_by or "").strip(),
+            "prepared_email": (p.prepared_email or "").strip(),
+            "file_name": fname,
+            "items": items,
+            "total_rate": r,
+            "total_vat": v,
+            "total_amount": a,
+        })
+    return cleaned, ", ".join(po_nos), first_file, all_items, round(tot_rate, 2), round(tot_vat, 2), round(tot_amt, 2)
+
+
+def _sanitize_deliveries_data(deliveries_data: List[DeliveryDocPayload]):
+    cleaned = []
+    all_items = []
+    note_nos = []
+    locs = []
+    dates = []
+    tot_rate = 0.0
+    tot_vat = 0.0
+    tot_amt = 0.0
+    tot_del_charge = 0.0
+    tot_trans_cost = 0.0
+    first_file = ""
+    for idx, d in enumerate(deliveries_data):
+        items, r, v, a = _compute_items_totals(d.items)
+        dno = (d.delivery_note_no or "").strip()
+        dloc = (d.delivery_location or "").strip()
+        ddate = (d.delivery_date or "").strip() or None
+        fname = (d.file_name or "").strip()
+        d_chg = round(float(d.delivery_charge or 0), 2)
+        t_cst = round(float(d.transportation_cost or 0), 2)
+        if dno:
+            note_nos.append(dno)
+        if dloc and dloc not in locs:
+            locs.append(dloc)
+        if ddate:
+            dates.append(ddate)
+        if fname and not first_file:
+            first_file = fname
+        all_items.extend(items)
+        tot_rate += r
+        tot_vat += v
+        tot_amt += a
+        tot_del_charge += d_chg
+        tot_trans_cost += t_cst
+        cleaned.append({
+            "id": (d.id or f"del_{idx + 1}").strip(),
+            "delivery_date": ddate,
+            "delivery_note_no": dno,
+            "delivery_location": dloc,
+            "delivery_charge": d_chg,
+            "transportation_cost": t_cst,
+            "file_name": fname,
+            "items": items,
+            "total_rate": r,
+            "total_vat": v,
+            "total_amount": a,
+        })
+    latest_date = max(dates) if dates else None
+    return (
+        cleaned,
+        ", ".join(note_nos),
+        latest_date,
+        ", ".join(locs),
+        first_file,
+        all_items,
+        round(tot_rate, 2),
+        round(tot_vat, 2),
+        round(tot_amt, 2),
+        round(tot_del_charge, 2),
+        round(tot_trans_cost, 2),
+    )
+
+
+def _sanitize_purchase_bills(bills: List[PurchaseBillPayload]):
+    cleaned = []
+    tot_amt = 0.0
+    allowed_methods = {"By Cash", "By Bank", "By Card", "By Credit"}
+    for idx, b in enumerate(bills):
+        items, r, v, a = _compute_items_totals(b.items)
+        pm = (b.payment_through or "By Cash").strip()
+        if pm not in allowed_methods:
+            pm = "By Cash"
+        tot_amt += a
+        cleaned.append({
+            "id": (b.id or f"bill_{idx + 1}").strip(),
+            "bill_date": (b.bill_date or "").strip() or None,
+            "bill_no": (b.bill_no or "").strip(),
+            "payment_made_by": (b.payment_made_by or "").strip(),
+            "payment_through": pm,
+            "file_name": (b.file_name or "").strip(),
+            "items": items,
+            "total_rate": r,
+            "total_vat": v,
+            "total_amount": a,
+        })
+    return cleaned, round(tot_amt, 2)
+
+
+def _extract_entry_aggregates(payload: EntryPayload):
+    rfq_docs = _sanitize_rfq_docs(payload.rfq_docs)
+    rfq_final_history = [
+        {
+            "old_final": (h.old_final or "").strip(),
+            "new_final": (h.new_final or "").strip(),
+            "reason": (h.reason or "").strip(),
+            "changed_at": (h.changed_at or "").strip(),
+        }
+        for h in payload.rfq_final_history
+        if (h.reason or "").strip() or (h.new_final or "").strip()
+    ]
+    if rfq_docs:
+        latest_rfq = next((d for d in rfq_docs if d.get("is_final")), rfq_docs[0])
+        q_items = latest_rfq["items"]
+        q_rate = latest_rfq["total_rate"]
+        q_vat = latest_rfq["total_vat"]
+        q_amt = latest_rfq["total_amount"]
+        q_file = latest_rfq["file_name"]
+    else:
+        q_items, q_rate, q_vat, q_amt = _compute_items_totals(payload.quotation_items)
+        q_file = ""
+
+    if payload.pos_data:
+        pos_data, po_no_str, po_file, p_items, p_rate, p_vat, p_amt = _sanitize_pos_data(payload.pos_data)
+    else:
+        pos_data = []
+        po_no_str = (payload.po_no or "").strip()
+        po_file = ""
+        p_items, p_rate, p_vat, p_amt = _compute_items_totals(payload.po_items)
+
+    if payload.deliveries_data:
+        (
+            deliveries_data,
+            del_note_str,
+            latest_del_date,
+            del_loc_str,
+            del_file,
+            d_items,
+            d_rate,
+            d_vat,
+            d_amt,
+            del_chg_from_del,
+            trans_cst_from_del,
+        ) = _sanitize_deliveries_data(payload.deliveries_data)
+    else:
+        deliveries_data = []
+        del_note_str = (payload.delivery_note_no or "").strip()
+        latest_del_date = payload.delivery_date or None
+        del_loc_str = (payload.delivery_location or "").strip()
+        del_file = ""
+        d_items, d_rate, d_vat, d_amt = _compute_items_totals(payload.delivery_items)
+        del_chg_from_del = 0.0
+        trans_cst_from_del = 0.0
+
+    purchase_bills, purchase_total_amount = _sanitize_purchase_bills(payload.purchase_bills)
+
+    o_exps, o_exp_rows_tot = _compute_other_expenses_totals(payload.other_expenses)
+    fuel_cost = round(float(payload.fuel_cost or 0), 2)
+    delivery_charge = round(del_chg_from_del if del_chg_from_del > 0 else float(payload.delivery_charge or 0), 2)
+    transportation_charge = round(trans_cst_from_del if trans_cst_from_del > 0 else float(payload.transportation_charge or 0), 2)
+    o_exp_tot = round(o_exp_rows_tot + fuel_cost + delivery_charge + transportation_charge, 2)
+
+    payment_records = []
+    for pr in payload.payment_records:
+        amt = round(float(pr.amount or 0), 2)
+        desc = (pr.description or "Payment Received").strip() or "Payment Received"
+        p_dt = (pr.date or "").strip()
+        if amt != 0 or p_dt:
+            payment_records.append({"date": p_dt, "amount": amt, "description": desc})
+
+    adv_rec = round(float(payload.advance_received or 0), 2)
+    if payment_records:
+        reg_rec = round(sum(r["amount"] for r in payment_records), 2)
+    else:
+        reg_rec = round(float(payload.regular_payment_received or 0), 2)
+        if adv_rec == 0 and reg_rec == 0 and float(payload.amount_received or 0) > 0:
+            reg_rec = round(float(payload.amount_received or 0), 2)
+    amt_rec = round(adv_rec + reg_rec, 2)
+
+    p_date = _compute_payment_date(latest_del_date, payload.payment_gap_days)
+    auto_status = _compute_payment_status(d_amt, amt_rec, p_date)
+
+    return {
+        "rfq_docs": rfq_docs,
+        "q_items": q_items,
+        "q_rate": q_rate,
+        "q_vat": q_vat,
+        "q_amt": q_amt,
+        "q_file": q_file,
+        "pos_data": pos_data,
+        "po_no_str": po_no_str,
+        "po_file": po_file,
+        "p_items": p_items,
+        "p_rate": p_rate,
+        "p_vat": p_vat,
+        "p_amt": p_amt,
+        "deliveries_data": deliveries_data,
+        "del_note_str": del_note_str,
+        "latest_del_date": latest_del_date,
+        "del_loc_str": del_loc_str,
+        "del_file": del_file,
+        "d_items": d_items,
+        "d_rate": d_rate,
+        "d_vat": d_vat,
+        "d_amt": d_amt,
+        "purchase_bills": purchase_bills,
+        "purchase_total_amount": purchase_total_amount,
+        "o_exps": o_exps,
+        "fuel_cost": fuel_cost,
+        "delivery_charge": delivery_charge,
+        "transportation_charge": transportation_charge,
+        "o_exp_tot": o_exp_tot,
+        "adv_rec": adv_rec,
+        "reg_rec": reg_rec,
+        "amt_rec": amt_rec,
+        "payment_records": payment_records,
+        "rfq_final_history": rfq_final_history,
+        "p_date": p_date,
+        "auto_status": auto_status,
+    }
+
+
+def _parse_num(val) -> float:
+    if val is None:
+        return 0.0
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = re.sub(r"[^0-9.\-]", "", str(val).replace(",", ""))
+    try:
+        return float(s) if s else 0.0
+    except Exception:
+        return 0.0
+
+
+def _parse_document_items_bytes(file_bytes: bytes, filename: str, cur=None, pre_text: Optional[str] = None) -> List[dict]:
+    ext = os.path.splitext(filename or "")[1].lower()
+    items = []
+
+    if ext in (".xlsx", ".xls"):
+        wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True)
+        ws = wb.active
+        rows = list(ws.iter_rows(values_only=True))
+        header_idx = None
+        col_map = {}
+        for idx, r in enumerate(rows[:30]):
+            cells = [str(c or "").strip().lower() for c in r]
+            joined = " ".join(cells)
+            if any(k in joined for k in ("description", "item", "qty", "quantity", "rate", "price", "amount", "total")):
+                header_idx = idx
+                for c_i, h in enumerate(cells):
+                    if not h:
+                        continue
+                    if "item_no" not in col_map and any(k in h for k in ("item no", "item code", "code", "part no", "sku")):
+                        col_map["item_no"] = c_i
+                    elif "item_name" not in col_map and any(k in h for k in ("description", "item name", "particular", "material", "product", "item")):
+                        col_map["item_name"] = c_i
+                    elif "quantity" not in col_map and any(k in h for k in ("qty", "quantity", "qnty")):
+                        col_map["quantity"] = c_i
+                    elif "rate" not in col_map and any(k in h for k in ("rate", "unit price", "price", "u.price", "cost")):
+                        col_map["rate"] = c_i
+                    elif "vat_percent" not in col_map and ("vat %" in h or "tax %" in h or h == "vat%"):
+                        col_map["vat_percent"] = c_i
+                    elif "vat_amount" not in col_map and ("vat" in h or "tax" in h):
+                        col_map["vat_amount"] = c_i
+                    elif "amount" not in col_map and any(k in h for k in ("total", "amount", "net")):
+                        col_map["amount"] = c_i
+                break
+
+        if header_idx is not None and "item_name" in col_map:
+            for r in rows[header_idx + 1:]:
+                if not r:
+                    continue
+                name = str(r[col_map["item_name"]] or "").strip() if col_map["item_name"] < len(r) else ""
+                if not name or name.lower() in ("total", "sub total", "subtotal", "grand total", "vat total"):
+                    continue
+                item_no = str(r[col_map["item_no"]] or "").strip() if "item_no" in col_map and col_map["item_no"] < len(r) else ""
+                qty = _parse_num(r[col_map["quantity"]]) if "quantity" in col_map and col_map["quantity"] < len(r) else 1.0
+                rate = _parse_num(r[col_map["rate"]]) if "rate" in col_map and col_map["rate"] < len(r) else 0.0
+                vat_pct = _parse_num(r[col_map["vat_percent"]]) if "vat_percent" in col_map and col_map["vat_percent"] < len(r) else 15.0
+                if vat_pct <= 0 and "vat_amount" in col_map and qty * rate > 0:
+                    v_amt = _parse_num(r[col_map["vat_amount"]]) if col_map["vat_amount"] < len(r) else 0.0
+                    vat_pct = round((v_amt / (qty * rate)) * 100, 2) if v_amt > 0 else 0.0
+                if rate == 0 and "amount" in col_map and qty > 0:
+                    raw_amt = _parse_num(r[col_map["amount"]]) if col_map["amount"] < len(r) else 0.0
+                    if raw_amt > 0:
+                        rate = round(raw_amt / (qty * (1 + vat_pct / 100.0)), 2)
+                base = round(qty * rate, 2)
+                vat_amt = round(base * (vat_pct / 100.0), 2)
+                amt = round(base + vat_amt, 2)
+                items.append({
+                    "item_no": item_no,
+                    "item_name": name,
+                    "quantity": qty or 1.0,
+                    "rate": rate,
+                    "vat_percent": vat_pct,
+                    "vat_amount": vat_amt,
+                    "amount": amt,
+                })
+
+    elif ext in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        full_text = pre_text if pre_text is not None else _extract_doc_text_fast(file_bytes, filename)
+        num_pat = r"(?:\d{1,3}(?:,\d{3})*|\d+)(?:\.\d+)?"
+        dec_pat = r"(?:\d{1,3}(?:,\d{3})*|\d+)\.\d{2}"
+        unit_pat = r"(?:pcs|ctn|nos|unit|ea|kg|ton|m|set|lot|box|roll|bag|trip|load)"
+        raw_lines = [re.sub(r"\s+", " ", l).strip() for l in full_text.splitlines() if l.strip()]
+        buf = ""
+        for l in raw_lines:
+            low = l.lower()
+            if re.fullmatch(unit_pat, low, re.I):
+                continue
+            if any(h in low for h in ("sub total", "subtotal", "grand total", "total amount", "net total", "amount in words")):
+                buf = ""
+                continue
+            if any(h in low for h in ("item name", "description", "tax %")) and ("qty" in low or "rate" in low):
+                buf = ""
+                continue
+            buf = (buf + " " + l).strip() if buf else l
+
+            m5 = re.match(
+                rf"^(?:\d{{1,3}}\s+)?(.+?)\s+({dec_pat})(?:\s+{unit_pat})?\s+({dec_pat})\s+({dec_pat})%?\s+({dec_pat})\s+({dec_pat})$",
+                buf,
+                re.IGNORECASE,
+            )
+            if m5:
+                desc = m5.group(1).strip(" -|:")
+                qty = _parse_num(m5.group(2))
+                rate = _parse_num(m5.group(3))
+                vat_pct = _parse_num(m5.group(4))
+                tax_amt = _parse_num(m5.group(5))
+                amt_col = _parse_num(m5.group(6))
+                base = round(qty * rate, 2)
+                if len(desc) >= 2 and qty > 0 and vat_pct <= 100 and (abs(base - amt_col) <= 1.0 or abs(base + tax_amt - amt_col) <= 1.0):
+                    vat_amt = round(base * (vat_pct / 100.0), 2)
+                    items.append({
+                        "item_no": "",
+                        "item_name": desc,
+                        "quantity": qty,
+                        "rate": rate,
+                        "vat_percent": vat_pct,
+                        "vat_amount": vat_amt,
+                        "amount": round(base + vat_amt, 2),
+                    })
+                    buf = ""
+                    continue
+
+            m3 = re.match(
+                rf"^(?:\d{{1,3}}\s+)?(.+?)\s+({num_pat})(?:\s+{unit_pat})?\s+({dec_pat})\s+({dec_pat})$",
+                buf,
+                re.IGNORECASE,
+            )
+            if m3:
+                desc = m3.group(1).strip(" -|:")
+                qty = _parse_num(m3.group(2))
+                rate = _parse_num(m3.group(3))
+                tot = _parse_num(m3.group(4))
+                base = round(qty * rate, 2)
+                if len(desc) >= 2 and qty > 0 and tot > 0 and (abs(base - tot) <= 1.0 or abs(round(base * 1.15, 2) - tot) <= 1.0):
+                    vat_pct = 15.0 if abs(tot - round(base * 1.15, 2)) <= 1.0 else 0.0
+                    vat_amt = round(base * (vat_pct / 100.0), 2)
+                    items.append({
+                        "item_no": "",
+                        "item_name": desc,
+                        "quantity": qty,
+                        "rate": rate,
+                        "vat_percent": vat_pct,
+                        "vat_amount": vat_amt,
+                        "amount": round(base + vat_amt, 2),
+                    })
+                    buf = ""
+                    continue
+
+            if len(buf) > 220:
+                buf = l
+
+    if cur and items:
+        for it in items:
+            if not it["item_no"] and it["item_name"]:
+                cur.execute(
+                    "SELECT item_no, item_name FROM material_shifting_items WHERE LOWER(TRIM(item_name)) = LOWER(%s) LIMIT 1",
+                    (it["item_name"],),
+                )
+                row = cur.fetchone()
+                if row:
+                    it["item_no"] = row["item_no"]
+                    it["item_name"] = row["item_name"]
+                else:
+                    new_code = _generate_next_item_no(cur)
+                    cur.execute(
+                        "INSERT INTO material_shifting_items (item_no, item_name) VALUES (%s, %s) RETURNING item_no",
+                        (new_code, it["item_name"]),
+                    )
+                    it["item_no"] = cur.fetchone()["item_no"]
+        if cur.connection:
+            cur.connection.commit()
+    return items
+
+
+def _extract_quote_date_bytes(file_bytes: bytes, filename: str, pre_text: Optional[str] = None) -> str:
+    ext = os.path.splitext(filename or "")[1].lower()
+    if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        return ""
+    try:
+        text = pre_text if pre_text is not None else _extract_doc_text_fast(file_bytes, filename)
+        m = re.search(
+            r"Quote\s*Date\s*[:\-]?\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})",
+            text,
+            re.IGNORECASE,
+        )
+        if not m:
+            return ""
+        raw_dt = re.sub(r"\s+", " ", m.group(1)).strip()
+        for fmt in ("%d %b %Y", "%d %B %Y", "%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y"):
+            try:
+                return datetime.strptime(raw_dt, fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                continue
+    except Exception:
+        pass
+    return ""
+
+
+@router.post("/parse-doc")
+def parse_uploaded_doc(
+    payload: ParseUploadedDocRequest,
+    user: dict = Depends(get_current_user),
+):
+    try:
+        raw_b64 = payload.content_base64.split(",", 1)[-1]
+        content = base64.b64decode(raw_b64)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 file content.")
+    if len(content) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large (max 25MB).")
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        doc_text = _extract_doc_text_fast(content, payload.filename or "")
+        items = _parse_document_items_bytes(content, payload.filename or "", cur, pre_text=doc_text)
+        quote_date = _extract_quote_date_bytes(content, payload.filename or "", pre_text=doc_text)
+        return {
+            "success": True,
+            "items": items,
+            "quote_date": quote_date,
+            "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+        }
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.post("/parse-stored-doc")
+def parse_stored_doc(
+    payload: ParseStoredDocRequest,
+    user: dict = Depends(get_current_user),
+):
+    upload_root = os.path.realpath(os.path.join(PUBLIC_ROOT, "uploads", "Material_Shifting"))
+    safe_name = os.path.basename((payload.filename or "").strip())
+    if not safe_name:
+        raise HTTPException(status_code=400, detail="Filename is required.")
+    target_path = os.path.realpath(os.path.join(upload_root, safe_name))
+    if not target_path.startswith(upload_root + os.sep) or not os.path.isfile(target_path):
+        raise HTTPException(status_code=404, detail="Stored file not found.")
+
+    with open(target_path, "rb") as f:
+        content = f.read()
+
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        doc_text = _extract_doc_text_fast(content, safe_name)
+        items = _parse_document_items_bytes(content, safe_name, cur, pre_text=doc_text)
+        quote_date = _extract_quote_date_bytes(content, safe_name, pre_text=doc_text)
+        return {
+            "success": True,
+            "items": items,
+            "quote_date": quote_date,
+            "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+        }
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
 @router.post("/entries")
 def create_entry(payload: EntryPayload, user: dict = Depends(get_current_user)):
-    p_items, p_rate, p_vat, p_amt = _compute_items_totals(payload.po_items)
-    q_items, q_rate, q_vat, q_amt = _compute_items_totals(payload.quotation_items)
-    d_items, d_rate, d_vat, d_amt = _compute_items_totals(payload.delivery_items)
-    o_exps, o_exp_tot = _compute_other_expenses_totals(payload.other_expenses)
-    p_date = _compute_payment_date(payload.delivery_date, payload.payment_gap_days)
-    amt_rec = round(float(payload.amount_received or 0), 2)
-    auto_status = _compute_payment_status(d_amt, amt_rec)
-
+    agg = _extract_entry_aggregates(payload)
     conn = None
     cur = None
     try:
@@ -675,41 +1360,71 @@ def create_entry(payload: EntryPayload, user: dict = Depends(get_current_user)):
         cur.execute(
             """
             INSERT INTO material_shifting_entries (
-                client_id, po_no, po_items, po_total_rate, po_total_vat, po_total_amount,
-                quote_no, quotation_items, quotation_total_rate, quotation_total_vat, quotation_total_amount,
-                delivery_note_no, delivery_date, delivery_location,
+                client_id, po_no, po_file, po_items, po_total_rate, po_total_vat, po_total_amount,
+                quote_no, quote_file, quotation_items, quotation_total_rate, quotation_total_vat, quotation_total_amount,
+                delivery_note_no, delivery_date, delivery_location, delivery_note_file,
                 delivery_items, delivery_total_rate, delivery_total_vat, delivery_total_amount,
                 other_expenses, other_exp_total_amount,
-                payment_gap_days, payment_date, payment_status, amount_received, created_by
+                payment_gap_days, payment_date, payment_status, amount_received,
+                rfq_docs, pos_data, deliveries_data, purchase_bills, purchase_total_amount,
+                fuel_cost, delivery_charge, transportation_charge,
+                advance_received, regular_payment_received, payment_records, rfq_final_history,
+                created_by
             )
-            VALUES (%s, %s, %s::jsonb, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s)
+            VALUES (
+                %s, %s, %s, %s::jsonb, %s, %s, %s,
+                %s, %s, %s::jsonb, %s, %s, %s,
+                %s, %s, %s, %s,
+                %s::jsonb, %s, %s, %s,
+                %s::jsonb, %s,
+                %s, %s, %s, %s,
+                %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s,
+                %s, %s, %s,
+                %s, %s, %s::jsonb, %s::jsonb,
+                %s
+            )
             RETURNING *
             """,
             (
                 payload.client_id,
-                (payload.po_no or "").strip(),
-                json.dumps(p_items),
-                p_rate,
-                p_vat,
-                p_amt,
+                agg["po_no_str"],
+                agg["po_file"] or None,
+                json.dumps(agg["p_items"]),
+                agg["p_rate"],
+                agg["p_vat"],
+                agg["p_amt"],
                 (payload.quote_no or "").strip(),
-                json.dumps(q_items),
-                q_rate,
-                q_vat,
-                q_amt,
-                (payload.delivery_note_no or "").strip(),
-                payload.delivery_date or None,
-                (payload.delivery_location or "").strip(),
-                json.dumps(d_items),
-                d_rate,
-                d_vat,
-                d_amt,
-                json.dumps(o_exps),
-                o_exp_tot,
+                agg["q_file"] or None,
+                json.dumps(agg["q_items"]),
+                agg["q_rate"],
+                agg["q_vat"],
+                agg["q_amt"],
+                agg["del_note_str"],
+                agg["latest_del_date"],
+                agg["del_loc_str"],
+                agg["del_file"] or None,
+                json.dumps(agg["d_items"]),
+                agg["d_rate"],
+                agg["d_vat"],
+                agg["d_amt"],
+                json.dumps(agg["o_exps"]),
+                agg["o_exp_tot"],
                 int(payload.payment_gap_days or 0),
-                p_date,
-                auto_status,
-                amt_rec,
+                agg["p_date"],
+                agg["auto_status"],
+                agg["amt_rec"],
+                json.dumps(agg["rfq_docs"]),
+                json.dumps(agg["pos_data"]),
+                json.dumps(agg["deliveries_data"]),
+                json.dumps(agg["purchase_bills"]),
+                agg["purchase_total_amount"],
+                agg["fuel_cost"],
+                agg["delivery_charge"],
+                agg["transportation_charge"],
+                agg["adv_rec"],
+                agg["reg_rec"],
+                json.dumps(agg["payment_records"]),
+                json.dumps(agg["rfq_final_history"]),
                 user["id"],
             ),
         )
@@ -725,14 +1440,7 @@ def create_entry(payload: EntryPayload, user: dict = Depends(get_current_user)):
 
 @router.put("/entries/{entry_id}")
 def update_entry(entry_id: int, payload: EntryPayload, user: dict = Depends(get_current_user)):
-    p_items, p_rate, p_vat, p_amt = _compute_items_totals(payload.po_items)
-    q_items, q_rate, q_vat, q_amt = _compute_items_totals(payload.quotation_items)
-    d_items, d_rate, d_vat, d_amt = _compute_items_totals(payload.delivery_items)
-    o_exps, o_exp_tot = _compute_other_expenses_totals(payload.other_expenses)
-    p_date = _compute_payment_date(payload.delivery_date, payload.payment_gap_days)
-    amt_rec = round(float(payload.amount_received or 0), 2)
-    auto_status = _compute_payment_status(d_amt, amt_rec)
-
+    agg = _extract_entry_aggregates(payload)
     conn = None
     cur = None
     try:
@@ -741,41 +1449,60 @@ def update_entry(entry_id: int, payload: EntryPayload, user: dict = Depends(get_
         cur.execute(
             """
             UPDATE material_shifting_entries
-            SET client_id = %s, po_no = %s, po_items = %s::jsonb, po_total_rate = %s, po_total_vat = %s, po_total_amount = %s,
-                quote_no = %s, quotation_items = %s::jsonb, quotation_total_rate = %s, quotation_total_vat = %s, quotation_total_amount = %s,
-                delivery_note_no = %s, delivery_date = %s, delivery_location = %s,
+            SET client_id = %s,
+                po_no = %s, po_file = COALESCE(%s, po_file), po_items = %s::jsonb, po_total_rate = %s, po_total_vat = %s, po_total_amount = %s,
+                quote_no = %s, quote_file = COALESCE(%s, quote_file), quotation_items = %s::jsonb, quotation_total_rate = %s, quotation_total_vat = %s, quotation_total_amount = %s,
+                delivery_note_no = %s, delivery_date = %s, delivery_location = %s, delivery_note_file = COALESCE(%s, delivery_note_file),
                 delivery_items = %s::jsonb, delivery_total_rate = %s, delivery_total_vat = %s, delivery_total_amount = %s,
                 other_expenses = %s::jsonb, other_exp_total_amount = %s,
                 payment_gap_days = %s, payment_date = %s, payment_status = %s, amount_received = %s,
+                rfq_docs = %s::jsonb, pos_data = %s::jsonb, deliveries_data = %s::jsonb, purchase_bills = %s::jsonb, purchase_total_amount = %s,
+                fuel_cost = %s, delivery_charge = %s, transportation_charge = %s,
+                advance_received = %s, regular_payment_received = %s, payment_records = %s::jsonb, rfq_final_history = %s::jsonb,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = %s
             RETURNING *
             """,
             (
                 payload.client_id,
-                (payload.po_no or "").strip(),
-                json.dumps(p_items),
-                p_rate,
-                p_vat,
-                p_amt,
+                agg["po_no_str"],
+                agg["po_file"] or None,
+                json.dumps(agg["p_items"]),
+                agg["p_rate"],
+                agg["p_vat"],
+                agg["p_amt"],
                 (payload.quote_no or "").strip(),
-                json.dumps(q_items),
-                q_rate,
-                q_vat,
-                q_amt,
-                (payload.delivery_note_no or "").strip(),
-                payload.delivery_date or None,
-                (payload.delivery_location or "").strip(),
-                json.dumps(d_items),
-                d_rate,
-                d_vat,
-                d_amt,
-                json.dumps(o_exps),
-                o_exp_tot,
+                agg["q_file"] or None,
+                json.dumps(agg["q_items"]),
+                agg["q_rate"],
+                agg["q_vat"],
+                agg["q_amt"],
+                agg["del_note_str"],
+                agg["latest_del_date"],
+                agg["del_loc_str"],
+                agg["del_file"] or None,
+                json.dumps(agg["d_items"]),
+                agg["d_rate"],
+                agg["d_vat"],
+                agg["d_amt"],
+                json.dumps(agg["o_exps"]),
+                agg["o_exp_tot"],
                 int(payload.payment_gap_days or 0),
-                p_date,
-                auto_status,
-                amt_rec,
+                agg["p_date"],
+                agg["auto_status"],
+                agg["amt_rec"],
+                json.dumps(agg["rfq_docs"]),
+                json.dumps(agg["pos_data"]),
+                json.dumps(agg["deliveries_data"]),
+                json.dumps(agg["purchase_bills"]),
+                agg["purchase_total_amount"],
+                agg["fuel_cost"],
+                agg["delivery_charge"],
+                agg["transportation_charge"],
+                agg["adv_rec"],
+                agg["reg_rec"],
+                json.dumps(agg["payment_records"]),
+                json.dumps(agg["rfq_final_history"]),
                 entry_id,
             ),
         )
@@ -808,11 +1535,36 @@ def delete_entry(
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute("DELETE FROM material_shifting_entries WHERE id = %s RETURNING id", (entry_id,))
+        cur.execute(
+            """
+            DELETE FROM material_shifting_entries
+            WHERE id = %s
+            RETURNING id, po_file, quote_file, delivery_note_file, rfq_docs, pos_data, deliveries_data, purchase_bills
+            """,
+            (entry_id,),
+        )
         deleted = cur.fetchone()
         if not deleted:
             raise HTTPException(status_code=404, detail="Entry not found.")
         conn.commit()
+
+        upload_root = os.path.realpath(os.path.join(PUBLIC_ROOT, "uploads", "Material_Shifting"))
+        files_to_remove = set()
+        for col in ("po_file", "quote_file", "delivery_note_file"):
+            if deleted.get(col):
+                files_to_remove.add(deleted[col])
+        for arr_col in ("rfq_docs", "pos_data", "deliveries_data", "purchase_bills"):
+            for item in (deleted.get(arr_col) or []):
+                if isinstance(item, dict) and item.get("file_name"):
+                    files_to_remove.add(item["file_name"])
+        for fname in files_to_remove:
+            target = os.path.realpath(os.path.join(upload_root, os.path.basename(str(fname))))
+            if target.startswith(upload_root + os.sep) and os.path.isfile(target):
+                try:
+                    os.unlink(target)
+                except Exception:
+                    pass
+
         return {"success": True}
     finally:
         if cur:
@@ -838,12 +1590,12 @@ def export_entries(user: dict = Depends(get_current_user)):
         )
         entries = cur.fetchall()
         headers = [
-            "Client ID", "Client Name", "PO No", "PO File",
-            "Quote No", "Quote File", "Quotation Amount",
-            "Delivery Note No", "Delivery Date", "Delivery Location", "Delivery Note",
-            "Delivery Amount", "Gap (Days)", "Payment Date",
-            "Remaining Gap", "Payment Status", "Payment Received", "Remaining Balance",
-            "Purchase Cost", "Other Exp", "Total Cost", "Profit / Loss"
+            "Client ID", "Client Name", "RFQ No", "Quotation Date", "RFQ Docs", "RFQ Amount",
+            "PO No", "PO Date", "Prepared By", "Email ID", "PO Docs", "PO Amount",
+            "Delivery Note No", "Delivery Date", "Delivery Location", "Delivery Docs", "Delivery Amount",
+            "Gap (Days)", "Payment Date", "Remaining Gap", "Payment Status",
+            "Advance Received", "Payment Received", "Total Received", "Remaining Balance",
+            "Purchase Cost", "Transportation", "Fuel", "Other Exp", "Total Cost", "Profit / Loss"
         ]
         today_dt = date.today()
         rows = []
@@ -860,13 +1612,18 @@ def export_entries(user: dict = Depends(get_current_user)):
 
             rem_gap_days = (p_obj - today_dt).days if p_obj else 0
             del_amt = round(float(e.get("delivery_total_amount") or 0), 2)
-            pay_rec = round(float(e.get("amount_received") or 0), 2)
+            adv_rec = round(float(e.get("advance_received") or 0), 2)
+            reg_rec = round(float(e.get("regular_payment_received") or 0), 2)
+            pay_rec = round(float(e.get("amount_received") or (adv_rec + reg_rec)), 2)
             rem_bal = round(del_amt - pay_rec, 2)
-            pur_cost = round(float(e.get("po_total_amount") or 0), 2)
-            oth_exp = round(float(e.get("other_exp_total_amount") or 0), 2)
-            tot_cost = round(pur_cost + oth_exp, 2)
+            pur_cost = round(float(e.get("purchase_total_amount") or 0), 2)
+            trans_cost = round(float(e.get("transportation_charge") or 0), 2)
+            fuel_cost = round(float(e.get("fuel_cost") or 0), 2)
+            oth_exp_total = round(float(e.get("other_exp_total_amount") or 0), 2)
+            oth_exp = max(0.0, round(oth_exp_total - trans_cost - fuel_cost, 2))
+            tot_cost = round(pur_cost + trans_cost + fuel_cost + oth_exp, 2)
             pnl = round(pay_rec - tot_cost, 2)
-            auto_status = _compute_payment_status(del_amt, pay_rec)
+            auto_status = _compute_payment_status(del_amt, pay_rec, p_date)
 
             if p_obj and rem_gap_days <= 0:
                 rem_gap_label = "Settled" if rem_bal <= 0 else "Outstanding"
@@ -887,26 +1644,44 @@ def export_entries(user: dict = Depends(get_current_user)):
                     fill_hex = "EDED2D"
             row_styles.append((fill_hex, font_hex, pnl))
 
+            rfq_docs = e.get("rfq_docs") or []
+            active_rfq = next((d for d in rfq_docs if d.get("is_final")), rfq_docs[0]) if rfq_docs else None
+            rfq_q_date = (active_rfq.get("quote_date") or "") if active_rfq else ""
+            pos_data = e.get("pos_data") or []
+            del_data = e.get("deliveries_data") or []
+            po_dates_str = ", ".join([str(p.get("po_date") or "") for p in pos_data if p.get("po_date")])
+            po_prep_str = ", ".join([str(p.get("prepared_by") or "") for p in pos_data if p.get("prepared_by")])
+            po_email_str = ", ".join([str(p.get("prepared_email") or "") for p in pos_data if p.get("prepared_email")])
+
             rows.append([
                 e["client_code"],
                 e["client_name_en"],
-                e.get("po_no") or "",
-                "Uploaded" if e.get("po_file") else "Pending",
                 e.get("quote_no") or "",
-                "Uploaded" if e.get("quote_file") else "Pending",
+                rfq_q_date,
+                f"{len(rfq_docs)} Doc(s)" if rfq_docs else ("Uploaded" if e.get("quote_file") else "Pending"),
                 float(e.get("quotation_total_amount") or 0),
+                e.get("po_no") or "",
+                po_dates_str,
+                po_prep_str,
+                po_email_str,
+                f"{len(pos_data)} Doc(s)" if pos_data else ("Uploaded" if e.get("po_file") else "Pending"),
+                float(e.get("po_total_amount") or 0),
                 e.get("delivery_note_no") or "",
                 d_date,
                 e.get("delivery_location") or "",
-                "Uploaded" if e.get("delivery_note_file") else "Pending",
+                f"{len(del_data)} Doc(s)" if del_data else ("Uploaded" if e.get("delivery_note_file") else "Pending"),
                 del_amt,
                 int(e.get("payment_gap_days") or 0),
                 p_date,
                 rem_gap_label,
                 auto_status,
+                adv_rec,
+                reg_rec,
                 pay_rec,
                 rem_bal,
                 pur_cost,
+                trans_cost,
+                fuel_cost,
                 oth_exp,
                 tot_cost,
                 pnl,
@@ -934,7 +1709,7 @@ def export_entries(user: dict = Depends(get_current_user)):
             cell.border = thin_border
         ws.row_dimensions[1].height = 24
 
-        numeric_cols = {7, 12, 13, 17, 18, 19, 20, 21, 22}
+        numeric_cols = {6, 12, 17, 18, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31}
         for r_idx, row in enumerate(rows, start=2):
             ws.append([_safe_excel_cell(v) for v in row])
             fill_hex, font_hex, pnl_val = row_styles[r_idx - 2]
@@ -944,7 +1719,7 @@ def export_entries(user: dict = Depends(get_current_user)):
                 cell = ws.cell(row=r_idx, column=c_idx)
                 cell.font = row_font
                 cell.border = thin_border
-                if c_idx == 22:
+                if c_idx == 31:
                     if pnl_val > 0:
                         cell.fill = PatternFill(start_color="47D359", end_color="47D359", fill_type="solid")
                         cell.font = Font(name="Calibri", size=10, bold=True, color="000000")
@@ -954,7 +1729,7 @@ def export_entries(user: dict = Depends(get_current_user)):
                 elif row_fill:
                     cell.fill = row_fill
                 if c_idx in numeric_cols:
-                    cell.number_format = "0" if c_idx == 13 else "#,##0.00"
+                    cell.number_format = "0" if c_idx == 18 else "#,##0.00"
                     cell.alignment = Alignment(horizontal="right", vertical="center")
                 else:
                     cell.alignment = Alignment(horizontal="left", vertical="center")
@@ -1143,7 +1918,7 @@ def export_master_items(user: dict = Depends(get_current_user)):
 
 def _build_client_statement_data(cur, client_id: int, start_date: str, end_date: str):
     cur.execute(
-        "SELECT id, client_code, name_en, name_ar, vat_no, crn, email FROM material_shifting_clients WHERE id = %s",
+        "SELECT id, client_code, name_en, name_ar, vat_no, crn, email, address FROM material_shifting_clients WHERE id = %s",
         (client_id,),
     )
     client = cur.fetchone()
@@ -1152,43 +1927,168 @@ def _build_client_statement_data(cur, client_id: int, start_date: str, end_date:
 
     cur.execute(
         """
-        SELECT id, po_no, quote_no, delivery_note_no, delivery_date, delivery_location,
-               delivery_total_amount, payment_date, amount_received
+        SELECT id, po_no, po_total_amount, quote_no, quotation_total_amount, rfq_docs, pos_data,
+               delivery_note_no, delivery_date, delivery_location, delivery_total_amount, deliveries_data,
+               other_expenses, other_exp_total_amount, fuel_cost, delivery_charge, transportation_charge,
+               payment_date, amount_received, payment_records
         FROM material_shifting_entries
         WHERE client_id = %s
-          AND (
-              (delivery_date IS NOT NULL AND delivery_date BETWEEN %s AND %s)
-              OR (payment_date IS NOT NULL AND payment_date BETWEEN %s AND %s)
-          )
-        ORDER BY COALESCE(delivery_date, payment_date) ASC, id ASC
+        ORDER BY id ASC
         """,
-        (client_id, start_date, end_date, start_date, end_date),
+        (client_id,),
     )
     entries = cur.fetchall()
     rows = []
     tot_dr = 0.0
     tot_cr = 0.0
 
+    def _fmt_dt(val):
+        if isinstance(val, (date, datetime)):
+            return val.strftime("%Y-%m-%d")
+        s = str(val or "").strip()
+        return s[:10] if len(s) >= 10 and s[4:5] == "-" and s[7:8] == "-" else ""
+
     for e in entries:
-        d_no = (e.get("delivery_note_no") or "").strip() or f"Entry-{e['id']}"
+        rfq_val = (e.get("quote_no") or "").strip() or f"Entry-{e['id']}"
+        d_no = (e.get("delivery_note_no") or "").strip() or rfq_val
         loc = (e.get("delivery_location") or "").strip()
-        d_date = e["delivery_date"].strftime("%Y-%m-%d") if isinstance(e.get("delivery_date"), date) else (e.get("delivery_date") or "")
-        p_date = e["payment_date"].strftime("%Y-%m-%d") if isinstance(e.get("payment_date"), date) else (e.get("payment_date") or d_date)
-        del_amt = round(float(e.get("delivery_total_amount") or 0), 2)
+        d_date = _fmt_dt(e.get("delivery_date"))
+        p_date = _fmt_dt(e.get("payment_date"))
+
+        rfq_docs = e.get("rfq_docs") or []
+        final_rfq = next((d for d in rfq_docs if isinstance(d, dict) and d.get("is_final")), None)
+        rfq_lbl = (final_rfq.get("label") or "").strip() if final_rfq else ""
+        rfq_dt = _fmt_dt(final_rfq.get("quote_date")) if final_rfq else ""
+
+        pos_data = e.get("pos_data") or []
+        first_po_dt = ""
+        po_nos = []
+        for p in pos_data:
+            pno = (p.get("po_no") or "").strip()
+            pdt = _fmt_dt(p.get("po_date"))
+            if pdt and not first_po_dt:
+                first_po_dt = pdt
+            if pno:
+                po_nos.append(pno)
+        po_summary = ", ".join(po_nos) if po_nos else ((e.get("po_no") or "").strip() or "-")
+        base_dt = rfq_dt or first_po_dt or d_date or p_date
+
+        # 1. Final QT -> Dr (Set as Final koduthal maathram)
+        if final_rfq:
+            q_amt = round(float(final_rfq.get("total_amount") or 0), 2)
+            if q_amt <= 0:
+                q_amt = round(float(e.get("quotation_total_amount") or 0), 2)
+            qt_dt = rfq_dt or first_po_dt or d_date
+            if q_amt > 0 and ((not qt_dt) or (start_date <= qt_dt <= end_date)):
+                lbl_txt = f" ({rfq_lbl})" if rfq_lbl else ""
+                rows.append({
+                    "date": qt_dt or "-",
+                    "description": f"Final QT: {rfq_val}{lbl_txt}",
+                    "dr": q_amt,
+                    "cr": 0.0,
+                })
+                tot_dr += q_amt
+
+        # 2. Purchase Order -> Cr
+        if pos_data:
+            for p in pos_data:
+                pno = (p.get("po_no") or "").strip() or "-"
+                pdt = _fmt_dt(p.get("po_date")) or base_dt
+                pamt = round(float(p.get("total_amount") or 0), 2)
+                if pamt <= 0 and len(pos_data) == 1:
+                    pamt = round(float(e.get("po_total_amount") or 0), 2)
+                if pamt > 0 and ((not pdt) or (start_date <= pdt <= end_date)):
+                    rows.append({
+                        "date": pdt or "-",
+                        "description": f"Purchase Order: {pno} (RFQ: {rfq_val})",
+                        "dr": 0.0,
+                        "cr": pamt,
+                    })
+                    tot_cr += pamt
+        else:
+            pamt = round(float(e.get("po_total_amount") or 0), 2)
+            pno = (e.get("po_no") or "").strip() or "-"
+            pdt = first_po_dt or base_dt
+            if pamt > 0 and ((not pdt) or (start_date <= pdt <= end_date)):
+                rows.append({
+                    "date": pdt or "-",
+                    "description": f"Purchase Order: {pno} (RFQ: {rfq_val})",
+                    "dr": 0.0,
+                    "cr": pamt,
+                })
+                tot_cr += pamt
+
+        # 3. Delivery Note Amount -> Dr
+        deliveries_data = e.get("deliveries_data") or []
+        dlv_added = False
+        if deliveries_data:
+            for dlv in deliveries_data:
+                dlv_amt = round(float(dlv.get("total_amount") or 0), 2)
+                dlv_dt = _fmt_dt(dlv.get("delivery_date")) or d_date
+                dlv_no = (dlv.get("delivery_note_no") or "").strip() or d_no
+                dlv_loc = (dlv.get("delivery_location") or "").strip() or loc
+                if dlv_amt > 0 and ((not dlv_dt) or (start_date <= dlv_dt <= end_date)):
+                    line1 = f"Delivery Note: {dlv_no}" + (f" - {dlv_loc}" if dlv_loc else "")
+                    desc_dlv = f"{line1}\nRFQ: {rfq_val} | PO: {po_summary} | Payment Date: {p_date or '-'}"
+                    rows.append({"date": dlv_dt or "-", "description": desc_dlv, "dr": dlv_amt, "cr": 0.0})
+                    tot_dr += dlv_amt
+                    dlv_added = True
+
+        if not dlv_added:
+            del_amt = round(float(e.get("delivery_total_amount") or 0), 2)
+            if del_amt > 0 and ((not d_date) or (start_date <= d_date <= end_date)):
+                line1 = f"Delivery Note: {d_no}" + (f" - {loc}" if loc else "")
+                desc_dlv = f"{line1}\nRFQ: {rfq_val} | PO: {po_summary} | Payment Date: {p_date or '-'}"
+                rows.append({"date": d_date or "-", "description": desc_dlv, "dr": del_amt, "cr": 0.0})
+                tot_dr += del_amt
+
+        # 4. Other Expenses -> Dr (Split Narration)
+        oth_tot = round(float(e.get("other_exp_total_amount") or 0), 2)
+        exp_dt = d_date or first_po_dt or rfq_dt
+        if oth_tot > 0 and ((not exp_dt) or (start_date <= exp_dt <= end_date)):
+            splits = []
+            fuel_c = round(float(e.get("fuel_cost") or 0), 2)
+            del_c = round(float(e.get("delivery_charge") or 0), 2)
+            trans_c = round(float(e.get("transportation_charge") or 0), 2)
+            if fuel_c > 0:
+                splits.append(f"• Fuel Cost: {fuel_c:.2f}")
+            if del_c > 0:
+                splits.append(f"• Delivery Charge: {del_c:.2f}")
+            if trans_c > 0:
+                splits.append(f"• Transportation Charge: {trans_c:.2f}")
+            for ox in (e.get("other_expenses") or []):
+                ox_desc = (ox.get("description") or "Other").strip()
+                if ox_desc.lower() in ("fuel cost", "delivery charge", "transportation charge"):
+                    continue
+                ox_tot = round(float(ox.get("total") or 0), 2)
+                if ox_tot > 0:
+                    splits.append(f"• {ox_desc}: {ox_tot:.2f}")
+            narration = "\n".join(splits) if splits else ""
+            oth_desc = f"Other Expenses - {rfq_val}" + (f"\n{narration}" if narration else "")
+            rows.append({"date": exp_dt or "-", "description": oth_desc, "dr": oth_tot, "cr": 0.0})
+            tot_dr += oth_tot
+
+        # 5. Payment Received -> Cr
+        pay_records = e.get("payment_records") or []
         pay_rec = round(float(e.get("amount_received") or 0), 2)
-
-        if d_date and start_date <= d_date <= end_date:
-            line1 = f"{d_no} - {loc}" if loc else d_no
-            rfq_val = (e.get("quote_no") or "").strip() or "-"
-            po_val = (e.get("po_no") or "").strip() or "-"
-            desc_dr = f"{line1}\nRFQ = {rfq_val}, PO No = {po_val}"
-            rows.append({"date": d_date, "description": desc_dr, "dr": del_amt, "cr": 0.0})
-            tot_dr += del_amt
-
-        if pay_rec > 0 and p_date and start_date <= p_date <= end_date:
-            desc_cr = f"Payment Received - {d_no}"
-            rows.append({"date": p_date, "description": desc_cr, "dr": 0.0, "cr": pay_rec})
-            tot_cr += pay_rec
+        if pay_records:
+            for pr in pay_records:
+                pr_amt = round(float(pr.get("amount") or 0), 2)
+                pr_dt = _fmt_dt(pr.get("date")) or p_date or d_date or first_po_dt or rfq_dt
+                pr_desc = (pr.get("description") or "Payment Received").strip()
+                if pr_amt > 0 and pr_dt and start_date <= pr_dt <= end_date:
+                    rows.append({
+                        "date": pr_dt,
+                        "description": f"{pr_desc} - {rfq_val} (Payment Date: {p_date or '-'})",
+                        "dr": 0.0,
+                        "cr": pr_amt,
+                    })
+                    tot_cr += pr_amt
+        elif pay_rec > 0:
+            cr_dt = p_date or d_date or first_po_dt or rfq_dt
+            if cr_dt and start_date <= cr_dt <= end_date:
+                rows.append({"date": cr_dt, "description": f"Payment Received - {rfq_val}", "dr": 0.0, "cr": pay_rec})
+                tot_cr += pay_rec
 
     rows.sort(key=lambda r: r["date"] or "")
     tot_dr = round(tot_dr, 2)
