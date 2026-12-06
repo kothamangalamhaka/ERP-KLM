@@ -464,6 +464,15 @@
         📊 Export Excel
       </button>
 
+      <button
+        id="sendExpiryMailBtn"
+        class="btn-export"
+        style="background: #2563eb; border-color: #1d4ed8; color: #fff"
+        onclick="sendExpiryExcelMail()"
+      >
+        📧 Send Mail
+      </button>
+
       <button class="btn-back" onclick="window.location.href = 'index.html'">
         ⬅ Back to Main EQ
       </button>
@@ -834,6 +843,33 @@
         }
       }
 
+      async function sendExpiryExcelMail() {
+        const btn = document.getElementById("sendExpiryMailBtn");
+        const originalText = btn.innerHTML;
+        btn.innerHTML = "⏳ Sending...";
+        btn.disabled = true;
+        btn.style.opacity = "0.7";
+
+        try {
+          const token = localStorage.getItem("emp_token");
+          const res = await fetch("/api/we1-own-eq/send-expiry-mail", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            throw new Error(data.message || "Failed to send email.");
+          }
+          showCopyToast("✅ " + data.message);
+        } catch (err) {
+          showCopyToast("❌ Mail Error: " + err.message);
+        } finally {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+          btn.style.opacity = "1";
+        }
+      }
+
       function renderExpiryTable() {
         const cat =
           EXPIRY_CATEGORIES.find((c) => c.key === activeCategoryKey) ||
@@ -856,7 +892,9 @@
           .join("");
 
         const isIsthimaaraTab = cat.key === "isthimaara_exp";
-        const personColField = isIsthimaaraTab ? "vehicle_owner" : "driver_name";
+        const personColField = isIsthimaaraTab
+          ? "vehicle_owner"
+          : "driver_name";
         const personColHeader = isIsthimaaraTab ? "Kafil" : "Driver Name";
 
         thead.innerHTML = `
@@ -972,13 +1010,16 @@
           EXPIRY_CATEGORIES.find((c) => c.key === activeCategoryKey) ||
           EXPIRY_CATEGORIES[0];
         // Find exact record by masterId + driverLogId (supports multiple active drivers per plate)
-        const targetRow = masterExpiryData.find(
-          (item) =>
-            Number(item.id) === Number(masterId) &&
-            (driverLogId
-              ? Number(item.driver_log_id) === Number(driverLogId)
-              : !item.driver_log_id || item.driver_log_id === Number(driverLogId)),
-        ) || masterExpiryData.find((item) => Number(item.id) === Number(masterId));
+        const targetRow =
+          masterExpiryData.find(
+            (item) =>
+              Number(item.id) === Number(masterId) &&
+              (driverLogId
+                ? Number(item.driver_log_id) === Number(driverLogId)
+                : !item.driver_log_id ||
+                  item.driver_log_id === Number(driverLogId)),
+          ) ||
+          masterExpiryData.find((item) => Number(item.id) === Number(masterId));
         if (!targetRow) {
           alert("Record not found. Please refresh the page.");
           return;

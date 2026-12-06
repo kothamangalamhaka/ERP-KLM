@@ -1,6 +1,73 @@
+const fs = require("fs");
+const path = require("path");
 const pool = require("../config/db");
 const nodemailer = require("nodemailer");
 const fetch = require("node-fetch");
+
+const MAIL_STATE_FILE = path.join(__dirname, "we1_expiry_mail_state.json");
+
+function getTodayIST() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+function getLastSentDate() {
+  try {
+    if (fs.existsSync(MAIL_STATE_FILE)) {
+      const data = JSON.parse(fs.readFileSync(MAIL_STATE_FILE, "utf8"));
+      if (data && data.lastSentDate) return data.lastSentDate;
+    }
+  } catch (e) {}
+  return "2026-12-06";
+}
+
+function updateLastSentDate() {
+  try {
+    fs.writeFileSync(
+      MAIL_STATE_FILE,
+      JSON.stringify({ lastSentDate: getTodayIST() }, null, 2),
+      "utf8",
+    );
+  } catch (e) {}
+}
+
+function daysBetweenDates(fromYmd, toYmd) {
+  const [y1, m1, d1] = fromYmd.split("-").map(Number);
+  const [y2, m2, d2] = toYmd.split("-").map(Number);
+  const dt1 = new Date(y1, m1 - 1, d1);
+  const dt2 = new Date(y2, m2 - 1, d2);
+  return Math.floor((dt2.getTime() - dt1.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+async function hasAnyPendingExpiryData() {
+  try {
+    const res = await fetch(
+      "http://127.0.0.1:8001/py/api/we1-own-eq/expiry-tracker",
+    );
+    if (!res.ok) return false;
+    const json = await res.json();
+    const rows = json.data || [];
+    const keys = [
+      "iqama_expiry_days",
+      "licence_expiry_days",
+      "passport_expiry_days",
+      "eq_insurance_exp_days",
+      "fahs_mvpi_exp_days",
+      "op_card_exp_days",
+      "isthimaara_exp_days",
+    ];
+    for (const r of rows) {
+      for (const k of keys) {
+        const d = r[k];
+        if (d !== null && d !== undefined && d <= 30) {
+          return true;
+        }
+      }
+    }
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
 
 function formatDate(dateVal) {
   if (!dateVal) return "-";
@@ -89,16 +156,43 @@ async function sendTelegramMessage(text) {
   }
 }
 
-async function sendExpiryEmail(htmlTable) {
-  const toEmail = process.env.OWN_EQ_EXP_ALERT_MAIL;
+async function fetchExpiryExcelBuffer() {
+  const response = await fetch(
+    "http://127.0.0.1:8001/py/api/we1-own-eq/expiry-tracker/export",
+  );
+  if (!response.ok) {
+    throw new Error(`Python Excel export failed (${response.status})`);
+  }
+  return await response.buffer();
+}
+
+async function sendExpiryEmail(
+  htmlTable,
+  targetEmail = "we1trackco@gmail.com",
+) {
+  const envRecipients = (process.env.OWN_EQ_EXP_ALERT_MAIL || "")
+    .split(",")
+    .map((e) => e.trim())
+    .filter(Boolean);
+  const recipients = Array.from(
+    new Set([...envRecipients, targetEmail].filter(Boolean)),
+  ).join(", ");
+
   const user = process.env.EMAIL_USER;
   const pass = process.env.EMAIL_PASS;
 
-  if (!toEmail || !user || !pass) {
+  if (!recipients || !user || !pass) {
     console.warn(
-      "⚠️ Email configuration missing: OWN_EQ_EXP_ALERT_MAIL, EMAIL_USER, or EMAIL_PASS not set.",
+      "⚠️ Email configuration missing: EMAIL_USER or EMAIL_PASS not set.",
     );
     return false;
+  }
+
+  let excelBuffer = null;
+  try {
+    excelBuffer = await fetchExpiryExcelBuffer();
+  } catch (exErr) {
+    console.warn("⚠️ Could not attach Excel to expiry email:", exErr.message);
   }
 
   const transporter = nodemailer.createTransport({
@@ -106,21 +200,35 @@ async function sendExpiryEmail(htmlTable) {
     auth: { user, pass },
   });
 
+  const todayStr = new Date().toLocaleDateString("en-CA");
   const mailOptions = {
-    from: `"We1 Own Equipment Alert" <${user}>`,
-    to: toEmail,
-    subject: `⚠️ Own Equipment Expiry Alert - ${formatDate(new Date())}`,
+    from: `"We1 Track Web Admin" <${user}>`,
+    to: recipients,
+    subject: `⚠️ We1 Own Equipment Expiry Report - ${formatDate(new Date())}`,
     html: `
-      <h3>Own Equipment Expiry Alert Report</h3>
-      <p>Following equipment items are expired or expiring within 30 days:</p>
-      ${htmlTable}
+      <h3>We1 Own Equipment Expiry Alert Report</h3>
+      <p>Following equipment items are expired or expiring within 30 days (full multi-tab Excel report attached):</p>
+      ${htmlTable || "<p>Please find the attached multi-tab Expiry Report Excel.</p>"}
       <br>
-      <p style="font-size:12px; color:#666;">This is an automated system generated alert.</p>
+      <p style="font-size:12px; color:#666;">Sent by We1 Track Web Admin.</p>
     `,
+    ...(excelBuffer
+      ? {
+          attachments: [
+            {
+              filename: `We1_Own_EQ_Expiry_Tracker_${todayStr}.xlsx`,
+              content: excelBuffer,
+              contentType:
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            },
+          ],
+        }
+      : {}),
   };
 
   try {
     const info = await transporter.sendMail(mailOptions);
+    updateLastSentDate();
     console.log(
       "📧 Expiry Alert Email Sent Successfully! Message ID:",
       info.messageId,
@@ -377,13 +485,168 @@ async function checkAndSendOwnEqAlerts(isTest = false) {
       tableHtml += `</table>`;
       await sendExpiryEmail(tableHtml);
     } else {
-      console.log(
-        "ℹ️ Email not triggered (No milestone 5, 10, 15, 20, 25, 30 days met today).",
-      );
+      const lastSent = getLastSentDate();
+      const todayIst = getTodayIST();
+      const gapDays = daysBetweenDates(lastSent, todayIst);
+
+      if (gapDays >= 7) {
+        const hasData = await hasAnyPendingExpiryData();
+        if (hasData) {
+          console.log(
+            `📧 7-Day Backup Trigger (${gapDays} days since last mail): Sending Expiry Excel...`,
+          );
+          await sendExpiryExcelReportNow("we1trackco@gmail.com");
+        } else {
+          console.log(
+            "ℹ️ 7-Day Backup skipped: No expired or expiring (≤ 30 days) records found.",
+          );
+        }
+      } else {
+        console.log(
+          `ℹ️ Email not triggered (No milestone met today; ${gapDays}/7 days since last mail).`,
+        );
+      }
     }
   } catch (error) {
     console.error("❌ Error in checkAndSendOwnEqAlerts:", error.message);
   }
 }
 
-module.exports = { checkAndSendOwnEqAlerts };
+async function buildExpirySummaryHtml() {
+  try {
+    const res = await fetch(
+      "http://127.0.0.1:8001/py/api/we1-own-eq/expiry-tracker",
+    );
+    if (!res.ok) return "";
+    const json = await res.json();
+    const rows = json.data || [];
+
+    const categories = [
+      { key: "iqama_expiry", label: "IQAMA" },
+      { key: "licence_expiry", label: "Driving Licence" },
+      { key: "passport_expiry", label: "Passport" },
+      { key: "eq_insurance_exp", label: "Equipment Insurance" },
+      { key: "fahs_mvpi_exp", label: "FAHS / MVPI" },
+      { key: "op_card_exp", label: "Operation Card" },
+      { key: "isthimaara_exp", label: "Isthimaara" },
+    ];
+
+    let totalExpired = 0;
+    let totalSoon = 0;
+
+    const tableRows = categories
+      .map((cat) => {
+        let expired = 0;
+        let soon = 0;
+        for (const r of rows) {
+          const d = r[`${cat.key}_days`];
+          if (d !== null && d !== undefined) {
+            if (d < 0) expired++;
+            else if (d <= 30) soon++;
+          }
+        }
+        totalExpired += expired;
+        totalSoon += soon;
+        const catTotal = expired + soon;
+        return `
+          <tr>
+            <td style="padding:9px 12px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#0f172a;">${cat.label}</td>
+            <td style="padding:9px 12px; border-bottom:1px solid #e2e8f0; text-align:center; color:${expired > 0 ? "#dc2626" : "#64748b"}; font-weight:700;">${expired}</td>
+            <td style="padding:9px 12px; border-bottom:1px solid #e2e8f0; text-align:center; color:${soon > 0 ? "#d97706" : "#64748b"}; font-weight:700;">${soon}</td>
+            <td style="padding:9px 12px; border-bottom:1px solid #e2e8f0; text-align:center; font-weight:700; color:#0f172a;">${catTotal}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    return `
+      <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:13px; border:1px solid #cbd5e1;">
+        <thead>
+          <tr style="background:#0f172a; color:#ffffff;">
+            <th style="padding:10px 12px; text-align:left;">Document Category</th>
+            <th style="padding:10px 12px; text-align:center;">Expired</th>
+            <th style="padding:10px 12px; text-align:center;">Expiring (≤ 30 Days)</th>
+            <th style="padding:10px 12px; text-align:center;">Total Pending</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tableRows}
+          <tr style="background:#f8fafc;">
+            <td style="padding:10px 12px; font-weight:800; color:#0f172a;">Grand Total</td>
+            <td style="padding:10px 12px; text-align:center; font-weight:800; color:#dc2626;">${totalExpired}</td>
+            <td style="padding:10px 12px; text-align:center; font-weight:800; color:#d97706;">${totalSoon}</td>
+            <td style="padding:10px 12px; text-align:center; font-weight:800; color:#0f172a;">${totalExpired + totalSoon}</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    return "";
+  }
+}
+
+async function sendExpiryExcelReportNow(targetEmail = "we1trackco@gmail.com") {
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
+  if (!user || !pass) {
+    throw new Error("EMAIL_USER or EMAIL_PASS is not configured in .env");
+  }
+
+  const [excelBuffer, summaryTableHtml] = await Promise.all([
+    fetchExpiryExcelBuffer(),
+    buildExpirySummaryHtml(),
+  ]);
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: { user, pass },
+  });
+
+  const todayStr = new Date().toLocaleDateString("en-CA");
+  const displayDate = formatDate(new Date());
+  const info = await transporter.sendMail({
+    from: `"We1 Track Web Admin" <${user}>`,
+    to: targetEmail,
+    subject: `Action Required: We1 Own Equipment & Driver Document Expiry Report (${displayDate})`,
+    html: `
+      <div style="font-family:Segoe UI,Arial,sans-serif; max-width:680px; margin:0 auto; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; color:#1e293b;">
+        <div style="background:#0f172a; color:#ffffff; padding:18px 24px;">
+          <h2 style="margin:0; font-size:18px;">We1 Track — Document Renewal &amp; Expiry Notice</h2>
+          <p style="margin:4px 0 0; font-size:12px; color:#94a3b8;">Report Date: ${displayDate}</p>
+        </div>
+        <div style="padding:22px 24px; line-height:1.6; font-size:14px;">
+          <p style="margin-top:0;">Dear Team,</p>
+          <p>
+            Please find attached the consolidated multi-tab Excel report listing all <strong>expired</strong> and <strong>expiring (within 30 days)</strong> driver and equipment compliance documents.
+          </p>
+          ${summaryTableHtml}
+          <div style="background:#fef2f2; border-left:4px solid #dc2626; padding:12px 14px; border-radius:6px; margin:16px 0; font-size:13px;">
+            <strong style="color:#991b1b;">Required Action:</strong>
+            <ul style="margin:6px 0 0; padding-left:18px; color:#7f1d1d;">
+              <li>Prioritize all <strong>Expired</strong> documents for immediate renewal to prevent site or legal disruptions.</li>
+              <li>Initiate renewals for items expiring within the next <strong>30 days</strong>.</li>
+              <li>Please share updated document copies and new expiry dates so records can be updated in We1 Track.</li>
+            </ul>
+          </div>
+          <p style="margin-bottom:0;">
+            Best regards,<br />
+            <strong>We1 Track Web Admin</strong><br />
+            <span style="font-size:12px; color:#64748b;">Automated Fleet &amp; Compliance System</span>
+          </p>
+        </div>
+      </div>
+    `,
+    attachments: [
+      {
+        filename: `We1_Own_EQ_Expiry_Tracker_${todayStr}.xlsx`,
+        content: excelBuffer,
+        contentType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      },
+    ],
+  });
+  updateLastSentDate();
+  return info;
+}
+
+module.exports = { checkAndSendOwnEqAlerts, sendExpiryExcelReportNow };

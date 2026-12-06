@@ -49,7 +49,10 @@ const invoiceAuthRoutes = require("./routes/invoiceAuth");
 const zohoInvoiceRoute = require("./routes/zoho_download_inv");
 const payrollRouter = require("./routes/klm_emp_payroll");
 const monthly_summary = require("./routes/monthly_list_summary");
-const { checkAndSendOwnEqAlerts } = require("./services/ownEqExpiryAlert");
+const {
+  checkAndSendOwnEqAlerts,
+  sendExpiryExcelReportNow,
+} = require("./services/ownEqExpiryAlert");
 const nonVatRouter = require("./routes/non_vat_bill_tracker");
 const driverBillingRoutes = require("./routes/driver_billing");
 const logsheetToolsRoutes = require("./routes/logsheet_tools");
@@ -1054,6 +1057,21 @@ app.post(
     });
   },
 );
+
+app.post("/api/we1-own-eq/send-expiry-mail", verifyToken, async (req, res) => {
+  try {
+    await sendExpiryExcelReportNow("we1trackco@gmail.com");
+    res.json({
+      success: true,
+      message: "Expiry Excel report sent to we1trackco@gmail.com!",
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || "Failed to send email.",
+    });
+  }
+});
 
 // ==========================================
 // ⏰ BACKUP & EXCEL SYSTEM ROUTES (Remaining)
