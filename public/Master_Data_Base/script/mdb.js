@@ -959,7 +959,18 @@ function rebuildLiveColCache(api) {
         colHead.includes("LICENCE EXPIRE") ||
         colHead.includes("EQ INSURAN") ||
         colHead.includes("FAHS MVPI");
-      _liveVisibleCols.push({ dataIdx: idx, colName, colHead, isAlertCol });
+      const isReleaseCol =
+        colHead === "RELEASE DATE" ||
+        colHead === "RELEASED DATE" ||
+        colHead.includes("RELEASE DATE") ||
+        colHead.includes("RELEASED DATE");
+      _liveVisibleCols.push({
+        dataIdx: idx,
+        colName,
+        colHead,
+        isAlertCol,
+        isReleaseCol,
+      });
     }
   });
 }
@@ -2970,6 +2981,19 @@ function renderTable(response, preserveState = true) {
               }
             }
           }
+        } else if (colInfo && colInfo.isReleaseCol) {
+          td.style.removeProperty("background-color");
+          td.style.removeProperty("color");
+
+          if (
+            statusVal === "running" &&
+            cellData !== null &&
+            cellData !== undefined &&
+            String(cellData).trim() !== ""
+          ) {
+            td.style.setProperty("background-color", "#86efac", "important");
+            td.style.setProperty("color", "#000000", "important");
+          }
         }
       }
     },
@@ -3614,7 +3638,10 @@ function openFilterMenu(event, colName, iconElement) {
           // YYYY-MM-DD (or Hijri YYYY/MM/DD)
           y = parts[0];
           const moNum = parseInt(parts[1], 10);
-          m = !isNaN(moNum) && moNum >= 1 && moNum <= 12 ? monthNames[moNum - 1] : "";
+          m =
+            !isNaN(moNum) && moNum >= 1 && moNum <= 12
+              ? monthNames[moNum - 1]
+              : "";
           d = parts[2].padStart(2, "0");
         } else {
           // DD-MMM-YYYY / DD-MM-YYYY / DD-MMM-YY
@@ -3626,7 +3653,8 @@ function openFilterMenu(event, colName, iconElement) {
             m = moNum >= 1 && moNum <= 12 ? monthNames[moNum - 1] : "";
           } else {
             const mRaw = parts[1].substring(0, 3);
-            const mCap = mRaw.charAt(0).toUpperCase() + mRaw.slice(1).toLowerCase();
+            const mCap =
+              mRaw.charAt(0).toUpperCase() + mRaw.slice(1).toLowerCase();
             m = monthOrder[mCap] ? mCap : "";
           }
         }
@@ -3634,7 +3662,15 @@ function openFilterMenu(event, colName, iconElement) {
 
       const yInt = parseInt(y, 10);
       const dInt = parseInt(d, 10);
-      if (y && m && monthOrder[m] && yInt >= 1900 && yInt <= 2100 && dInt >= 1 && dInt <= 31) {
+      if (
+        y &&
+        m &&
+        monthOrder[m] &&
+        yInt >= 1900 &&
+        yInt <= 2100 &&
+        dInt >= 1 &&
+        dInt <= 31
+      ) {
         if (!dateTree[y]) dateTree[y] = {};
         if (!dateTree[y][m]) dateTree[y][m] = [];
         if (!dateTree[y][m].includes(d)) dateTree[y][m].push(d);
@@ -4304,7 +4340,9 @@ function openAddEntryModal(dbId = null, clone = false) {
     "directions_car",
     sec1Html,
   );
-  const natColIdx = cachedHeaders.findIndex((h) => normStr(h) === "NATIONALITY");
+  const natColIdx = cachedHeaders.findIndex(
+    (h) => normStr(h) === "NATIONALITY",
+  );
   const natDatalistAttr =
     natColIdx !== -1 ? `list="datalist_entry_${natColIdx}"` : "";
 
@@ -4421,43 +4459,69 @@ function openAddEntryModal(dbId = null, clone = false) {
   );
 
   $(document)
-    .off("contextmenu.dateSync", "#dynamicFormFields .form-group label.form-label")
-    .on("contextmenu.dateSync", "#dynamicFormFields .form-group label.form-label", function (e) {
-      const $thisInput = $(this).closest(".form-group").find(".entry-input");
-      if (!$thisInput.length) return;
-      const thisNorm = normStr($thisInput.data("colname"));
-      if (thisNorm !== "EQUIPMENTREACHEDATSITE" && thisNorm !== "WORKSTART") return;
+    .off(
+      "contextmenu.dateSync",
+      "#dynamicFormFields .form-group label.form-label",
+    )
+    .on(
+      "contextmenu.dateSync",
+      "#dynamicFormFields .form-group label.form-label",
+      function (e) {
+        const $thisInput = $(this).closest(".form-group").find(".entry-input");
+        if (!$thisInput.length) return;
+        const thisNorm = normStr($thisInput.data("colname"));
+        if (thisNorm !== "EQUIPMENTREACHEDATSITE" && thisNorm !== "WORKSTART")
+          return;
 
-      e.preventDefault();
-      const $eqInput = $("#dynamicFormFields .entry-input").filter(function () {
-        return normStr($(this).data("colname")) === "EQUIPMENTREACHEDATSITE";
-      });
-      const $wsInput = $("#dynamicFormFields .entry-input").filter(function () {
-        return normStr($(this).data("colname")) === "WORKSTART";
-      });
-      if (!$eqInput.length || !$wsInput.length) return;
+        e.preventDefault();
+        const $eqInput = $("#dynamicFormFields .entry-input").filter(
+          function () {
+            return (
+              normStr($(this).data("colname")) === "EQUIPMENTREACHEDATSITE"
+            );
+          },
+        );
+        const $wsInput = $("#dynamicFormFields .entry-input").filter(
+          function () {
+            return normStr($(this).data("colname")) === "WORKSTART";
+          },
+        );
+        if (!$eqInput.length || !$wsInput.length) return;
 
-      const eqVal = $eqInput.val();
-      const wsVal = $wsInput.val();
+        const eqVal = $eqInput.val();
+        const wsVal = $wsInput.val();
 
-      if (thisNorm === "EQUIPMENTREACHEDATSITE") {
-        if (eqVal) {
-          $wsInput.val(eqVal).trigger("change");
-          showToast("Work Start synced with Equipment Reached at Site", "success");
-        } else if (wsVal) {
-          $eqInput.val(wsVal).trigger("change");
-          showToast("Equipment Reached at Site synced with Work Start", "success");
+        if (thisNorm === "EQUIPMENTREACHEDATSITE") {
+          if (eqVal) {
+            $wsInput.val(eqVal).trigger("change");
+            showToast(
+              "Work Start synced with Equipment Reached at Site",
+              "success",
+            );
+          } else if (wsVal) {
+            $eqInput.val(wsVal).trigger("change");
+            showToast(
+              "Equipment Reached at Site synced with Work Start",
+              "success",
+            );
+          }
+        } else {
+          if (wsVal) {
+            $eqInput.val(wsVal).trigger("change");
+            showToast(
+              "Equipment Reached at Site synced with Work Start",
+              "success",
+            );
+          } else if (eqVal) {
+            $wsInput.val(eqVal).trigger("change");
+            showToast(
+              "Work Start synced with Equipment Reached at Site",
+              "success",
+            );
+          }
         }
-      } else {
-        if (wsVal) {
-          $eqInput.val(wsVal).trigger("change");
-          showToast("Equipment Reached at Site synced with Work Start", "success");
-        } else if (eqVal) {
-          $wsInput.val(eqVal).trigger("change");
-          showToast("Work Start synced with Equipment Reached at Site", "success");
-        }
-      }
-    });
+      },
+    );
 
   // If editing an existing row OR cloning an existing row:
   if (sourceDbId) {

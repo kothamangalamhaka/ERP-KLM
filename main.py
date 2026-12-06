@@ -106,6 +106,7 @@ async def generate_styled_excel(data: ExportRequest):
         # Replaced = Light Orange, Released = Light Red
         replaced_fill = PatternFill(start_color="FFE5CC", end_color="FFE5CC", fill_type="solid")
         released_fill = PatternFill(start_color="FFCCCC", end_color="FFCCCC", fill_type="solid")
+        running_release_fill = PatternFill(start_color="86EFAC", end_color="86EFAC", fill_type="solid")
         
         # 🟢 Expiry Colors
         expired_fill = PatternFill(start_color="800000", end_color="800000", fill_type="solid")
@@ -221,6 +222,9 @@ async def generate_styled_excel(data: ExportRequest):
                     elif 15 < diff_days <= 30:
                         cell_fill = days30_fill
                         cell_font = black_font
+                elif row_status == "running" and ("RELEASE DATE" in header_name or "RELEASED DATE" in header_name) and final_val != "":
+                    cell_fill = running_release_fill
+                    cell_font = black_font
 
                 # സെല്ലിൽ കളറും ഫോണ്ടും നൽകുന്നു
                 if cell_fill:
