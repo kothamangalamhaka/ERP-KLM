@@ -1,8 +1,12 @@
 import os
 import re
+import io
 import json
 import base64
 from typing import Optional
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
 import jwt
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -1059,6 +1063,345 @@ def delete_section_doc(payload: SectionDocDeletePayload, user=Depends(require_di
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Delete failed: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+def _pick_record_field(d: dict, candidates: list) -> str:
+    if not isinstance(d, dict):
+        return ""
+    for k in candidates:
+        v = d.get(k)
+        if v is not None and str(v).strip() != "":
+            return str(v).strip()
+    norm_targets = {re.sub(r"[\s_]+", "", c).upper() for c in candidates}
+    for dk, dv in d.items():
+        if re.sub(r"[\s_]+", "", str(dk)).upper() in norm_targets:
+            if dv is not None and str(dv).strip() != "":
+                return str(dv).strip()
+    return ""
+
+
+def _sanitize_excel_sheet_name(name: str, used_lower: set) -> str:
+    cleaned = re.sub(r'[\\/?*\[\]:]', "_", str(name or "")).strip().strip("'")
+    base = (cleaned or "Site")[:31]
+    candidate = base
+    counter = 2
+    while candidate.lower() in used_lower:
+        suffix = f"_{counter}"
+        candidate = f"{base[:31 - len(suffix)]}{suffix}"
+        counter += 1
+    used_lower.add(candidate.lower())
+    return candidate
+
+
+def _parse_excel_date(val_str: str):
+    if not val_str:
+        return None
+    s = str(val_str).strip()
+    if s.lower() == "running":
+        return None
+    month_map = {
+        "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
+        "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
+    }
+    parts = re.split(r"[\/\- \.]", s)
+    if len(parts) == 3:
+        try:
+            if len(parts[0]) == 4 and parts[0].isdigit():
+                y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
+            else:
+                d = int(parts[0])
+                m_str = parts[1].upper()[:3]
+                m = month_map.get(m_str) or int(parts[1])
+                y = int("20" + parts[2] if len(parts[2]) == 2 else parts[2])
+            if 1 <= d <= 31 and 1 <= m <= 12 and 1900 <= y <= 2100:
+                return datetime(y, m, d).date()
+        except Exception:
+            return None
+    return None
+
+
+def _write_ishtimara_sheet(ws, rows: list, is_field_co_tab: bool = False):
+    header_fill = PatternFill(start_color="00B0F0", end_color="00B0F0", fill_type="solid")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    data_font = Font(name="Calibri", size=11, color="0F172A")
+    uploaded_fill = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
+    uploaded_font = Font(name="Calibri", size=11, bold=True, color="166534")
+    pending_fill = PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid")
+    pending_font = Font(name="Calibri", size=11, bold=True, color="991B1B")
+    thin_border = Border(
+        left=Side(style="thin", color="CBD5E1"),
+        right=Side(style="thin", color="CBD5E1"),
+        top=Side(style="thin", color="CBD5E1"),
+        bottom=Side(style="thin", color="CBD5E1"),
+    )
+
+    if is_field_co_tab:
+        headers = [
+            "SN",
+            "Plate No",
+            "Status",
+            "Current / Last Site",
+            "Last Working Day",
+            "Owner Name",
+            "Owner Number",
+            "VAT",
+            "Vat Docs Status",
+        ]
+    else:
+        headers = [
+            "SN",
+            "Plate No",
+            "Status",
+            "Current / Last Site",
+            "Last Working Day",
+            "Owner Name",
+            "Owner Number",
+            "Field Co",
+            "VAT",
+            "Vat Docs Status",
+        ]
+
+    for col_idx, h in enumerate(headers, 1):
+        c = ws.cell(row=1, column=col_idx, value=h)
+        c.fill = header_fill
+        c.font = header_font
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=False)
+        c.border = thin_border
+    ws.row_dimensions[1].height = 26
+
+    vat_col_idx = len(headers) - 1
+    vat_docs_col_idx = len(headers)
+
+    for idx, item in enumerate(rows, 1):
+        r = idx + 1
+        lwd_raw = item["last_working_day"]
+        lwd_date = _parse_excel_date(lwd_raw)
+        lwd_val = lwd_date if lwd_date else lwd_raw
+
+        if is_field_co_tab:
+            vals = [
+                idx,
+                item["plate_no"],
+                item["ish_status"],
+                item["site"],
+                lwd_val,
+                item["owner_name"],
+                item["owner_number"],
+                item["vat_label"],
+                item["vat_docs_status"],
+            ]
+        else:
+            vals = [
+                idx,
+                item["plate_no"],
+                item["ish_status"],
+                item["site"],
+                lwd_val,
+                item["owner_name"],
+                item["owner_number"],
+                item["field_co"],
+                item["vat_label"],
+                item["vat_docs_status"],
+            ]
+
+        for col_idx, val in enumerate(vals, 1):
+            c = ws.cell(row=r, column=col_idx, value=val)
+            c.font = data_font
+            c.border = thin_border
+            if col_idx == 5 and lwd_date:
+                c.number_format = "dd-mmm-yyyy"
+            if col_idx in (1, 2, 3, 5, vat_col_idx, vat_docs_col_idx):
+                c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=False)
+            else:
+                c.alignment = Alignment(horizontal="left", vertical="center", wrap_text=False)
+
+            if col_idx in (3, vat_docs_col_idx) and val in ("Uploaded", "Pending"):
+                if val == "Uploaded":
+                    c.fill = uploaded_fill
+                    c.font = uploaded_font
+                else:
+                    c.fill = pending_fill
+                    c.font = pending_font
+
+        ws.row_dimensions[r].height = 21
+
+    for col in ws.columns:
+        col_letter = get_column_letter(col[0].column)
+        max_len = 0
+        for cell in col:
+            if cell.value is not None:
+                max_len = max(max_len, len(str(cell.value)))
+        ws.column_dimensions[col_letter].width = min(max(max_len + 4, 10), 34)
+
+    ws.column_dimensions["A"].width = 8
+    ws.freeze_panes = "A2"
+    last_col_letter = get_column_letter(len(headers))
+    ws.auto_filter.ref = f"A1:{last_col_letter}{max(len(rows) + 1, 1)}"
+    ws.views.sheetView[0].zoomScale = 80
+
+
+@router.get("/ishtimara/export-excel")
+def export_ishtimara_excel(
+    status: str = Query(default="ALL"),
+    q: str = Query(default=""),
+    user=Depends(verify_jwt_user),
+):
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+
+        cur.execute("""
+            SELECT id, sn, plate_number, site, record_data
+            FROM erp_records
+            WHERE deleted_at IS NULL
+            ORDER BY sn ASC, id ASC
+        """)
+        mdb_records = cur.fetchall()
+
+        cur.execute("""
+            SELECT plate_key, file_url
+            FROM customer_directory_ishtimaras
+        """)
+        ish_rows = cur.fetchall()
+        uploaded_keys = {
+            r["plate_key"]
+            for r in ish_rows
+            if safe_resolve_public_path(r.get("file_url"))
+        }
+
+        cur.execute("""
+            SELECT section_key, vat_conf_doc
+            FROM customer_directory_sections
+        """)
+        vat_conf_uploaded_bases = set()
+        for sr in cur.fetchall():
+            if safe_resolve_public_path(sr.get("vat_conf_doc")):
+                parts = str(sr.get("section_key") or "").split("||")
+                if len(parts) >= 3:
+                    vat_conf_uploaded_bases.add("||".join(parts[:3]))
+
+        plate_best = {}
+        for rec in mdb_records:
+            d = rec.get("record_data") or {}
+            plate = _pick_record_field(d, ["PLATE NUMBER", "PLATE NO"]) or str(rec.get("plate_number") or "").strip()
+            if not plate:
+                continue
+            p_key = re.sub(r"[^A-Z0-9]", "", plate.upper())
+            if not p_key:
+                continue
+
+            veh_status = _pick_record_field(d, ["STATUS"]).strip().lower()
+            is_running = veh_status == "running"
+            site = _pick_record_field(d, ["SITE", "SITE NAME", "SITE CODE"]) or str(rec.get("site") or "").strip() or "(No Site)"
+            company = _pick_record_field(d, ["COMPANY"]) or "-"
+            last_working = "Running" if is_running else _pick_record_field(d, ["LAST WORKING DAY"])
+            owner_name = _pick_record_field(d, ["OWNER NAME", "OWNER"]) or "(No Owner)"
+            owner_number = _pick_record_field(d, ["OWNER NUMBER", "OWNER NO", "OWNER CONTACT", "OWNER PHONE", "MOBILE", "PHONE"])
+            field_co = _pick_record_field(d, ["FIELD CO", "FIELD COORDINATOR", "FIELD CO NAME", "FIELD_CO"])
+
+            vat_raw = _pick_record_field(d, ["VAT BILL OR NOT", "VAT BILL STATUS"]).strip().upper()
+            if vat_raw == "YES":
+                vat_label = "Yes"
+            elif vat_raw == "NO":
+                vat_label = "No"
+            elif vat_raw == "PARTIAL":
+                vat_label = "Partial"
+            else:
+                vat_label = "Blank"
+
+            owner_key = " ".join(owner_name.split()).upper()
+            company_key = " ".join(company.split()).upper()
+            site_key = " ".join(site.split()).upper()
+            base_sec_key = f"{owner_key}||{company_key}||{site_key}"
+            if vat_label == "No":
+                vat_docs_status = ""
+            else:
+                vat_docs_status = "Uploaded" if base_sec_key in vat_conf_uploaded_bases else "Pending"
+
+            candidate = {
+                "plate_no": plate,
+                "ish_status": "Uploaded" if p_key in uploaded_keys else "Pending",
+                "site": site,
+                "last_working_day": last_working,
+                "owner_name": owner_name,
+                "owner_number": owner_number,
+                "field_co": field_co,
+                "vat_label": vat_label,
+                "vat_docs_status": vat_docs_status,
+                "_is_running": is_running,
+                "_order": rec.get("id") or 0,
+            }
+
+            existing = plate_best.get(p_key)
+            if not existing:
+                plate_best[p_key] = candidate
+            elif candidate["_is_running"] and not existing["_is_running"]:
+                plate_best[p_key] = candidate
+            elif candidate["_is_running"] == existing["_is_running"] and candidate["_order"] >= existing["_order"]:
+                plate_best[p_key] = candidate
+
+        rows = list(plate_best.values())
+        status_upper = status.strip().upper()
+        q_lower = q.strip().lower()
+
+        if status_upper == "UPLOADED":
+            rows = [r for r in rows if r["ish_status"] == "Uploaded"]
+        elif status_upper == "PENDING":
+            rows = [r for r in rows if r["ish_status"] == "Pending"]
+
+        if q_lower:
+            rows = [
+                r for r in rows
+                if q_lower in r["plate_no"].lower()
+                or q_lower in r["owner_name"].lower()
+                or q_lower in r["site"].lower()
+            ]
+
+        rows.sort(key=lambda r: (1 if r["owner_name"] == "(No Owner)" else 0, r["owner_name"].lower(), r["plate_no"].lower()))
+
+        wb = openpyxl.Workbook()
+        ws_all = wb.active
+        ws_all.title = "All Plates"
+        _write_ishtimara_sheet(ws_all, rows)
+
+        used_names = {"all plates"}
+        field_co_groups: dict = {}
+        for r in rows:
+            if r["ish_status"] != "Pending":
+                continue
+            fc_name = r["field_co"].strip() if r["field_co"] else "(No Field Co)"
+            field_co_groups.setdefault(fc_name, []).append(r)
+
+        sorted_field_cos = sorted(
+            field_co_groups.keys(),
+            key=lambda fc: (1 if fc == "(No Field Co)" else 0, fc.lower()),
+        )
+        for fc_name in sorted_field_cos:
+            tab_title = _sanitize_excel_sheet_name(fc_name, used_names)
+            ws_fc = wb.create_sheet(title=tab_title)
+            _write_ishtimara_sheet(ws_fc, field_co_groups[fc_name], is_field_co_tab=True)
+
+        output = io.BytesIO()
+        wb.save(output)
+        output.seek(0)
+        filename = f"Ishtimara_Status_{datetime.now().strftime('%Y-%m-%d')}.xlsx"
+
+        return Response(
+            content=output.getvalue(),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export Ishtimara Excel: {str(e)}")
     finally:
         if cur:
             cur.close()

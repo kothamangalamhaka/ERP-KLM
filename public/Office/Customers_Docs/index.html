@@ -755,10 +755,10 @@
       .owner-doc-bar {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
-        margin-bottom: 14px;
-        padding: 10px 12px;
+        margin-bottom: 0;
+        padding: 5px 10px;
         border: 1px solid var(--border);
         border-radius: 8px;
         background: var(--surface-alt);
@@ -1217,13 +1217,24 @@
       <div class="modal-box">
         <div class="modal-head">
           <h2>Ishtimara Manager (Unique Plate Numbers)</h2>
-          <button
-            class="icon-btn"
-            type="button"
-            onclick="closeModal('ishtimaraModal')"
-          >
-            ✕
-          </button>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button
+              class="btn btn-primary"
+              id="ishExportExcelBtn"
+              type="button"
+              onclick="exportIshtimaraExcel()"
+              style="padding: 6px 12px; font-size: 12.5px"
+            >
+              📥 Export Excel
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              onclick="closeModal('ishtimaraModal')"
+            >
+              ✕
+            </button>
+          </div>
         </div>
         <div class="modal-body">
           <div class="ishtimara-toolbar">
@@ -1257,7 +1268,7 @@
     <!-- Customer Detail Modal -->
     <div class="modal-backdrop" id="detailModal">
       <div class="modal-box">
-        <div class="modal-head">
+        <div class="modal-head" style="gap: 12px; flex-wrap: wrap">
           <div>
             <h2 id="detailOwnerTitle">Customer</h2>
             <div
@@ -1265,6 +1276,7 @@
               style="font-size: 12px; color: var(--muted); margin-top: 2px"
             ></div>
           </div>
+          <div class="owner-doc-bar" id="detailOwnerDocsBar"></div>
           <div style="display: flex; align-items: center; gap: 8px">
             <span id="detailVatBadge" class="badge"></span>
             <button
@@ -1287,7 +1299,6 @@
           </div>
         </div>
         <div class="modal-body">
-          <div class="owner-doc-bar" id="detailOwnerDocsBar"></div>
           <div id="detailSectionsContainer"></div>
         </div>
       </div>
@@ -2373,8 +2384,12 @@
                 </table>
               </div>
               <div class="card-docs-footer">
-                <div class="doc-pill ${oDocs.vat_doc ? "uploaded" : ""}">VAT Doc</div>
-                <div class="doc-pill ${oDocs.crn_doc ? "uploaded" : ""}">CRN Doc</div>
+                ${
+                  c.overallVat === "NO"
+                    ? ""
+                    : `<div class="doc-pill ${oDocs.vat_doc ? "uploaded" : ""}">VAT Doc</div>
+                       <div class="doc-pill ${oDocs.crn_doc ? "uploaded" : ""}">CRN Doc</div>`
+                }
                 <div class="doc-pill ${(oDocs.other_docs || []).length ? "uploaded" : ""}">Other (${(oDocs.other_docs || []).length})</div>
               </div>
             </article>
@@ -2386,6 +2401,45 @@
       function openIshtimaraModal() {
         renderIshtimaraGrid();
         openModal("ishtimaraModal");
+      }
+
+      async function exportIshtimaraExcel() {
+        const btn = document.getElementById("ishExportExcelBtn");
+        const status = document.getElementById("ishStatusFilter")?.value || "ALL";
+        const q = document.getElementById("ishSearchInput")?.value || "";
+        const origText = btn ? btn.textContent : "";
+
+        try {
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "⏳ Exporting...";
+          }
+          const params = new URLSearchParams({ status, q });
+          const res = await fetch(
+            `${API_BASE}/ishtimara/export-excel?${params.toString()}`,
+            {
+              headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+            },
+          );
+          if (!res.ok) throw new Error("Failed to export Excel");
+
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `Ishtimara_Status_${new Date().toLocaleDateString("en-CA")}.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+        } catch (err) {
+          alert(err.message || "Excel export failed.");
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = origText;
+          }
+        }
       }
 
       function renderIshtimaraGrid() {
@@ -2651,10 +2705,13 @@
           `;
         };
 
+        const isNonVatVendor = customer.overallVat === "NO";
         const otherCount = (oDocs.other_docs || []).length;
         document.getElementById("detailOwnerDocsBar").innerHTML =
-          renderOwnerSingleSlot("VAT Doc", "vat_doc", oDocs.vat_doc) +
-          renderOwnerSingleSlot("CRN Doc", "crn_doc", oDocs.crn_doc) +
+          (isNonVatVendor
+            ? ""
+            : renderOwnerSingleSlot("VAT Doc", "vat_doc", oDocs.vat_doc) +
+              renderOwnerSingleSlot("CRN Doc", "crn_doc", oDocs.crn_doc)) +
           `<div class="doc-slot-chip">
             <span>Other Docs (${otherCount})</span>
             <button class="cell-doc-btn ${otherCount ? "ok" : ""}" type="button" onclick="openOwnerOtherDocs('${escapeHtml(ownerKey)}')">Manage</button>
@@ -2688,6 +2745,11 @@
               };
 
               const fathooraCount = (sDocs.fathoora_docs || []).length;
+              const isSectionNonVat =
+                isNonVatVendor ||
+                (s.items &&
+                  s.items.length > 0 &&
+                  s.items.every((i) => i.vatCat === "NO"));
 
               return `
               <tr>
@@ -2705,7 +2767,7 @@
                 <td>${renderSecSingle("agth", sDocs.agth_doc)}</td>
                 <td>${renderSecSingle("rfq", sDocs.rfq_doc)}</td>
                 <td>${renderSecSingle("po", sDocs.po_doc)}</td>
-                <td>${renderSecSingle("vat_conf", sDocs.vat_conf_doc)}</td>
+                <td>${isSectionNonVat && !sDocs.vat_conf_doc ? "" : renderSecSingle("vat_conf", sDocs.vat_conf_doc)}</td>
                 <td>
                   ${
                     fathooraCount || canEdit
