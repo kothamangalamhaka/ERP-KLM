@@ -563,6 +563,32 @@
         </div>
 
         <div class="glass-card">
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              gap: 16px;
+              margin-bottom: 14px;
+              padding: 10px 14px;
+              border-radius: 10px;
+              background: var(--item-bg);
+              border: 1px solid var(--card-border);
+              font-size: 0.88rem;
+            "
+          >
+            <label style="display: flex; align-items: center; gap: 7px; cursor: pointer">
+              <input type="checkbox" id="optSummary" checked />
+              <span>📑 Include Summary Index (First Tab)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 7px; cursor: pointer">
+              <input type="checkbox" id="optFreeze" checked />
+              <span>❄️ Auto Freeze Table Header</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 7px; cursor: pointer">
+              <input type="checkbox" id="optFilter" checked />
+              <span>🔍 Auto Enable Filter (for tables)</span>
+            </label>
+          </div>
           <div class="toolbar">
             <div class="toolbar-left">
               <span class="badge" id="fileCountBadge">0 Files Selected</span>
@@ -854,9 +880,19 @@
             ),
           );
 
+          const includeSummary = document.getElementById("optSummary").checked;
+          const autoFreeze = document.getElementById("optFreeze").checked;
+          const autoFilter = document.getElementById("optFilter").checked;
+
           updateProgress(42, "Starting Excel merge engine...");
+          const startParams = new URLSearchParams({
+            session_id,
+            include_summary: String(includeSummary),
+            auto_freeze: String(autoFreeze),
+            auto_filter: String(autoFilter),
+          });
           const startRes = await fetch(
-            `${API_BASE}/start?session_id=${encodeURIComponent(session_id)}`,
+            `${API_BASE}/start?${startParams.toString()}`,
             { method: "POST" },
           );
           if (!startRes.ok) throw new Error("Could not start merge job.");

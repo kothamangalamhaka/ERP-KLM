@@ -10,9 +10,12 @@ import threading
 from copy import copy
 from typing import Dict, List, Set
 
+from datetime import datetime
 import pandas as pd
 import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.utils.cell import range_boundaries
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from fastapi.responses import FileResponse, JSONResponse
 
@@ -167,10 +170,138 @@ def copy_worksheet_full(src_ws, dst_ws):
         pass
 
 
-def run_merge_job(job_id: str, session_dir: str, manifest: List[dict]):
+def detect_table_header(ws):
+    if ws.max_row < 2 or ws.max_column < 2:
+        return None
+    if ws.tables:
+        first_tbl = next(iter(ws.tables.values()))
+        min_c, min_r, max_c, max_r = range_boundaries(first_tbl.ref)
+        return (min_r, min_c, max_c, max_r)
+
+    max_scan = min(ws.max_row - 1, 25)
+    for r in range(1, max_scan + 1):
+        row_cells = [ws.cell(row=r, column=c) for c in range(1, ws.max_column + 1)]
+        non_empty = [
+            (c_idx + 1, cell)
+            for c_idx, cell in enumerate(row_cells)
+            if cell.value is not None and str(cell.value).strip() != ""
+        ]
+        min_cols_needed = 2 if ws.max_column == 2 else 3
+        if len(non_empty) < min_cols_needed:
+            continue
+
+        has_style = any(
+            (cell.font and cell.font.bold) or (cell.fill and cell.fill.fill_type)
+            for _, cell in non_empty
+        )
+        str_count = sum(1 for _, cell in non_empty if isinstance(cell.value, str))
+        if has_style or str_count >= min_cols_needed:
+            below_non_empty = sum(
+                1
+                for c in range(1, ws.max_column + 1)
+                if ws.cell(row=r + 1, column=c).value is not None
+                and str(ws.cell(row=r + 1, column=c).value).strip() != ""
+            )
+            if below_non_empty >= 2:
+                return (r, non_empty[0][0], non_empty[-1][0], ws.max_row)
+    return None
+
+
+def populate_summary_sheet(ws, summary_rows: List[dict], total_files: int, reformatted_count: int):
+    ws.title = "Summary"
+    header_fill = PatternFill(start_color="00B0F0", end_color="00B0F0", fill_type="solid")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    title_font = Font(name="Calibri", size=14, bold=True, color="0F172A")
+    meta_font = Font(name="Calibri", size=10, bold=True, color="334155")
+    link_font = Font(name="Calibri", size=11, color="0284C7", underline="single")
+    data_font = Font(name="Calibri", size=11, color="0F172A")
+    thin_border = Border(
+        left=Side(style="thin", color="CBD5E1"),
+        right=Side(style="thin", color="CBD5E1"),
+        top=Side(style="thin", color="CBD5E1"),
+        bottom=Side(style="thin", color="CBD5E1"),
+    )
+
+    ws["A1"] = "Merged Excel Workbook — Summary Index"
+    ws["A1"].font = title_font
+    ws["A2"] = (
+        f"Files: {total_files}  |  Total Tabs: {len(summary_rows)}  |  "
+        f"Auto-Reformatted: {reformatted_count}  |  "
+        f"Generated: {datetime.now().strftime('%d-%b-%Y %I:%M %p')}"
+    )
+    ws["A2"].font = meta_font
+
+    headers = [
+        "SN",
+        "Original File Name",
+        "Original Tab Name",
+        "Merged Tab Name",
+        "Rows",
+        "Columns",
+        "Table Formatting",
+        "Status",
+        "Go To Sheet",
+    ]
+    header_row = 4
+    for col_idx, h in enumerate(headers, 1):
+        c = ws.cell(row=header_row, column=col_idx, value=h)
+        c.fill = header_fill
+        c.font = header_font
+        c.alignment = Alignment(horizontal="center", vertical="center")
+        c.border = thin_border
+    ws.row_dimensions[header_row].height = 24
+
+    for idx, item in enumerate(summary_rows, 1):
+        r = header_row + idx
+        vals = [
+            idx,
+            item["orig_file"],
+            item["orig_tab"],
+            item["merged_tab"],
+            item["rows"],
+            item["cols"],
+            item["table_info"],
+            item["status"],
+            "Open Sheet",
+        ]
+        for col_idx, v in enumerate(vals, 1):
+            c = ws.cell(row=r, column=col_idx, value=v)
+            c.font = data_font
+            c.border = thin_border
+            if col_idx in (1, 5, 6, 8):
+                c.alignment = Alignment(horizontal="center", vertical="center")
+            elif col_idx == 9:
+                escaped_tab = item["merged_tab"].replace("'", "''")
+                c.hyperlink = f"#'{escaped_tab}'!A1"
+                c.font = link_font
+                c.alignment = Alignment(horizontal="center", vertical="center")
+            else:
+                c.alignment = Alignment(horizontal="left", vertical="center")
+
+    col_widths = [8, 34, 24, 34, 10, 10, 24, 18, 14]
+    for col_idx, w in enumerate(col_widths, 1):
+        ws.column_dimensions[get_column_letter(col_idx)].width = w
+
+    ws.freeze_panes = f"A{header_row + 1}"
+    ws.auto_filter.ref = f"A{header_row}:I{header_row + len(summary_rows)}"
+    ws.views.sheetView[0].zoomScale = 80
+
+
+def run_merge_job(
+    job_id: str,
+    session_dir: str,
+    manifest: List[dict],
+    include_summary: bool = True,
+    auto_freeze: bool = True,
+    auto_filter: bool = True,
+):
     out_path = os.path.join(session_dir, "Merged_Workbooks.xlsx")
     used_lower: Set[str] = set()
+    if include_summary:
+        used_lower.add("summary")
+
     warnings: List[str] = []
+    summary_rows: List[dict] = []
     reformatted_count = 0
     tabs_added = 0
 
@@ -192,11 +323,13 @@ def run_merge_job(job_id: str, session_dir: str, manifest: List[dict]):
 
             src_wb = None
             target_path = saved_path
+            was_reformatted = False
 
             try:
                 if ext == ".xls":
                     target_path = auto_reformat_to_xlsx(saved_path, session_dir, idx)
                     reformatted_count += 1
+                    was_reformatted = True
                     warnings.append(f"Auto-reformatted .xls -> .xlsx: {orig_name}")
 
                 try:
@@ -204,6 +337,7 @@ def run_merge_job(job_id: str, session_dir: str, manifest: List[dict]):
                 except Exception:
                     target_path = auto_reformat_to_xlsx(saved_path, session_dir, idx)
                     reformatted_count += 1
+                    was_reformatted = True
                     warnings.append(f"Auto-reformatted file structure: {orig_name}")
                     src_wb = openpyxl.load_workbook(target_path, data_only=False)
 
@@ -215,6 +349,31 @@ def run_merge_job(job_id: str, session_dir: str, manifest: List[dict]):
                     new_title = build_tab_name(s_name, file_stem, is_multi_tab, used_lower)
                     dst_ws = out_wb.create_sheet(title=new_title)
                     copy_worksheet_full(src_ws, dst_ws)
+
+                    table_actions = []
+                    if auto_freeze or auto_filter:
+                        tbl_bounds = detect_table_header(src_ws)
+                        if tbl_bounds:
+                            hdr_row, min_c, max_c, max_r = tbl_bounds
+                            if auto_freeze and not dst_ws.freeze_panes:
+                                dst_ws.freeze_panes = f"A{hdr_row + 1}"
+                                table_actions.append("Frozen")
+                            if auto_filter and not (dst_ws.auto_filter and dst_ws.auto_filter.ref):
+                                dst_ws.auto_filter.ref = (
+                                    f"{get_column_letter(min_c)}{hdr_row}:"
+                                    f"{get_column_letter(max_c)}{max_r}"
+                                )
+                                table_actions.append("Filtered")
+
+                    summary_rows.append({
+                        "orig_file": orig_name,
+                        "orig_tab": s_name,
+                        "merged_tab": new_title,
+                        "rows": src_ws.max_row or 0,
+                        "cols": src_ws.max_column or 0,
+                        "table_info": " + ".join(table_actions) if table_actions else "As Original",
+                        "status": "Auto-Reformatted" if was_reformatted else "Merged",
+                    })
                     tabs_added += 1
 
             except Exception as file_err:
@@ -232,7 +391,9 @@ def run_merge_job(job_id: str, session_dir: str, manifest: List[dict]):
         if tabs_added == 0:
             raise ValueError("No valid Excel sheets could be merged.")
 
-        if default_ws in out_wb.worksheets and len(out_wb.worksheets) > 1:
+        if include_summary:
+            populate_summary_sheet(default_ws, summary_rows, total, reformatted_count)
+        elif default_ws in out_wb.worksheets and len(out_wb.worksheets) > 1:
             out_wb.remove(default_ws)
 
         with JOBS_LOCK:
@@ -311,7 +472,12 @@ async def upload_batch(
 
 
 @router.post("/start")
-async def start_merge(session_id: str):
+async def start_merge(
+    session_id: str,
+    include_summary: bool = True,
+    auto_freeze: bool = True,
+    auto_filter: bool = True,
+):
     sid = validate_id(session_id)
     session_dir = os.path.join(BASE_TMP_DIR, sid)
     uploads_dir = os.path.join(session_dir, "uploads")
@@ -345,7 +511,11 @@ async def start_merge(session_id: str):
             "output_path": None,
         }
 
-    t = threading.Thread(target=run_merge_job, args=(job_id, session_dir, manifest), daemon=True)
+    t = threading.Thread(
+        target=run_merge_job,
+        args=(job_id, session_dir, manifest, include_summary, auto_freeze, auto_filter),
+        daemon=True,
+    )
     t.start()
 
     return {"job_id": job_id, "total": len(manifest)}
