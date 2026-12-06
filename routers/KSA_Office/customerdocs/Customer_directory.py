@@ -3,7 +3,10 @@ import re
 import io
 import json
 import base64
-from typing import Optional
+import zipfile
+from typing import Optional, List
+from pypdf import PdfReader, PdfWriter
+from PIL import Image
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -1402,6 +1405,156 @@ def export_ishtimara_excel(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to export Ishtimara Excel: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+class IshtimaraBatchPayload(BaseModel):
+    owner_name: Optional[str] = "Ishtimaras"
+    plates: List[str]
+
+
+def _resolve_plate_files(cur, plates: List[str]) -> list:
+    plate_keys = []
+    seen = set()
+    for p in plates:
+        pk = re.sub(r"[^A-Z0-9]", "", str(p or "").upper())
+        if pk and pk not in seen:
+            seen.add(pk)
+            plate_keys.append((pk, str(p).strip()))
+
+    if not plate_keys:
+        return []
+
+    cur.execute(
+        """
+        SELECT plate_key, plate_display, file_url
+        FROM customer_directory_ishtimaras
+        WHERE plate_key = ANY(%s)
+        """,
+        ([pk for pk, _ in plate_keys],),
+    )
+    db_map = {r["plate_key"]: r for r in cur.fetchall()}
+
+    resolved = []
+    for pk, orig_plate in plate_keys:
+        row = db_map.get(pk)
+        if not row:
+            continue
+        full_path = safe_resolve_public_path(row.get("file_url"))
+        if full_path:
+            resolved.append({
+                "plate": row.get("plate_display") or orig_plate,
+                "path": full_path,
+            })
+    return resolved
+
+
+@router.post("/ishtimara/download-zip")
+def download_ishtimara_zip(payload: IshtimaraBatchPayload, user=Depends(verify_jwt_user)):
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        files = _resolve_plate_files(cur, payload.plates)
+        if not files:
+            raise HTTPException(status_code=404, detail="No uploaded Ishtimaras found for the selected plates.")
+
+        buf = io.BytesIO()
+        used_names = set()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for item in files:
+                ext = os.path.splitext(item["path"])[1].lower() or ".pdf"
+                safe_plate = re.sub(r'[\\/:*?"<>|]+', "_", item["plate"]).strip() or "Plate"
+                fname = f"{safe_plate}{ext}"
+                counter = 2
+                while fname.lower() in used_names:
+                    fname = f"{safe_plate}_{counter}{ext}"
+                    counter += 1
+                used_names.add(fname.lower())
+                zf.write(item["path"], arcname=fname)
+
+        buf.seek(0)
+        safe_owner = re.sub(r'[\\/:*?"<>|\s]+', "_", str(payload.owner_name or "Ishtimaras")).strip("_")[:50] or "Ishtimaras"
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{safe_owner}_Ishtimaras.zip"'},
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to build ZIP: {str(e)}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.post("/ishtimara/merge-pdf")
+def merge_ishtimara_pdf(payload: IshtimaraBatchPayload, user=Depends(verify_jwt_user)):
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        files = _resolve_plate_files(cur, payload.plates)
+        if not files:
+            raise HTTPException(status_code=404, detail="No uploaded Ishtimaras found for the selected plates.")
+
+        writer = PdfWriter()
+        pages_added = 0
+
+        for item in files:
+            fpath = item["path"]
+            ext = os.path.splitext(fpath)[1].lower()
+            try:
+                if ext == ".pdf":
+                    reader = PdfReader(fpath)
+                    for page in reader.pages:
+                        writer.add_page(page)
+                        pages_added += 1
+                elif ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
+                    img = Image.open(fpath)
+                    if img.mode in ("RGBA", "LA", "P"):
+                        bg = Image.new("RGB", img.size, (255, 255, 255))
+                        if img.mode == "P":
+                            img = img.convert("RGBA")
+                        bg.paste(img, mask=img.split()[-1] if img.mode in ("RGBA", "LA") else None)
+                        img = bg
+                    else:
+                        img = img.convert("RGB")
+                    img_pdf_buf = io.BytesIO()
+                    img.save(img_pdf_buf, format="PDF")
+                    img_pdf_buf.seek(0)
+                    img_reader = PdfReader(img_pdf_buf)
+                    for page in img_reader.pages:
+                        writer.add_page(page)
+                        pages_added += 1
+            except Exception:
+                continue
+
+        if pages_added == 0:
+            raise HTTPException(status_code=400, detail="Could not merge any Ishtimara files into PDF.")
+
+        out_buf = io.BytesIO()
+        writer.write(out_buf)
+        out_buf.seek(0)
+        safe_owner = re.sub(r'[\\/:*?"<>|\s]+', "_", str(payload.owner_name or "Ishtimaras")).strip("_")[:50] or "Ishtimaras"
+        return Response(
+            content=out_buf.getvalue(),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{safe_owner}_Ishtimaras.pdf"'},
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to merge PDF: {str(e)}")
     finally:
         if cur:
             cur.close()

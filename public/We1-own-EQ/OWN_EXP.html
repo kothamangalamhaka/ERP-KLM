@@ -610,7 +610,7 @@
           key: "op_card_exp",
           label: "📇 Operation Card Exp",
           docCols: [
-            { header: "Owner Name", field: "vehicle_owner" },
+            { header: "Kafil", field: "vehicle_owner" },
             { header: "Chassis No", field: "chassis_no" },
             { header: "Serial No", field: "serial_no" },
           ],
@@ -855,12 +855,16 @@
           )
           .join("");
 
+        const isIsthimaaraTab = cat.key === "isthimaara_exp";
+        const personColField = isIsthimaaraTab ? "vehicle_owner" : "driver_name";
+        const personColHeader = isIsthimaaraTab ? "Kafil" : "Driver Name";
+
         thead.innerHTML = `
           <tr>
             <th style="width: 55px; text-align: center;">SN</th>
             <th oncontextmenu="copyExpiryColumn(event, 'plate_no', 'Plate No')" title="Right-click to copy entire Plate No column" style="cursor: context-menu;">Plate No</th>
             <th>Vehicle Type</th>
-            <th oncontextmenu="copyExpiryColumn(event, 'driver_name', 'Driver Name')" title="Right-click to copy entire Driver Name column" style="cursor: context-menu;">Driver Name</th>
+            <th oncontextmenu="copyExpiryColumn(event, '${personColField}', '${personColHeader}')" title="Right-click to copy entire ${personColHeader} column" style="cursor: context-menu;">${personColHeader}</th>
             ${docHeadersHtml}
             <th style="text-align: center;">Expiry Date</th>
             <th style="text-align: center;">Remaining / Status</th>
@@ -901,7 +905,7 @@
               const haystack = [
                 r.plate_no,
                 r.vehicle_type,
-                r.driver_name,
+                r[personColField],
                 ...docValues,
                 r.site_name,
                 formatUIDate(r._rawDate),
@@ -937,7 +941,7 @@
             const statusCellClass = isExpired ? "cell-expired" : "cell-soon";
 
             const plateVal = (r.plate_no || "").trim();
-            const driverVal = (r.driver_name || "").trim();
+            const personVal = (r[personColField] || "").trim();
 
             const docCellsHtml = cat.docCols
               .map((col) => {
@@ -952,7 +956,7 @@
                 <td class="sn-cell">${idx + 1}</td>
                 <td class="plate-cell" oncontextmenu="copyExpiryCell(event, 'plate_no', '${plateVal.replace(/'/g, "\\'")}')" title="Right-click to copy Plate No" style="cursor: context-menu;">${plateVal || "-"}</td>
                 <td>${r.vehicle_type || "-"}</td>
-                <td oncontextmenu="copyExpiryCell(event, 'driver_name', '${driverVal.replace(/'/g, "\\'")}')" title="Right-click to copy Driver Name" style="cursor: context-menu;">${driverVal || "-"}</td>
+                <td oncontextmenu="copyExpiryCell(event, '${personColField}', '${personVal.replace(/'/g, "\\'")}')" title="Right-click to copy ${personColHeader}" style="cursor: context-menu;">${personVal || "-"}</td>
                 ${docCellsHtml}
                 <td class="date-text-bold" onclick="openDateUpdateModal(${Number(r.id) || 0}, ${Number(r.driver_log_id) || 0})" title="Click to update expiry date"><span>${formatUIDate(r._rawDate)}</span><span class="date-edit-icon no-export-icon">✏️</span></td>
                 <td class="${statusCellClass}">${statusText}</td>

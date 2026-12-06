@@ -363,7 +363,7 @@ def export_we1_own_eq_expiry_excel():
                 "tab_name": "Operation Card Exp",
                 "key": "op_card_exp",
                 "doc_cols": [
-                    ("Owner Name", "vehicle_owner"),
+                    ("Kafil", "vehicle_owner"),
                     ("Chassis No", "chassis_no"),
                     ("Serial No", "serial_no"),
                 ],
@@ -406,8 +406,10 @@ def export_we1_own_eq_expiry_excel():
                 continue
 
             ws = wb.create_sheet(title=cat["tab_name"])
+            is_isthimaara_tab = cat["key"] == "isthimaara_exp"
+            person_header = "Kafil" if is_isthimaara_tab else "Driver Name"
             doc_headers = [h for h, _ in cat["doc_cols"]]
-            headers = ["SN", "Plate No", "Vehicle Type", "Driver Name"] + doc_headers + [
+            headers = ["SN", "Plate No", "Vehicle Type", person_header] + doc_headers + [
                 "Expiry Date",
                 "Remaining / Status",
                 "Site Name",
@@ -432,12 +434,13 @@ def export_we1_own_eq_expiry_excel():
                 else:
                     status_text = f"In {days} day{'s' if days != 1 else ''}"
 
+                person_val = (r.get("vehicle_owner") if is_isthimaara_tab else r.get("driver_name")) or ""
                 doc_vals = [(r.get(field) or "") for _, field in cat["doc_cols"]]
                 row_values = [
                     idx,
                     r.get("plate_no") or "",
                     r.get("vehicle_type") or "",
-                    r.get("driver_name") or "",
+                    person_val,
                 ] + doc_vals + [
                     val_date,
                     status_text,
