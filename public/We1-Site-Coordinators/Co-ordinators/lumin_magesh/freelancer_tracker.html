@@ -219,10 +219,12 @@
       }
 
       .remarks-cell {
-        min-width: 140px;
-        max-width: 240px;
+        min-width: 160px;
+        max-width: 260px;
         cursor: pointer;
         word-break: break-word;
+        white-space: pre-wrap;
+        line-height: 1.45;
       }
       .remarks-cell:hover {
         background: rgba(14, 165, 233, 0.08);
@@ -285,13 +287,19 @@
         font-weight: 600;
       }
       .form-group input,
-      .form-group select {
+      .form-group select,
+      .form-group textarea {
         padding: 0.58rem 0.75rem;
         border-radius: 8px;
         border: 1px solid var(--border);
         background: var(--bg);
         color: var(--text);
         font-size: 0.9rem;
+        font-family: inherit;
+      }
+      .form-group textarea {
+        resize: vertical;
+        min-height: 68px;
       }
       input[type="number"]::-webkit-outer-spin-button,
       input[type="number"]::-webkit-inner-spin-button {
@@ -628,7 +636,7 @@
       <div class="ribbon-left">
         <a href="index.html" class="btn">← Back</a>
         <h2 style="font-size: 1.15rem; margin-right: 0.5rem">
-          Lumin Magesh — Freelancer Tracker
+          Freelancer Tracker
         </h2>
       </div>
       <div class="ribbon-right">
@@ -1047,13 +1055,13 @@
                 <div id="bankMethodAc" class="ac-dropdown"></div>
               </div>
             </div>
-            <div class="form-group">
+            <div class="form-group full">
               <label>Remarks</label>
-              <input
-                type="text"
+              <textarea
                 id="entryRemarks"
-                placeholder="Optional remarks..."
-              />
+                rows="2"
+                placeholder="Optional remarks (multi-line supported)..."
+              ></textarea>
             </div>
           </div>
 
@@ -1229,9 +1237,9 @@
                 <div id="editBankMethodAc" class="ac-dropdown"></div>
               </div>
             </div>
-            <div class="form-group">
+            <div class="form-group full">
               <label>Remarks</label>
-              <input type="text" id="editRemarks" />
+              <textarea id="editRemarks" rows="2"></textarea>
             </div>
           </div>
 
@@ -1684,8 +1692,7 @@
         if (["rate_per_unit", "total_amount", "balance_due"].includes(col))
           return [formatMoney(e[col])];
         if (col === "payment_gap") return [`${e.payment_gap} Days`];
-        if (col === "overdue_days")
-          return [e.overdue_days > 0 ? `${e.overdue_days} Days` : "0 Days"];
+        if (col === "overdue_days") return [getDueCountdownText(e)];
         const val = e[col];
         return [
           val === null || val === undefined || val === ""
@@ -2118,9 +2125,26 @@
         appendNextBatch();
       }
 
+      function formatDateDisplay(isoStr) {
+        if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr))
+          return isoStr || "-";
+        const [y, m, d] = isoStr.split("-");
+        return `${d}-${MONTH_NAMES[parseInt(m, 10) - 1] || m}-${y}`;
+      }
+
+      function getDueCountdownText(e) {
+        if (e.balance_due <= 0) return "Paid";
+        if (e.overdue_days > 0) return `${e.overdue_days} Days Overdue`;
+        if (e.days_remaining === 0) return "Due Today";
+        if (e.days_remaining > 0) return `${e.days_remaining} Days Left`;
+        return "0 Days";
+      }
+
       function buildEntryRowHtml(e, index) {
         const payDatesHtml = e.payments.length
-          ? e.payments.map((p) => `<div>${p.payment_date}</div>`).join("")
+          ? e.payments
+              .map((p) => `<div>${formatDateDisplay(p.payment_date)}</div>`)
+              .join("")
           : `<span style="color:var(--muted);">-</span>`;
 
         let payAmountsHtml = `<span style="color:var(--muted);">0.00</span>`;
@@ -2140,10 +2164,18 @@
         else if (e.payment_status.startsWith("Overdue"))
           statusClass = "status-overdue";
 
-        const overdueHtml =
-          e.overdue_days > 0
-            ? `<span style="color:var(--danger); font-weight:700;">${e.overdue_days} Days</span>`
-            : `<span style="color:var(--muted);">0 Days</span>`;
+        let overdueHtml = `<span style="color:var(--success); font-weight:600;">Paid</span>`;
+        if (e.balance_due > 0) {
+          if (e.overdue_days > 0) {
+            overdueHtml = `<span style="color:var(--danger); font-weight:700;">${e.overdue_days} Days Overdue</span>`;
+          } else if (e.days_remaining === 0) {
+            overdueHtml = `<span style="color:var(--warning); font-weight:700;">Due Today</span>`;
+          } else if (e.days_remaining > 0) {
+            overdueHtml = `<span style="color:var(--primary); font-weight:600;">${e.days_remaining} Days Left</span>`;
+          } else {
+            overdueHtml = `<span style="color:var(--muted);">0 Days</span>`;
+          }
+        }
 
         const remarksText = e.remarks
           ? escapeHtml(e.remarks)
@@ -2156,12 +2188,12 @@
           <td>${escapeHtml(e.service_role || "-")}</td>
           <td>${escapeHtml(e.project_name || "-")}</td>
           <td style="white-space:nowrap;">${escapeHtml(formatMonthLabel(e.timesheet_month))}</td>
-          <td style="white-space:nowrap;">${e.submission_date}</td>
+          <td style="white-space:nowrap;">${formatDateDisplay(e.submission_date)}</td>
           <td class="num">${Number(e.worked_units).toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
           <td class="num">${formatMoney(e.rate_per_unit)}</td>
           <td class="num" style="font-weight:600;">${formatMoney(e.total_amount)}</td>
           <td class="num">${e.payment_gap} Days</td>
-          <td style="white-space:nowrap;">${e.due_date}</td>
+          <td style="white-space:nowrap;">${formatDateDisplay(e.due_date)}</td>
           <td class="multi-line">${payDatesHtml}</td>
           <td class="num multi-line">${payAmountsHtml}</td>
           <td class="num" style="font-weight:700;">${formatMoney(e.balance_due)}</td>
@@ -2195,13 +2227,14 @@
       }
 
       function startInlineRemarksEdit(cell, entryId) {
-        if (cell.querySelector("input")) return;
+        if (cell.querySelector("textarea")) return;
         const entry = allEntries.find((x) => x.id === entryId);
         if (!entry) return;
         const oldVal = entry.remarks || "";
-        const input = document.createElement("input");
-        input.type = "text";
+        const input = document.createElement("textarea");
+        input.rows = 3;
         input.className = "remarks-inline-input";
+        input.style.resize = "vertical";
         input.value = oldVal;
         cell.innerHTML = "";
         cell.appendChild(input);
@@ -2241,7 +2274,7 @@
         }
         input.addEventListener("blur", commitRemarks);
         input.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             input.blur();
           } else if (e.key === "Escape") {
@@ -2747,7 +2780,7 @@
         doc.text("FREELANCER STATEMENT OF ACCOUNT", 14, 13);
         doc.setFontSize(9.5);
         doc.setFont(undefined, "normal");
-        doc.text("Lumin Magesh — Freelancer Tracker", 14, 20);
+        doc.text("Freelancer Tracker", 14, 20);
         doc.text(`Date: ${getLocalToday()}`, pageW - 14, 20, {
           align: "right",
         });

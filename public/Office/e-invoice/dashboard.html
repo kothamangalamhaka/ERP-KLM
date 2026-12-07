@@ -759,7 +759,10 @@
       }
 
       // Check if already authenticated in this session
-      if (sessionStorage.getItem("vat_tracker_auth") === "true") {
+      if (
+        sessionStorage.getItem("vat_tracker_auth") === "true" ||
+        sessionStorage.getItem("einv_system_unlocked") === "true"
+      ) {
         document.getElementById("securityOverlay").style.display = "none";
         document.getElementById("mainContent").style.display = "block";
         loadDashboardInvoices();

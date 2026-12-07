@@ -500,9 +500,14 @@ router.get("/api/dashboard-invoices", async (req, res) => {
               g.subtotal, g.vat_amount, g.grand_total, g.created_at, g.raw_payload,
               s.nickname
        FROM generated_e_invoices g
-       LEFT JOIN e_invoice_suppliers s 
-         ON TRIM(g.vendor_name) = TRIM(s.customer_name) 
-         AND s.is_deleted = FALSE
+       LEFT JOIN LATERAL (
+         SELECT nickname
+         FROM e_invoice_suppliers s
+         WHERE TRIM(g.vendor_name) = TRIM(s.customer_name)
+           AND s.is_deleted = FALSE
+         ORDER BY s.id ASC
+         LIMIT 1
+       ) s ON TRUE
        WHERE (g.bill_source IS NULL OR g.bill_source != 'VB')
        ORDER BY g.id DESC`,
     );

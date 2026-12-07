@@ -111,6 +111,7 @@ def get_vendor_bills():
             balance_due = round(inv_amt - total_paid, 2)
             due_dt = b["due_date"]
 
+            days_remaining = (due_dt - today).days if (balance_due > 0 and due_dt) else None
             overdue_days = (today - due_dt).days if (balance_due > 0 and due_dt and today > due_dt) else 0
             if balance_due <= 0:
                 status = "Fully Paid"
@@ -134,6 +135,7 @@ def get_vendor_bills():
                 "payments": b_payments,
                 "total_paid": round(total_paid, 2),
                 "balance_due": balance_due,
+                "days_remaining": days_remaining,
                 "overdue_days": overdue_days,
                 "payment_status": status,
                 "remarks": b["remarks"]
@@ -363,6 +365,17 @@ def export_vendor_excel():
             pay_dates = "\n".join([p["payment_date"] for p in b["payments"]]) if b["payments"] else "-"
         pay_amounts = "\n".join([f"{p['amount_paid']:.2f}" for p in b["payments"]]) if b["payments"] else "0.00"
 
+        if b["balance_due"] <= 0:
+            due_col_text = "Paid"
+        elif b["overdue_days"] > 0:
+            due_col_text = f"{b['overdue_days']} Days Overdue"
+        elif b.get("days_remaining") == 0:
+            due_col_text = "Due Today"
+        elif b.get("days_remaining") is not None and b["days_remaining"] > 0:
+            due_col_text = f"{b['days_remaining']} Days Left"
+        else:
+            due_col_text = "0 Days"
+
         row_data = [
             idx,
             b["vendor_name"],
@@ -376,7 +389,7 @@ def export_vendor_excel():
             pay_dates,
             pay_amounts,
             b["balance_due"],
-            b["overdue_days"],
+            due_col_text,
             b["payment_status"],
             b["remarks"]
         ]
@@ -390,6 +403,7 @@ def export_vendor_excel():
             ws.cell(row=row_idx, column=10).number_format = "dd-mmm-yyyy"
         ws.cell(row=row_idx, column=10).alignment = Alignment(wrap_text=True, vertical="top")
         ws.cell(row=row_idx, column=11).alignment = Alignment(wrap_text=True, vertical="top")
+        ws.cell(row=row_idx, column=15).alignment = Alignment(wrap_text=True, vertical="top")
 
     for col in ws.columns:
         max_len = 0

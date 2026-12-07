@@ -109,6 +109,7 @@ def get_invoices():
             remaining = round(inv_amount - total_received, 2)
             due_dt = inv["due_date"]
 
+            days_remaining = (due_dt - today).days if (remaining > 0 and due_dt) else None
             overdue_days = (today - due_dt).days if (remaining > 0 and due_dt and today > due_dt) else 0
             if remaining <= 0:
                 status = "Fully Paid"
@@ -132,6 +133,7 @@ def get_invoices():
                 "payments": inv_payments,
                 "total_received": round(total_received, 2),
                 "remaining_amount": remaining,
+                "days_remaining": days_remaining,
                 "overdue_days": overdue_days,
                 "overdue_status": status
             })
@@ -311,7 +313,7 @@ def export_excel():
     ws.title = "Invoice Tracker"
 
     headers = [
-        "SN No", "Invoice Date", "Invoice Month", "Invoice No", "Client Name", "Project Name",
+        "SN No", "Invoice Date", "Supply Month", "Invoice No", "Client Name", "Project Name",
         "Invoice Amount", "Payment Gap (Days)", "Payment Due Date",
         "Received Dates", "Received Amounts", "Total Received",
         "Remaining Amount", "Overdue Days", "Payment Status"
@@ -340,6 +342,17 @@ def export_excel():
             rec_dates = "\n".join([p["payment_date"] for p in inv["payments"]]) if inv["payments"] else "-"
         rec_amounts = "\n".join([f"{p['received_amount']:.2f}" for p in inv["payments"]]) if inv["payments"] else "0.00"
 
+        if inv["remaining_amount"] <= 0:
+            due_col_text = "Paid"
+        elif inv["overdue_days"] > 0:
+            due_col_text = f"{inv['overdue_days']} Days Overdue"
+        elif inv.get("days_remaining") == 0:
+            due_col_text = "Due Today"
+        elif inv.get("days_remaining") is not None and inv["days_remaining"] > 0:
+            due_col_text = f"{inv['days_remaining']} Days Left"
+        else:
+            due_col_text = "0 Days"
+
         row_data = [
             idx,
             inv_dt_obj,
@@ -354,7 +367,7 @@ def export_excel():
             rec_amounts,
             inv["total_received"],
             inv["remaining_amount"],
-            inv["overdue_days"],
+            due_col_text,
             inv["overdue_status"]
         ]
         ws.append(row_data)
