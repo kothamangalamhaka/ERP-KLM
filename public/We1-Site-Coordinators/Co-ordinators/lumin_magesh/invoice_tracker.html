@@ -155,8 +155,135 @@
       white-space: nowrap;
     }
     .badge-paid { background: rgba(16, 185, 129, 0.18); color: var(--success); }
+    .badge-partial { background: rgba(14, 165, 233, 0.18); color: var(--primary); }
     .badge-pending { background: rgba(245, 158, 11, 0.18); color: var(--warning); }
     .badge-overdue { background: rgba(239, 68, 68, 0.18); color: var(--danger); }
+
+    /* Header Filter Popup & Date Tree */
+    th.filterable {
+      cursor: context-menu;
+      user-select: none;
+    }
+    th.filterable .th-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    th.filterable.filter-active {
+      color: var(--primary);
+    }
+    .th-filter-dot {
+      font-size: 0.72rem;
+      opacity: 0.55;
+    }
+    th.filterable.filter-active .th-filter-dot {
+      opacity: 1;
+      color: var(--primary);
+    }
+    .header-filter-popup {
+      position: fixed;
+      z-index: 2100;
+      width: 270px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+      display: none;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .hf-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.45rem;
+    }
+    .hf-sort-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+    .hf-sort-btn {
+      padding: 0.36rem 0.5rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .hf-sort-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .hf-search {
+      width: 100%;
+      padding: 0.42rem 0.65rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+    .hf-list {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.4rem;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.82rem;
+    }
+    .hf-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.2rem 0.25rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .hf-item:hover { background: var(--surface-hover); }
+    .hf-tree-node { margin-left: 0.15rem; }
+    .hf-tree-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.2rem;
+      border-radius: 5px;
+    }
+    .hf-tree-row:hover { background: var(--surface-hover); }
+    .hf-expander {
+      width: 16px;
+      height: 16px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .hf-children {
+      margin-left: 1.05rem;
+      display: none;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+    .hf-children.open { display: flex; }
+    .hf-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.45rem;
+      padding-top: 0.2rem;
+    }
 
     /* Modal Popup */
     .modal-backdrop {
@@ -359,6 +486,7 @@
     </div>
     <div class="ribbon-right">
       <input type="text" id="searchInput" class="search-input" placeholder="Search Invoice No / Client..." oninput="renderTable()" />
+      <button class="btn" id="clearFiltersBtn" onclick="clearAllHeaderFilters()" style="display:none; border-color:var(--warning); color:var(--warning);">✕ Clear Filters</button>
       <button class="btn btn-primary" onclick="openAddModal()">+ Add New</button>
       <button class="btn btn-success" onclick="openPaymentModal()">💰 Payment</button>
       <button class="btn btn-excel" onclick="exportExcel()">📥 Excel</button>
@@ -373,17 +501,17 @@
       <thead>
         <tr>
           <th>SN No</th>
-          <th>Invoice Date</th>
-          <th>Invoice No</th>
-          <th>Client Name</th>
-          <th class="num">Invoice Amount</th>
-          <th class="num">Payment Gap</th>
-          <th>Payment Date (Due)</th>
-          <th>Received Date</th>
-          <th class="num">Received Amount</th>
-          <th class="num">Total Received</th>
-          <th class="num">Remaining Amount</th>
-          <th>Overdue Status</th>
+          <th class="filterable" data-col="invoice_date" oncontextmenu="openHeaderFilter(event, 'invoice_date', 'Invoice Date', true)"><span class="th-inner">Invoice Date <span class="th-filter-dot">⧨</span></span></th>
+          <th class="filterable" data-col="invoice_no" oncontextmenu="openHeaderFilter(event, 'invoice_no', 'Invoice No', false)"><span class="th-inner">Invoice No <span class="th-filter-dot">⧨</span></span></th>
+          <th class="filterable" data-col="client_name" oncontextmenu="openHeaderFilter(event, 'client_name', 'Client Name', false)"><span class="th-inner">Client Name <span class="th-filter-dot">⧨</span></span></th>
+          <th class="num filterable" data-col="invoice_amount" oncontextmenu="openHeaderFilter(event, 'invoice_amount', 'Invoice Amount', false)"><span class="th-inner">Invoice Amount <span class="th-filter-dot">⧨</span></span></th>
+          <th class="num filterable" data-col="payment_gap" oncontextmenu="openHeaderFilter(event, 'payment_gap', 'Payment Gap', false)"><span class="th-inner">Payment Gap <span class="th-filter-dot">⧨</span></span></th>
+          <th class="filterable" data-col="due_date" oncontextmenu="openHeaderFilter(event, 'due_date', 'Payment Date (Due)', true)"><span class="th-inner">Payment Date (Due) <span class="th-filter-dot">⧨</span></span></th>
+          <th class="filterable" data-col="received_dates" oncontextmenu="openHeaderFilter(event, 'received_dates', 'Received Date', true)"><span class="th-inner">Received Date <span class="th-filter-dot">⧨</span></span></th>
+          <th class="num filterable" data-col="received_amounts" oncontextmenu="openHeaderFilter(event, 'received_amounts', 'Received Amount', false)"><span class="th-inner">Received Amount <span class="th-filter-dot">⧨</span></span></th>
+          <th class="num filterable" data-col="total_received" oncontextmenu="openHeaderFilter(event, 'total_received', 'Total Received', false)"><span class="th-inner">Total Received <span class="th-filter-dot">⧨</span></span></th>
+          <th class="num filterable" data-col="remaining_amount" oncontextmenu="openHeaderFilter(event, 'remaining_amount', 'Remaining Amount', false)"><span class="th-inner">Remaining Amount <span class="th-filter-dot">⧨</span></span></th>
+          <th class="filterable" data-col="overdue_status" oncontextmenu="openHeaderFilter(event, 'overdue_status', 'Payment Status', false)"><span class="th-inner">Payment Status <span class="th-filter-dot">⧨</span></span></th>
         </tr>
       </thead>
       <tbody id="invoiceTableBody">
@@ -549,6 +677,28 @@
     <button type="button" class="context-menu-item danger" onclick="handleContextDelete()">🗑️ Delete Data</button>
   </div>
 
+  <!-- Header Filter Popup -->
+  <div id="headerFilterPopup" class="header-filter-popup">
+    <div class="hf-title">
+      <span id="hfTitleText">Filter</span>
+      <button type="button" class="btn" style="padding:0.15rem 0.45rem; font-size:0.75rem;" onclick="closeHeaderFilter()">✕</button>
+    </div>
+    <div class="hf-sort-row">
+      <button type="button" class="hf-sort-btn" onclick="sortByActiveCol('asc')">↑ Sort A–Z</button>
+      <button type="button" class="hf-sort-btn" onclick="sortByActiveCol('desc')">↓ Sort Z–A</button>
+    </div>
+    <input type="text" id="hfSearchInput" class="hf-search" placeholder="Search values..." oninput="filterHeaderOptions()" />
+    <label class="hf-item" style="font-weight:700; padding-left:0.4rem;">
+      <input type="checkbox" id="hfSelectAll" onchange="toggleSelectAllHeaderFilter(this.checked)" />
+      <span>(Select All)</span>
+    </label>
+    <div id="hfListContainer" class="hf-list"></div>
+    <div class="hf-actions">
+      <button type="button" class="btn" style="padding:0.38rem 0.7rem; font-size:0.8rem;" onclick="clearSingleHeaderFilter()">Clear</button>
+      <button type="button" class="btn btn-primary" style="padding:0.38rem 0.85rem; font-size:0.8rem;" onclick="applyHeaderFilter()">Apply</button>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
@@ -629,13 +779,334 @@
       return Number(num || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    const headerFilters = {};
+    let currentSort = { col: null, dir: "asc" };
+    let activeFilterCol = null;
+    let activeFilterIsDate = false;
+    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    function getColValues(inv, col) {
+      if (col === "received_dates") {
+        return inv.payments && inv.payments.length
+          ? inv.payments.map(p => p.payment_date)
+          : ["(Blanks)"];
+      }
+      if (col === "received_amounts") {
+        return inv.payments && inv.payments.length
+          ? inv.payments.map(p => formatMoney(p.received_amount))
+          : ["0.00"];
+      }
+      if (col === "invoice_amount" || col === "total_received" || col === "remaining_amount") {
+        return [formatMoney(inv[col])];
+      }
+      if (col === "payment_gap") {
+        return [`${inv.payment_gap} d`];
+      }
+      const val = inv[col];
+      return [val === null || val === undefined || val === "" ? "(Blanks)" : String(val)];
+    }
+
+    function getSortValue(inv, col) {
+      if (col === "received_dates") return inv.payments && inv.payments.length ? inv.payments[0].payment_date : "";
+      if (col === "received_amounts") return inv.payments && inv.payments.length ? inv.payments[0].received_amount : 0;
+      if (["invoice_amount", "payment_gap", "total_received", "remaining_amount"].includes(col)) return Number(inv[col] || 0);
+      return String(inv[col] || "").toLowerCase();
+    }
+
+    function updateFilterIndicators() {
+      const activeCount = Object.keys(headerFilters).length;
+      document.getElementById("clearFiltersBtn").style.display = activeCount > 0 ? "inline-flex" : "none";
+      document.querySelectorAll("th.filterable").forEach(th => {
+        const col = th.dataset.col;
+        th.classList.toggle("filter-active", Boolean(headerFilters[col]));
+      });
+    }
+
+    function clearAllHeaderFilters() {
+      Object.keys(headerFilters).forEach(k => delete headerFilters[k]);
+      updateFilterIndicators();
+      renderTable();
+    }
+
+    function closeHeaderFilter() {
+      document.getElementById("headerFilterPopup").style.display = "none";
+      activeFilterCol = null;
+    }
+
+    function openHeaderFilter(e, col, title, isDate) {
+      e.preventDefault();
+      e.stopPropagation();
+      hideContextMenu();
+
+      activeFilterCol = col;
+      activeFilterIsDate = isDate;
+      document.getElementById("hfTitleText").textContent = title;
+      document.getElementById("hfSearchInput").value = "";
+
+      const allValsSet = new Set();
+      allInvoices.forEach(inv => getColValues(inv, col).forEach(v => allValsSet.add(v)));
+      const allVals = Array.from(allValsSet).sort();
+      const selectedSet = headerFilters[col] ? new Set(headerFilters[col]) : new Set(allVals);
+
+      const container = document.getElementById("hfListContainer");
+      container.innerHTML = "";
+
+      if (isDate) {
+        buildDateTree(container, allVals, selectedSet);
+      } else {
+        allVals.forEach(val => {
+          const label = document.createElement("label");
+          label.className = "hf-item";
+          label.dataset.searchText = val.toLowerCase();
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.className = "hf-val-cb";
+          cb.value = val;
+          cb.checked = selectedSet.has(val);
+          cb.onchange = syncSelectAllState;
+          const span = document.createElement("span");
+          span.textContent = val;
+          label.append(cb, span);
+          container.appendChild(label);
+        });
+      }
+
+      syncSelectAllState();
+
+      const popup = document.getElementById("headerFilterPopup");
+      popup.style.display = "flex";
+      const popW = 270;
+      const popH = popup.offsetHeight || 360;
+      const left = Math.min(e.clientX, window.innerWidth - popW - 10);
+      const top = Math.min(e.clientY, window.innerHeight - popH - 10);
+      popup.style.left = `${Math.max(8, left)}px`;
+      popup.style.top = `${Math.max(8, top)}px`;
+    }
+
+    function buildDateTree(container, dateStrings, selectedSet) {
+      const tree = {};
+      let hasBlanks = false;
+
+      dateStrings.forEach(dStr => {
+        if (dStr === "(Blanks)" || !/^\d{4}-\d{2}-\d{2}$/.test(dStr)) {
+          hasBlanks = true;
+          return;
+        }
+        const [y, m, d] = dStr.split("-");
+        if (!tree[y]) tree[y] = {};
+        if (!tree[y][m]) tree[y][m] = [];
+        tree[y][m].push({ day: d, full: dStr });
+      });
+
+      Object.keys(tree).sort().reverse().forEach(year => {
+        const yearNode = document.createElement("div");
+        yearNode.className = "hf-tree-node";
+
+        const yearRow = document.createElement("div");
+        yearRow.className = "hf-tree-row";
+        const yearExp = document.createElement("button");
+        yearExp.type = "button";
+        yearExp.className = "hf-expander";
+        yearExp.textContent = "▶";
+        const yearCb = document.createElement("input");
+        yearCb.type = "checkbox";
+        yearCb.className = "hf-year-cb";
+        const yearLbl = document.createElement("span");
+        yearLbl.textContent = year;
+        yearLbl.style.fontWeight = "700";
+        yearRow.append(yearExp, yearCb, yearLbl);
+
+        const monthsWrap = document.createElement("div");
+        monthsWrap.className = "hf-children";
+
+        yearExp.onclick = () => {
+          const open = monthsWrap.classList.toggle("open");
+          yearExp.textContent = open ? "▼" : "▶";
+        };
+
+        Object.keys(tree[year]).sort().forEach(month => {
+          const monthNode = document.createElement("div");
+          const monthRow = document.createElement("div");
+          monthRow.className = "hf-tree-row";
+          const monthExp = document.createElement("button");
+          monthExp.type = "button";
+          monthExp.className = "hf-expander";
+          monthExp.textContent = "▶";
+          const monthCb = document.createElement("input");
+          monthCb.type = "checkbox";
+          monthCb.className = "hf-month-cb";
+          const monthName = MONTH_NAMES[parseInt(month, 10) - 1] || month;
+          const monthLbl = document.createElement("span");
+          monthLbl.textContent = monthName;
+          monthRow.append(monthExp, monthCb, monthLbl);
+
+          const daysWrap = document.createElement("div");
+          daysWrap.className = "hf-children";
+
+          monthExp.onclick = () => {
+            const open = daysWrap.classList.toggle("open");
+            monthExp.textContent = open ? "▼" : "▶";
+          };
+
+          tree[year][month].sort((a, b) => a.day.localeCompare(b.day)).forEach(item => {
+            const dayLabel = document.createElement("label");
+            dayLabel.className = "hf-item";
+            dayLabel.dataset.searchText = `${year} ${monthName} ${item.day} ${item.full}`.toLowerCase();
+            const dayCb = document.createElement("input");
+            dayCb.type = "checkbox";
+            dayCb.className = "hf-val-cb";
+            dayCb.value = item.full;
+            dayCb.checked = selectedSet.has(item.full);
+            dayCb.onchange = () => {
+              syncTreeParents(yearNode);
+              syncSelectAllState();
+            };
+            const daySpan = document.createElement("span");
+            daySpan.textContent = item.day;
+            dayLabel.append(dayCb, daySpan);
+            daysWrap.appendChild(dayLabel);
+          });
+
+          monthCb.onchange = () => {
+            daysWrap.querySelectorAll(".hf-val-cb").forEach(c => { c.checked = monthCb.checked; });
+            syncTreeParents(yearNode);
+            syncSelectAllState();
+          };
+
+          monthNode.append(monthRow, daysWrap);
+          monthsWrap.appendChild(monthNode);
+        });
+
+        yearCb.onchange = () => {
+          monthsWrap.querySelectorAll(".hf-val-cb, .hf-month-cb").forEach(c => { c.checked = yearCb.checked; c.indeterminate = false; });
+          syncSelectAllState();
+        };
+
+        yearNode.append(yearRow, monthsWrap);
+        syncTreeParents(yearNode);
+        container.appendChild(yearNode);
+      });
+
+      if (hasBlanks) {
+        const blankLabel = document.createElement("label");
+        blankLabel.className = "hf-item";
+        blankLabel.dataset.searchText = "(blanks)";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "hf-val-cb";
+        cb.value = "(Blanks)";
+        cb.checked = selectedSet.has("(Blanks)");
+        cb.onchange = syncSelectAllState;
+        const span = document.createElement("span");
+        span.textContent = "(Blanks)";
+        blankLabel.append(cb, span);
+        container.appendChild(blankLabel);
+      }
+    }
+
+    function syncTreeParents(yearNode) {
+      const monthNodes = yearNode.querySelectorAll(":scope > .hf-children > div");
+      let yearChecked = 0, yearTotal = 0;
+      monthNodes.forEach(mNode => {
+        const dayCbs = Array.from(mNode.querySelectorAll(".hf-val-cb"));
+        const checkedCount = dayCbs.filter(c => c.checked).length;
+        const mCb = mNode.querySelector(".hf-month-cb");
+        mCb.checked = checkedCount === dayCbs.length && dayCbs.length > 0;
+        mCb.indeterminate = checkedCount > 0 && checkedCount < dayCbs.length;
+        yearChecked += checkedCount;
+        yearTotal += dayCbs.length;
+      });
+      const yCb = yearNode.querySelector(".hf-year-cb");
+      yCb.checked = yearChecked === yearTotal && yearTotal > 0;
+      yCb.indeterminate = yearChecked > 0 && yearChecked < yearTotal;
+    }
+
+    function syncSelectAllState() {
+      const cbs = Array.from(document.querySelectorAll("#hfListContainer .hf-val-cb"));
+      const checked = cbs.filter(c => c.checked).length;
+      const selectAll = document.getElementById("hfSelectAll");
+      selectAll.checked = checked === cbs.length && cbs.length > 0;
+      selectAll.indeterminate = checked > 0 && checked < cbs.length;
+    }
+
+    function toggleSelectAllHeaderFilter(checked) {
+      document.querySelectorAll("#hfListContainer .hf-val-cb").forEach(cb => {
+        if (cb.closest(".hf-item").style.display !== "none") {
+          cb.checked = checked;
+        }
+      });
+      document.querySelectorAll("#hfListContainer .hf-tree-node").forEach(syncTreeParents);
+      syncSelectAllState();
+    }
+
+    function filterHeaderOptions() {
+      const q = document.getElementById("hfSearchInput").value.toLowerCase();
+      document.querySelectorAll("#hfListContainer .hf-item").forEach(el => {
+        const txt = el.dataset.searchText || "";
+        el.style.display = txt.includes(q) ? "flex" : "none";
+      });
+      if (q && activeFilterIsDate) {
+        document.querySelectorAll("#hfListContainer .hf-children").forEach(ch => ch.classList.add("open"));
+        document.querySelectorAll("#hfListContainer .hf-expander").forEach(btn => { btn.textContent = "▼"; });
+      }
+    }
+
+    function sortByActiveCol(dir) {
+      if (!activeFilterCol) return;
+      currentSort = { col: activeFilterCol, dir };
+      closeHeaderFilter();
+      renderTable();
+    }
+
+    function clearSingleHeaderFilter() {
+      if (activeFilterCol) {
+        delete headerFilters[activeFilterCol];
+        updateFilterIndicators();
+        renderTable();
+      }
+      closeHeaderFilter();
+    }
+
+    function applyHeaderFilter() {
+      if (!activeFilterCol) return;
+      const allCbs = Array.from(document.querySelectorAll("#hfListContainer .hf-val-cb"));
+      const checkedVals = allCbs.filter(c => c.checked).map(c => c.value);
+      if (checkedVals.length === allCbs.length) {
+        delete headerFilters[activeFilterCol];
+      } else {
+        headerFilters[activeFilterCol] = new Set(checkedVals);
+      }
+      updateFilterIndicators();
+      closeHeaderFilter();
+      renderTable();
+    }
+
     function renderTable() {
       const q = document.getElementById("searchInput").value.toLowerCase();
       const tbody = document.getElementById("invoiceTableBody");
-      const filtered = allInvoices.filter(item =>
-        item.invoice_no.toLowerCase().includes(q) ||
-        item.client_name.toLowerCase().includes(q)
-      );
+      let filtered = allInvoices.filter(item => {
+        const matchesSearch =
+          item.invoice_no.toLowerCase().includes(q) ||
+          item.client_name.toLowerCase().includes(q);
+        if (!matchesSearch) return false;
+
+        for (const [col, allowedSet] of Object.entries(headerFilters)) {
+          const vals = getColValues(item, col);
+          if (!vals.some(v => allowedSet.has(v))) return false;
+        }
+        return true;
+      });
+
+      if (currentSort.col) {
+        const { col, dir } = currentSort;
+        filtered = [...filtered].sort((a, b) => {
+          const va = getSortValue(a, col);
+          const vb = getSortValue(b, col);
+          if (va < vb) return dir === "asc" ? -1 : 1;
+          if (va > vb) return dir === "asc" ? 1 : -1;
+          return 0;
+        });
+      }
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:2rem; color:var(--muted);">No records found</td></tr>`;
@@ -652,7 +1123,8 @@
           : `<span style="color:var(--muted);">0.00</span>`;
 
         let badgeClass = "badge-pending";
-        if (inv.overdue_status === "Paid") badgeClass = "badge-paid";
+        if (inv.overdue_status === "Fully Paid") badgeClass = "badge-paid";
+        else if (inv.overdue_status === "Partially Paid") badgeClass = "badge-partial";
         else if (inv.overdue_status.startsWith("Overdue")) badgeClass = "badge-overdue";
 
         return `
@@ -1083,11 +1555,16 @@
       if (menu.style.display === "block" && !menu.contains(e.target)) {
         hideContextMenu();
       }
+      const hfPopup = document.getElementById("headerFilterPopup");
+      if (hfPopup.style.display === "flex" && !hfPopup.contains(e.target)) {
+        closeHeaderFilter();
+      }
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         hideContextMenu();
+        closeHeaderFilter();
         closeModals();
       }
     });

@@ -100,10 +100,12 @@ def get_invoices():
             due_dt = inv["due_date"]
 
             if remaining <= 0:
-                status = "Paid"
+                status = "Fully Paid"
             elif due_dt and today > due_dt:
                 overdue_days = (today - due_dt).days
                 status = f"Overdue ({overdue_days}d)"
+            elif total_received > 0:
+                status = "Partially Paid"
             else:
                 status = "Pending"
 
@@ -272,7 +274,7 @@ def export_excel():
         "SN No", "Invoice Date", "Invoice No", "Client Name",
         "Invoice Amount", "Payment Gap (Days)", "Payment Due Date",
         "Received Dates", "Received Amounts", "Total Received",
-        "Remaining Amount", "Overdue Status"
+        "Remaining Amount", "Payment Status"
     ]
     ws.append(headers)
 
@@ -287,6 +289,7 @@ def export_excel():
 
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = f"A1:L{len(invoices) + 1}"
+    ws.sheet_view.zoomScale = 80
 
     for idx, inv in enumerate(invoices, 1):
         rec_dates = "\n".join([p["payment_date"] for p in inv["payments"]]) if inv["payments"] else "-"
