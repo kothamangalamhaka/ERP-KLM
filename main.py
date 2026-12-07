@@ -42,6 +42,9 @@ from routers import own_database_expiry
 from routers.Material_Shifting.material_shifting import router as material_shifting_router
 from routers.KSA_Office.clearence.vat_customers import router as vat_clearence_router
 from routers.manpower_db.db import router as manpower_db_router
+from routers.Site_Coordinators.lumin_magesh import auth as lumin_auth
+from routers.Site_Coordinators.lumin_magesh import invoice_tracker as lumin_invoice_tracker
+
 
 
 
@@ -88,6 +91,10 @@ app.include_router(own_database_expiry.router)
 app.include_router(manpower_db_router)
 app.include_router(material_shifting_router)
 app.include_router(vat_clearence_router)
+app.include_router(lumin_auth.router)
+app.include_router(lumin_invoice_tracker.router)
+
+
 
 class ExportRequest(BaseModel):
     headers: list

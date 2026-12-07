@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumin Magesh - Site Co-ordinator Portal</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg-gradient: radial-gradient(circle at 15% 20%, #0c2442 0%, #090d16 55%, #05080f 100%);
+      --glass-bg: rgba(20, 30, 48, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-highlight: rgba(255, 255, 255, 0.05);
+      --input-bg: rgba(9, 14, 24, 0.65);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-glow: rgba(14, 165, 233, 0.35);
+      --orb-1: rgba(14, 165, 233, 0.22);
+      --orb-2: rgba(99, 102, 241, 0.2);
+      --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+    }
+    :root[data-theme="light"] {
+      --bg-gradient: radial-gradient(circle at 15% 20%, #e0f2fe 0%, #f1f5f9 55%, #e2e8f0 100%);
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-highlight: rgba(255, 255, 255, 0.5);
+      --input-bg: rgba(255, 255, 255, 0.85);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.25);
+      --orb-1: rgba(56, 189, 248, 0.3);
+      --orb-2: rgba(129, 140, 248, 0.25);
+      --shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 2rem;
+      position: relative;
+      overflow-x: hidden;
+      transition: color 0.3s ease;
+    }
+
+    /* Ambient Background Orbs for Glassmorphism */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .orb-1 {
+      width: 380px;
+      height: 380px;
+      background: var(--orb-1);
+      top: 12%;
+      left: 22%;
+      animation: floatOrb 9s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 340px;
+      height: 340px;
+      background: var(--orb-2);
+      bottom: 12%;
+      right: 22%;
+      animation: floatOrb 11s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(25px, -20px) scale(1.08); }
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .glass-pill {
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.2s ease;
+    }
+    .glass-pill:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* Center Login Wrapper */
+    .login-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      z-index: 10;
+      padding: 2rem 0;
+    }
+
+    .login-glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow), inset 0 1px 0 0 var(--glass-highlight);
+      border-radius: 24px;
+      padding: 2.6rem 2.3rem;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      animation: cardFadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .portal-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--accent);
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(14, 165, 233, 0.28);
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1.25rem;
+    }
+
+    .avatar-shield {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 1.1rem;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(99, 102, 241, 0.25));
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      box-shadow: 0 10px 25px rgba(14, 165, 233, 0.18);
+    }
+
+    .login-glass-card h2 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.35rem;
+    }
+
+    .login-glass-card p.subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .input-label {
+      display: block;
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+      margin-left: 0.2rem;
+    }
+
+    .password-field {
+      position: relative;
+      margin-bottom: 1.35rem;
+    }
+
+    .password-field input {
+      width: 100%;
+      padding: 0.85rem 2.8rem 0.85rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 1.05rem;
+      letter-spacing: 3px;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .password-field input::placeholder {
+      letter-spacing: 2px;
+      color: var(--muted);
+      opacity: 0.5;
+    }
+
+    .password-field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-glow);
+    }
+
+    .toggle-eye {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px;
+    }
+    .toggle-eye:hover { color: var(--text); }
+
+    .btn-unlock {
+      width: 100%;
+      padding: 0.88rem;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 22px -5px var(--accent-glow);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s;
+    }
+    .btn-unlock:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -5px var(--accent-glow);
+    }
+    .btn-unlock:active { transform: translateY(0); }
+    .btn-unlock:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .error-msg {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #f87171;
+      font-size: 0.84rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 10px;
+      margin-bottom: 1.1rem;
+      display: none;
+    }
+
+    .secure-footer {
+      margin-top: 1.5rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--glass-border);
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    /* Portal Dashboard after Login */
+    .dashboard-container {
+      width: 100%;
+      max-width: 1100px;
+      display: none;
+      margin-top: 2.5rem;
+      z-index: 10;
+    }
+    .header-title { margin-bottom: 2rem; }
+    .header-title h1 { font-size: 1.85rem; font-weight: 700; }
+    .header-title p { color: var(--muted); margin-top: 0.3rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1.5rem;
+    }
+    .route-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+    .route-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+    }
+    .icon-box {
+      font-size: 2rem;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(14, 165, 233, 0.25);
+      padding: 0.85rem;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <div class="top-bar">
+    <a href="../../index.html" class="glass-pill">← Site Co-ordinators</a>
+    <div style="display:flex; gap:0.75rem;">
+      <button class="glass-pill" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
+      <button class="glass-pill" onclick="logout()" id="logoutBtn" style="display:none; color:#f87171;">Logout</button>
+    </div>
+  </div>
+
+  <!-- Glassmorphic Login Card -->
+  <div class="login-wrapper" id="loginSection">
+    <div class="login-glass-card">
+      <div class="portal-tag">We1 Track MNP</div>
+      <div class="avatar-shield">🔐</div>
+      <h2>Lumin Magesh</h2>
+      <p class="subtitle">Site Co-ordinator Restricted Workspace</p>
+
+      <div class="error-msg" id="errorMsg">Invalid Access Code</div>
+
+      <form onsubmit="handleLogin(event)">
+        <label class="input-label" for="passcodeInput">ACCESS PASSCODE</label>
+        <div class="password-field">
+          <input type="password" id="passcodeInput" placeholder="••••••••" required autofocus />
+          <button type="button" class="toggle-eye" onclick="togglePassVisibility()" id="eyeBtn" title="Show/Hide Passcode">👁️</button>
+        </div>
+        <button type="submit" class="btn-unlock" id="unlockBtn">Sign In to Portal →</button>
+      </form>
+
+      <div class="secure-footer">
+        <span>🛡️</span>
+        <span>Protected Session • Authorized Personnel Only</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portal Routes -->
+  <div class="dashboard-container" id="portalSection">
+    <div class="header-title">
+      <h1>Lumin Magesh — Operations</h1>
+      <p>Select a module to continue</p>
+    </div>
+
+    <div class="grid">
+      <a href="invoice_tracker.html" class="route-card">
+        <div class="icon-box">📊</div>
+        <div>
+          <h3>Invoice Tracker</h3>
+          <p style="color:var(--muted); font-size:0.88rem; margin-top:0.25rem;">
+            Track Invoices, Payment Gaps &amp; Receipts
+          </p>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "lumin_magesh_token";
+
+    function initTheme() {
+      const saved = localStorage.getItem("lumin_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", saved);
+      document.getElementById("themeBtn").textContent = saved === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("lumin_theme", next);
+      document.getElementById("themeBtn").textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+
+    function togglePassVisibility() {
+      const inp = document.getElementById("passcodeInput");
+      const btn = document.getElementById("eyeBtn");
+      if (inp.type === "password") {
+        inp.type = "text";
+        btn.textContent = "🙈";
+      } else {
+        inp.type = "password";
+        btn.textContent = "👁️";
+      }
+    }
+
+    function checkAuth() {
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      if (token) {
+        document.getElementById("loginSection").style.display = "none";
+        document.getElementById("portalSection").style.display = "block";
+        document.getElementById("logoutBtn").style.display = "inline-flex";
+      } else {
+        document.getElementById("loginSection").style.display = "flex";
+        document.getElementById("portalSection").style.display = "none";
+        document.getElementById("logoutBtn").style.display = "none";
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const passcode = document.getElementById("passcodeInput").value;
+      const errEl = document.getElementById("errorMsg");
+      const btn = document.getElementById("unlockBtn");
+      errEl.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      try {
+        const res = await fetch("/api/python/lumin-magesh/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ passcode })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Login failed");
+
+        sessionStorage.setItem(TOKEN_KEY, data.token);
+        checkAuth();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In to Portal →";
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem(TOKEN_KEY);
+      document.getElementById("passcodeInput").value = "";
+      checkAuth();
+    }
+
+    initTheme();
+    checkAuth();
+  </script>
+</body>
+</html>

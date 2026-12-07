@@ -3008,16 +3008,17 @@
         }
 
         equipments.forEach((eq, idx) => {
-          const normalQty = eq.normalQty || 0;
-          const otQty = eq.otQty || 0;
-          const totalQty = normalQty + otQty;
-
-          const fullDays = Math.floor(normalQty / 10);
-          const partialHours = normalQty % 10;
-          let workedDaysCount = Math.min(
-            fullDays + (partialHours > 0 ? 1 : 0),
-            workingDaysList.length,
-          );
+          const rawNormalQty = eq.normalQty || 0;
+          const rawOtQty = eq.otQty || 0;
+          const normalCap = 260;
+          const overflowToOt =
+            rawNormalQty > normalCap
+              ? Math.round((rawNormalQty - normalCap) * 100) / 100
+              : 0;
+          const normalQty = overflowToOt > 0 ? normalCap : rawNormalQty;
+          const otQty = Math.round((rawOtQty + overflowToOt) * 100) / 100;
+          const totalQty = Math.round((normalQty + otQty) * 100) / 100;
+          const maxBaseNormal = workingDaysList.length * 10;
 
           const dailyHours = {};
           for (let d = 1; d <= daysInMonth; d++) {
@@ -3027,20 +3028,78 @@
           const shuffledWorkingDays = [...workingDaysList].sort(
             () => Math.random() - 0.5,
           );
-          const chosenWorkedDays = shuffledWorkingDays.slice(
-            0,
-            workedDaysCount,
-          );
+          let chosenWorkedDays = [];
 
-          for (let i = 0; i < chosenWorkedDays.length; i++) {
-            dailyHours[chosenWorkedDays[i]] = 10;
-          }
-
-          if (partialHours > 0 && chosenWorkedDays.length > 0) {
-            const partialDayIndex = Math.floor(
-              Math.random() * chosenWorkedDays.length,
+          if (normalQty <= maxBaseNormal) {
+            const fullDays = Math.floor(normalQty / 10);
+            const partialHours =
+              Math.round((normalQty - fullDays * 10) * 100) / 100;
+            const workedDaysCount = Math.min(
+              fullDays + (partialHours > 0 ? 1 : 0),
+              workingDaysList.length,
             );
-            dailyHours[chosenWorkedDays[partialDayIndex]] = partialHours;
+            chosenWorkedDays = shuffledWorkingDays.slice(0, workedDaysCount);
+
+            for (let i = 0; i < chosenWorkedDays.length; i++) {
+              dailyHours[chosenWorkedDays[i]] = 10;
+            }
+
+            if (partialHours > 0 && chosenWorkedDays.length > 0) {
+              const partialDayIndex = Math.floor(
+                Math.random() * chosenWorkedDays.length,
+              );
+              dailyHours[chosenWorkedDays[partialDayIndex]] = partialHours;
+            }
+          } else {
+            chosenWorkedDays = [...shuffledWorkingDays];
+            for (let i = 0; i < chosenWorkedDays.length; i++) {
+              dailyHours[chosenWorkedDays[i]] = 10;
+            }
+
+            let extraNormal =
+              Math.round((normalQty - maxBaseNormal) * 100) / 100;
+            let safetyLoop = 0;
+            while (extraNormal >= 1 && safetyLoop < 500) {
+              safetyLoop++;
+              const validDays = chosenWorkedDays.filter(
+                (d) => typeof dailyHours[d] === "number" && dailyHours[d] < 14,
+              );
+              if (validDays.length === 0) break;
+
+              const targetDay =
+                validDays[Math.floor(Math.random() * validDays.length)];
+              const room = 14 - dailyHours[targetDay];
+              const addChunk = Math.min(
+                extraNormal >= 2 && Math.random() > 0.4 ? 2 : 1,
+                room,
+              );
+
+              dailyHours[targetDay] =
+                Math.round((dailyHours[targetDay] + addChunk) * 100) / 100;
+              extraNormal = Math.round((extraNormal - addChunk) * 100) / 100;
+            }
+
+            if (extraNormal > 0 && fridaysList.length > 0) {
+              const availableFridays = [...fridaysList].sort(
+                () => Math.random() - 0.5,
+              );
+              for (const friDay of availableFridays) {
+                if (typeof dailyHours[friDay] !== "number") {
+                  const friChunk = Math.min(extraNormal, 10);
+                  dailyHours[friDay] = friChunk;
+                  extraNormal =
+                    Math.round((extraNormal - friChunk) * 100) / 100;
+                  if (extraNormal <= 0) break;
+                }
+              }
+            }
+
+            if (extraNormal > 0 && chosenWorkedDays.length > 0) {
+              const targetDay = chosenWorkedDays[0];
+              dailyHours[targetDay] =
+                Math.round((dailyHours[targetDay] + extraNormal) * 100) / 100;
+              extraNormal = 0;
+            }
           }
 
           if (otQty > 0) {
@@ -3054,6 +3113,7 @@
                 remainingOT >= 35 ? Math.min(2, availableFridays.length) : 1;
               for (let f = 0; f < fridaysToUse; f++) {
                 const friDay = availableFridays[f];
+                if (typeof dailyHours[friDay] === "number") continue;
                 const friChunk =
                   remainingOT >= 10
                     ? Math.random() > 0.4
@@ -3063,7 +3123,7 @@
                       ? 6
                       : remainingOT;
                 dailyHours[friDay] = friChunk;
-                remainingOT -= friChunk;
+                remainingOT = Math.round((remainingOT - friChunk) * 100) / 100;
                 if (remainingOT <= 0) break;
               }
             }
@@ -3084,8 +3144,9 @@
                 room,
               );
 
-              dailyHours[targetDay] += addChunk;
-              remainingOT -= addChunk;
+              dailyHours[targetDay] =
+                Math.round((dailyHours[targetDay] + addChunk) * 100) / 100;
+              remainingOT = Math.round((remainingOT - addChunk) * 100) / 100;
             }
 
             if (remainingOT > 0 && availableFridays.length > 0) {
@@ -3093,13 +3154,14 @@
                 if (typeof dailyHours[friDay] !== "number") {
                   const friChunk = Math.min(remainingOT, 10);
                   dailyHours[friDay] = friChunk;
-                  remainingOT -= friChunk;
+                  remainingOT =
+                    Math.round((remainingOT - friChunk) * 100) / 100;
                   if (remainingOT <= 0) break;
                 }
               }
             }
 
-            if (remainingOT > 0) {
+            if (remainingOT > 0 && chosenWorkedDays.length > 0) {
               const validDays = chosenWorkedDays.filter(
                 (d) =>
                   typeof dailyHours[d] === "number" &&

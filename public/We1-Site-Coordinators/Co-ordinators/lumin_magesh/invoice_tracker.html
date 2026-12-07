@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invoice Tracker - Lumin Magesh</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #0ea5e9;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    :root[data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #0284c7;
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 1.2rem; }
+
+    /* Ribbon Bar */
+    .ribbon {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.2rem;
+    }
+    .ribbon-left, .ribbon-right { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .btn {
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--primary); color: #fff; border: none; }
+    .btn-success { background: var(--success); color: #fff; border: none; }
+    .btn-excel { background: #16a34a; color: #fff; border: none; }
+
+    .search-input {
+      padding: 0.55rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      min-width: 240px;
+    }
+
+    /* Table Styles */
+    .table-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td {
+      padding: 0.75rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: rgba(14, 165, 233, 0.12);
+      font-weight: 700;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+    }
+    tr:hover td { background: var(--surface-hover); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .multi-line { line-height: 1.55; white-space: nowrap; }
+
+    .badge {
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-block;
+      white-space: nowrap;
+    }
+    .badge-paid { background: rgba(16, 185, 129, 0.18); color: var(--success); }
+    .badge-pending { background: rgba(245, 158, 11, 0.18); color: var(--warning); }
+    .badge-overdue { background: rgba(239, 68, 68, 0.18); color: var(--danger); }
+
+    /* Modal Popup */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 1rem;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      padding: 1.5rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-group.full { grid-column: span 2; }
+    .form-group label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .form-group input, .form-group select {
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1.4rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ribbon Toolbar -->
+  <div class="ribbon">
+    <div class="ribbon-left">
+      <a href="index.html" class="btn">← Back</a>
+      <h2 style="font-size:1.15rem; margin-right:0.5rem;">Lumin Magesh — Invoice Tracker</h2>
+      <button class="btn btn-primary" onclick="openAddModal()">+ Add New</button>
+      <button class="btn btn-success" onclick="openPaymentModal()">💰 Payment</button>
+    </div>
+    <div class="ribbon-right">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search Invoice No / Client..." oninput="renderTable()" />
+      <button class="btn btn-excel" onclick="exportExcel()">📥 Excel</button>
+      <button class="btn" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
+    </div>
+  </div>
+
+  <!-- Main Data Table -->
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>SN No</th>
+          <th>Invoice Date</th>
+          <th>Invoice No</th>
+          <th>Client Name</th>
+          <th class="num">Invoice Amount</th>
+          <th class="num">Payment Gap</th>
+          <th>Payment Date (Due)</th>
+          <th>Received Date</th>
+          <th class="num">Received Amount</th>
+          <th class="num">Total Received</th>
+          <th class="num">Remaining Amount</th>
+          <th>Overdue Status</th>
+        </tr>
+      </thead>
+      <tbody id="invoiceTableBody">
+        <tr><td colspan="12" style="text-align:center; padding:2rem;">Loading invoices...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add New Invoice Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add New Invoice</h3>
+        <button class="btn" onclick="closeModals()">✕</button>
+      </div>
+      <form onsubmit="submitInvoice(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Invoice Date *</label>
+            <input type="date" id="invDate" required onchange="syncFromGap()" />
+          </div>
+          <div class="form-group">
+            <label>Invoice No *</label>
+            <input type="text" id="invNo" placeholder="INV-001" required />
+          </div>
+          <div class="form-group full">
+            <label>Client Name *</label>
+            <input type="text" id="clientName" placeholder="Enter Client Name" required />
+          </div>
+          <div class="form-group full">
+            <label>Invoice Amount *</label>
+            <input type="number" step="0.01" id="invAmount" placeholder="0.00" required />
+          </div>
+          <div class="form-group">
+            <label>Payment Gap (Days) *</label>
+            <input type="number" id="payGap" value="30" required oninput="syncFromGap()" />
+          </div>
+          <div class="form-group">
+            <label>Payment Date (Due) *</label>
+            <input type="date" id="dueDate" required onchange="syncFromDate()" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Invoice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Payment Modal -->
+  <div class="modal-backdrop" id="paymentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Record Payment Received</h3>
+        <button class="btn" onclick="closeModals()">✕</button>
+      </div>
+      <form onsubmit="submitPayment(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Select Invoice No *</label>
+            <select id="payInvoiceSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label>Payment Date *</label>
+            <input type="date" id="payReceivedDate" required />
+          </div>
+          <div class="form-group">
+            <label>Received Amount *</label>
+            <input type="number" step="0.01" id="payReceivedAmount" placeholder="0.00" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-success">Add Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "lumin_magesh_token";
+    let allInvoices = [];
+
+    function getAuthHeaders() {
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        window.location.href = "index.html";
+        return {};
+      }
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      };
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem("lumin_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", saved);
+      document.getElementById("themeBtn").textContent = saved === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("lumin_theme", next);
+      document.getElementById("themeBtn").textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+
+    // --- Auto Calculate Payment Date <-> Payment Gap ---
+    function syncFromGap() {
+      const invDateVal = document.getElementById("invDate").value;
+      const gapVal = parseInt(document.getElementById("payGap").value, 10);
+      if (!invDateVal || isNaN(gapVal)) return;
+
+      const dt = new Date(invDateVal);
+      dt.setDate(dt.getDate() + gapVal);
+      document.getElementById("dueDate").value = dt.toISOString().split("T")[0];
+    }
+
+    function syncFromDate() {
+      const invDateVal = document.getElementById("invDate").value;
+      const dueDateVal = document.getElementById("dueDate").value;
+      if (!invDateVal || !dueDateVal) return;
+
+      const d1 = new Date(invDateVal);
+      const d2 = new Date(dueDateVal);
+      const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+      document.getElementById("payGap").value = diffDays;
+    }
+
+    // --- Load Data ---
+    async function fetchInvoices() {
+      try {
+        const res = await fetch("/api/python/lumin-magesh/invoice-tracker/invoices", { headers: getAuthHeaders() });
+        if (res.status === 401) {
+          sessionStorage.removeItem(TOKEN_KEY);
+          window.location.href = "index.html";
+          return;
+        }
+        allInvoices = await res.json();
+        renderTable();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function formatMoney(num) {
+      return Number(num || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const tbody = document.getElementById("invoiceTableBody");
+      const filtered = allInvoices.filter(item =>
+        item.invoice_no.toLowerCase().includes(q) ||
+        item.client_name.toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:2rem; color:var(--muted);">No records found</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((inv, index) => {
+        const payDatesHtml = inv.payments.length
+          ? inv.payments.map(p => `<div>${p.payment_date}</div>`).join("")
+          : `<span style="color:var(--muted);">-</span>`;
+
+        const payAmountsHtml = inv.payments.length
+          ? inv.payments.map(p => `<div>${formatMoney(p.received_amount)}</div>`).join("")
+          : `<span style="color:var(--muted);">0.00</span>`;
+
+        let badgeClass = "badge-pending";
+        if (inv.overdue_status === "Paid") badgeClass = "badge-paid";
+        else if (inv.overdue_status.startsWith("Overdue")) badgeClass = "badge-overdue";
+
+        return `
+          <tr>
+            <td>${index + 1}</td>
+            <td style="white-space:nowrap;">${inv.invoice_date}</td>
+            <td style="font-weight:600; white-space:nowrap;">${inv.invoice_no}</td>
+            <td>${inv.client_name}</td>
+            <td class="num">${formatMoney(inv.invoice_amount)}</td>
+            <td class="num">${inv.payment_gap} d</td>
+            <td style="white-space:nowrap;">${inv.due_date}</td>
+            <td class="multi-line">${payDatesHtml}</td>
+            <td class="num multi-line">${payAmountsHtml}</td>
+            <td class="num" style="font-weight:700; color:var(--success);">${formatMoney(inv.total_received)}</td>
+            <td class="num" style="font-weight:700;">${formatMoney(inv.remaining_amount)}</td>
+            <td><span class="badge ${badgeClass}">${inv.overdue_status}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // --- Modals ---
+    function openAddModal() {
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("invDate").value = today;
+      document.getElementById("invNo").value = "";
+      document.getElementById("clientName").value = "";
+      document.getElementById("invAmount").value = "";
+      document.getElementById("payGap").value = 30;
+      syncFromGap();
+      document.getElementById("addModal").style.display = "flex";
+    }
+
+    function openPaymentModal() {
+      const select = document.getElementById("payInvoiceSelect");
+      const pendingInvoices = allInvoices.filter(i => i.remaining_amount > 0);
+      const listToShow = pendingInvoices.length ? pendingInvoices : allInvoices;
+
+      select.innerHTML = listToShow.map(inv =>
+        `<option value="${inv.id}">${inv.invoice_no} — ${inv.client_name} (Bal: ${formatMoney(inv.remaining_amount)})</option>`
+      ).join("");
+
+      document.getElementById("payReceivedDate").value = new Date().toISOString().split("T")[0];
+      document.getElementById("payReceivedAmount").value = "";
+      document.getElementById("paymentModal").style.display = "flex";
+    }
+
+    function closeModals() {
+      document.getElementById("addModal").style.display = "none";
+      document.getElementById("paymentModal").style.display = "none";
+    }
+
+    async function submitInvoice(e) {
+      e.preventDefault();
+      const payload = {
+        invoice_date: document.getElementById("invDate").value,
+        invoice_no: document.getElementById("invNo").value,
+        client_name: document.getElementById("clientName").value,
+        invoice_amount: parseFloat(document.getElementById("invAmount").value),
+        payment_gap: parseInt(document.getElementById("payGap").value, 10),
+        due_date: document.getElementById("dueDate").value
+      };
+
+      const res = await fetch("/api/python/lumin-magesh/invoice-tracker/invoices", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "Error saving invoice");
+        return;
+      }
+      closeModals();
+      fetchInvoices();
+    }
+
+    async function submitPayment(e) {
+      e.preventDefault();
+      const payload = {
+        invoice_id: parseInt(document.getElementById("payInvoiceSelect").value, 10),
+        payment_date: document.getElementById("payReceivedDate").value,
+        received_amount: parseFloat(document.getElementById("payReceivedAmount").value)
+      };
+
+      const res = await fetch("/api/python/lumin-magesh/invoice-tracker/payments", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "Error adding payment");
+        return;
+      }
+      closeModals();
+      fetchInvoices();
+    }
+
+    async function exportExcel() {
+      const res = await fetch("/api/python/lumin-magesh/invoice-tracker/export-excel", { headers: getAuthHeaders() });
+      if (!res.ok) {
+        alert("Export failed");
+        return;
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Lumin_Magesh_Invoices_${new Date().toISOString().split("T")[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    initTheme();
+    fetchInvoices();
+  </script>
+</body>
+</html>
