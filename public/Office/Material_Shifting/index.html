@@ -656,6 +656,7 @@
                 <th>Client Name</th>
                 <th>RFQ No</th>
                 <th>Quotation Date</th>
+                <th>Quotation Expiry Date</th>
                 <th>RFQ Docs</th>
                 <th>RFQ Amount</th>
                 <th>PO No</th>
@@ -666,9 +667,14 @@
                 <th>PO Amount</th>
                 <th>Delivery Note No</th>
                 <th>Delivery Date</th>
+                <th>Prepared By</th>
+                <th>Received By</th>
+                <th>Delivery Note Docs</th>
+                <th>Invoice No</th>
+                <th>Invoice Date</th>
                 <th>Location</th>
-                <th>Delivery Docs</th>
-                <th>Delivery Amount</th>
+                <th>Invoice Docs</th>
+                <th>Invoice Amount</th>
                 <th>Gap (Days)</th>
                 <th>Payment Date</th>
                 <th>Remaining Gap</th>
@@ -688,7 +694,7 @@
             </thead>
             <tbody id="entriesBody">
               <tr>
-                <td colspan="33" class="text-center py-4">Loading...</td>
+                <td colspan="39" class="text-center py-4">Loading...</td>
               </tr>
             </tbody>
           </table>
@@ -962,23 +968,36 @@
                   >) | <span id="poAmtSum">0.00</span>
                 </button>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <label class="form-label small fw-semibold mb-1"
-                  >Deliveries</label
+                  >Invoices</label
                 >
                 <button
                   type="button"
                   class="btn btn-outline-info btn-sm w-100"
                   onclick="openDeliveryModal()"
                 >
-                  <i class="fa-solid fa-truck-fast me-1"></i> Add Delivery
+                  <i class="fa-solid fa-file-invoice me-1"></i> Add Invoice
                   (<span id="delCount">0</span>) |
                   <span id="delAmtSum">0.00</span>
                 </button>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <label class="form-label small fw-semibold mb-1"
-                  >Delivery Items Sum</label
+                  >Delivery Notes</label
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm w-100"
+                  onclick="openDeliveryNotesModal()"
+                >
+                  <i class="fa-solid fa-truck-fast me-1"></i> Add Delivery Note
+                  (<span id="dnCount">0</span>)
+                </button>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1"
+                  >Invoice Items Sum</label
                 >
                 <input
                   type="text"
@@ -1281,7 +1300,7 @@
       <div class="ms-modal-box xl">
         <div class="ms-modal-header">
           <h6 class="m-0 fw-bold">
-            <i class="fa-solid fa-truck-fast me-2 text-info"></i>Deliveries
+            <i class="fa-solid fa-file-invoice me-2 text-info"></i>Invoices
           </h6>
           <div class="d-flex align-items-center gap-2">
             <button
@@ -1289,7 +1308,7 @@
               class="btn btn-info btn-sm text-white"
               onclick="addDeliveryRow()"
             >
-              <i class="fa-solid fa-plus me-1"></i> Add Delivery
+              <i class="fa-solid fa-plus me-1"></i> Add Invoice
             </button>
             <button
               type="button"
@@ -1307,6 +1326,45 @@
         </div>
         <div class="ms-modal-body">
           <div id="deliveryListContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="deliveryNotesModal"
+      class="ms-modal-backdrop"
+      style="z-index: 5255"
+    >
+      <div class="ms-modal-box xl">
+        <div class="ms-modal-header">
+          <h6 class="m-0 fw-bold">
+            <i class="fa-solid fa-truck-fast me-2 text-secondary"></i>Delivery
+            Notes
+          </h6>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm text-white"
+              onclick="addDeliveryNoteRow()"
+            >
+              <i class="fa-solid fa-plus me-1"></i> Add Delivery Note
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              onclick="closeDeliveryNotesModal()"
+            >
+              Done &amp; Apply
+            </button>
+            <button
+              type="button"
+              class="btn-close"
+              onclick="closeDeliveryNotesModal()"
+            ></button>
+          </div>
+        </div>
+        <div class="ms-modal-body">
+          <div id="deliveryNotesListContainer"></div>
         </div>
       </div>
     </div>
@@ -1694,6 +1752,7 @@
       let pendingFinalRfqIdx = null;
       let activePos = [];
       let activeDeliveries = [];
+      let activeDeliveryNotes = [];
       let activePurchaseBills = [];
       let activeOtherExpenses = [];
       let activePaymentRecords = [];
@@ -2062,7 +2121,14 @@
             (e.po_no || "").toLowerCase().includes(q) ||
             (e.quote_no || "").toLowerCase().includes(q) ||
             (e.delivery_note_no || "").toLowerCase().includes(q) ||
-            (e.delivery_location || "").toLowerCase().includes(q)
+            (e.delivery_location || "").toLowerCase().includes(q) ||
+            (Array.isArray(e.delivery_notes_data) &&
+              e.delivery_notes_data.some(
+                (dn) =>
+                  (dn.delivery_note_no || "").toLowerCase().includes(q) ||
+                  (dn.prepared_by || "").toLowerCase().includes(q) ||
+                  (dn.received_by || "").toLowerCase().includes(q),
+              ))
           );
         });
 
@@ -2104,7 +2170,7 @@
 
         if (!filtered.length) {
           tbody.innerHTML =
-            '<tr><td colspan="33" class="text-center py-4">No entries found.</td></tr>';
+            '<tr><td colspan="39" class="text-center py-4">No entries found.</td></tr>';
           return;
         }
 
@@ -2194,6 +2260,9 @@
             const delData = Array.isArray(e.deliveries_data)
               ? e.deliveries_data
               : [];
+            const dnData = Array.isArray(e.delivery_notes_data)
+              ? e.delivery_notes_data
+              : [];
 
             const rfqCell = rfqDocs.length
               ? `<td class="text-center cell-uploaded" onclick="openEditEntryModal(${e.id}, 'rfq')">${rfqDocs.length} Doc(s)</td>`
@@ -2227,6 +2296,8 @@
               ? rfqDocs.find((d) => d.is_final) || rfqDocs[0]
               : null;
             const activeQuoteDate = activeRfqRow?.quote_date || "-";
+            const activeQuoteExpiryDate =
+              activeRfqRow?.quote_expiry_date || "-";
             const poDatesStr = posData
               .map((p) => p.po_date)
               .filter(Boolean)
@@ -2239,6 +2310,28 @@
               .map((p) => p.prepared_email)
               .filter(Boolean)
               .join(", ");
+            const dnNosStr = dnData
+              .map((d) => d.delivery_note_no)
+              .filter(Boolean)
+              .join(", ");
+            const dnDatesStr = dnData
+              .map((d) => d.delivery_date)
+              .filter(Boolean)
+              .join(", ");
+            const dnPrepStr = dnData
+              .map((d) => d.prepared_by)
+              .filter(Boolean)
+              .join(", ");
+            const dnRecStr = dnData
+              .map((d) => d.received_by)
+              .filter(Boolean)
+              .join(", ");
+            const dnFileCount = dnData.filter((x) => x && x.file_name).length;
+            const dnCell = !hasPoDoc
+              ? `<td class="text-center"></td>`
+              : dnData.length && dnFileCount > 0
+                ? `<td class="text-center cell-uploaded" onclick="openEditEntryModal(${e.id}, 'delivery_note')">${dnFileCount}/${dnData.length}</td>`
+                : `<td class="text-center cell-pending" onclick="openEditEntryModal(${e.id}, 'delivery_note')">Pending</td>`;
 
             return `
             <tr style="${rowStyle}">
@@ -2247,6 +2340,7 @@
               <td>${escHtml(e.client_name_en)}</td>
               <td class="fw-semibold">${escHtml(e.quote_no || "-")}</td>
               <td class="text-center">${escHtml(activeQuoteDate)}</td>
+              <td class="text-center">${escHtml(activeQuoteExpiryDate)}</td>
               ${rfqCell}
               <td class="text-end fw-semibold">${Number(e.quotation_total_amount || 0).toFixed(2)}</td>
               <td>${escHtml(e.po_no || "-")}</td>
@@ -2255,6 +2349,11 @@
               <td>${escHtml(poEmailStr || "-")}</td>
               ${poCell}
               <td class="text-end fw-semibold">${Number(e.po_total_amount || 0).toFixed(2)}</td>
+              <td>${escHtml(dnNosStr || "-")}</td>
+              <td class="text-center">${escHtml(dnDatesStr || "-")}</td>
+              <td>${escHtml(dnPrepStr || "-")}</td>
+              <td>${escHtml(dnRecStr || "-")}</td>
+              ${dnCell}
               <td>${escHtml(e.delivery_note_no || "-")}</td>
               <td class="text-center">${escHtml(e.delivery_date || "-")}</td>
               <td>${escHtml(e.delivery_location || "-")}</td>
@@ -2514,6 +2613,7 @@
         activeRfqFinalHistory = [];
         activePos = [];
         activeDeliveries = [];
+        activeDeliveryNotes = [];
         activePurchaseBills = [];
         activeOtherExpenses = [];
         activePaymentRecords = [];
@@ -2627,6 +2727,9 @@
           activeDeliveries = [];
         }
 
+        activeDeliveryNotes = Array.isArray(e.delivery_notes_data)
+          ? JSON.parse(JSON.stringify(e.delivery_notes_data))
+          : [];
         activePurchaseBills = Array.isArray(e.purchase_bills)
           ? JSON.parse(JSON.stringify(e.purchase_bills))
           : [];
@@ -2644,6 +2747,7 @@
 
         if (autoOpenSection === "rfq") openRfqDocsModal();
         else if (autoOpenSection === "po") openPoModal();
+        else if (autoOpenSection === "delivery_note") openDeliveryNotesModal();
         else if (autoOpenSection === "delivery") openDeliveryModal();
       }
 
@@ -2703,6 +2807,8 @@
         document.getElementById("poAmtSum").textContent = poTot.toFixed(2);
         document.getElementById("delCount").textContent =
           activeDeliveries.length;
+        document.getElementById("dnCount").textContent =
+          activeDeliveryNotes.length;
         document.getElementById("delAmtSum").textContent = delTot.toFixed(2);
         document.getElementById("entryDeliveryAmountDisplay").value =
           delTot.toFixed(2);
@@ -2757,6 +2863,12 @@
               delete d._pendingFile;
             }
           }
+          for (const dn of activeDeliveryNotes) {
+            if (dn._pendingFile) {
+              dn.file_name = await uploadPendingFile(dn._pendingFile);
+              delete dn._pendingFile;
+            }
+          }
           for (const b of activePurchaseBills) {
             if (b._pendingFile) {
               b.file_name = await uploadPendingFile(b._pendingFile);
@@ -2770,6 +2882,9 @@
           );
           const cleanPos = activePos.map(({ _pendingFile, ...rest }) => rest);
           const cleanDels = activeDeliveries.map(
+            ({ _pendingFile, ...rest }) => rest,
+          );
+          const cleanDeliveryNotes = activeDeliveryNotes.map(
             ({ _pendingFile, ...rest }) => rest,
           );
           const cleanBills = activePurchaseBills.map(
@@ -2786,6 +2901,7 @@
             rfq_final_history: activeRfqFinalHistory,
             pos_data: cleanPos,
             deliveries_data: cleanDels,
+            delivery_notes_data: cleanDeliveryNotes,
             purchase_bills: cleanBills,
             other_expenses: activeOtherExpenses,
             fuel_cost: activeFuelCost,
@@ -2857,7 +2973,11 @@
         });
       }
 
-      async function parseItemsFromDoc(pendingFile, storedFilename) {
+      async function parseItemsFromDoc(
+        pendingFile,
+        storedFilename,
+        docType = "",
+      ) {
         try {
           if (pendingFile) {
             const content_base64 = await fileToBase64(pendingFile);
@@ -2867,6 +2987,7 @@
               body: JSON.stringify({
                 filename: pendingFile.name,
                 content_base64,
+                doc_type: docType,
               }),
             });
             const data = await res.json();
@@ -2877,7 +2998,10 @@
             const res = await fetch(`${PY_API}/parse-stored-doc`, {
               method: "POST",
               headers: authHeaders(),
-              body: JSON.stringify({ filename: storedFilename }),
+              body: JSON.stringify({
+                filename: storedFilename,
+                doc_type: docType,
+              }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.detail || "Parse failed");
@@ -2894,10 +3018,18 @@
         openModal("rfqDocsModal");
         let updated = false;
         for (const d of activeRfqDocs) {
-          if (!d.quote_date && d.file_name && !d._pendingFile) {
+          if (
+            (!d.quote_date || !d.quote_expiry_date) &&
+            d.file_name &&
+            !d._pendingFile
+          ) {
             const res = await parseItemsFromDoc(null, d.file_name);
-            if (res.quote_date) {
+            if (res.quote_date && !d.quote_date) {
               d.quote_date = res.quote_date;
+              updated = true;
+            }
+            if (res.quote_expiry_date && !d.quote_expiry_date) {
+              d.quote_expiry_date = res.quote_expiry_date;
               updated = true;
             }
           }
@@ -2941,6 +3073,9 @@
           const res = await parseItemsFromDoc(file, null);
           if (res.quote_date) {
             newDoc.quote_date = res.quote_date;
+          }
+          if (res.quote_expiry_date) {
+            newDoc.quote_expiry_date = res.quote_expiry_date;
           }
           if (res.items && res.items.length) {
             newDoc.items = res.items;
@@ -3021,6 +3156,7 @@
                     <th style="width: 135px;">Version</th>
                     <th>Document</th>
                     <th style="width: 145px;">Quotation Date</th>
+                    <th style="width: 145px;">Quotation Expiry Date</th>
                     <th style="width: 70px;">Items</th>
                     <th style="width: 110px;">Total</th>
                     <th style="width: 200px;">Actions</th>
@@ -3048,6 +3184,9 @@
                       </td>
                       <td>
                         <input type="date" class="form-control form-control-sm" value="${escHtml(d.quote_date || "")}" onchange="activeRfqDocs[${idx}].quote_date = this.value" />
+                      </td>
+                      <td>
+                        <input type="date" class="form-control form-control-sm" value="${escHtml(d.quote_expiry_date || "")}" onchange="activeRfqDocs[${idx}].quote_expiry_date = this.value" />
                       </td>
                       <td class="text-center fw-semibold">${(d.items || []).length}</td>
                       <td class="text-end fw-semibold">${itemSum.toFixed(2)}</td>
@@ -3113,6 +3252,9 @@
           );
           if (res.quote_date && !doc.quote_date) {
             doc.quote_date = res.quote_date;
+          }
+          if (res.quote_expiry_date && !doc.quote_expiry_date) {
+            doc.quote_expiry_date = res.quote_expiry_date;
           }
           if (res.items && res.items.length) {
             doc.items = res.items;
@@ -3260,7 +3402,7 @@
                 </button>
               </div>
               <div class="col-md-2 d-flex gap-1">
-                ${!p._pendingFile && p.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewStoredFile('${escHtml(p.file_name)}', 'PO File')"><i class="fa-solid fa-eye"></i></button>` : ""}
+                ${p._pendingFile || p.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewPendingItemFile('po', ${idx}, 'PO File')" title="View File"><i class="fa-solid fa-eye"></i></button>` : ""}
                 <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removePoRow(${idx})"><i class="fa-solid fa-trash"></i></button>
               </div>
             </div>
@@ -3330,7 +3472,7 @@
         const box = document.getElementById("deliveryListContainer");
         if (!activeDeliveries.length) {
           box.innerHTML =
-            '<div class="text-center text-muted py-3 small">No deliveries added. Click "Add Delivery".</div>';
+            '<div class="text-center text-muted py-3 small">No invoices added. Click "Add Invoice".</div>';
           return;
         }
         box.innerHTML = activeDeliveries
@@ -3339,15 +3481,15 @@
           <div class="section-card">
             <div class="row g-2 align-items-end mb-2">
               <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Delivery Date</label>
+                <label class="form-label small fw-semibold mb-1">Invoice Date</label>
                 <input type="date" class="form-control form-control-sm" value="${escHtml(d.delivery_date || "")}" onchange="activeDeliveries[${idx}].delivery_date = this.value; recalcPaymentDate();" />
               </div>
               <div class="col-md-2">
-                <label class="form-label small fw-semibold mb-1">Document No</label>
-                <input type="text" class="form-control form-control-sm" value="${escHtml(d.delivery_note_no || "")}" oninput="activeDeliveries[${idx}].delivery_note_no = this.value" placeholder="DN No..." />
+                <label class="form-label small fw-semibold mb-1">Invoice No</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(d.delivery_note_no || "")}" oninput="activeDeliveries[${idx}].delivery_note_no = this.value" placeholder="Invoice No..." />
               </div>
               <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Delivery Location</label>
+                <label class="form-label small fw-semibold mb-1">Location</label>
                 <input type="text" class="form-control form-control-sm" value="${escHtml(d.delivery_location || "")}" oninput="activeDeliveries[${idx}].delivery_location = this.value" placeholder="Location..." />
               </div>
               <div class="col-md-2">
@@ -3361,16 +3503,16 @@
             </div>
             <div class="row g-2 align-items-end">
               <div class="col-md-6">
-                <label class="form-label small fw-semibold mb-1">Delivery Note Doc ${d.file_name ? `<span class="text-success">(${escHtml(d.file_name)})</span>` : ""}</label>
+                <label class="form-label small fw-semibold mb-1">Invoice Doc ${d.file_name ? `<span class="text-success">(${escHtml(d.file_name)})</span>` : ""}</label>
                 <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onDeliveryFileSelect(${idx}, this)" />
               </div>
               <div class="col-md-4">
-                <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="openItemsModalFor('delivery', ${idx}, 'Delivery #${idx + 1} Items')">
+                <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="openItemsModalFor('delivery', ${idx}, 'Invoice #${idx + 1} Items')">
                   <i class="fa-solid fa-boxes-stacked me-1"></i> Items (${(d.items || []).length}) | ${sumItemsAmt(d.items).toFixed(2)}
                 </button>
               </div>
               <div class="col-md-2 d-flex gap-1">
-                ${!d._pendingFile && d.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewStoredFile('${escHtml(d.file_name)}', 'Delivery Note')"><i class="fa-solid fa-eye"></i></button>` : ""}
+                ${d._pendingFile || d.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewPendingItemFile('delivery', ${idx}, 'Invoice')" title="View File"><i class="fa-solid fa-eye"></i></button>` : ""}
                 <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removeDeliveryRow(${idx})"><i class="fa-solid fa-trash"></i></button>
               </div>
             </div>
@@ -3384,7 +3526,7 @@
         if (!file) return;
         activeDeliveries[idx]._pendingFile = file;
         activeDeliveries[idx].file_name = file.name;
-        showToast("Recognising items from Delivery Note...", "info");
+        showToast("Recognising items from Invoice...", "info");
         const res = await parseItemsFromDoc(file, null);
         if (res.items && res.items.length) {
           activeDeliveries[idx].items = res.items;
@@ -3393,6 +3535,110 @@
           showToast(res.message, "warning");
         }
         renderDeliveryList();
+        syncEntryItemTotalsUI();
+      }
+
+      function openDeliveryNotesModal() {
+        if (!activeDeliveryNotes.length) addDeliveryNoteRow(false);
+        renderDeliveryNotesList();
+        openModal("deliveryNotesModal");
+      }
+
+      function closeDeliveryNotesModal() {
+        syncEntryItemTotalsUI();
+        closeModal("deliveryNotesModal");
+      }
+
+      function addDeliveryNoteRow(render = true) {
+        activeDeliveryNotes.push({
+          id: `dn_${Date.now()}_${activeDeliveryNotes.length}`,
+          delivery_date: "",
+          delivery_note_no: "",
+          prepared_by: "",
+          received_by: "",
+          file_name: "",
+          items: [],
+        });
+        if (render) renderDeliveryNotesList();
+      }
+
+      function removeDeliveryNoteRow(idx) {
+        activeDeliveryNotes.splice(idx, 1);
+        renderDeliveryNotesList();
+        syncEntryItemTotalsUI();
+      }
+
+      function renderDeliveryNotesList() {
+        const box = document.getElementById("deliveryNotesListContainer");
+        if (!activeDeliveryNotes.length) {
+          box.innerHTML =
+            '<div class="text-center text-muted py-3 small">No delivery notes added. Click "Add Delivery Note".</div>';
+          return;
+        }
+        box.innerHTML = activeDeliveryNotes
+          .map(
+            (dn, idx) => `
+          <div class="section-card">
+            <div class="row g-2 align-items-end mb-2">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Date</label>
+                <input type="date" class="form-control form-control-sm" value="${escHtml(dn.delivery_date || "")}" onchange="activeDeliveryNotes[${idx}].delivery_date = this.value" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Delivery Note No</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(dn.delivery_note_no || "")}" oninput="activeDeliveryNotes[${idx}].delivery_note_no = this.value" placeholder="DN No..." />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Prepared By</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(dn.prepared_by || "")}" oninput="activeDeliveryNotes[${idx}].prepared_by = this.value" placeholder="Prepared By..." />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Received By</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(dn.received_by || "")}" oninput="activeDeliveryNotes[${idx}].received_by = this.value" placeholder="Received By..." />
+              </div>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Delivery Note Doc ${dn.file_name ? `<span class="text-success">(${escHtml(dn.file_name)})</span>` : ""}</label>
+                <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onDeliveryNoteFileSelect(${idx}, this)" />
+              </div>
+              <div class="col-md-4">
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="openItemsModalFor('delivery_note', ${idx}, 'Delivery Note #${idx + 1} Items')">
+                  <i class="fa-solid fa-boxes-stacked me-1"></i> Items (${(dn.items || []).length})
+                </button>
+              </div>
+              <div class="col-md-2 d-flex gap-1">
+                ${dn._pendingFile || dn.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewPendingItemFile('delivery_note', ${idx}, 'Delivery Note')" title="View File"><i class="fa-solid fa-eye"></i></button>` : ""}
+                <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removeDeliveryNoteRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+          </div>`,
+          )
+          .join("");
+      }
+
+      async function onDeliveryNoteFileSelect(idx, inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        activeDeliveryNotes[idx]._pendingFile = file;
+        activeDeliveryNotes[idx].file_name = file.name;
+        showToast("Reading Delivery Note...", "info");
+        const res = await parseItemsFromDoc(file, null, "delivery_note");
+        if (res.delivery_note_no)
+          activeDeliveryNotes[idx].delivery_note_no = res.delivery_note_no;
+        if (res.delivery_date)
+          activeDeliveryNotes[idx].delivery_date = res.delivery_date;
+        if (res.prepared_by)
+          activeDeliveryNotes[idx].prepared_by = res.prepared_by;
+        if (res.received_by)
+          activeDeliveryNotes[idx].received_by = res.received_by;
+        if (res.items && res.items.length) {
+          activeDeliveryNotes[idx].items = res.items;
+          showToast(res.message, "success");
+        } else if (res.message) {
+          showToast(res.message, "warning");
+        }
+        renderDeliveryNotesList();
         syncEntryItemTotalsUI();
       }
 
@@ -3469,7 +3715,7 @@
                 </button>
               </div>
               <div class="col-md-2 d-flex gap-1">
-                ${!b._pendingFile && b.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewStoredFile('${escHtml(b.file_name)}', 'Purchase Bill')"><i class="fa-solid fa-eye"></i></button>` : ""}
+                ${b._pendingFile || b.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewPendingItemFile('bill', ${idx}, 'Purchase Bill')" title="View File"><i class="fa-solid fa-eye"></i></button>` : ""}
                 <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removePurchaseBillRow(${idx})"><i class="fa-solid fa-trash"></i></button>
               </div>
             </div>
@@ -3503,6 +3749,8 @@
           return activePos[itemsTargetRef.idx]?.items || [];
         if (itemsTargetRef.type === "delivery")
           return activeDeliveries[itemsTargetRef.idx]?.items || [];
+        if (itemsTargetRef.type === "delivery_note")
+          return activeDeliveryNotes[itemsTargetRef.idx]?.items || [];
         if (itemsTargetRef.type === "bill")
           return activePurchaseBills[itemsTargetRef.idx]?.items || [];
         return [];
@@ -3591,6 +3839,8 @@
           if (itemsTargetRef.type === "rfq") renderRfqDocsList();
           else if (itemsTargetRef.type === "po") renderPoList();
           else if (itemsTargetRef.type === "delivery") renderDeliveryList();
+          else if (itemsTargetRef.type === "delivery_note")
+            renderDeliveryNotesList();
           else if (itemsTargetRef.type === "bill") renderPurchaseBillsList();
           syncEntryItemTotalsUI();
         }
@@ -4045,6 +4295,29 @@
           frame.style.display = "block";
         }
         openModal("filePreviewModal");
+      }
+
+      let activePendingBlobUrl = null;
+      function viewPendingItemFile(type, idx, title = "File Preview") {
+        let item = null;
+        if (type === "delivery_note") item = activeDeliveryNotes[idx];
+        else if (type === "delivery") item = activeDeliveries[idx];
+        else if (type === "po") item = activePos[idx];
+        else if (type === "bill") item = activePurchaseBills[idx];
+        else if (type === "rfq") item = activeRfqDocs[idx];
+        if (!item) return;
+        if (item._pendingFile) {
+          if (activePendingBlobUrl) URL.revokeObjectURL(activePendingBlobUrl);
+          activePendingBlobUrl = URL.createObjectURL(item._pendingFile);
+          showPreviewUrls(
+            activePendingBlobUrl,
+            activePendingBlobUrl,
+            title,
+            item._pendingFile.name,
+          );
+        } else if (item.file_name) {
+          viewStoredFile(item.file_name, title);
+        }
       }
 
       function viewStoredFile(filename, title = "File Preview") {

@@ -3,6 +3,8 @@ import io
 import re
 import json
 import base64
+import urllib.request
+import urllib.error
 import hashlib
 import hmac
 import secrets
@@ -18,7 +20,7 @@ from pypdf import PdfReader
 try:
     import pypdfium2 as pdfium
     import pytesseract
-    from PIL import Image
+    from PIL import Image, ImageOps
     HAS_LOCAL_OCR = True
 except Exception:
     HAS_LOCAL_OCR = False
@@ -28,7 +30,14 @@ def _ocr_pil_image(img) -> str:
     if not HAS_LOCAL_OCR:
         return ""
     try:
-        return pytesseract.image_to_string(img, config="--oem 1 --psm 6") or ""
+        w, h = img.size
+        if max(w, h) < 1800:
+            scale = 2
+            img = img.resize((w * scale, h * scale), Image.Resampling.LANCZOS)
+        try:
+            return pytesseract.image_to_string(img, lang="eng+ara", config="--oem 1 --psm 6") or ""
+        except Exception:
+            return pytesseract.image_to_string(img, config="--oem 1 --psm 6") or ""
     except Exception:
         return ""
 
@@ -39,7 +48,7 @@ def _extract_doc_text_fast(file_bytes: bytes, filename: str) -> str:
         if not HAS_LOCAL_OCR:
             return ""
         try:
-            img = Image.open(io.BytesIO(file_bytes)).convert("RGB")
+            img = ImageOps.exif_transpose(Image.open(io.BytesIO(file_bytes))).convert("RGB")
             return _ocr_pil_image(img)
         except Exception:
             return ""
@@ -285,6 +294,7 @@ class RfqDocPayload(BaseModel):
     label: Optional[str] = "Original"
     file_name: Optional[str] = ""
     quote_date: Optional[str] = ""
+    quote_expiry_date: Optional[str] = ""
     uploaded_at: Optional[str] = ""
     is_final: bool = False
     items: List[LineItemPayload] = []
@@ -318,6 +328,19 @@ class DeliveryDocPayload(BaseModel):
     delivery_location: Optional[str] = ""
     delivery_charge: float = 0
     transportation_cost: float = 0
+    file_name: Optional[str] = ""
+    items: List[LineItemPayload] = []
+    total_rate: float = 0
+    total_vat: float = 0
+    total_amount: float = 0
+
+
+class DeliveryNoteDocPayload(BaseModel):
+    id: Optional[str] = ""
+    delivery_date: Optional[str] = None
+    delivery_note_no: Optional[str] = ""
+    prepared_by: Optional[str] = ""
+    received_by: Optional[str] = ""
     file_name: Optional[str] = ""
     items: List[LineItemPayload] = []
     total_rate: float = 0
@@ -360,6 +383,7 @@ class EntryPayload(BaseModel):
     rfq_docs: List[RfqDocPayload] = []
     pos_data: List[PoDocPayload] = []
     deliveries_data: List[DeliveryDocPayload] = []
+    delivery_notes_data: List[DeliveryNoteDocPayload] = []
     purchase_bills: List[PurchaseBillPayload] = []
     fuel_cost: float = 0
     delivery_charge: float = 0
@@ -372,11 +396,13 @@ class EntryPayload(BaseModel):
 
 class ParseStoredDocRequest(BaseModel):
     filename: str
+    doc_type: Optional[str] = ""
 
 
 class ParseUploadedDocRequest(BaseModel):
     filename: str
     content_base64: str
+    doc_type: Optional[str] = ""
 
 
 # ===========================
@@ -763,11 +789,46 @@ def list_entries(user: dict = Depends(get_current_user)):
             """
         )
         rows = cur.fetchall()
+        upload_root = os.path.realpath(os.path.join(PUBLIC_ROOT, "uploads", "Material_Shifting"))
+        backfilled = False
         for r in rows:
             if isinstance(r.get("delivery_date"), date):
                 r["delivery_date"] = r["delivery_date"].strftime("%Y-%m-%d")
             if isinstance(r.get("payment_date"), date):
                 r["payment_date"] = r["payment_date"].strftime("%Y-%m-%d")
+            rfq_docs = r.get("rfq_docs")
+            if isinstance(rfq_docs, list) and rfq_docs:
+                row_dirty = False
+                for d in rfq_docs:
+                    if not isinstance(d, dict):
+                        continue
+                    if "quote_expiry_date" not in d:
+                        fname = os.path.basename((d.get("file_name") or "").strip())
+                        exp_val = ""
+                        if fname:
+                            target_path = os.path.realpath(os.path.join(upload_root, fname))
+                            if target_path.startswith(upload_root + os.sep) and os.path.isfile(target_path):
+                                try:
+                                    with open(target_path, "rb") as f:
+                                        content = f.read()
+                                    doc_text = _extract_doc_text_fast(content, fname)
+                                    if not d.get("quote_date"):
+                                        d["quote_date"] = _extract_quote_date_bytes(content, fname, pre_text=doc_text)
+                                    exp_val = _extract_quote_expiry_date_bytes(
+                                        content, fname, pre_text=doc_text, quote_date=d.get("quote_date") or ""
+                                    )
+                                except Exception:
+                                    exp_val = ""
+                        d["quote_expiry_date"] = exp_val
+                        row_dirty = True
+                if row_dirty:
+                    cur.execute(
+                        "UPDATE material_shifting_entries SET rfq_docs = %s::jsonb WHERE id = %s",
+                        (json.dumps(rfq_docs), r["id"]),
+                    )
+                    backfilled = True
+        if backfilled:
+            conn.commit()
         return {"success": True, "entries": rows}
     finally:
         if cur:
@@ -819,6 +880,7 @@ def _sanitize_rfq_docs(rfq_docs: List[RfqDocPayload]):
             "label": (doc.label or ("Original" if idx == 0 else f"Revised V{idx}")).strip(),
             "file_name": (doc.file_name or "").strip(),
             "quote_date": (doc.quote_date or "").strip(),
+            "quote_expiry_date": (doc.quote_expiry_date or "").strip(),
             "uploaded_at": (doc.uploaded_at or "").strip(),
             "is_final": is_final,
             "items": items,
@@ -928,6 +990,25 @@ def _sanitize_deliveries_data(deliveries_data: List[DeliveryDocPayload]):
     )
 
 
+def _sanitize_delivery_notes_data(delivery_notes_data: List[DeliveryNoteDocPayload]):
+    cleaned = []
+    for idx, dn in enumerate(delivery_notes_data):
+        items, r, v, a = _compute_items_totals(dn.items)
+        cleaned.append({
+            "id": (dn.id or f"dn_{idx + 1}").strip(),
+            "delivery_date": (dn.delivery_date or "").strip() or None,
+            "delivery_note_no": (dn.delivery_note_no or "").strip(),
+            "prepared_by": (dn.prepared_by or "").strip(),
+            "received_by": (dn.received_by or "").strip(),
+            "file_name": (dn.file_name or "").strip(),
+            "items": items,
+            "total_rate": r,
+            "total_vat": v,
+            "total_amount": a,
+        })
+    return cleaned
+
+
 def _sanitize_purchase_bills(bills: List[PurchaseBillPayload]):
     cleaned = []
     tot_amt = 0.0
@@ -1008,6 +1089,8 @@ def _extract_entry_aggregates(payload: EntryPayload):
         del_chg_from_del = 0.0
         trans_cst_from_del = 0.0
 
+    delivery_notes_data = _sanitize_delivery_notes_data(payload.delivery_notes_data)
+
     purchase_bills, purchase_total_amount = _sanitize_purchase_bills(payload.purchase_bills)
 
     o_exps, o_exp_rows_tot = _compute_other_expenses_totals(payload.other_expenses)
@@ -1051,6 +1134,7 @@ def _extract_entry_aggregates(payload: EntryPayload):
         "p_vat": p_vat,
         "p_amt": p_amt,
         "deliveries_data": deliveries_data,
+        "delivery_notes_data": delivery_notes_data,
         "del_note_str": del_note_str,
         "latest_del_date": latest_del_date,
         "del_loc_str": del_loc_str,
@@ -1086,6 +1170,12 @@ def _parse_num(val) -> float:
         return float(s) if s else 0.0
     except Exception:
         return 0.0
+
+
+def _strip_arabic_text(s: str) -> str:
+    cleaned = re.sub(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+", " ", str(s or ""))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" /-|:")
+    return cleaned
 
 
 def _parse_document_items_bytes(file_bytes: bytes, filename: str, cur=None, pre_text: Optional[str] = None) -> List[dict]:
@@ -1126,7 +1216,8 @@ def _parse_document_items_bytes(file_bytes: bytes, filename: str, cur=None, pre_
             for r in rows[header_idx + 1:]:
                 if not r:
                     continue
-                name = str(r[col_map["item_name"]] or "").strip() if col_map["item_name"] < len(r) else ""
+                raw_name = str(r[col_map["item_name"]] or "").strip() if col_map["item_name"] < len(r) else ""
+                name = _strip_arabic_text(raw_name)
                 if not name or name.lower() in ("total", "sub total", "subtotal", "grand total", "vat total"):
                     continue
                 item_no = str(r[col_map["item_no"]] or "").strip() if "item_no" in col_map and col_map["item_no"] < len(r) else ""
@@ -1160,7 +1251,10 @@ def _parse_document_items_bytes(file_bytes: bytes, filename: str, cur=None, pre_
         unit_pat = r"(?:pcs|ctn|nos|unit|ea|kg|ton|m|set|lot|box|roll|bag|trip|load)"
         raw_lines = [re.sub(r"\s+", " ", l).strip() for l in full_text.splitlines() if l.strip()]
         buf = ""
-        for l in raw_lines:
+        for raw_l in raw_lines:
+            l = _strip_arabic_text(raw_l)
+            if not l:
+                continue
             low = l.lower()
             if re.fullmatch(unit_pat, low, re.I):
                 continue
@@ -1225,7 +1319,7 @@ def _parse_document_items_bytes(file_bytes: bytes, filename: str, cur=None, pre_
                     buf = ""
                     continue
 
-            if len(buf) > 220:
+            if len(buf) > 450:
                 buf = l
 
     if cur and items:
@@ -1251,28 +1345,349 @@ def _parse_document_items_bytes(file_bytes: bytes, filename: str, cur=None, pre_
     return items
 
 
+_DATE_TOKEN_PAT = (
+    r"(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}"
+    r"|\d{1,2}-[A-Za-z]{3,9}-\d{4}"
+    r"|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}"
+    r"|\d{4}-\d{2}-\d{2}"
+    r"|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})"
+)
+
+
+def _parse_raw_date_str(raw_dt: str) -> str:
+    clean = re.sub(r"[,\s]+", " ", (raw_dt or "")).strip()
+    for fmt in (
+        "%d %b %Y", "%d %B %Y", "%d-%b-%Y", "%d-%B-%Y",
+        "%b %d %Y", "%B %d %Y", "%Y-%m-%d",
+        "%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y",
+    ):
+        try:
+            return datetime.strptime(clean, fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    return ""
+
+
 def _extract_quote_date_bytes(file_bytes: bytes, filename: str, pre_text: Optional[str] = None) -> str:
     ext = os.path.splitext(filename or "")[1].lower()
     if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
         return ""
     try:
         text = pre_text if pre_text is not None else _extract_doc_text_fast(file_bytes, filename)
-        m = re.search(
-            r"Quote\s*Date\s*[:\-]?\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})",
-            text,
-            re.IGNORECASE,
-        )
+        m = re.search(rf"Quot(?:e|ation)\s*Date\s*[:\-]?\s*{_DATE_TOKEN_PAT}", text, re.IGNORECASE)
         if not m:
             return ""
-        raw_dt = re.sub(r"\s+", " ", m.group(1)).strip()
-        for fmt in ("%d %b %Y", "%d %B %Y", "%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y"):
-            try:
-                return datetime.strptime(raw_dt, fmt).strftime("%Y-%m-%d")
-            except ValueError:
-                continue
+        return _parse_raw_date_str(m.group(1))
     except Exception:
         pass
     return ""
+
+
+def _extract_quote_expiry_date_bytes(
+    file_bytes: bytes, filename: str, pre_text: Optional[str] = None, quote_date: str = ""
+) -> str:
+    ext = os.path.splitext(filename or "")[1].lower()
+    if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        return ""
+    try:
+        text = pre_text if pre_text is not None else _extract_doc_text_fast(file_bytes, filename)
+        m = re.search(
+            rf"(?:(?:Quot(?:e|ation)\s*)?(?:Expiry|Expiration)\s*(?:Date)?|(?:Valid(?:ity)?\s*(?:Until|Till|Up\s*to|Upto|Through|Date)|Expires\s*(?:On)?))\s*[:\-]?\s*{_DATE_TOKEN_PAT}",
+            text,
+            re.IGNORECASE,
+        )
+        if m:
+            parsed = _parse_raw_date_str(m.group(1))
+            if parsed:
+                return parsed
+        if quote_date:
+            m_days = re.search(
+                r"(?:Quot(?:e|ation)\s*)?Valid(?:ity)?\s*(?:Period)?\s*(?:for)?\s*[:\-]?\s*(\d{1,3})\s*days?",
+                text,
+                re.IGNORECASE,
+            )
+            if m_days:
+                days = int(m_days.group(1))
+                if 0 < days <= 3650:
+                    return (datetime.strptime(quote_date, "%Y-%m-%d").date() + timedelta(days=days)).strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    return ""
+
+
+def _extract_delivery_note_meta_bytes(file_bytes: bytes, filename: str, pre_text: Optional[str] = None) -> dict:
+    ext = os.path.splitext(filename or "")[1].lower()
+    out = {"delivery_note_no": "", "delivery_date": "", "prepared_by": "", "received_by": ""}
+    if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        return out
+    try:
+        text = pre_text if pre_text is not None else _extract_doc_text_fast(file_bytes, filename)
+        m_no = re.search(
+            r"(?:Delivery[ \t]*Note[ \t]*(?:No\.?|Number|#)(?![A-Za-z0-9])|D\.?N\.?[ \t]*(?:No\.?|Number|#)(?![A-Za-z0-9])|Note[ \t]*No\.?(?![A-Za-z0-9])|Noteno(?![A-Za-z0-9]))[ \t]*[:\-#]?[ \t]*([A-Za-z0-9][A-Za-z0-9\-/_.]{1,40})",
+            text,
+            re.IGNORECASE,
+        )
+        if not m_no:
+            m_no = re.search(
+                r"(?:Delivery[ \t]*Note|D\.?N\.?)[ \t]*[:\-#][ \t]*([A-Za-z0-9][A-Za-z0-9\-/_.]{1,40})",
+                text,
+                re.IGNORECASE,
+            )
+        if not m_no:
+            m_no = re.search(
+                r"(?:^|\n)[ \t]*(?<!VAT[ \t])(?<!PO[ \t])(?<!Phone[ \t])(?<!Tel[ \t])(?<!Fax[ \t])(?<!Item[ \t])(?<!Sl[ \t])(?<!Sr[ \t])(?<!S\.)(?:[WwNn]o\.?)(?![A-Za-z0-9])[ \t]*[:\-#]?[ \t]*(\d{3,10}|[A-Za-z0-9][A-Za-z0-9\-/_.]{1,40})",
+                text,
+                re.IGNORECASE,
+            )
+        if m_no:
+            out["delivery_note_no"] = m_no.group(1).strip()
+
+        m_dt = re.search(rf"(?:Delivery\s*Date|D\.?N\.?\s*Date|[DpBb]?ate)\s*[:\-]?\s*{_DATE_TOKEN_PAT}", text, re.IGNORECASE)
+        if m_dt:
+            out["delivery_date"] = _parse_raw_date_str(m_dt.group(1))
+        else:
+            m_dt2 = re.search(r"(?:Delivery\s*Date|D\.?N\.?\s*Date|[DpBb]?ate)\s*[:\-]?\s*(\d{1,2})[/\-\s]+(\d{1,2})[/\-\s.]+(\d{2}\.?\d{2}|\d{2})", text, re.IGNORECASE)
+            if m_dt2:
+                dd, mm, yy = m_dt2.group(1), m_dt2.group(2), m_dt2.group(3).replace(".", "")
+                out["delivery_date"] = _parse_raw_date_str(f"{dd}/{mm}/{yy}")
+
+        def _clean_person(val: str) -> str:
+            val = re.split(
+                r"\b(?:Prepared\s*By|Received\s*By|Checked\s*By|Approved\s*By|Signature|Sign|Date)\b",
+                val,
+                flags=re.IGNORECASE,
+            )[0]
+            return re.sub(r"\s+", " ", val).strip(" :-|")
+
+        m_p = re.search(r"Prepared\s*(?:By)?\s*[:\-]\s*([^\n\r|]{2,80})", text, re.IGNORECASE)
+        if m_p:
+            out["prepared_by"] = _clean_person(_strip_arabic_text(m_p.group(1)))
+
+        m_r = re.search(r"Received\s*(?:By)?\s*[:\-]\s*([^\n\r|]{2,80})", text, re.IGNORECASE)
+        if m_r:
+            out["received_by"] = _clean_person(_strip_arabic_text(m_r.group(1)))
+    except Exception:
+        pass
+    return out
+
+
+def _parse_delivery_note_items_bytes(
+    file_bytes: bytes, filename: str, cur=None, pre_text: Optional[str] = None
+) -> List[dict]:
+    items = _parse_document_items_bytes(file_bytes, filename, cur, pre_text=pre_text)
+    if items:
+        return items
+    ext = os.path.splitext(filename or "")[1].lower()
+    if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        return []
+    full_text = pre_text if pre_text is not None else _extract_doc_text_fast(file_bytes, filename)
+    num_pat = r"(?:\d{1,3}(?:,\d{3})*|\d+)(?:\.\d+)?"
+    unit_pat = r"(?:pcs|ctn|nos|unit|ea|kg|ton|m|set|lot|box|roll|bag|trip|load)"
+    raw_lines = [re.sub(r"\s+", " ", l).strip() for l in full_text.splitlines() if l.strip()]
+    in_table = False
+    skip_kw = (
+        "vat", "crn", "tel", "phone", "fax", "email", "page ", "date",
+        "prepared", "received", "signature", "address", "saudi arabia", "p.o. box", "note no", "delivery note"
+    )
+    for raw_l in raw_lines:
+        l = _strip_arabic_text(raw_l)
+        if not l:
+            continue
+        low = l.lower()
+        if any(h in low for h in ("description", "s.no", "particular")) and any(q in low for q in ("qty", "quantity", "qnty", "delivered", "unit")):
+            in_table = True
+            continue
+        if any(h in low for h in ("total quantity", "total qty", "grand total", "prepared by", "received by")):
+            in_table = False
+            continue
+        if ":" in l or any(k in low for k in skip_kw):
+            continue
+        m_sn = re.match(rf"^(\d{{1,3}})\s+(.+?)\s+({num_pat})(?:\s+({unit_pat}))?$", l, re.IGNORECASE)
+        m_unit = None if m_sn else re.match(rf"^(.+?)\s+({num_pat})\s+({unit_pat})$", l, re.IGNORECASE)
+        m_plain = None
+        if not m_sn and not m_unit and in_table:
+            m_plain = re.match(rf"^(?:[^A-Za-z0-9\n]*\d{{1,3}}[.)]?\s+)?(.+?)\s+({num_pat})(?:\s+[A-Za-z0-9.]{{1,6}})?$", l, re.IGNORECASE)
+        if m_sn:
+            desc = m_sn.group(2).strip(" -|:")
+            qty = _parse_num(m_sn.group(3))
+        elif m_unit:
+            desc = m_unit.group(1).strip(" -|:")
+            qty = _parse_num(m_unit.group(2))
+        elif m_plain:
+            desc = m_plain.group(1).strip(" -|:")
+            qty = _parse_num(m_plain.group(2))
+        else:
+            continue
+        if len(desc) >= 2 and qty > 0:
+            items.append({
+                "item_no": "",
+                "item_name": desc,
+                "quantity": qty,
+                "rate": 0.0,
+                "vat_percent": 0.0,
+                "vat_amount": 0.0,
+                "amount": 0.0,
+            })
+    if cur and items:
+        for it in items:
+            if not it["item_no"] and it["item_name"]:
+                cur.execute(
+                    "SELECT item_no, item_name FROM material_shifting_items WHERE LOWER(TRIM(item_name)) = LOWER(%s) LIMIT 1",
+                    (it["item_name"],),
+                )
+                row = cur.fetchone()
+                if row:
+                    it["item_no"] = row["item_no"]
+                    it["item_name"] = row["item_name"]
+                else:
+                    new_code = _generate_next_item_no(cur)
+                    cur.execute(
+                        "INSERT INTO material_shifting_items (item_no, item_name) VALUES (%s, %s) RETURNING item_no",
+                        (new_code, it["item_name"]),
+                    )
+                    it["item_no"] = cur.fetchone()["item_no"]
+        if cur.connection:
+            cur.connection.commit()
+    return items
+
+
+def _resolve_item_codes(cur, items: List[dict]):
+    if not cur or not items:
+        return
+    for it in items:
+        if not it.get("item_no") and it.get("item_name"):
+            cur.execute(
+                "SELECT item_no, item_name FROM material_shifting_items WHERE LOWER(TRIM(item_name)) = LOWER(%s) LIMIT 1",
+                (it["item_name"],),
+            )
+            row = cur.fetchone()
+            if row:
+                it["item_no"] = row["item_no"]
+                it["item_name"] = row["item_name"]
+            else:
+                new_code = _generate_next_item_no(cur)
+                cur.execute(
+                    "INSERT INTO material_shifting_items (item_no, item_name) VALUES (%s, %s) RETURNING item_no",
+                    (new_code, it["item_name"]),
+                )
+                it["item_no"] = cur.fetchone()["item_no"]
+    if cur.connection:
+        cur.connection.commit()
+
+
+def _extract_delivery_note_with_gemini(file_bytes: bytes, filename: str, cur=None) -> Optional[dict]:
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    ext = os.path.splitext(filename or "")[1].lower()
+    mime_map = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".bmp": "image/bmp",
+        ".tif": "image/tiff",
+        ".tiff": "image/tiff",
+        ".pdf": "application/pdf",
+    }
+    mime_type = mime_map.get(ext)
+    if not mime_type:
+        return None
+
+    prompt = (
+        "Read this Delivery Note document (printed or handwritten) and extract the fields strictly as JSON.\n"
+        "Rules:\n"
+        "- delivery_note_no: the Delivery Note / Note / No. value as string (empty string if unreadable).\n"
+        "- delivery_date: convert date to YYYY-MM-DD (note: DD/MM/YYYY format is common, e.g. 5/12/2026 -> 2026-12-05; empty string if unreadable).\n"
+        "- prepared_by: English name of Prepared By (empty string if unreadable).\n"
+        "- received_by: English name of Received By (empty string if unreadable).\n"
+        "- items: array of {item_name, quantity, rate}. Keep item_name in English only (no Arabic). Set rate to 0 if not shown.\n"
+        "Return ONLY valid JSON with keys: delivery_note_no, delivery_date, prepared_by, received_by, items."
+    )
+    body = {
+        "contents": [
+            {
+                "parts": [
+                    {"text": prompt},
+                    {
+                        "inline_data": {
+                            "mime_type": mime_type,
+                            "data": base64.b64encode(file_bytes).decode("ascii"),
+                        }
+                    },
+                ]
+            }
+        ],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.1,
+        },
+    }
+    try:
+        text_out = ""
+        payload_bytes = json.dumps(body).encode("utf-8")
+        for model_name in (
+            "gemini-3-flash-preview",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-flash-lite-latest",
+            "gemini-2.5-flash-lite",
+        ):
+            try:
+                req = urllib.request.Request(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                    data=payload_bytes,
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": api_key,
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    resp_json = json.loads(resp.read().decode("utf-8"))
+                text_out = resp_json["candidates"][0]["content"]["parts"][0]["text"]
+                if text_out:
+                    break
+            except Exception:
+                continue
+        if not text_out:
+            return None
+        parsed = json.loads(text_out)
+        if not isinstance(parsed, dict):
+            return None
+
+        raw_dt = str(parsed.get("delivery_date") or "").strip()
+        if raw_dt and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_dt):
+            raw_dt = _parse_raw_date_str(raw_dt)
+
+        items = []
+        for it in (parsed.get("items") or []):
+            if not isinstance(it, dict):
+                continue
+            name = _strip_arabic_text(str(it.get("item_name") or ""))
+            qty = _parse_num(it.get("quantity"))
+            rate = _parse_num(it.get("rate"))
+            if name and qty > 0:
+                amt = round(qty * rate, 2)
+                items.append({
+                    "item_no": "",
+                    "item_name": name,
+                    "quantity": qty,
+                    "rate": rate,
+                    "vat_percent": 0.0,
+                    "vat_amount": 0.0,
+                    "amount": amt,
+                })
+        _resolve_item_codes(cur, items)
+        return {
+            "delivery_note_no": str(parsed.get("delivery_note_no") or "").strip(),
+            "delivery_date": raw_dt,
+            "prepared_by": _strip_arabic_text(str(parsed.get("prepared_by") or "")),
+            "received_by": _strip_arabic_text(str(parsed.get("received_by") or "")),
+            "items": items,
+        }
+    except Exception:
+        return None
 
 
 @router.post("/parse-doc")
@@ -1292,13 +1707,35 @@ def parse_uploaded_doc(
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
+        if (payload.doc_type or "").strip().lower() == "delivery_note":
+            ai_res = _extract_delivery_note_with_gemini(content, payload.filename or "", cur)
+            if ai_res is not None:
+                items = ai_res["items"]
+                return {
+                    "success": True,
+                    **ai_res,
+                    "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+                }
+            doc_text = _extract_doc_text_fast(content, payload.filename or "")
+            items = _parse_delivery_note_items_bytes(content, payload.filename or "", cur, pre_text=doc_text)
+            dn_meta = _extract_delivery_note_meta_bytes(content, payload.filename or "", pre_text=doc_text)
+            return {
+                "success": True,
+                "items": items,
+                **dn_meta,
+                "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+            }
         doc_text = _extract_doc_text_fast(content, payload.filename or "")
         items = _parse_document_items_bytes(content, payload.filename or "", cur, pre_text=doc_text)
         quote_date = _extract_quote_date_bytes(content, payload.filename or "", pre_text=doc_text)
+        quote_expiry_date = _extract_quote_expiry_date_bytes(
+            content, payload.filename or "", pre_text=doc_text, quote_date=quote_date
+        )
         return {
             "success": True,
             "items": items,
             "quote_date": quote_date,
+            "quote_expiry_date": quote_expiry_date,
             "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
         }
     finally:
@@ -1329,13 +1766,35 @@ def parse_stored_doc(
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
+        if (payload.doc_type or "").strip().lower() == "delivery_note":
+            ai_res = _extract_delivery_note_with_gemini(content, safe_name, cur)
+            if ai_res is not None:
+                items = ai_res["items"]
+                return {
+                    "success": True,
+                    **ai_res,
+                    "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+                }
+            doc_text = _extract_doc_text_fast(content, safe_name)
+            items = _parse_delivery_note_items_bytes(content, safe_name, cur, pre_text=doc_text)
+            dn_meta = _extract_delivery_note_meta_bytes(content, safe_name, pre_text=doc_text)
+            return {
+                "success": True,
+                "items": items,
+                **dn_meta,
+                "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+            }
         doc_text = _extract_doc_text_fast(content, safe_name)
         items = _parse_document_items_bytes(content, safe_name, cur, pre_text=doc_text)
         quote_date = _extract_quote_date_bytes(content, safe_name, pre_text=doc_text)
+        quote_expiry_date = _extract_quote_expiry_date_bytes(
+            content, safe_name, pre_text=doc_text, quote_date=quote_date
+        )
         return {
             "success": True,
             "items": items,
             "quote_date": quote_date,
+            "quote_expiry_date": quote_expiry_date,
             "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
         }
     finally:
@@ -1366,7 +1825,7 @@ def create_entry(payload: EntryPayload, user: dict = Depends(get_current_user)):
                 delivery_items, delivery_total_rate, delivery_total_vat, delivery_total_amount,
                 other_expenses, other_exp_total_amount,
                 payment_gap_days, payment_date, payment_status, amount_received,
-                rfq_docs, pos_data, deliveries_data, purchase_bills, purchase_total_amount,
+                rfq_docs, pos_data, deliveries_data, delivery_notes_data, purchase_bills, purchase_total_amount,
                 fuel_cost, delivery_charge, transportation_charge,
                 advance_received, regular_payment_received, payment_records, rfq_final_history,
                 created_by
@@ -1378,7 +1837,7 @@ def create_entry(payload: EntryPayload, user: dict = Depends(get_current_user)):
                 %s::jsonb, %s, %s, %s,
                 %s::jsonb, %s,
                 %s, %s, %s, %s,
-                %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s,
+                %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s,
                 %s, %s, %s,
                 %s, %s, %s::jsonb, %s::jsonb,
                 %s
@@ -1416,6 +1875,7 @@ def create_entry(payload: EntryPayload, user: dict = Depends(get_current_user)):
                 json.dumps(agg["rfq_docs"]),
                 json.dumps(agg["pos_data"]),
                 json.dumps(agg["deliveries_data"]),
+                json.dumps(agg["delivery_notes_data"]),
                 json.dumps(agg["purchase_bills"]),
                 agg["purchase_total_amount"],
                 agg["fuel_cost"],
@@ -1456,7 +1916,7 @@ def update_entry(entry_id: int, payload: EntryPayload, user: dict = Depends(get_
                 delivery_items = %s::jsonb, delivery_total_rate = %s, delivery_total_vat = %s, delivery_total_amount = %s,
                 other_expenses = %s::jsonb, other_exp_total_amount = %s,
                 payment_gap_days = %s, payment_date = %s, payment_status = %s, amount_received = %s,
-                rfq_docs = %s::jsonb, pos_data = %s::jsonb, deliveries_data = %s::jsonb, purchase_bills = %s::jsonb, purchase_total_amount = %s,
+                rfq_docs = %s::jsonb, pos_data = %s::jsonb, deliveries_data = %s::jsonb, delivery_notes_data = %s::jsonb, purchase_bills = %s::jsonb, purchase_total_amount = %s,
                 fuel_cost = %s, delivery_charge = %s, transportation_charge = %s,
                 advance_received = %s, regular_payment_received = %s, payment_records = %s::jsonb, rfq_final_history = %s::jsonb,
                 updated_at = CURRENT_TIMESTAMP
@@ -1494,6 +1954,7 @@ def update_entry(entry_id: int, payload: EntryPayload, user: dict = Depends(get_
                 json.dumps(agg["rfq_docs"]),
                 json.dumps(agg["pos_data"]),
                 json.dumps(agg["deliveries_data"]),
+                json.dumps(agg["delivery_notes_data"]),
                 json.dumps(agg["purchase_bills"]),
                 agg["purchase_total_amount"],
                 agg["fuel_cost"],
@@ -1539,7 +2000,7 @@ def delete_entry(
             """
             DELETE FROM material_shifting_entries
             WHERE id = %s
-            RETURNING id, po_file, quote_file, delivery_note_file, rfq_docs, pos_data, deliveries_data, purchase_bills
+            RETURNING id, po_file, quote_file, delivery_note_file, rfq_docs, pos_data, deliveries_data, delivery_notes_data, purchase_bills
             """,
             (entry_id,),
         )
@@ -1553,7 +2014,7 @@ def delete_entry(
         for col in ("po_file", "quote_file", "delivery_note_file"):
             if deleted.get(col):
                 files_to_remove.add(deleted[col])
-        for arr_col in ("rfq_docs", "pos_data", "deliveries_data", "purchase_bills"):
+        for arr_col in ("rfq_docs", "pos_data", "deliveries_data", "delivery_notes_data", "purchase_bills"):
             for item in (deleted.get(arr_col) or []):
                 if isinstance(item, dict) and item.get("file_name"):
                     files_to_remove.add(item["file_name"])
@@ -1590,9 +2051,10 @@ def export_entries(user: dict = Depends(get_current_user)):
         )
         entries = cur.fetchall()
         headers = [
-            "Client ID", "Client Name", "RFQ No", "Quotation Date", "RFQ Docs", "RFQ Amount",
+            "Client ID", "Client Name", "RFQ No", "Quotation Date", "Quotation Expiry Date", "RFQ Docs", "RFQ Amount",
             "PO No", "PO Date", "Prepared By", "Email ID", "PO Docs", "PO Amount",
-            "Delivery Note No", "Delivery Date", "Delivery Location", "Delivery Docs", "Delivery Amount",
+            "Delivery Note No", "Delivery Date", "Prepared By", "Received By", "Delivery Note Docs",
+            "Invoice No", "Invoice Date", "Location", "Invoice Docs", "Invoice Amount",
             "Gap (Days)", "Payment Date", "Remaining Gap", "Payment Status",
             "Advance Received", "Payment Received", "Total Received", "Remaining Balance",
             "Purchase Cost", "Transportation", "Fuel", "Other Exp", "Total Cost", "Profit / Loss"
@@ -1647,17 +2109,25 @@ def export_entries(user: dict = Depends(get_current_user)):
             rfq_docs = e.get("rfq_docs") or []
             active_rfq = next((d for d in rfq_docs if d.get("is_final")), rfq_docs[0]) if rfq_docs else None
             rfq_q_date = (active_rfq.get("quote_date") or "") if active_rfq else ""
+            rfq_q_expiry = (active_rfq.get("quote_expiry_date") or "") if active_rfq else ""
             pos_data = e.get("pos_data") or []
             del_data = e.get("deliveries_data") or []
+            dn_data = e.get("delivery_notes_data") or []
             po_dates_str = ", ".join([str(p.get("po_date") or "") for p in pos_data if p.get("po_date")])
             po_prep_str = ", ".join([str(p.get("prepared_by") or "") for p in pos_data if p.get("prepared_by")])
             po_email_str = ", ".join([str(p.get("prepared_email") or "") for p in pos_data if p.get("prepared_email")])
+            dn_nos_str = ", ".join([str(d.get("delivery_note_no") or "") for d in dn_data if d.get("delivery_note_no")])
+            dn_dates_str = ", ".join([str(d.get("delivery_date") or "") for d in dn_data if d.get("delivery_date")])
+            dn_prep_str = ", ".join([str(d.get("prepared_by") or "") for d in dn_data if d.get("prepared_by")])
+            dn_rec_str = ", ".join([str(d.get("received_by") or "") for d in dn_data if d.get("received_by")])
+            dn_file_cnt = sum(1 for d in dn_data if isinstance(d, dict) and d.get("file_name"))
 
             rows.append([
                 e["client_code"],
                 e["client_name_en"],
                 e.get("quote_no") or "",
                 rfq_q_date,
+                rfq_q_expiry,
                 f"{len(rfq_docs)} Doc(s)" if rfq_docs else ("Uploaded" if e.get("quote_file") else "Pending"),
                 float(e.get("quotation_total_amount") or 0),
                 e.get("po_no") or "",
@@ -1666,6 +2136,11 @@ def export_entries(user: dict = Depends(get_current_user)):
                 po_email_str,
                 f"{len(pos_data)} Doc(s)" if pos_data else ("Uploaded" if e.get("po_file") else "Pending"),
                 float(e.get("po_total_amount") or 0),
+                dn_nos_str,
+                dn_dates_str,
+                dn_prep_str,
+                dn_rec_str,
+                f"{dn_file_cnt}/{len(dn_data)}" if dn_data and dn_file_cnt > 0 else "Pending",
                 e.get("delivery_note_no") or "",
                 d_date,
                 e.get("delivery_location") or "",
@@ -1709,7 +2184,7 @@ def export_entries(user: dict = Depends(get_current_user)):
             cell.border = thin_border
         ws.row_dimensions[1].height = 24
 
-        numeric_cols = {6, 12, 17, 18, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31}
+        numeric_cols = {7, 13, 23, 24, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37}
         for r_idx, row in enumerate(rows, start=2):
             ws.append([_safe_excel_cell(v) for v in row])
             fill_hex, font_hex, pnl_val = row_styles[r_idx - 2]
@@ -1719,7 +2194,7 @@ def export_entries(user: dict = Depends(get_current_user)):
                 cell = ws.cell(row=r_idx, column=c_idx)
                 cell.font = row_font
                 cell.border = thin_border
-                if c_idx == 31:
+                if c_idx == 37:
                     if pnl_val > 0:
                         cell.fill = PatternFill(start_color="47D359", end_color="47D359", fill_type="solid")
                         cell.font = Font(name="Calibri", size=10, bold=True, color="000000")
@@ -1729,7 +2204,7 @@ def export_entries(user: dict = Depends(get_current_user)):
                 elif row_fill:
                     cell.fill = row_fill
                 if c_idx in numeric_cols:
-                    cell.number_format = "0" if c_idx == 18 else "#,##0.00"
+                    cell.number_format = "0" if c_idx == 24 else "#,##0.00"
                     cell.alignment = Alignment(horizontal="right", vertical="center")
                 else:
                     cell.alignment = Alignment(horizontal="left", vertical="center")
