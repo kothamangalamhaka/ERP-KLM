@@ -8,9 +8,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-router = APIRouter(prefix="/api/python/lumin-magesh", tags=["Lumin Magesh Auth"])
+router = APIRouter(prefix="/lumin-magesh", tags=["Lumin Magesh Auth"])
 
-JWT_SECRET = os.getenv("JWT_SECRET", "haka_erp_secret_key")
+JWT_SECRET = os.getenv("JWT_SECRET")
+if not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET is not set in .env")
 LUMIN_PASSCODE = os.getenv("LUMIN_MAGESH", "")
 
 class LoginRequest(BaseModel):

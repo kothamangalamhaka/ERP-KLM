@@ -1,5 +1,6 @@
 import os
 from datetime import date
+from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -14,7 +15,7 @@ from .auth import verify_lumin_token
 
 load_dotenv()
 
-router = APIRouter(prefix="/api/python/lumin-magesh/invoice-tracker", tags=["Lumin Magesh - Invoice Tracker"])
+router = APIRouter(prefix="/lumin-magesh/invoice-tracker", tags=["Lumin Magesh - Invoice Tracker"])
 
 def get_db_connection():
     return psycopg2.connect(
@@ -26,6 +27,10 @@ def get_db_connection():
     )
 
 # --- Pydantic Models ---
+class InitialPaymentCreate(BaseModel):
+    payment_date: date
+    received_amount: float
+
 class InvoiceCreate(BaseModel):
     invoice_date: date
     invoice_no: str
@@ -33,11 +38,26 @@ class InvoiceCreate(BaseModel):
     invoice_amount: float
     payment_gap: int
     due_date: date
+    initial_payments: Optional[List[InitialPaymentCreate]] = []
 
 class PaymentCreate(BaseModel):
     invoice_id: int
     payment_date: date
     received_amount: float
+
+class PaymentEditItem(BaseModel):
+    id: Optional[int] = None
+    payment_date: date
+    received_amount: float
+
+class InvoiceUpdate(BaseModel):
+    invoice_date: date
+    invoice_no: str
+    client_name: str
+    invoice_amount: float
+    payment_gap: int
+    due_date: date
+    payments: Optional[List[PaymentEditItem]] = None
 
 # --- Endpoints ---
 @router.get("/invoices", dependencies=[Depends(verify_lumin_token)])
@@ -124,6 +144,16 @@ def add_invoice(data: InvoiceCreate):
             data.due_date
         ))
         new_id = cur.fetchone()[0]
+
+        if data.initial_payments:
+            for p in data.initial_payments:
+                if p.received_amount <= 0:
+                    raise HTTPException(status_code=400, detail="Received amount must be greater than 0")
+                cur.execute("""
+                    INSERT INTO lumin_magesh_payments (invoice_id, payment_date, received_amount)
+                    VALUES (%s, %s, %s)
+                """, (new_id, p.payment_date, p.received_amount))
+
         conn.commit()
         return {"status": "success", "id": new_id}
     except psycopg2.IntegrityError:
@@ -146,6 +176,87 @@ def add_payment(data: PaymentCreate):
         pay_id = cur.fetchone()[0]
         conn.commit()
         return {"status": "success", "id": pay_id}
+    finally:
+        cur.close()
+        conn.close()
+
+@router.put("/invoices/{invoice_id}", dependencies=[Depends(verify_lumin_token)])
+def update_invoice(invoice_id: int, data: InvoiceUpdate):
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            UPDATE lumin_magesh_invoices
+            SET invoice_date = %s,
+                invoice_no = %s,
+                client_name = %s,
+                invoice_amount = %s,
+                payment_gap = %s,
+                due_date = %s
+            WHERE id = %s
+        """, (
+            data.invoice_date,
+            data.invoice_no.strip(),
+            data.client_name.strip(),
+            data.invoice_amount,
+            data.payment_gap,
+            data.due_date,
+            invoice_id
+        ))
+        if cur.rowcount == 0:
+            conn.rollback()
+            raise HTTPException(status_code=404, detail="Invoice not found")
+
+        if data.payments is not None:
+            cur.execute("SELECT id FROM lumin_magesh_payments WHERE invoice_id = %s", (invoice_id,))
+            existing_ids = {row[0] for row in cur.fetchall()}
+            keep_ids = set()
+
+            for p in data.payments:
+                if p.received_amount <= 0:
+                    conn.rollback()
+                    raise HTTPException(status_code=400, detail="Received amount must be greater than 0")
+                if p.id and p.id in existing_ids:
+                    cur.execute("""
+                        UPDATE lumin_magesh_payments
+                        SET payment_date = %s, received_amount = %s
+                        WHERE id = %s AND invoice_id = %s
+                    """, (p.payment_date, p.received_amount, p.id, invoice_id))
+                    keep_ids.add(p.id)
+                else:
+                    cur.execute("""
+                        INSERT INTO lumin_magesh_payments (invoice_id, payment_date, received_amount)
+                        VALUES (%s, %s, %s)
+                    """, (invoice_id, p.payment_date, p.received_amount))
+
+            to_delete = list(existing_ids - keep_ids)
+            if to_delete:
+                cur.execute(
+                    "DELETE FROM lumin_magesh_payments WHERE invoice_id = %s AND id = ANY(%s)",
+                    (invoice_id, to_delete)
+                )
+
+        conn.commit()
+        return {"status": "success"}
+    except psycopg2.IntegrityError:
+        conn.rollback()
+        raise HTTPException(status_code=400, detail="Invoice Number already exists!")
+    finally:
+        cur.close()
+        conn.close()
+
+@router.delete("/invoices/{invoice_id}", dependencies=[Depends(verify_lumin_token)])
+def delete_invoice(invoice_id: int):
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM lumin_magesh_payments WHERE invoice_id = %s", (invoice_id,))
+        cur.execute("DELETE FROM lumin_magesh_invoices WHERE id = %s", (invoice_id,))
+        if cur.rowcount == 0:
+            conn.rollback()
+            raise HTTPException(status_code=404, detail="Invoice not found")
+        conn.commit()
+        return {"status": "success"}
     finally:
         cur.close()
         conn.close()
