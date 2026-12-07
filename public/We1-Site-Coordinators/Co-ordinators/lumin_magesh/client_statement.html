@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Client Statement - Lumin Magesh</title>
+    <script src="/node_xlsx_scripts/jspdf.umd.min.js"></script>
+    <script src="/node_xlsx_scripts/jspdf.plugin.autotable.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", system-ui, sans-serif;
+      }
+      body {
+        background: #e2e8f0;
+        color: #0f172a;
+        padding: 1.25rem;
+      }
+
+      .toolbar {
+        max-width: 210mm;
+        margin: 0 auto 1rem auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        background: #0f172a;
+        color: #f8fafc;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+      }
+      .toolbar-actions {
+        display: flex;
+        gap: 0.6rem;
+      }
+      .btn {
+        padding: 0.48rem 0.9rem;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #f8fafc;
+        font-weight: 600;
+        font-size: 0.84rem;
+        cursor: pointer;
+      }
+      .btn-primary {
+        background: #0284c7;
+        border-color: #0284c7;
+        color: #fff;
+      }
+      .btn-excel {
+        background: #16a34a;
+        border-color: #16a34a;
+        color: #fff;
+      }
+
+      .sheet {
+        max-width: 210mm;
+        min-height: 297mm;
+        margin: 0 auto;
+        background: #ffffff;
+        padding: 14mm 12mm;
+        border-radius: 6px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+      }
+      .sheet-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+      }
+      .sheet-header h1 {
+        font-size: 1.25rem;
+        letter-spacing: 0.03em;
+      }
+      .sheet-header .sub {
+        font-size: 0.82rem;
+        color: #475569;
+        margin-top: 2px;
+      }
+
+      .meta-box {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 14px;
+        font-size: 0.86rem;
+      }
+      .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .sum-card {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      .sum-card label {
+        font-size: 0.75rem;
+        color: #64748b;
+        font-weight: 600;
+        display: block;
+      }
+      .sum-card span {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #0f172a;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+      }
+      thead {
+        display: table-header-group;
+      }
+      tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      th,
+      td {
+        border: 1px solid #cbd5e1;
+        padding: 6px 7px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #0284c7;
+        color: #fff;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+      @media print {
+        body {
+          background: #fff;
+          padding: 0;
+        }
+        .toolbar {
+          display: none !important;
+        }
+        .sheet {
+          box-shadow: none;
+          padding: 0;
+          max-width: none;
+          min-height: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <strong id="toolbarTitle">Client Statement</strong>
+      <div class="toolbar-actions">
+        <button class="btn btn-primary" onclick="window.print()">
+          🖨️ Print A4
+        </button>
+        <button class="btn btn-excel" onclick="downloadA4Pdf()">
+          📥 Download A4 PDF
+        </button>
+        <button class="btn" onclick="window.close()">✕ Close</button>
+      </div>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-header">
+        <div>
+          <h1>STATEMENT OF ACCOUNT</h1>
+          <div class="sub">Lumin Magesh — Invoice Tracker</div>
+        </div>
+        <div class="sub" id="stmtDateText"></div>
+      </div>
+
+      <div class="meta-box">
+        <div>
+          <strong>Client:</strong> <span id="clientNameText">-</span><br />
+          <strong>Projects:</strong> <span id="projectsText">-</span>
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="sum-card">
+          <label>Total Debit (Invoiced)</label
+          ><span id="sumInvoiced">0.00</span>
+        </div>
+        <div class="sum-card">
+          <label>Total Credit (Received)</label
+          ><span id="sumReceived" style="color: #059669">0.00</span>
+        </div>
+        <div class="sum-card">
+          <label>Closing Balance</label
+          ><span id="sumBalance" style="color: #dc2626">0.00</span>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 44px; text-align: center">SN</th>
+            <th style="width: 96px">Date</th>
+            <th>Particulars</th>
+            <th class="num" style="width: 105px">Debit</th>
+            <th class="num" style="width: 105px">Credit</th>
+          </tr>
+        </thead>
+        <tbody id="stmtBody">
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 20px">
+              Loading statement...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top: 14px; display: flex; justify-content: flex-end">
+        <div
+          style="
+            min-width: 290px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+            font-size: 0.84rem;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              padding: 7px 12px;
+              border-bottom: 1px solid #e2e8f0;
+              background: #f8fafc;
+            "
+          >
+            <span>Total Debit</span>
+            <strong id="botDebit">0.00</strong>
+          </div>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              padding: 7px 12px;
+              border-bottom: 1px solid #e2e8f0;
+              background: #f8fafc;
+            "
+          >
+            <span>Total Credit</span>
+            <strong id="botCredit" style="color: #059669">0.00</strong>
+          </div>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              padding: 9px 12px;
+              background: #f1f5f9;
+              font-weight: 700;
+            "
+          >
+            <span id="botBalLabel">Remaining Balance</span>
+            <span id="botBalValue">0.00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const TOKEN_KEY = "lumin_magesh_token";
+      let statementData = null;
+
+      function getToken() {
+        let token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token && window.opener && window.opener.sessionStorage) {
+          token = window.opener.sessionStorage.getItem(TOKEN_KEY);
+          if (token) sessionStorage.setItem(TOKEN_KEY, token);
+        }
+        return token;
+      }
+
+      function getLocalToday() {
+        return new Date().toLocaleDateString("en-CA");
+      }
+
+      function formatMoney(num) {
+        return Number(num || 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      function formatMonthLabel(ym) {
+        if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || "-";
+        const [y, m] = ym.split("-");
+        const names = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ];
+        return `${names[parseInt(m, 10) - 1] || m}-${y}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      async function loadStatement() {
+        const token = getToken();
+        if (!token) {
+          window.location.href = "index.html";
+          return;
+        }
+        const params = new URLSearchParams(window.location.search);
+        const client = params.get("client") || "";
+        document.getElementById("stmtDateText").textContent =
+          `Statement Date: ${getLocalToday()}`;
+
+        const res = await fetch(
+          `/api/python/lumin-magesh/invoice-tracker/client-statement?client=${encodeURIComponent(client)}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        if (res.status === 401) {
+          window.location.href = "index.html";
+          return;
+        }
+        statementData = await res.json();
+
+        document.title = `Statement - ${statementData.client_name}`;
+        document.getElementById("toolbarTitle").textContent =
+          `Statement — ${statementData.client_name}`;
+        document.getElementById("clientNameText").textContent =
+          statementData.client_name;
+        document.getElementById("projectsText").textContent =
+          (statementData.projects || []).join(", ") || "-";
+        document.getElementById("sumInvoiced").textContent = formatMoney(
+          statementData.total_invoiced,
+        );
+        document.getElementById("sumReceived").textContent = formatMoney(
+          statementData.total_received,
+        );
+        document.getElementById("sumBalance").textContent = formatMoney(
+          statementData.balance_due,
+        );
+
+        const bal = Number(statementData.balance_due || 0);
+        document.getElementById("botDebit").textContent = formatMoney(
+          statementData.total_invoiced,
+        );
+        document.getElementById("botCredit").textContent = formatMoney(
+          statementData.total_received,
+        );
+        const botLbl = document.getElementById("botBalLabel");
+        const botVal = document.getElementById("botBalValue");
+        if (bal > 0) {
+          botLbl.textContent = "Balance Receivable (Due)";
+          botVal.textContent = formatMoney(bal);
+          botVal.style.color = "#dc2626";
+        } else if (bal < 0) {
+          botLbl.textContent = "Excess Received (Advance)";
+          botVal.textContent = formatMoney(Math.abs(bal));
+          botVal.style.color = "#0284c7";
+        } else {
+          botLbl.textContent = "Balance (Settled)";
+          botVal.textContent = "0.00";
+          botVal.style.color = "#059669";
+        }
+
+        const tbody = document.getElementById("stmtBody");
+        const ledgerRows = buildLedgerRows(statementData);
+        if (!ledgerRows.length) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px;">No transactions found for this client</td></tr>`;
+          return;
+        }
+
+        const bodyHtml = ledgerRows
+          .map(
+            (r) => `
+        <tr>
+          <td style="text-align:center;">${r.sn}</td>
+          <td style="white-space:nowrap;">${r.date}</td>
+          <td>${escapeHtml(r.particulars)}</td>
+          <td class="num">${r.debit > 0 ? formatMoney(r.debit) : "-"}</td>
+          <td class="num" style="color:#059669;">${r.credit > 0 ? formatMoney(r.credit) : "-"}</td>
+        </tr>
+      `,
+          )
+          .join("");
+
+        const totalHtml = `
+        <tr style="background:#f1f5f9; font-weight:700;">
+          <td colspan="3" style="text-align:right;">Total</td>
+          <td class="num">${formatMoney(statementData.total_invoiced)}</td>
+          <td class="num" style="color:#059669;">${formatMoney(statementData.total_received)}</td>
+        </tr>
+      `;
+
+        tbody.innerHTML = bodyHtml + totalHtml;
+      }
+
+      function buildLedgerRows(stmt) {
+        const entries = [];
+        (stmt.invoices || []).forEach((inv) => {
+          const parts = [`Invoice No: ${inv.invoice_no}`];
+          if (inv.invoice_month)
+            parts.push(`Month: ${formatMonthLabel(inv.invoice_month)}`);
+          if (inv.project_name) parts.push(`Project: ${inv.project_name}`);
+          if (inv.due_date) parts.push(`Due: ${inv.due_date}`);
+          entries.push({
+            date: inv.invoice_date,
+            typeOrder: 0,
+            id: inv.id,
+            particulars: parts.join(" | "),
+            debit: Number(inv.invoice_amount || 0),
+            credit: 0,
+          });
+          (inv.payments || []).forEach((p) => {
+            const payLabel =
+              inv.invoice_date && p.payment_date < inv.invoice_date
+                ? "Advance Payment"
+                : "Payment Received";
+            entries.push({
+              date: p.payment_date,
+              typeOrder: 1,
+              id: p.id,
+              particulars: `${payLabel} — Against Inv No: ${inv.invoice_no}`,
+              debit: 0,
+              credit: Number(p.received_amount || 0),
+            });
+          });
+        });
+
+        entries.sort((a, b) => {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          if (a.typeOrder !== b.typeOrder) return a.typeOrder - b.typeOrder;
+          return a.id - b.id;
+        });
+
+        return entries.map((e, idx) => ({
+          sn: idx + 1,
+          date: e.date,
+          particulars: e.particulars,
+          debit: e.debit,
+          credit: e.credit,
+        }));
+      }
+
+      function downloadA4Pdf() {
+        if (!statementData) return;
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({
+          orientation: "portrait",
+          unit: "mm",
+          format: "a4",
+        });
+        const pageW = doc.internal.pageSize.getWidth();
+
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, pageW, 28, "F");
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(15);
+        doc.setFont(undefined, "bold");
+        doc.text("STATEMENT OF ACCOUNT", 14, 13);
+        doc.setFontSize(9.5);
+        doc.setFont(undefined, "normal");
+        doc.text("Lumin Magesh — Invoice Tracker", 14, 20);
+        doc.text(`Date: ${getLocalToday()}`, pageW - 14, 20, {
+          align: "right",
+        });
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(11);
+        doc.setFont(undefined, "bold");
+        doc.text(`Client: ${statementData.client_name}`, 14, 37);
+        doc.setFontSize(9);
+        doc.setFont(undefined, "normal");
+        const projText =
+          statementData.projects && statementData.projects.length
+            ? statementData.projects.join(", ")
+            : "-";
+        const splitProj = doc.splitTextToSize(
+          `Projects: ${projText}`,
+          pageW - 28,
+        );
+        doc.text(splitProj, 14, 43);
+
+        const summaryY = 43 + splitProj.length * 4.5 + 3;
+        doc.setFillColor(241, 245, 249);
+        doc.roundedRect(14, summaryY, pageW - 28, 14, 2, 2, "F");
+        doc.setFontSize(9);
+        doc.setFont(undefined, "bold");
+        doc.text(
+          `Total Debit: ${formatMoney(statementData.total_invoiced)}`,
+          18,
+          summaryY + 9,
+        );
+        doc.text(
+          `Total Credit: ${formatMoney(statementData.total_received)}`,
+          84,
+          summaryY + 9,
+        );
+        doc.text(
+          `Closing Balance: ${formatMoney(statementData.balance_due)}`,
+          pageW - 18,
+          summaryY + 9,
+          { align: "right" },
+        );
+
+        const ledger = buildLedgerRows(statementData);
+        const rows = ledger.map((r) => [
+          r.sn,
+          r.date,
+          r.particulars,
+          r.debit > 0 ? formatMoney(r.debit) : "-",
+          r.credit > 0 ? formatMoney(r.credit) : "-",
+        ]);
+        rows.push([
+          {
+            content: "Total",
+            colSpan: 3,
+            styles: {
+              halign: "right",
+              fontStyle: "bold",
+              fillColor: [241, 245, 249],
+            },
+          },
+          {
+            content: formatMoney(statementData.total_invoiced),
+            styles: {
+              halign: "right",
+              fontStyle: "bold",
+              fillColor: [241, 245, 249],
+            },
+          },
+          {
+            content: formatMoney(statementData.total_received),
+            styles: {
+              halign: "right",
+              fontStyle: "bold",
+              fillColor: [241, 245, 249],
+            },
+          },
+        ]);
+
+        doc.autoTable({
+          startY: summaryY + 19,
+          head: [["SN", "Date", "Particulars", "Debit", "Credit"]],
+          body: rows,
+          theme: "grid",
+          rowPageBreak: "avoid",
+          margin: { top: 14, right: 12, bottom: 16, left: 12 },
+          styles: {
+            fontSize: 8.5,
+            cellPadding: 2.6,
+            overflow: "linebreak",
+            valign: "top",
+            textColor: [15, 23, 42],
+          },
+          headStyles: {
+            fillColor: [2, 132, 199],
+            textColor: [255, 255, 255],
+            fontStyle: "bold",
+            halign: "center",
+          },
+          columnStyles: {
+            0: { halign: "center", cellWidth: 12 },
+            1: { cellWidth: 24 },
+            3: { halign: "right", cellWidth: 28 },
+            4: { halign: "right", cellWidth: 28 },
+          },
+          didDrawPage: () => {
+            const pCount = doc.internal.getNumberOfPages();
+            const pCur = doc.internal.getCurrentPageInfo().pageNumber;
+            doc.setFontSize(8);
+            doc.setTextColor(100, 116, 139);
+            doc.text(
+              `Page ${pCur} of ${pCount}`,
+              pageW / 2,
+              doc.internal.pageSize.getHeight() - 7,
+              { align: "center" },
+            );
+          },
+        });
+
+        let finalY = doc.lastAutoTable.finalY + 6;
+        if (finalY + 26 > doc.internal.pageSize.getHeight() - 14) {
+          doc.addPage();
+          finalY = 18;
+        }
+        const bal = Number(statementData.balance_due || 0);
+        const balLabel =
+          bal > 0
+            ? "Balance Receivable (Due)"
+            : bal < 0
+              ? "Excess Received (Advance)"
+              : "Balance (Settled)";
+        const balDisplay = bal === 0 ? "0.00" : formatMoney(Math.abs(bal));
+        const boxX = pageW - 88;
+        doc.setFillColor(241, 245, 249);
+        doc.roundedRect(boxX, finalY, 76, 22, 2, 2, "F");
+        doc.setFontSize(8.5);
+        doc.setTextColor(15, 23, 42);
+        doc.setFont(undefined, "normal");
+        doc.text("Total Debit:", boxX + 3, finalY + 6);
+        doc.text(
+          formatMoney(statementData.total_invoiced),
+          boxX + 73,
+          finalY + 6,
+          { align: "right" },
+        );
+        doc.text("Total Credit:", boxX + 3, finalY + 12);
+        doc.text(
+          formatMoney(statementData.total_received),
+          boxX + 73,
+          finalY + 12,
+          { align: "right" },
+        );
+        doc.setFont(undefined, "bold");
+        doc.text(balLabel + ":", boxX + 3, finalY + 18.5);
+        doc.text(balDisplay, boxX + 73, finalY + 18.5, { align: "right" });
+
+        const safeName = statementData.client_name.replace(
+          /[^a-zA-Z0-9_-]+/g,
+          "_",
+        );
+        doc.save(`Statement_${safeName}_${getLocalToday()}.pdf`);
+      }
+
+      loadStatement();
+    </script>
+  </body>
+</html>

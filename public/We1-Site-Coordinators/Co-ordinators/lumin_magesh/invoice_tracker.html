@@ -1,1576 +1,3031 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Invoice Tracker - Lumin Magesh</title>
-  <style>
-    :root[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-hover: #273549;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --table-grid: rgba(241, 245, 249, 0.22);
-      --th-bg: #172a40;
-      --primary: #0ea5e9;
-      --success: #10b981;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-    }
-    :root[data-theme="light"] {
-      color-scheme: light;
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-hover: #f1f5f9;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --table-grid: rgba(15, 23, 42, 0.25);
-      --th-bg: #e0f2fe;
-      --primary: #0284c7;
-      --success: #059669;
-      --danger: #dc2626;
-      --warning: #d97706;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 1.2rem; }
-
-    /* Ribbon Bar */
-    .ribbon {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.9rem 1.2rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 1.2rem;
-    }
-    .ribbon-left, .ribbon-right { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-    .btn {
-      padding: 0.52rem 0.95rem;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
-      background-color: var(--bg);
-      color: var(--text);
-      font-weight: 600;
-      font-size: 0.85rem;
-      letter-spacing: 0.01em;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.42rem;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease, border-color 0.16s ease;
-    }
-    .btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      filter: brightness(1.06);
-    }
-    .btn:active {
-      transform: translateY(0);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
-    }
-    .btn-primary {
-      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
-      color: #fff;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-    .btn-success {
-      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-      color: #fff;
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-    .btn-excel {
-      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
-      color: #fff;
-      border: 1px solid rgba(74, 222, 128, 0.4);
-      box-shadow: 0 2px 8px rgba(21, 128, 61, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    }
-    .btn-danger {
-      background: linear-gradient(180deg, rgba(239, 68, 68, 0.16), rgba(239, 68, 68, 0.08));
-      color: var(--danger);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-    }
-    .btn-danger:hover {
-      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
-      color: #fff;
-      border-color: rgba(248, 113, 113, 0.5);
-    }
-
-    .search-input {
-      padding: 0.55rem 0.9rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      min-width: 240px;
-    }
-
-    /* Table Styles */
-    .table-wrapper {
-      background: var(--surface);
-      border: 1px solid var(--table-grid);
-      border-radius: 12px;
-      overflow: auto;
-      max-height: calc(100vh - 130px);
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td {
-      padding: 0.75rem 0.85rem;
-      border: 1px solid var(--table-grid);
-      text-align: left;
-      vertical-align: top;
-    }
-    th {
-      background: var(--th-bg);
-      font-weight: 700;
-      white-space: nowrap;
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      box-shadow: inset 0 -1px 0 var(--table-grid);
-    }
-    tr:hover td { background: var(--surface-hover); }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .multi-line { line-height: 1.55; white-space: nowrap; }
-
-    .badge {
-      padding: 0.25rem 0.6rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      display: inline-block;
-      white-space: nowrap;
-    }
-    .badge-paid { background: rgba(16, 185, 129, 0.18); color: var(--success); }
-    .badge-partial { background: rgba(14, 165, 233, 0.18); color: var(--primary); }
-    .badge-pending { background: rgba(245, 158, 11, 0.18); color: var(--warning); }
-    .badge-overdue { background: rgba(239, 68, 68, 0.18); color: var(--danger); }
-
-    /* Header Filter Popup & Date Tree */
-    th.filterable {
-      cursor: context-menu;
-      user-select: none;
-    }
-    th.filterable .th-inner {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-    th.filterable.filter-active {
-      color: var(--primary);
-    }
-    .th-filter-dot {
-      font-size: 0.72rem;
-      opacity: 0.55;
-    }
-    th.filterable.filter-active .th-filter-dot {
-      opacity: 1;
-      color: var(--primary);
-    }
-    .header-filter-popup {
-      position: fixed;
-      z-index: 2100;
-      width: 270px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.75rem;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
-      display: none;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-    .hf-title {
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 0.45rem;
-    }
-    .hf-sort-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.4rem;
-    }
-    .hf-sort-btn {
-      padding: 0.36rem 0.5rem;
-      font-size: 0.76rem;
-      font-weight: 600;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      cursor: pointer;
-    }
-    .hf-sort-btn:hover { border-color: var(--primary); color: var(--primary); }
-    .hf-search {
-      width: 100%;
-      padding: 0.42rem 0.65rem;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.82rem;
-    }
-    .hf-list {
-      max-height: 220px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.4rem;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.82rem;
-    }
-    .hf-item {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.2rem 0.25rem;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-    .hf-item:hover { background: var(--surface-hover); }
-    .hf-tree-node { margin-left: 0.15rem; }
-    .hf-tree-row {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.2rem 0.2rem;
-      border-radius: 5px;
-    }
-    .hf-tree-row:hover { background: var(--surface-hover); }
-    .hf-expander {
-      width: 16px;
-      height: 16px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      font-size: 0.7rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-    }
-    .hf-children {
-      margin-left: 1.05rem;
-      display: none;
-      flex-direction: column;
-      gap: 0.15rem;
-    }
-    .hf-children.open { display: flex; }
-    .hf-actions {
-      display: flex;
-      justify-content: space-between;
-      gap: 0.45rem;
-      padding-top: 0.2rem;
-    }
-
-    /* Modal Popup */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 1000;
-      padding: 1rem;
-    }
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 480px;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 1.5rem;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1.2rem;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 0.75rem;
-    }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
-    .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
-    .form-group.full { grid-column: span 2; }
-    .form-group label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
-    .form-group input, .form-group select {
-      padding: 0.6rem 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-    input[type="number"]::-webkit-outer-spin-button,
-    input[type="number"]::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"] {
-      -moz-appearance: textfield;
-      appearance: textfield;
-    }
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.75rem;
-      margin-top: 1.4rem;
-    }
-    .modal-footer.split {
-      justify-content: space-between;
-      align-items: center;
-    }
-    .modal-footer-right {
-      display: flex;
-      gap: 0.75rem;
-      align-items: center;
-    }
-    .btn-payment-toggle {
-      border-color: var(--success);
-      color: var(--success);
-      background: rgba(16, 185, 129, 0.1);
-    }
-    .btn-payment-toggle.active {
-      background: var(--success);
-      color: #fff;
-    }
-    .payment-extend-box {
-      display: none;
-      margin-top: 1rem;
-      padding-top: 1rem;
-      border-top: 1px dashed var(--border);
-      animation: slideDownFade 0.2s ease-out;
-    }
-    .payment-extend-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.75rem;
-    }
-    .payment-extend-header span {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--success);
-    }
-    .payment-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 0.65rem;
-      align-items: end;
-      margin-bottom: 0.65rem;
-    }
-    .btn-icon-remove {
-      padding: 0.58rem 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: rgba(239, 68, 68, 0.12);
-      color: var(--danger);
-      cursor: pointer;
-      font-weight: 700;
-    }
-    @keyframes slideDownFade {
-      from { opacity: 0; transform: translateY(-6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Right-Click Context Menu */
-    .inv-cell-clickable {
-      cursor: context-menu;
-      color: var(--primary);
-    }
-    .inv-cell-clickable:hover {
-      text-decoration: underline;
-    }
-    .context-menu {
-      position: fixed;
-      z-index: 2000;
-      min-width: 175px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.35rem;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
-      display: none;
-    }
-    .context-menu-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-      padding: 0.55rem 0.75rem;
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-size: 0.86rem;
-      font-weight: 600;
-      border-radius: 7px;
-      cursor: pointer;
-      text-align: left;
-    }
-    .context-menu-item:hover {
-      background: var(--surface-hover);
-    }
-    .context-menu-item.danger {
-      color: var(--danger);
-    }
-    .context-menu-item.danger:hover {
-      background: rgba(239, 68, 68, 0.14);
-    }
-
-    /* Toast Notifications */
-    .toast-container {
-      position: fixed;
-      bottom: 1.25rem;
-      right: 1.25rem;
-      z-index: 3000;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-      pointer-events: none;
-    }
-    .toast {
-      pointer-events: auto;
-      min-width: 260px;
-      max-width: 380px;
-      padding: 0.78rem 1rem;
-      border-radius: 10px;
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--primary);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-      font-size: 0.87rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-      animation: slideDownFade 0.18s ease-out;
-    }
-    .toast.success { border-left-color: var(--success); }
-    .toast.error { border-left-color: var(--danger); }
-  </style>
-</head>
-<body>
-
-  <!-- Ribbon Toolbar -->
-  <div class="ribbon">
-    <div class="ribbon-left">
-      <a href="index.html" class="btn">← Back</a>
-      <h2 style="font-size:1.15rem; margin-right:0.5rem;">Lumin Magesh — Invoice Tracker</h2>
-    </div>
-    <div class="ribbon-right">
-      <input type="text" id="searchInput" class="search-input" placeholder="Search Invoice No / Client..." oninput="renderTable()" />
-      <button class="btn" id="clearFiltersBtn" onclick="clearAllHeaderFilters()" style="display:none; border-color:var(--warning); color:var(--warning);">✕ Clear Filters</button>
-      <button class="btn btn-primary" onclick="openAddModal()">+ Add New</button>
-      <button class="btn btn-success" onclick="openPaymentModal()">💰 Payment</button>
-      <button class="btn btn-excel" onclick="exportExcel()">📥 Excel</button>
-      <button class="btn" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
-      <button class="btn btn-danger" onclick="logout()">🚪 Logout</button>
-    </div>
-  </div>
-
-  <!-- Main Data Table -->
-  <div class="table-wrapper">
-    <table>
-      <thead>
-        <tr>
-          <th>SN No</th>
-          <th class="filterable" data-col="invoice_date" oncontextmenu="openHeaderFilter(event, 'invoice_date', 'Invoice Date', true)"><span class="th-inner">Invoice Date <span class="th-filter-dot">⧨</span></span></th>
-          <th class="filterable" data-col="invoice_no" oncontextmenu="openHeaderFilter(event, 'invoice_no', 'Invoice No', false)"><span class="th-inner">Invoice No <span class="th-filter-dot">⧨</span></span></th>
-          <th class="filterable" data-col="client_name" oncontextmenu="openHeaderFilter(event, 'client_name', 'Client Name', false)"><span class="th-inner">Client Name <span class="th-filter-dot">⧨</span></span></th>
-          <th class="num filterable" data-col="invoice_amount" oncontextmenu="openHeaderFilter(event, 'invoice_amount', 'Invoice Amount', false)"><span class="th-inner">Invoice Amount <span class="th-filter-dot">⧨</span></span></th>
-          <th class="num filterable" data-col="payment_gap" oncontextmenu="openHeaderFilter(event, 'payment_gap', 'Payment Gap', false)"><span class="th-inner">Payment Gap <span class="th-filter-dot">⧨</span></span></th>
-          <th class="filterable" data-col="due_date" oncontextmenu="openHeaderFilter(event, 'due_date', 'Payment Date (Due)', true)"><span class="th-inner">Payment Date (Due) <span class="th-filter-dot">⧨</span></span></th>
-          <th class="filterable" data-col="received_dates" oncontextmenu="openHeaderFilter(event, 'received_dates', 'Received Date', true)"><span class="th-inner">Received Date <span class="th-filter-dot">⧨</span></span></th>
-          <th class="num filterable" data-col="received_amounts" oncontextmenu="openHeaderFilter(event, 'received_amounts', 'Received Amount', false)"><span class="th-inner">Received Amount <span class="th-filter-dot">⧨</span></span></th>
-          <th class="num filterable" data-col="total_received" oncontextmenu="openHeaderFilter(event, 'total_received', 'Total Received', false)"><span class="th-inner">Total Received <span class="th-filter-dot">⧨</span></span></th>
-          <th class="num filterable" data-col="remaining_amount" oncontextmenu="openHeaderFilter(event, 'remaining_amount', 'Remaining Amount', false)"><span class="th-inner">Remaining Amount <span class="th-filter-dot">⧨</span></span></th>
-          <th class="filterable" data-col="overdue_status" oncontextmenu="openHeaderFilter(event, 'overdue_status', 'Payment Status', false)"><span class="th-inner">Payment Status <span class="th-filter-dot">⧨</span></span></th>
-        </tr>
-      </thead>
-      <tbody id="invoiceTableBody">
-        <tr><td colspan="12" style="text-align:center; padding:2rem;">Loading invoices...</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <!-- Add New Invoice Modal -->
-  <div class="modal-backdrop" id="addModal">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>Add New Invoice</h3>
-        <button class="btn" onclick="closeModals()">✕</button>
-      </div>
-      <form onsubmit="submitInvoice(event)">
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Invoice Date *</label>
-            <input type="date" id="invDate" required onchange="syncFromGap()" />
-          </div>
-          <div class="form-group">
-            <label>Invoice No *</label>
-            <input type="text" id="invNo" placeholder="INV-001" required />
-          </div>
-          <div class="form-group full">
-            <label>Client Name *</label>
-            <input type="text" id="clientName" placeholder="Enter Client Name" required />
-          </div>
-          <div class="form-group full">
-            <label>Invoice Amount *</label>
-            <input type="number" step="0.01" id="invAmount" placeholder="0.00" required />
-          </div>
-          <div class="form-group">
-            <label>Payment Gap (Days) *</label>
-            <input type="number" id="payGap" value="30" required oninput="syncFromGap()" />
-          </div>
-          <div class="form-group">
-            <label>Payment Date (Due) *</label>
-            <input type="date" id="dueDate" required onchange="syncFromDate()" />
-          </div>
-        </div>
-
-        <div id="initialPaymentSection" class="payment-extend-box">
-          <div class="payment-extend-header">
-            <span>💰 Initial Payment Data</span>
-            <button type="button" class="btn" style="padding:0.3rem 0.65rem; font-size:0.78rem;" onclick="addInitialPaymentRow()">+ Add Row</button>
-          </div>
-          <div id="initialPaymentRows"></div>
-        </div>
-
-        <div class="modal-footer split">
-          <button type="button" class="btn btn-payment-toggle" id="togglePaymentDataBtn" onclick="toggleInitialPaymentSection()">💰 Payment Data</button>
-          <div class="modal-footer-right">
-            <button type="button" class="btn" onclick="closeModals()">Cancel</button>
-            <button type="submit" class="btn btn-primary">Save Invoice</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Add Payment Modal -->
-  <div class="modal-backdrop" id="paymentModal">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>Record Payment Received</h3>
-        <button class="btn" onclick="closeModals()">✕</button>
-      </div>
-      <form onsubmit="submitPayment(event)">
-        <div class="form-grid">
-          <div class="form-group full">
-            <label>Select Invoice No *</label>
-            <select id="payInvoiceSelect" required></select>
-          </div>
-          <div class="form-group">
-            <label>Payment Date *</label>
-            <input type="date" id="payReceivedDate" required />
-          </div>
-          <div class="form-group">
-            <label>Received Amount *</label>
-            <input type="number" step="0.01" id="payReceivedAmount" placeholder="0.00" required />
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
-          <button type="submit" class="btn btn-success">Add Payment</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Edit Invoice Modal -->
-  <div class="modal-backdrop" id="editModal">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>Edit Invoice</h3>
-        <button class="btn" onclick="closeModals()">✕</button>
-      </div>
-      <form onsubmit="submitEditInvoice(event)">
-        <input type="hidden" id="editInvId" />
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Invoice Date *</label>
-            <input type="date" id="editInvDate" required onchange="syncEditFromGap()" />
-          </div>
-          <div class="form-group">
-            <label>Invoice No *</label>
-            <input type="text" id="editInvNo" required />
-          </div>
-          <div class="form-group full">
-            <label>Client Name *</label>
-            <input type="text" id="editClientName" required />
-          </div>
-          <div class="form-group full">
-            <label>Invoice Amount *</label>
-            <input type="number" step="0.01" id="editInvAmount" required />
-          </div>
-          <div class="form-group">
-            <label>Payment Gap (Days) *</label>
-            <input type="number" id="editPayGap" required oninput="syncEditFromGap()" />
-          </div>
-          <div class="form-group">
-            <label>Payment Date (Due) *</label>
-            <input type="date" id="editDueDate" required onchange="syncEditFromDate()" />
-          </div>
-        </div>
-
-        <div class="payment-extend-box" style="display:block;">
-          <div class="payment-extend-header">
-            <span>💰 Recorded Payments</span>
-            <button type="button" class="btn" style="padding:0.3rem 0.65rem; font-size:0.78rem;" onclick="addEditPaymentRow()">+ Add Row</button>
-          </div>
-          <div id="editPaymentRows"></div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn" onclick="closeModals()">Cancel</button>
-          <button type="submit" class="btn btn-primary">Update Invoice</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Custom Delete Confirmation Modal -->
-  <div class="modal-backdrop" id="deleteConfirmModal">
-    <div class="modal" style="max-width:400px;">
-      <div class="modal-header">
-        <h3>Confirm Delete</h3>
-        <button class="btn" onclick="closeModals()">✕</button>
-      </div>
-      <p id="deleteConfirmText" style="font-size:0.92rem; line-height:1.5; color:var(--text);"></p>
-      <div class="modal-footer">
-        <button type="button" class="btn" onclick="closeModals()">Cancel</button>
-        <button type="button" class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDeleteInvoice()">Delete</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Right-Click Context Menu -->
-  <div id="rowContextMenu" class="context-menu">
-    <button type="button" class="context-menu-item" onclick="handleContextEdit()">✏️ Edit Data</button>
-    <button type="button" class="context-menu-item danger" onclick="handleContextDelete()">🗑️ Delete Data</button>
-  </div>
-
-  <!-- Header Filter Popup -->
-  <div id="headerFilterPopup" class="header-filter-popup">
-    <div class="hf-title">
-      <span id="hfTitleText">Filter</span>
-      <button type="button" class="btn" style="padding:0.15rem 0.45rem; font-size:0.75rem;" onclick="closeHeaderFilter()">✕</button>
-    </div>
-    <div class="hf-sort-row">
-      <button type="button" class="hf-sort-btn" onclick="sortByActiveCol('asc')">↑ Sort A–Z</button>
-      <button type="button" class="hf-sort-btn" onclick="sortByActiveCol('desc')">↓ Sort Z–A</button>
-    </div>
-    <input type="text" id="hfSearchInput" class="hf-search" placeholder="Search values..." oninput="filterHeaderOptions()" />
-    <label class="hf-item" style="font-weight:700; padding-left:0.4rem;">
-      <input type="checkbox" id="hfSelectAll" onchange="toggleSelectAllHeaderFilter(this.checked)" />
-      <span>(Select All)</span>
-    </label>
-    <div id="hfListContainer" class="hf-list"></div>
-    <div class="hf-actions">
-      <button type="button" class="btn" style="padding:0.38rem 0.7rem; font-size:0.8rem;" onclick="clearSingleHeaderFilter()">Clear</button>
-      <button type="button" class="btn btn-primary" style="padding:0.38rem 0.85rem; font-size:0.8rem;" onclick="applyHeaderFilter()">Apply</button>
-    </div>
-  </div>
-
-  <!-- Toast Container -->
-  <div id="toastContainer" class="toast-container"></div>
-
-  <script>
-    const TOKEN_KEY = "lumin_magesh_token";
-    let allInvoices = [];
-
-    function getAuthHeaders() {
-      const token = sessionStorage.getItem(TOKEN_KEY);
-      if (!token) {
-        window.location.href = "index.html";
-        return {};
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invoice Tracker - Lumin Magesh</title>
+    <script src="/node_xlsx_scripts/jspdf.umd.min.js"></script>
+    <script src="/node_xlsx_scripts/jspdf.plugin.autotable.min.js"></script>
+    <style>
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-hover: #273549;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+        --table-grid: rgba(241, 245, 249, 0.22);
+        --th-bg: #172a40;
+        --primary: #0ea5e9;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
       }
-      return {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      };
-    }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-hover: #f1f5f9;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #cbd5e1;
+        --table-grid: rgba(15, 23, 42, 0.25);
+        --th-bg: #e0f2fe;
+        --primary: #0284c7;
+        --success: #059669;
+        --danger: #dc2626;
+        --warning: #d97706;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", system-ui, sans-serif;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        padding: 1.2rem;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
 
-    function initTheme() {
-      const saved = localStorage.getItem("lumin_theme") || "dark";
-      document.documentElement.setAttribute("data-theme", saved);
-      document.getElementById("themeBtn").textContent = saved === "dark" ? "☀️ Light" : "🌙 Dark";
-    }
+      /* Ribbon Bar */
+      .ribbon {
+        flex-shrink: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0.9rem 1.2rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.2rem;
+      }
+      .ribbon-left,
+      .ribbon-right {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      .btn {
+        padding: 0.52rem 0.95rem;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.05),
+          rgba(255, 255, 255, 0.01)
+        );
+        background-color: var(--bg);
+        color: var(--text);
+        font-weight: 600;
+        font-size: 0.85rem;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.42rem;
+        box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.14),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        transition:
+          transform 0.16s ease,
+          box-shadow 0.16s ease,
+          filter 0.16s ease,
+          border-color 0.16s ease;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+        box-shadow:
+          0 4px 12px rgba(0, 0, 0, 0.22),
+          inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        filter: brightness(1.06);
+      }
+      .btn:active {
+        transform: translateY(0);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      }
+      .btn-primary {
+        background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+        color: #fff;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        box-shadow:
+          0 2px 8px rgba(2, 132, 199, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .btn-success {
+        background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+        color: #fff;
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        box-shadow:
+          0 2px 8px rgba(5, 150, 105, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .btn-excel {
+        background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+        color: #fff;
+        border: 1px solid rgba(74, 222, 128, 0.4);
+        box-shadow:
+          0 2px 8px rgba(21, 128, 61, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      }
+      .btn-danger {
+        background: linear-gradient(
+          180deg,
+          rgba(239, 68, 68, 0.16),
+          rgba(239, 68, 68, 0.08)
+        );
+        color: var(--danger);
+        border: 1px solid rgba(239, 68, 68, 0.4);
+      }
+      .btn-danger:hover {
+        background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+        color: #fff;
+        border-color: rgba(248, 113, 113, 0.5);
+      }
 
-    function toggleTheme() {
-      const current = document.documentElement.getAttribute("data-theme");
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("lumin_theme", next);
-      document.getElementById("themeBtn").textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
-    }
+      .search-input {
+        padding: 0.55rem 0.9rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        min-width: 240px;
+      }
 
-    function logout() {
-      sessionStorage.removeItem(TOKEN_KEY);
-      window.location.href = "index.html";
-    }
+      /* Table Styles */
+      .table-wrapper {
+        background: var(--surface);
+        border: 1px solid var(--table-grid);
+        border-radius: 12px;
+        overflow: auto;
+      }
+      body > .table-wrapper {
+        flex: 1;
+        min-height: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+      th,
+      td {
+        padding: 0.75rem 0.85rem;
+        border: 1px solid var(--table-grid);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--th-bg);
+        font-weight: 700;
+        white-space: nowrap;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        box-shadow: inset 0 -1px 0 var(--table-grid);
+      }
+      tr:hover td {
+        background: var(--surface-hover);
+      }
+      .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .multi-line {
+        line-height: 1.55;
+        white-space: nowrap;
+      }
 
-    // --- Auto Calculate Payment Date <-> Payment Gap ---
-    function syncFromGap() {
-      const invDateVal = document.getElementById("invDate").value;
-      const gapVal = parseInt(document.getElementById("payGap").value, 10);
-      if (!invDateVal || isNaN(gapVal)) return;
+      .badge {
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+        white-space: nowrap;
+      }
+      .badge-paid {
+        background: rgba(16, 185, 129, 0.18);
+        color: var(--success);
+      }
+      .badge-partial {
+        background: rgba(14, 165, 233, 0.18);
+        color: var(--primary);
+      }
+      .badge-pending {
+        background: rgba(245, 158, 11, 0.18);
+        color: var(--warning);
+      }
+      .badge-overdue {
+        background: rgba(239, 68, 68, 0.18);
+        color: var(--danger);
+      }
 
-      const dt = new Date(invDateVal);
-      dt.setDate(dt.getDate() + gapVal);
-      document.getElementById("dueDate").value = dt.toISOString().split("T")[0];
-    }
+      /* Header Filter Popup & Date Tree */
+      th.filterable {
+        cursor: context-menu;
+        user-select: none;
+      }
+      th.filterable .th-inner {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      th.filterable.filter-active {
+        color: var(--primary);
+      }
+      .th-filter-dot {
+        font-size: 0.72rem;
+        opacity: 0.55;
+      }
+      th.filterable.filter-active .th-filter-dot {
+        opacity: 1;
+        color: var(--primary);
+      }
+      .header-filter-popup {
+        position: fixed;
+        z-index: 2100;
+        width: 270px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0.75rem;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+        display: none;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+      .hf-title {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 0.45rem;
+      }
+      .hf-sort-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+      }
+      .hf-sort-btn {
+        padding: 0.36rem 0.5rem;
+        font-size: 0.76rem;
+        font-weight: 600;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .hf-sort-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .hf-search {
+        width: 100%;
+        padding: 0.42rem 0.65rem;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.82rem;
+      }
+      .hf-list {
+        max-height: 220px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.4rem;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.82rem;
+      }
+      .hf-item {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.2rem 0.25rem;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+      .hf-item:hover {
+        background: var(--surface-hover);
+      }
+      .hf-tree-node {
+        margin-left: 0.15rem;
+      }
+      .hf-tree-row {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.2rem 0.2rem;
+        border-radius: 5px;
+      }
+      .hf-tree-row:hover {
+        background: var(--surface-hover);
+      }
+      .hf-expander {
+        width: 16px;
+        height: 16px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 0.7rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+      .hf-children {
+        margin-left: 1.05rem;
+        display: none;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+      .hf-children.open {
+        display: flex;
+      }
+      .hf-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.45rem;
+        padding-top: 0.2rem;
+      }
 
-    function syncFromDate() {
-      const invDateVal = document.getElementById("invDate").value;
-      const dueDateVal = document.getElementById("dueDate").value;
-      if (!invDateVal || !dueDateVal) return;
-
-      const d1 = new Date(invDateVal);
-      const d2 = new Date(dueDateVal);
-      const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
-      document.getElementById("payGap").value = diffDays;
-    }
-
-    // --- Load Data ---
-    async function fetchInvoices() {
-      try {
-        const res = await fetch("/api/python/lumin-magesh/invoice-tracker/invoices", { headers: getAuthHeaders() });
-        if (res.status === 401) {
-          sessionStorage.removeItem(TOKEN_KEY);
-          window.location.href = "index.html";
-          return;
+      /* Modal Popup */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        padding: 1rem;
+      }
+      .modal {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        width: 100%;
+        max-width: 480px;
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 1.5rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      }
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.2rem;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 0.75rem;
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.9rem;
+      }
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+      .form-group.full {
+        grid-column: span 2;
+      }
+      .form-group label {
+        font-size: 0.82rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .form-group input,
+      .form-group select {
+        padding: 0.6rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.92rem;
+      }
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+      }
+      .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin-top: 1.4rem;
+      }
+      .modal-footer.split {
+        justify-content: space-between;
+        align-items: center;
+      }
+      .modal-footer-right {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+      }
+      .btn-payment-toggle {
+        border-color: var(--success);
+        color: var(--success);
+        background: rgba(16, 185, 129, 0.1);
+      }
+      .btn-payment-toggle.active {
+        background: var(--success);
+        color: #fff;
+      }
+      .payment-extend-box {
+        display: none;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px dashed var(--border);
+        animation: slideDownFade 0.2s ease-out;
+      }
+      .payment-extend-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+      }
+      .payment-extend-header span {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--success);
+      }
+      .payment-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 0.65rem;
+        align-items: end;
+        margin-bottom: 0.65rem;
+      }
+      .btn-icon-remove {
+        padding: 0.58rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: rgba(239, 68, 68, 0.12);
+        color: var(--danger);
+        cursor: pointer;
+        font-weight: 700;
+      }
+      @keyframes slideDownFade {
+        from {
+          opacity: 0;
+          transform: translateY(-6px);
         }
-        allInvoices = await res.json();
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Right-Click Context Menu */
+      .inv-cell-clickable {
+        cursor: context-menu;
+        color: var(--primary);
+      }
+      .inv-cell-clickable:hover {
+        text-decoration: underline;
+      }
+      .context-menu {
+        position: fixed;
+        z-index: 2000;
+        min-width: 175px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.35rem;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+        display: none;
+      }
+      .context-menu-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.55rem 0.75rem;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 0.86rem;
+        font-weight: 600;
+        border-radius: 7px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .context-menu-item:hover {
+        background: var(--surface-hover);
+      }
+      .context-menu-item.danger {
+        color: var(--danger);
+      }
+      .context-menu-item.danger:hover {
+        background: rgba(239, 68, 68, 0.14);
+      }
+
+      /* Toast Notifications */
+      .toast-container {
+        position: fixed;
+        bottom: 1.25rem;
+        right: 1.25rem;
+        z-index: 3000;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        pointer-events: none;
+      }
+      .toast {
+        pointer-events: auto;
+        min-width: 260px;
+        max-width: 380px;
+        padding: 0.78rem 1rem;
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--primary);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+        font-size: 0.87rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        animation: slideDownFade 0.18s ease-out;
+      }
+      .toast.success {
+        border-left-color: var(--success);
+      }
+      .toast.error {
+        border-left-color: var(--danger);
+      }
+
+      /* Custom Autocomplete Suggestions */
+      .ac-wrap {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .ac-wrap input {
+        width: 100%;
+      }
+      .ac-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        max-height: 170px;
+        overflow-y: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+        z-index: 1500;
+        display: none;
+        padding: 0.25rem;
+      }
+      .ac-item {
+        padding: 0.48rem 0.7rem;
+        font-size: 0.86rem;
+        border-radius: 6px;
+        cursor: pointer;
+        color: var(--text);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .ac-item:hover,
+      .ac-item.active {
+        background: rgba(14, 165, 233, 0.16);
+        color: var(--primary);
+      }
+      .ac-sub {
+        font-size: 0.74rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Ribbon Toolbar -->
+    <div class="ribbon">
+      <div class="ribbon-left">
+        <a href="index.html" class="btn">← Back</a>
+        <h2 style="font-size: 1.15rem; margin-right: 0.5rem">
+          Lumin Magesh — Invoice Tracker
+        </h2>
+      </div>
+      <div class="ribbon-right">
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search Invoice No / Client..."
+          oninput="renderTable()"
+        />
+        <button
+          class="btn"
+          id="clearFiltersBtn"
+          onclick="clearAllHeaderFilters()"
+          style="
+            display: none;
+            border-color: var(--warning);
+            color: var(--warning);
+          "
+        >
+          ✕ Clear Filters
+        </button>
+        <button class="btn btn-primary" onclick="openAddModal()">
+          + Add New
+        </button>
+        <button class="btn btn-success" onclick="openPaymentModal()">
+          💰 Payment
+        </button>
+        <button class="btn" onclick="openClientListModal()">
+          👥 Client List
+        </button>
+        <button class="btn btn-excel" onclick="exportExcel()">📥 Excel</button>
+        <button class="btn" onclick="toggleTheme()" id="themeBtn">
+          ☀️ Light
+        </button>
+        <button class="btn btn-danger" onclick="logout()">🚪 Logout</button>
+      </div>
+    </div>
+
+    <!-- Main Data Table -->
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>SN No</th>
+            <th
+              class="filterable"
+              data-col="invoice_date"
+              oncontextmenu="
+                openHeaderFilter(event, 'invoice_date', 'Invoice Date', true)
+              "
+            >
+              <span class="th-inner"
+                >Invoice Date <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="filterable"
+              data-col="invoice_month"
+              oncontextmenu="
+                openHeaderFilter(event, 'invoice_month', 'Invoice Month', false)
+              "
+            >
+              <span class="th-inner"
+                >Invoice Month <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="filterable"
+              data-col="invoice_no"
+              oncontextmenu="
+                openHeaderFilter(event, 'invoice_no', 'Invoice No', false)
+              "
+            >
+              <span class="th-inner"
+                >Invoice No <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="filterable"
+              data-col="client_name"
+              oncontextmenu="
+                openHeaderFilter(event, 'client_name', 'Client Name', false)
+              "
+            >
+              <span class="th-inner"
+                >Client Name <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="filterable"
+              data-col="project_name"
+              oncontextmenu="
+                openHeaderFilter(event, 'project_name', 'Project Name', false)
+              "
+            >
+              <span class="th-inner"
+                >Project Name <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="num filterable"
+              data-col="invoice_amount"
+              oncontextmenu="
+                openHeaderFilter(
+                  event,
+                  'invoice_amount',
+                  'Invoice Amount',
+                  false,
+                )
+              "
+            >
+              <span class="th-inner"
+                >Invoice Amount <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="num filterable"
+              data-col="payment_gap"
+              oncontextmenu="
+                openHeaderFilter(event, 'payment_gap', 'Payment Gap', false)
+              "
+            >
+              <span class="th-inner"
+                >Payment Gap <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="filterable"
+              data-col="due_date"
+              oncontextmenu="
+                openHeaderFilter(event, 'due_date', 'Payment Date (Due)', true)
+              "
+            >
+              <span class="th-inner"
+                >Payment Date (Due) <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="filterable"
+              data-col="received_dates"
+              oncontextmenu="
+                openHeaderFilter(event, 'received_dates', 'Received Date', true)
+              "
+            >
+              <span class="th-inner"
+                >Received Date <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="num filterable"
+              data-col="received_amounts"
+              oncontextmenu="
+                openHeaderFilter(
+                  event,
+                  'received_amounts',
+                  'Received Amount',
+                  false,
+                )
+              "
+            >
+              <span class="th-inner"
+                >Received Amount <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="num filterable"
+              data-col="total_received"
+              oncontextmenu="
+                openHeaderFilter(
+                  event,
+                  'total_received',
+                  'Total Received',
+                  false,
+                )
+              "
+            >
+              <span class="th-inner"
+                >Total Received <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="num filterable"
+              data-col="remaining_amount"
+              oncontextmenu="
+                openHeaderFilter(
+                  event,
+                  'remaining_amount',
+                  'Remaining Amount',
+                  false,
+                )
+              "
+            >
+              <span class="th-inner"
+                >Remaining Amount <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="num filterable"
+              data-col="overdue_days"
+              oncontextmenu="
+                openHeaderFilter(event, 'overdue_days', 'Overdue Days', false)
+              "
+            >
+              <span class="th-inner"
+                >Overdue Days <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+            <th
+              class="filterable"
+              data-col="overdue_status"
+              oncontextmenu="
+                openHeaderFilter(
+                  event,
+                  'overdue_status',
+                  'Payment Status',
+                  false,
+                )
+              "
+            >
+              <span class="th-inner"
+                >Payment Status <span class="th-filter-dot">⧨</span></span
+              >
+            </th>
+          </tr>
+        </thead>
+        <tbody id="invoiceTableBody">
+          <tr>
+            <td colspan="14" style="text-align: center; padding: 2rem">
+              Loading invoices...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Add New Invoice Modal -->
+    <div class="modal-backdrop" id="addModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>Add New Invoice</h3>
+          <button class="btn" onclick="closeModals()">✕</button>
+        </div>
+        <form onsubmit="submitInvoice(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Invoice Date *</label>
+              <input
+                type="date"
+                id="invDate"
+                required
+                onchange="syncAddInvoiceDate()"
+              />
+            </div>
+            <div class="form-group">
+              <label>Invoice Month *</label>
+              <input type="month" id="invMonth" required />
+            </div>
+            <div class="form-group">
+              <label>Invoice No *</label>
+              <input type="text" id="invNo" placeholder="INV-001" required />
+            </div>
+            <div class="form-group">
+              <label>Invoice Amount *</label>
+              <input
+                type="number"
+                step="0.01"
+                id="invAmount"
+                placeholder="0.00"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>Client Name *</label>
+              <div class="ac-wrap">
+                <input
+                  type="text"
+                  id="clientName"
+                  autocomplete="off"
+                  placeholder="Enter Client Name"
+                  required
+                />
+                <div id="clientNameAc" class="ac-dropdown"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Project Name</label>
+              <div class="ac-wrap">
+                <input
+                  type="text"
+                  id="projectName"
+                  autocomplete="off"
+                  placeholder="Enter Project Name"
+                />
+                <div id="projectNameAc" class="ac-dropdown"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Payment Gap (Days) *</label>
+              <input
+                type="number"
+                id="payGap"
+                value="30"
+                required
+                oninput="syncFromGap()"
+              />
+            </div>
+            <div class="form-group">
+              <label>Payment Date (Due) *</label>
+              <input
+                type="date"
+                id="dueDate"
+                required
+                onchange="syncFromDate()"
+              />
+            </div>
+          </div>
+
+          <div id="initialPaymentSection" class="payment-extend-box">
+            <div class="payment-extend-header">
+              <span>💰 Initial Payment Data</span>
+              <button
+                type="button"
+                class="btn"
+                style="padding: 0.3rem 0.65rem; font-size: 0.78rem"
+                onclick="addInitialPaymentRow()"
+              >
+                + Add Row
+              </button>
+            </div>
+            <div id="initialPaymentRows"></div>
+          </div>
+
+          <div class="modal-footer split">
+            <button
+              type="button"
+              class="btn btn-payment-toggle"
+              id="togglePaymentDataBtn"
+              onclick="toggleInitialPaymentSection()"
+            >
+              💰 Payment Data
+            </button>
+            <div class="modal-footer-right">
+              <button type="button" class="btn" onclick="closeModals()">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary">
+                Save Invoice
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Add Payment Modal -->
+    <div class="modal-backdrop" id="paymentModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>Record Payment Received</h3>
+          <button class="btn" onclick="closeModals()">✕</button>
+        </div>
+        <form onsubmit="submitPayment(event)">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Select Invoice No *</label>
+              <select id="payInvoiceSelect" required></select>
+            </div>
+            <div class="form-group">
+              <label>Payment Date *</label>
+              <input type="date" id="payReceivedDate" required />
+            </div>
+            <div class="form-group">
+              <label>Received Amount *</label>
+              <input
+                type="number"
+                step="0.01"
+                id="payReceivedAmount"
+                placeholder="0.00"
+                required
+              />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn" onclick="closeModals()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-success">Add Payment</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit Invoice Modal -->
+    <div class="modal-backdrop" id="editModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>Edit Invoice</h3>
+          <button class="btn" onclick="closeModals()">✕</button>
+        </div>
+        <form onsubmit="submitEditInvoice(event)">
+          <input type="hidden" id="editInvId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Invoice Date *</label>
+              <input
+                type="date"
+                id="editInvDate"
+                required
+                onchange="syncEditInvoiceDate()"
+              />
+            </div>
+            <div class="form-group">
+              <label>Invoice Month *</label>
+              <input type="month" id="editInvMonth" required />
+            </div>
+            <div class="form-group">
+              <label>Invoice No *</label>
+              <input type="text" id="editInvNo" required />
+            </div>
+            <div class="form-group">
+              <label>Invoice Amount *</label>
+              <input type="number" step="0.01" id="editInvAmount" required />
+            </div>
+            <div class="form-group">
+              <label>Client Name *</label>
+              <div class="ac-wrap">
+                <input
+                  type="text"
+                  id="editClientName"
+                  autocomplete="off"
+                  required
+                />
+                <div id="editClientNameAc" class="ac-dropdown"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Project Name</label>
+              <div class="ac-wrap">
+                <input
+                  type="text"
+                  id="editProjectName"
+                  autocomplete="off"
+                  placeholder="Enter Project Name"
+                />
+                <div id="editProjectNameAc" class="ac-dropdown"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Payment Gap (Days) *</label>
+              <input
+                type="number"
+                id="editPayGap"
+                required
+                oninput="syncEditFromGap()"
+              />
+            </div>
+            <div class="form-group">
+              <label>Payment Date (Due) *</label>
+              <input
+                type="date"
+                id="editDueDate"
+                required
+                onchange="syncEditFromDate()"
+              />
+            </div>
+          </div>
+
+          <div class="payment-extend-box" style="display: block">
+            <div class="payment-extend-header">
+              <span>💰 Recorded Payments</span>
+              <button
+                type="button"
+                class="btn"
+                style="padding: 0.3rem 0.65rem; font-size: 0.78rem"
+                onclick="addEditPaymentRow()"
+              >
+                + Add Row
+              </button>
+            </div>
+            <div id="editPaymentRows"></div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn" onclick="closeModals()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary">
+              Update Invoice
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal -->
+    <div class="modal-backdrop" id="deleteConfirmModal">
+      <div class="modal" style="max-width: 400px">
+        <div class="modal-header">
+          <h3>Confirm Delete</h3>
+          <button class="btn" onclick="closeModals()">✕</button>
+        </div>
+        <p
+          id="deleteConfirmText"
+          style="font-size: 0.92rem; line-height: 1.5; color: var(--text)"
+        ></p>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModals()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            id="confirmDeleteBtn"
+            onclick="confirmDeleteInvoice()"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Client List Modal -->
+    <div class="modal-backdrop" id="clientListModal">
+      <div class="modal" style="max-width: 740px">
+        <div class="modal-header">
+          <h3>👥 Client &amp; Project List</h3>
+          <button class="btn" onclick="closeModals()">✕</button>
+        </div>
+        <form
+          onsubmit="submitNewClient(event)"
+          style="
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 0.65rem;
+            align-items: end;
+            margin-bottom: 1rem;
+          "
+        >
+          <div class="form-group">
+            <label>Client Name *</label>
+            <input
+              type="text"
+              id="newClientInput"
+              placeholder="Enter Client Name"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label>Project Name</label>
+            <input
+              type="text"
+              id="newProjectInput"
+              placeholder="Enter Project Name"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">+ Add</button>
+        </form>
+        <input
+          type="text"
+          id="clientSearchInput"
+          class="search-input"
+          style="width: 100%; margin-bottom: 0.85rem"
+          placeholder="Search Client / Project..."
+          oninput="renderClientListTable()"
+        />
+        <div class="table-wrapper" style="max-height: 52vh">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 60px">SN</th>
+                <th>
+                  Client Name
+                  <span
+                    style="
+                      font-size: 0.74rem;
+                      color: var(--muted);
+                      font-weight: 400;
+                    "
+                    >(Right-click for Statement)</span
+                  >
+                </th>
+                <th>Project Name</th>
+              </tr>
+            </thead>
+            <tbody id="clientListTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <datalist id="clientsDatalist"></datalist>
+    <datalist id="projectsDatalist"></datalist>
+
+    <!-- Right-Click Context Menu (Invoice No) -->
+    <div id="rowContextMenu" class="context-menu">
+      <button
+        type="button"
+        class="context-menu-item"
+        onclick="handleContextEdit()"
+      >
+        ✏️ Edit Data
+      </button>
+      <button
+        type="button"
+        class="context-menu-item danger"
+        onclick="handleContextDelete()"
+      >
+        🗑️ Delete Data
+      </button>
+    </div>
+
+    <!-- Right-Click Context Menu (Client Name) -->
+    <div id="clientContextMenu" class="context-menu">
+      <button
+        type="button"
+        class="context-menu-item"
+        onclick="handleClientViewStatement()"
+      >
+        📄 View Statement
+      </button>
+      <button
+        type="button"
+        class="context-menu-item"
+        onclick="handleClientDownloadStatement()"
+      >
+        📥 Download Statement
+      </button>
+    </div>
+
+    <!-- Header Filter Popup -->
+    <div id="headerFilterPopup" class="header-filter-popup">
+      <div class="hf-title">
+        <span id="hfTitleText">Filter</span>
+        <button
+          type="button"
+          class="btn"
+          style="padding: 0.15rem 0.45rem; font-size: 0.75rem"
+          onclick="closeHeaderFilter()"
+        >
+          ✕
+        </button>
+      </div>
+      <div class="hf-sort-row">
+        <button
+          type="button"
+          class="hf-sort-btn"
+          onclick="sortByActiveCol('asc')"
+        >
+          ↑ Sort A–Z
+        </button>
+        <button
+          type="button"
+          class="hf-sort-btn"
+          onclick="sortByActiveCol('desc')"
+        >
+          ↓ Sort Z–A
+        </button>
+      </div>
+      <input
+        type="text"
+        id="hfSearchInput"
+        class="hf-search"
+        placeholder="Search values..."
+        oninput="filterHeaderOptions()"
+      />
+      <label class="hf-item" style="font-weight: 700; padding-left: 0.4rem">
+        <input
+          type="checkbox"
+          id="hfSelectAll"
+          onchange="toggleSelectAllHeaderFilter(this.checked)"
+        />
+        <span>(Select All)</span>
+      </label>
+      <div id="hfListContainer" class="hf-list"></div>
+      <div class="hf-actions">
+        <button
+          type="button"
+          class="btn"
+          style="padding: 0.38rem 0.7rem; font-size: 0.8rem"
+          onclick="clearSingleHeaderFilter()"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          style="padding: 0.38rem 0.85rem; font-size: 0.8rem"
+          onclick="applyHeaderFilter()"
+        >
+          Apply
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+      const TOKEN_KEY = "lumin_magesh_token";
+      let allInvoices = [];
+
+      function getAuthHeaders() {
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token) {
+          window.location.href = "index.html";
+          return {};
+        }
+        return {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        };
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem("lumin_theme") || "dark";
+        document.documentElement.setAttribute("data-theme", saved);
+        document.getElementById("themeBtn").textContent =
+          saved === "dark" ? "☀️ Light" : "🌙 Dark";
+      }
+
+      function toggleTheme() {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("lumin_theme", next);
+        document.getElementById("themeBtn").textContent =
+          next === "dark" ? "☀️ Light" : "🌙 Dark";
+      }
+
+      function logout() {
+        sessionStorage.removeItem(TOKEN_KEY);
+        window.location.href = "index.html";
+      }
+
+      // --- Auto Calculate Payment Date <-> Payment Gap ---
+      function syncFromGap() {
+        const invDateVal = document.getElementById("invDate").value;
+        const gapVal = parseInt(document.getElementById("payGap").value, 10);
+        if (!invDateVal || isNaN(gapVal)) return;
+
+        const dt = new Date(invDateVal);
+        dt.setDate(dt.getDate() + gapVal);
+        document.getElementById("dueDate").value = dt
+          .toISOString()
+          .split("T")[0];
+      }
+
+      function syncFromDate() {
+        const invDateVal = document.getElementById("invDate").value;
+        const dueDateVal = document.getElementById("dueDate").value;
+        if (!invDateVal || !dueDateVal) return;
+
+        const d1 = new Date(invDateVal);
+        const d2 = new Date(dueDateVal);
+        const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+        document.getElementById("payGap").value = diffDays;
+      }
+
+      // --- Load Data ---
+      let allClients = [];
+      let contextTargetClientName = "";
+
+      function formatMonthLabel(ym) {
+        if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || "-";
+        const [y, m] = ym.split("-");
+        const names = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ];
+        return `${names[parseInt(m, 10) - 1] || m}-${y}`;
+      }
+
+      async function fetchClients() {
+        try {
+          const res = await fetch(
+            "/api/python/lumin-magesh/invoice-tracker/clients",
+            { headers: getAuthHeaders() },
+          );
+          if (!res.ok) return;
+          allClients = await res.json();
+          const cList = document.getElementById("clientsDatalist");
+          const pList = document.getElementById("projectsDatalist");
+          const uniqueProjects = new Set();
+          cList.innerHTML = allClients
+            .map((c) => {
+              (c.projects || []).forEach((p) => uniqueProjects.add(p));
+              return `<option value="${escapeHtml(c.client_name)}">`;
+            })
+            .join("");
+          pList.innerHTML = Array.from(uniqueProjects)
+            .sort()
+            .map((p) => `<option value="${escapeHtml(p)}">`)
+            .join("");
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function fetchInvoices() {
+        try {
+          const res = await fetch(
+            "/api/python/lumin-magesh/invoice-tracker/invoices",
+            { headers: getAuthHeaders() },
+          );
+          if (res.status === 401) {
+            sessionStorage.removeItem(TOKEN_KEY);
+            window.location.href = "index.html";
+            return;
+          }
+          allInvoices = await res.json();
+          renderTable();
+          fetchClients();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      function formatMoney(num) {
+        return Number(num || 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      const headerFilters = {};
+      let currentSort = { col: null, dir: "asc" };
+      let activeFilterCol = null;
+      let activeFilterIsDate = false;
+      let hfAllValues = [];
+      let hfFilteredValues = [];
+      let hfSelectedSet = new Set();
+      let hfRenderedCount = 0;
+      const HF_BATCH_SIZE = 60;
+      const MONTH_NAMES = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      function getColValues(inv, col) {
+        if (col === "received_dates") {
+          return inv.payments && inv.payments.length
+            ? inv.payments.map((p) => p.payment_date)
+            : ["(Blanks)"];
+        }
+        if (col === "received_amounts") {
+          return inv.payments && inv.payments.length
+            ? inv.payments.map((p) => formatMoney(p.received_amount))
+            : ["0.00"];
+        }
+        if (
+          col === "invoice_amount" ||
+          col === "total_received" ||
+          col === "remaining_amount"
+        ) {
+          return [formatMoney(inv[col])];
+        }
+        if (col === "payment_gap") {
+          return [`${inv.payment_gap} d`];
+        }
+        if (col === "invoice_month") {
+          return [
+            inv.invoice_month
+              ? formatMonthLabel(inv.invoice_month)
+              : "(Blanks)",
+          ];
+        }
+        if (col === "overdue_days") {
+          return [`${inv.overdue_days || 0} Days`];
+        }
+        const val = inv[col];
+        return [
+          val === null || val === undefined || val === ""
+            ? "(Blanks)"
+            : String(val),
+        ];
+      }
+
+      function getSortValue(inv, col) {
+        if (col === "received_dates")
+          return inv.payments && inv.payments.length
+            ? inv.payments[0].payment_date
+            : "";
+        if (col === "received_amounts")
+          return inv.payments && inv.payments.length
+            ? inv.payments[0].received_amount
+            : 0;
+        if (
+          [
+            "invoice_amount",
+            "payment_gap",
+            "total_received",
+            "remaining_amount",
+            "overdue_days",
+          ].includes(col)
+        )
+          return Number(inv[col] || 0);
+        return String(inv[col] || "").toLowerCase();
+      }
+
+      function updateFilterIndicators() {
+        const activeCount = Object.keys(headerFilters).length;
+        document.getElementById("clearFiltersBtn").style.display =
+          activeCount > 0 ? "inline-flex" : "none";
+        document.querySelectorAll("th.filterable").forEach((th) => {
+          const col = th.dataset.col;
+          th.classList.toggle("filter-active", Boolean(headerFilters[col]));
+        });
+      }
+
+      function clearAllHeaderFilters() {
+        Object.keys(headerFilters).forEach((k) => delete headerFilters[k]);
+        updateFilterIndicators();
         renderTable();
-      } catch (err) {
-        console.error(err);
       }
-    }
 
-    function formatMoney(num) {
-      return Number(num || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    const headerFilters = {};
-    let currentSort = { col: null, dir: "asc" };
-    let activeFilterCol = null;
-    let activeFilterIsDate = false;
-    const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-    function getColValues(inv, col) {
-      if (col === "received_dates") {
-        return inv.payments && inv.payments.length
-          ? inv.payments.map(p => p.payment_date)
-          : ["(Blanks)"];
+      function closeHeaderFilter() {
+        document.getElementById("headerFilterPopup").style.display = "none";
+        activeFilterCol = null;
       }
-      if (col === "received_amounts") {
-        return inv.payments && inv.payments.length
-          ? inv.payments.map(p => formatMoney(p.received_amount))
-          : ["0.00"];
+
+      function openHeaderFilter(e, col, title, isDate) {
+        e.preventDefault();
+        e.stopPropagation();
+        hideContextMenu();
+
+        activeFilterCol = col;
+        activeFilterIsDate = isDate;
+        document.getElementById("hfTitleText").textContent = title;
+        document.getElementById("hfSearchInput").value = "";
+
+        const allValsSet = new Set();
+        allInvoices.forEach((inv) =>
+          getColValues(inv, col).forEach((v) => allValsSet.add(v)),
+        );
+        hfAllValues = Array.from(allValsSet).sort();
+        hfFilteredValues = [...hfAllValues];
+        hfSelectedSet = headerFilters[col]
+          ? new Set(headerFilters[col])
+          : new Set(hfAllValues);
+
+        const container = document.getElementById("hfListContainer");
+        container.innerHTML = "";
+        container.scrollTop = 0;
+
+        if (isDate) {
+          buildDateTree(container, hfAllValues, hfSelectedSet);
+        } else {
+          hfRenderedCount = 0;
+          appendHeaderFilterBatch();
+        }
+
+        syncSelectAllState();
+
+        const popup = document.getElementById("headerFilterPopup");
+        popup.style.display = "flex";
+        const popW = 270;
+        const popH = popup.offsetHeight || 360;
+        const left = Math.min(e.clientX, window.innerWidth - popW - 10);
+        const top = Math.min(e.clientY, window.innerHeight - popH - 10);
+        popup.style.left = `${Math.max(8, left)}px`;
+        popup.style.top = `${Math.max(8, top)}px`;
       }
-      if (col === "invoice_amount" || col === "total_received" || col === "remaining_amount") {
-        return [formatMoney(inv[col])];
+
+      function buildDateTree(container, dateStrings, selectedSet) {
+        const tree = {};
+        let hasBlanks = false;
+
+        dateStrings.forEach((dStr) => {
+          if (dStr === "(Blanks)" || !/^\d{4}-\d{2}-\d{2}$/.test(dStr)) {
+            hasBlanks = true;
+            return;
+          }
+          const [y, m, d] = dStr.split("-");
+          if (!tree[y]) tree[y] = {};
+          if (!tree[y][m]) tree[y][m] = [];
+          tree[y][m].push({ day: d, full: dStr });
+        });
+
+        Object.keys(tree)
+          .sort()
+          .reverse()
+          .forEach((year) => {
+            const yearNode = document.createElement("div");
+            yearNode.className = "hf-tree-node";
+
+            const yearRow = document.createElement("div");
+            yearRow.className = "hf-tree-row";
+            const yearExp = document.createElement("button");
+            yearExp.type = "button";
+            yearExp.className = "hf-expander";
+            yearExp.textContent = "▶";
+            const yearCb = document.createElement("input");
+            yearCb.type = "checkbox";
+            yearCb.className = "hf-year-cb";
+            const yearLbl = document.createElement("span");
+            yearLbl.textContent = year;
+            yearLbl.style.fontWeight = "700";
+            yearRow.append(yearExp, yearCb, yearLbl);
+
+            const monthsWrap = document.createElement("div");
+            monthsWrap.className = "hf-children";
+
+            yearExp.onclick = () => {
+              const open = monthsWrap.classList.toggle("open");
+              yearExp.textContent = open ? "▼" : "▶";
+            };
+
+            Object.keys(tree[year])
+              .sort()
+              .forEach((month) => {
+                const monthNode = document.createElement("div");
+                const monthRow = document.createElement("div");
+                monthRow.className = "hf-tree-row";
+                const monthExp = document.createElement("button");
+                monthExp.type = "button";
+                monthExp.className = "hf-expander";
+                monthExp.textContent = "▶";
+                const monthCb = document.createElement("input");
+                monthCb.type = "checkbox";
+                monthCb.className = "hf-month-cb";
+                const monthName = MONTH_NAMES[parseInt(month, 10) - 1] || month;
+                const monthLbl = document.createElement("span");
+                monthLbl.textContent = monthName;
+                monthRow.append(monthExp, monthCb, monthLbl);
+
+                const daysWrap = document.createElement("div");
+                daysWrap.className = "hf-children";
+
+                monthExp.onclick = () => {
+                  const open = daysWrap.classList.toggle("open");
+                  monthExp.textContent = open ? "▼" : "▶";
+                };
+
+                tree[year][month]
+                  .sort((a, b) => a.day.localeCompare(b.day))
+                  .forEach((item) => {
+                    const dayLabel = document.createElement("label");
+                    dayLabel.className = "hf-item";
+                    dayLabel.dataset.searchText =
+                      `${year} ${monthName} ${item.day} ${item.full}`.toLowerCase();
+                    const dayCb = document.createElement("input");
+                    dayCb.type = "checkbox";
+                    dayCb.className = "hf-val-cb";
+                    dayCb.value = item.full;
+                    dayCb.checked = selectedSet.has(item.full);
+                    dayCb.onchange = () => {
+                      syncTreeParents(yearNode);
+                      syncSelectAllState();
+                    };
+                    const daySpan = document.createElement("span");
+                    daySpan.textContent = item.day;
+                    dayLabel.append(dayCb, daySpan);
+                    daysWrap.appendChild(dayLabel);
+                  });
+
+                monthCb.onchange = () => {
+                  daysWrap.querySelectorAll(".hf-val-cb").forEach((c) => {
+                    c.checked = monthCb.checked;
+                  });
+                  syncTreeParents(yearNode);
+                  syncSelectAllState();
+                };
+
+                monthNode.append(monthRow, daysWrap);
+                monthsWrap.appendChild(monthNode);
+              });
+
+            yearCb.onchange = () => {
+              monthsWrap
+                .querySelectorAll(".hf-val-cb, .hf-month-cb")
+                .forEach((c) => {
+                  c.checked = yearCb.checked;
+                  c.indeterminate = false;
+                });
+              syncSelectAllState();
+            };
+
+            yearNode.append(yearRow, monthsWrap);
+            syncTreeParents(yearNode);
+            container.appendChild(yearNode);
+          });
+
+        if (hasBlanks) {
+          const blankLabel = document.createElement("label");
+          blankLabel.className = "hf-item";
+          blankLabel.dataset.searchText = "(blanks)";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.className = "hf-val-cb";
+          cb.value = "(Blanks)";
+          cb.checked = selectedSet.has("(Blanks)");
+          cb.onchange = syncSelectAllState;
+          const span = document.createElement("span");
+          span.textContent = "(Blanks)";
+          blankLabel.append(cb, span);
+          container.appendChild(blankLabel);
+        }
       }
-      if (col === "payment_gap") {
-        return [`${inv.payment_gap} d`];
+
+      function syncTreeParents(yearNode) {
+        const monthNodes = yearNode.querySelectorAll(
+          ":scope > .hf-children > div",
+        );
+        let yearChecked = 0,
+          yearTotal = 0;
+        monthNodes.forEach((mNode) => {
+          const dayCbs = Array.from(mNode.querySelectorAll(".hf-val-cb"));
+          const checkedCount = dayCbs.filter((c) => c.checked).length;
+          const mCb = mNode.querySelector(".hf-month-cb");
+          mCb.checked = checkedCount === dayCbs.length && dayCbs.length > 0;
+          mCb.indeterminate = checkedCount > 0 && checkedCount < dayCbs.length;
+          yearChecked += checkedCount;
+          yearTotal += dayCbs.length;
+        });
+        const yCb = yearNode.querySelector(".hf-year-cb");
+        yCb.checked = yearChecked === yearTotal && yearTotal > 0;
+        yCb.indeterminate = yearChecked > 0 && yearChecked < yearTotal;
       }
-      const val = inv[col];
-      return [val === null || val === undefined || val === "" ? "(Blanks)" : String(val)];
-    }
 
-    function getSortValue(inv, col) {
-      if (col === "received_dates") return inv.payments && inv.payments.length ? inv.payments[0].payment_date : "";
-      if (col === "received_amounts") return inv.payments && inv.payments.length ? inv.payments[0].received_amount : 0;
-      if (["invoice_amount", "payment_gap", "total_received", "remaining_amount"].includes(col)) return Number(inv[col] || 0);
-      return String(inv[col] || "").toLowerCase();
-    }
-
-    function updateFilterIndicators() {
-      const activeCount = Object.keys(headerFilters).length;
-      document.getElementById("clearFiltersBtn").style.display = activeCount > 0 ? "inline-flex" : "none";
-      document.querySelectorAll("th.filterable").forEach(th => {
-        const col = th.dataset.col;
-        th.classList.toggle("filter-active", Boolean(headerFilters[col]));
-      });
-    }
-
-    function clearAllHeaderFilters() {
-      Object.keys(headerFilters).forEach(k => delete headerFilters[k]);
-      updateFilterIndicators();
-      renderTable();
-    }
-
-    function closeHeaderFilter() {
-      document.getElementById("headerFilterPopup").style.display = "none";
-      activeFilterCol = null;
-    }
-
-    function openHeaderFilter(e, col, title, isDate) {
-      e.preventDefault();
-      e.stopPropagation();
-      hideContextMenu();
-
-      activeFilterCol = col;
-      activeFilterIsDate = isDate;
-      document.getElementById("hfTitleText").textContent = title;
-      document.getElementById("hfSearchInput").value = "";
-
-      const allValsSet = new Set();
-      allInvoices.forEach(inv => getColValues(inv, col).forEach(v => allValsSet.add(v)));
-      const allVals = Array.from(allValsSet).sort();
-      const selectedSet = headerFilters[col] ? new Set(headerFilters[col]) : new Set(allVals);
-
-      const container = document.getElementById("hfListContainer");
-      container.innerHTML = "";
-
-      if (isDate) {
-        buildDateTree(container, allVals, selectedSet);
-      } else {
-        allVals.forEach(val => {
+      function appendHeaderFilterBatch() {
+        if (activeFilterIsDate || hfRenderedCount >= hfFilteredValues.length)
+          return;
+        const container = document.getElementById("hfListContainer");
+        const end = Math.min(
+          hfRenderedCount + HF_BATCH_SIZE,
+          hfFilteredValues.length,
+        );
+        const frag = document.createDocumentFragment();
+        for (let i = hfRenderedCount; i < end; i++) {
+          const val = hfFilteredValues[i];
           const label = document.createElement("label");
           label.className = "hf-item";
-          label.dataset.searchText = val.toLowerCase();
           const cb = document.createElement("input");
           cb.type = "checkbox";
           cb.className = "hf-val-cb";
           cb.value = val;
-          cb.checked = selectedSet.has(val);
-          cb.onchange = syncSelectAllState;
+          cb.checked = hfSelectedSet.has(val);
+          cb.onchange = () => {
+            if (cb.checked) hfSelectedSet.add(val);
+            else hfSelectedSet.delete(val);
+            syncSelectAllState();
+          };
           const span = document.createElement("span");
           span.textContent = val;
           label.append(cb, span);
-          container.appendChild(label);
-        });
+          frag.appendChild(label);
+        }
+        hfRenderedCount = end;
+        container.appendChild(frag);
       }
 
-      syncSelectAllState();
-
-      const popup = document.getElementById("headerFilterPopup");
-      popup.style.display = "flex";
-      const popW = 270;
-      const popH = popup.offsetHeight || 360;
-      const left = Math.min(e.clientX, window.innerWidth - popW - 10);
-      const top = Math.min(e.clientY, window.innerHeight - popH - 10);
-      popup.style.left = `${Math.max(8, left)}px`;
-      popup.style.top = `${Math.max(8, top)}px`;
-    }
-
-    function buildDateTree(container, dateStrings, selectedSet) {
-      const tree = {};
-      let hasBlanks = false;
-
-      dateStrings.forEach(dStr => {
-        if (dStr === "(Blanks)" || !/^\d{4}-\d{2}-\d{2}$/.test(dStr)) {
-          hasBlanks = true;
+      function syncSelectAllState() {
+        const selectAll = document.getElementById("hfSelectAll");
+        if (activeFilterIsDate) {
+          const cbs = Array.from(
+            document.querySelectorAll("#hfListContainer .hf-val-cb"),
+          );
+          const checked = cbs.filter((c) => c.checked).length;
+          selectAll.checked = checked === cbs.length && cbs.length > 0;
+          selectAll.indeterminate = checked > 0 && checked < cbs.length;
           return;
         }
-        const [y, m, d] = dStr.split("-");
-        if (!tree[y]) tree[y] = {};
-        if (!tree[y][m]) tree[y][m] = [];
-        tree[y][m].push({ day: d, full: dStr });
-      });
+        const checkedCount = hfFilteredValues.filter((v) =>
+          hfSelectedSet.has(v),
+        ).length;
+        selectAll.checked =
+          checkedCount === hfFilteredValues.length &&
+          hfFilteredValues.length > 0;
+        selectAll.indeterminate =
+          checkedCount > 0 && checkedCount < hfFilteredValues.length;
+      }
 
-      Object.keys(tree).sort().reverse().forEach(year => {
-        const yearNode = document.createElement("div");
-        yearNode.className = "hf-tree-node";
-
-        const yearRow = document.createElement("div");
-        yearRow.className = "hf-tree-row";
-        const yearExp = document.createElement("button");
-        yearExp.type = "button";
-        yearExp.className = "hf-expander";
-        yearExp.textContent = "▶";
-        const yearCb = document.createElement("input");
-        yearCb.type = "checkbox";
-        yearCb.className = "hf-year-cb";
-        const yearLbl = document.createElement("span");
-        yearLbl.textContent = year;
-        yearLbl.style.fontWeight = "700";
-        yearRow.append(yearExp, yearCb, yearLbl);
-
-        const monthsWrap = document.createElement("div");
-        monthsWrap.className = "hf-children";
-
-        yearExp.onclick = () => {
-          const open = monthsWrap.classList.toggle("open");
-          yearExp.textContent = open ? "▼" : "▶";
-        };
-
-        Object.keys(tree[year]).sort().forEach(month => {
-          const monthNode = document.createElement("div");
-          const monthRow = document.createElement("div");
-          monthRow.className = "hf-tree-row";
-          const monthExp = document.createElement("button");
-          monthExp.type = "button";
-          monthExp.className = "hf-expander";
-          monthExp.textContent = "▶";
-          const monthCb = document.createElement("input");
-          monthCb.type = "checkbox";
-          monthCb.className = "hf-month-cb";
-          const monthName = MONTH_NAMES[parseInt(month, 10) - 1] || month;
-          const monthLbl = document.createElement("span");
-          monthLbl.textContent = monthName;
-          monthRow.append(monthExp, monthCb, monthLbl);
-
-          const daysWrap = document.createElement("div");
-          daysWrap.className = "hf-children";
-
-          monthExp.onclick = () => {
-            const open = daysWrap.classList.toggle("open");
-            monthExp.textContent = open ? "▼" : "▶";
-          };
-
-          tree[year][month].sort((a, b) => a.day.localeCompare(b.day)).forEach(item => {
-            const dayLabel = document.createElement("label");
-            dayLabel.className = "hf-item";
-            dayLabel.dataset.searchText = `${year} ${monthName} ${item.day} ${item.full}`.toLowerCase();
-            const dayCb = document.createElement("input");
-            dayCb.type = "checkbox";
-            dayCb.className = "hf-val-cb";
-            dayCb.value = item.full;
-            dayCb.checked = selectedSet.has(item.full);
-            dayCb.onchange = () => {
-              syncTreeParents(yearNode);
-              syncSelectAllState();
-            };
-            const daySpan = document.createElement("span");
-            daySpan.textContent = item.day;
-            dayLabel.append(dayCb, daySpan);
-            daysWrap.appendChild(dayLabel);
-          });
-
-          monthCb.onchange = () => {
-            daysWrap.querySelectorAll(".hf-val-cb").forEach(c => { c.checked = monthCb.checked; });
-            syncTreeParents(yearNode);
-            syncSelectAllState();
-          };
-
-          monthNode.append(monthRow, daysWrap);
-          monthsWrap.appendChild(monthNode);
-        });
-
-        yearCb.onchange = () => {
-          monthsWrap.querySelectorAll(".hf-val-cb, .hf-month-cb").forEach(c => { c.checked = yearCb.checked; c.indeterminate = false; });
+      function toggleSelectAllHeaderFilter(checked) {
+        if (activeFilterIsDate) {
+          document
+            .querySelectorAll("#hfListContainer .hf-val-cb")
+            .forEach((cb) => {
+              if (cb.closest(".hf-item").style.display !== "none")
+                cb.checked = checked;
+            });
+          document
+            .querySelectorAll("#hfListContainer .hf-tree-node")
+            .forEach(syncTreeParents);
           syncSelectAllState();
-        };
-
-        yearNode.append(yearRow, monthsWrap);
-        syncTreeParents(yearNode);
-        container.appendChild(yearNode);
-      });
-
-      if (hasBlanks) {
-        const blankLabel = document.createElement("label");
-        blankLabel.className = "hf-item";
-        blankLabel.dataset.searchText = "(blanks)";
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.className = "hf-val-cb";
-        cb.value = "(Blanks)";
-        cb.checked = selectedSet.has("(Blanks)");
-        cb.onchange = syncSelectAllState;
-        const span = document.createElement("span");
-        span.textContent = "(Blanks)";
-        blankLabel.append(cb, span);
-        container.appendChild(blankLabel);
-      }
-    }
-
-    function syncTreeParents(yearNode) {
-      const monthNodes = yearNode.querySelectorAll(":scope > .hf-children > div");
-      let yearChecked = 0, yearTotal = 0;
-      monthNodes.forEach(mNode => {
-        const dayCbs = Array.from(mNode.querySelectorAll(".hf-val-cb"));
-        const checkedCount = dayCbs.filter(c => c.checked).length;
-        const mCb = mNode.querySelector(".hf-month-cb");
-        mCb.checked = checkedCount === dayCbs.length && dayCbs.length > 0;
-        mCb.indeterminate = checkedCount > 0 && checkedCount < dayCbs.length;
-        yearChecked += checkedCount;
-        yearTotal += dayCbs.length;
-      });
-      const yCb = yearNode.querySelector(".hf-year-cb");
-      yCb.checked = yearChecked === yearTotal && yearTotal > 0;
-      yCb.indeterminate = yearChecked > 0 && yearChecked < yearTotal;
-    }
-
-    function syncSelectAllState() {
-      const cbs = Array.from(document.querySelectorAll("#hfListContainer .hf-val-cb"));
-      const checked = cbs.filter(c => c.checked).length;
-      const selectAll = document.getElementById("hfSelectAll");
-      selectAll.checked = checked === cbs.length && cbs.length > 0;
-      selectAll.indeterminate = checked > 0 && checked < cbs.length;
-    }
-
-    function toggleSelectAllHeaderFilter(checked) {
-      document.querySelectorAll("#hfListContainer .hf-val-cb").forEach(cb => {
-        if (cb.closest(".hf-item").style.display !== "none") {
-          cb.checked = checked;
+          return;
         }
-      });
-      document.querySelectorAll("#hfListContainer .hf-tree-node").forEach(syncTreeParents);
-      syncSelectAllState();
-    }
-
-    function filterHeaderOptions() {
-      const q = document.getElementById("hfSearchInput").value.toLowerCase();
-      document.querySelectorAll("#hfListContainer .hf-item").forEach(el => {
-        const txt = el.dataset.searchText || "";
-        el.style.display = txt.includes(q) ? "flex" : "none";
-      });
-      if (q && activeFilterIsDate) {
-        document.querySelectorAll("#hfListContainer .hf-children").forEach(ch => ch.classList.add("open"));
-        document.querySelectorAll("#hfListContainer .hf-expander").forEach(btn => { btn.textContent = "▼"; });
+        hfFilteredValues.forEach((v) => {
+          if (checked) hfSelectedSet.add(v);
+          else hfSelectedSet.delete(v);
+        });
+        document
+          .querySelectorAll("#hfListContainer .hf-val-cb")
+          .forEach((cb) => {
+            cb.checked = checked;
+          });
+        syncSelectAllState();
       }
-    }
 
-    function sortByActiveCol(dir) {
-      if (!activeFilterCol) return;
-      currentSort = { col: activeFilterCol, dir };
-      closeHeaderFilter();
-      renderTable();
-    }
+      function filterHeaderOptions() {
+        const q = document.getElementById("hfSearchInput").value.toLowerCase();
+        if (activeFilterIsDate) {
+          document
+            .querySelectorAll("#hfListContainer .hf-item")
+            .forEach((el) => {
+              const txt = el.dataset.searchText || "";
+              el.style.display = txt.includes(q) ? "flex" : "none";
+            });
+          if (q) {
+            document
+              .querySelectorAll("#hfListContainer .hf-children")
+              .forEach((ch) => ch.classList.add("open"));
+            document
+              .querySelectorAll("#hfListContainer .hf-expander")
+              .forEach((btn) => {
+                btn.textContent = "▼";
+              });
+          }
+          return;
+        }
+        hfFilteredValues = q
+          ? hfAllValues.filter((v) => v.toLowerCase().includes(q))
+          : [...hfAllValues];
+        const container = document.getElementById("hfListContainer");
+        container.innerHTML = "";
+        container.scrollTop = 0;
+        hfRenderedCount = 0;
+        appendHeaderFilterBatch();
+        syncSelectAllState();
+      }
 
-    function clearSingleHeaderFilter() {
-      if (activeFilterCol) {
-        delete headerFilters[activeFilterCol];
-        updateFilterIndicators();
+      function sortByActiveCol(dir) {
+        if (!activeFilterCol) return;
+        currentSort = { col: activeFilterCol, dir };
+        closeHeaderFilter();
         renderTable();
       }
-      closeHeaderFilter();
-    }
 
-    function applyHeaderFilter() {
-      if (!activeFilterCol) return;
-      const allCbs = Array.from(document.querySelectorAll("#hfListContainer .hf-val-cb"));
-      const checkedVals = allCbs.filter(c => c.checked).map(c => c.value);
-      if (checkedVals.length === allCbs.length) {
-        delete headerFilters[activeFilterCol];
-      } else {
-        headerFilters[activeFilterCol] = new Set(checkedVals);
-      }
-      updateFilterIndicators();
-      closeHeaderFilter();
-      renderTable();
-    }
-
-    function renderTable() {
-      const q = document.getElementById("searchInput").value.toLowerCase();
-      const tbody = document.getElementById("invoiceTableBody");
-      let filtered = allInvoices.filter(item => {
-        const matchesSearch =
-          item.invoice_no.toLowerCase().includes(q) ||
-          item.client_name.toLowerCase().includes(q);
-        if (!matchesSearch) return false;
-
-        for (const [col, allowedSet] of Object.entries(headerFilters)) {
-          const vals = getColValues(item, col);
-          if (!vals.some(v => allowedSet.has(v))) return false;
+      function clearSingleHeaderFilter() {
+        if (activeFilterCol) {
+          delete headerFilters[activeFilterCol];
+          updateFilterIndicators();
+          renderTable();
         }
-        return true;
-      });
+        closeHeaderFilter();
+      }
 
-      if (currentSort.col) {
-        const { col, dir } = currentSort;
-        filtered = [...filtered].sort((a, b) => {
-          const va = getSortValue(a, col);
-          const vb = getSortValue(b, col);
-          if (va < vb) return dir === "asc" ? -1 : 1;
-          if (va > vb) return dir === "asc" ? 1 : -1;
-          return 0;
+      function applyHeaderFilter() {
+        if (!activeFilterCol) return;
+        if (activeFilterIsDate) {
+          const allCbs = Array.from(
+            document.querySelectorAll("#hfListContainer .hf-val-cb"),
+          );
+          const checkedVals = allCbs
+            .filter((c) => c.checked)
+            .map((c) => c.value);
+          if (checkedVals.length === allCbs.length)
+            delete headerFilters[activeFilterCol];
+          else headerFilters[activeFilterCol] = new Set(checkedVals);
+        } else {
+          if (hfSelectedSet.size === hfAllValues.length)
+            delete headerFilters[activeFilterCol];
+          else headerFilters[activeFilterCol] = new Set(hfSelectedSet);
+        }
+        updateFilterIndicators();
+        closeHeaderFilter();
+        renderTable();
+      }
+
+      function renderTable() {
+        const q = document.getElementById("searchInput").value.toLowerCase();
+        const tbody = document.getElementById("invoiceTableBody");
+        let filtered = allInvoices.filter((item) => {
+          const matchesSearch =
+            item.invoice_no.toLowerCase().includes(q) ||
+            item.client_name.toLowerCase().includes(q) ||
+            (item.project_name || "").toLowerCase().includes(q);
+          if (!matchesSearch) return false;
+
+          for (const [col, allowedSet] of Object.entries(headerFilters)) {
+            const vals = getColValues(item, col);
+            if (!vals.some((v) => allowedSet.has(v))) return false;
+          }
+          return true;
         });
+
+        if (currentSort.col) {
+          const { col, dir } = currentSort;
+          filtered = [...filtered].sort((a, b) => {
+            const va = getSortValue(a, col);
+            const vb = getSortValue(b, col);
+            if (va < vb) return dir === "asc" ? -1 : 1;
+            if (va > vb) return dir === "asc" ? 1 : -1;
+            return 0;
+          });
+        }
+
+        filteredInvoicesCache = filtered;
+        renderedCount = 0;
+        tbody.innerHTML = "";
+        document.querySelector(".table-wrapper").scrollTop = 0;
+
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; padding:2rem; color:var(--muted);">No records found</td></tr>`;
+          return;
+        }
+
+        appendNextBatch();
       }
 
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:2rem; color:var(--muted);">No records found</td></tr>`;
-        return;
-      }
+      const LAZY_BATCH_SIZE = 50;
+      let filteredInvoicesCache = [];
+      let renderedCount = 0;
 
-      tbody.innerHTML = filtered.map((inv, index) => {
+      function buildInvoiceRowHtml(inv, index) {
         const payDatesHtml = inv.payments.length
-          ? inv.payments.map(p => `<div>${p.payment_date}</div>`).join("")
+          ? inv.payments.map((p) => `<div>${p.payment_date}</div>`).join("")
           : `<span style="color:var(--muted);">-</span>`;
 
         const payAmountsHtml = inv.payments.length
-          ? inv.payments.map(p => `<div>${formatMoney(p.received_amount)}</div>`).join("")
+          ? inv.payments
+              .map((p) => `<div>${formatMoney(p.received_amount)}</div>`)
+              .join("")
           : `<span style="color:var(--muted);">0.00</span>`;
 
         let badgeClass = "badge-pending";
         if (inv.overdue_status === "Fully Paid") badgeClass = "badge-paid";
-        else if (inv.overdue_status === "Partially Paid") badgeClass = "badge-partial";
-        else if (inv.overdue_status.startsWith("Overdue")) badgeClass = "badge-overdue";
+        else if (inv.overdue_status === "Partially Paid")
+          badgeClass = "badge-partial";
+        else if (inv.overdue_status.startsWith("Overdue"))
+          badgeClass = "badge-overdue";
 
         return `
+        <tr>
+          <td>${index + 1}</td>
+          <td style="white-space:nowrap;">${inv.invoice_date}</td>
+          <td style="white-space:nowrap;">${escapeHtml(formatMonthLabel(inv.invoice_month))}</td>
+          <td class="inv-cell-clickable" style="font-weight:600; white-space:nowrap;" oncontextmenu="openRowContextMenu(event, ${inv.id})">${escapeHtml(inv.invoice_no)}</td>
+          <td>${escapeHtml(inv.client_name)}</td>
+          <td>${escapeHtml(inv.project_name || "-")}</td>
+          <td class="num">${formatMoney(inv.invoice_amount)}</td>
+          <td class="num">${inv.payment_gap} d</td>
+          <td style="white-space:nowrap;">${inv.due_date}</td>
+          <td class="multi-line">${payDatesHtml}</td>
+          <td class="num multi-line">${payAmountsHtml}</td>
+          <td class="num" style="font-weight:700; color:var(--success);">${formatMoney(inv.total_received)}</td>
+          <td class="num" style="font-weight:700;">${formatMoney(inv.remaining_amount)}</td>
+          <td class="num">${inv.overdue_days > 0 ? `<span style="color:var(--danger); font-weight:700;">${inv.overdue_days} Days</span>` : `<span style="color:var(--muted);">0 Days</span>`}</td>
+          <td><span class="badge ${badgeClass}">${inv.overdue_status}</span></td>
+        </tr>
+      `;
+      }
+
+      function appendNextBatch() {
+        if (renderedCount >= filteredInvoicesCache.length) return;
+        const tbody = document.getElementById("invoiceTableBody");
+        const oldLoader = document.getElementById("lazyLoadRow");
+        if (oldLoader) oldLoader.remove();
+
+        const nextEnd = Math.min(
+          renderedCount + LAZY_BATCH_SIZE,
+          filteredInvoicesCache.length,
+        );
+        let chunkHtml = "";
+        for (let i = renderedCount; i < nextEnd; i++) {
+          chunkHtml += buildInvoiceRowHtml(filteredInvoicesCache[i], i);
+        }
+        renderedCount = nextEnd;
+
+        if (renderedCount < filteredInvoicesCache.length) {
+          chunkHtml += `<tr id="lazyLoadRow"><td colspan="14" style="text-align:center; padding:0.75rem; color:var(--muted); font-size:0.82rem;">Showing ${renderedCount} of ${filteredInvoicesCache.length} — Scroll down to load more...</td></tr>`;
+        }
+        tbody.insertAdjacentHTML("beforeend", chunkHtml);
+      }
+
+      // --- Modals ---
+      let isPaymentDataOpen = false;
+
+      function getLocalToday() {
+        return new Date().toLocaleDateString("en-CA");
+      }
+
+      function addInitialPaymentRow(
+        defaultDate = getLocalToday(),
+        defaultAmt = "",
+      ) {
+        const container = document.getElementById("initialPaymentRows");
+        const row = document.createElement("div");
+        row.className = "payment-row";
+
+        const dateGroup = document.createElement("div");
+        dateGroup.className = "form-group";
+        const dateLabel = document.createElement("label");
+        dateLabel.textContent = "Payment Date *";
+        const dateInput = document.createElement("input");
+        dateInput.type = "date";
+        dateInput.className = "init-pay-date";
+        dateInput.value = defaultDate;
+        dateGroup.append(dateLabel, dateInput);
+
+        const amtGroup = document.createElement("div");
+        amtGroup.className = "form-group";
+        const amtLabel = document.createElement("label");
+        amtLabel.textContent = "Received Amount *";
+        const amtInput = document.createElement("input");
+        amtInput.type = "number";
+        amtInput.step = "0.01";
+        amtInput.min = "0.01";
+        amtInput.placeholder = "0.00";
+        amtInput.className = "init-pay-amount";
+        amtInput.value = defaultAmt;
+        amtGroup.append(amtLabel, amtInput);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "btn-icon-remove";
+        removeBtn.textContent = "✕";
+        removeBtn.title = "Remove Row";
+        removeBtn.onclick = () => {
+          row.remove();
+          if (container.children.length === 0 && isPaymentDataOpen) {
+            toggleInitialPaymentSection();
+          }
+        };
+
+        row.append(dateGroup, amtGroup, removeBtn);
+        container.appendChild(row);
+      }
+
+      function toggleInitialPaymentSection() {
+        const section = document.getElementById("initialPaymentSection");
+        const btn = document.getElementById("togglePaymentDataBtn");
+        const container = document.getElementById("initialPaymentRows");
+
+        isPaymentDataOpen = !isPaymentDataOpen;
+        if (isPaymentDataOpen) {
+          section.style.display = "block";
+          btn.classList.add("active");
+          btn.textContent = "💰 Hide Payment Data";
+          if (container.children.length === 0) {
+            addInitialPaymentRow();
+          }
+        } else {
+          section.style.display = "none";
+          btn.classList.remove("active");
+          btn.textContent = "💰 Payment Data";
+          container.innerHTML = "";
+        }
+      }
+
+      function syncAddInvoiceDate() {
+        const d = document.getElementById("invDate").value;
+        if (d && d.length >= 7) {
+          document.getElementById("invMonth").value = d.slice(0, 7);
+        }
+        syncFromGap();
+      }
+
+      function openAddModal() {
+        const today = getLocalToday();
+        document.getElementById("invDate").value = today;
+        document.getElementById("invMonth").value = today.slice(0, 7);
+        document.getElementById("invNo").value = "";
+        document.getElementById("clientName").value = "";
+        document.getElementById("projectName").value = "";
+        document.getElementById("invAmount").value = "";
+        document.getElementById("payGap").value = 30;
+        syncFromGap();
+
+        isPaymentDataOpen = false;
+        document.getElementById("initialPaymentSection").style.display = "none";
+        document.getElementById("initialPaymentRows").innerHTML = "";
+        const toggleBtn = document.getElementById("togglePaymentDataBtn");
+        toggleBtn.classList.remove("active");
+        toggleBtn.textContent = "💰 Payment Data";
+
+        document.getElementById("addModal").style.display = "flex";
+      }
+
+      function openPaymentModal() {
+        const select = document.getElementById("payInvoiceSelect");
+        const pendingInvoices = allInvoices.filter(
+          (i) => i.remaining_amount > 0,
+        );
+        const listToShow = pendingInvoices.length
+          ? pendingInvoices
+          : allInvoices;
+
+        select.innerHTML = listToShow
+          .map(
+            (inv) =>
+              `<option value="${inv.id}">${inv.invoice_no} — ${inv.client_name} (Bal: ${formatMoney(inv.remaining_amount)})</option>`,
+          )
+          .join("");
+
+        document.getElementById("payReceivedDate").value = new Date()
+          .toISOString()
+          .split("T")[0];
+        document.getElementById("payReceivedAmount").value = "";
+        document.getElementById("paymentModal").style.display = "flex";
+      }
+
+      let contextTargetInvoiceId = null;
+      let deleteTargetInvoiceId = null;
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showToast(message, type = "success") {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+        const icon = type === "success" ? "✅" : type === "error" ? "❌" : "ℹ️";
+        toast.textContent = `${icon} ${message}`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transition = "opacity 0.25s ease";
+          setTimeout(() => toast.remove(), 250);
+        }, 3000);
+      }
+
+      function closeModals() {
+        document.getElementById("addModal").style.display = "none";
+        document.getElementById("paymentModal").style.display = "none";
+        document.getElementById("editModal").style.display = "none";
+        document.getElementById("deleteConfirmModal").style.display = "none";
+        document.getElementById("clientListModal").style.display = "none";
+      }
+
+      async function openClientListModal() {
+        document.getElementById("clientSearchInput").value = "";
+        document.getElementById("newClientInput").value = "";
+        document.getElementById("newProjectInput").value = "";
+        await fetchClients();
+        renderClientListTable();
+        document.getElementById("clientListModal").style.display = "flex";
+      }
+
+      function renderClientListTable() {
+        const q = document
+          .getElementById("clientSearchInput")
+          .value.toLowerCase();
+        const tbody = document.getElementById("clientListTableBody");
+        const filtered = allClients.filter(
+          (c) =>
+            c.client_name.toLowerCase().includes(q) ||
+            (c.projects || []).some((p) => p.toLowerCase().includes(q)),
+        );
+
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:1.5rem; color:var(--muted);">No clients found</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((c, idx) => {
+            const projs = c.projects || [];
+            let projHtml = `<span style="color:var(--muted);">-</span>`;
+            if (projs.length === 1) {
+              projHtml = escapeHtml(projs[0]);
+            } else if (projs.length > 1) {
+              projHtml = projs
+                .map((p, i) => `<div>${i + 1}. ${escapeHtml(p)}</div>`)
+                .join("");
+            }
+            return `
           <tr>
-            <td>${index + 1}</td>
-            <td style="white-space:nowrap;">${inv.invoice_date}</td>
-            <td class="inv-cell-clickable" style="font-weight:600; white-space:nowrap;" oncontextmenu="openRowContextMenu(event, ${inv.id})">${escapeHtml(inv.invoice_no)}</td>
-            <td>${escapeHtml(inv.client_name)}</td>
-            <td class="num">${formatMoney(inv.invoice_amount)}</td>
-            <td class="num">${inv.payment_gap} d</td>
-            <td style="white-space:nowrap;">${inv.due_date}</td>
-            <td class="multi-line">${payDatesHtml}</td>
-            <td class="num multi-line">${payAmountsHtml}</td>
-            <td class="num" style="font-weight:700; color:var(--success);">${formatMoney(inv.total_received)}</td>
-            <td class="num" style="font-weight:700;">${formatMoney(inv.remaining_amount)}</td>
-            <td><span class="badge ${badgeClass}">${inv.overdue_status}</span></td>
+            <td>${idx + 1}</td>
+            <td class="inv-cell-clickable client-ctx-cell" style="font-weight:600;" data-client="${escapeHtml(c.client_name)}">${escapeHtml(c.client_name)}</td>
+            <td class="multi-line">${projHtml}</td>
           </tr>
         `;
-      }).join("");
-    }
+          })
+          .join("");
 
-    // --- Modals ---
-    let isPaymentDataOpen = false;
-
-    function getLocalToday() {
-      return new Date().toLocaleDateString("en-CA");
-    }
-
-    function addInitialPaymentRow(defaultDate = getLocalToday(), defaultAmt = "") {
-      const container = document.getElementById("initialPaymentRows");
-      const row = document.createElement("div");
-      row.className = "payment-row";
-
-      const dateGroup = document.createElement("div");
-      dateGroup.className = "form-group";
-      const dateLabel = document.createElement("label");
-      dateLabel.textContent = "Payment Date *";
-      const dateInput = document.createElement("input");
-      dateInput.type = "date";
-      dateInput.className = "init-pay-date";
-      dateInput.value = defaultDate;
-      dateGroup.append(dateLabel, dateInput);
-
-      const amtGroup = document.createElement("div");
-      amtGroup.className = "form-group";
-      const amtLabel = document.createElement("label");
-      amtLabel.textContent = "Received Amount *";
-      const amtInput = document.createElement("input");
-      amtInput.type = "number";
-      amtInput.step = "0.01";
-      amtInput.min = "0.01";
-      amtInput.placeholder = "0.00";
-      amtInput.className = "init-pay-amount";
-      amtInput.value = defaultAmt;
-      amtGroup.append(amtLabel, amtInput);
-
-      const removeBtn = document.createElement("button");
-      removeBtn.type = "button";
-      removeBtn.className = "btn-icon-remove";
-      removeBtn.textContent = "✕";
-      removeBtn.title = "Remove Row";
-      removeBtn.onclick = () => {
-        row.remove();
-        if (container.children.length === 0 && isPaymentDataOpen) {
-          toggleInitialPaymentSection();
-        }
-      };
-
-      row.append(dateGroup, amtGroup, removeBtn);
-      container.appendChild(row);
-    }
-
-    function toggleInitialPaymentSection() {
-      const section = document.getElementById("initialPaymentSection");
-      const btn = document.getElementById("togglePaymentDataBtn");
-      const container = document.getElementById("initialPaymentRows");
-
-      isPaymentDataOpen = !isPaymentDataOpen;
-      if (isPaymentDataOpen) {
-        section.style.display = "block";
-        btn.classList.add("active");
-        btn.textContent = "💰 Hide Payment Data";
-        if (container.children.length === 0) {
-          addInitialPaymentRow();
-        }
-      } else {
-        section.style.display = "none";
-        btn.classList.remove("active");
-        btn.textContent = "💰 Payment Data";
-        container.innerHTML = "";
-      }
-    }
-
-    function openAddModal() {
-      const today = getLocalToday();
-      document.getElementById("invDate").value = today;
-      document.getElementById("invNo").value = "";
-      document.getElementById("clientName").value = "";
-      document.getElementById("invAmount").value = "";
-      document.getElementById("payGap").value = 30;
-      syncFromGap();
-
-      isPaymentDataOpen = false;
-      document.getElementById("initialPaymentSection").style.display = "none";
-      document.getElementById("initialPaymentRows").innerHTML = "";
-      const toggleBtn = document.getElementById("togglePaymentDataBtn");
-      toggleBtn.classList.remove("active");
-      toggleBtn.textContent = "💰 Payment Data";
-
-      document.getElementById("addModal").style.display = "flex";
-    }
-
-    function openPaymentModal() {
-      const select = document.getElementById("payInvoiceSelect");
-      const pendingInvoices = allInvoices.filter(i => i.remaining_amount > 0);
-      const listToShow = pendingInvoices.length ? pendingInvoices : allInvoices;
-
-      select.innerHTML = listToShow.map(inv =>
-        `<option value="${inv.id}">${inv.invoice_no} — ${inv.client_name} (Bal: ${formatMoney(inv.remaining_amount)})</option>`
-      ).join("");
-
-      document.getElementById("payReceivedDate").value = new Date().toISOString().split("T")[0];
-      document.getElementById("payReceivedAmount").value = "";
-      document.getElementById("paymentModal").style.display = "flex";
-    }
-
-    let contextTargetInvoiceId = null;
-    let deleteTargetInvoiceId = null;
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function showToast(message, type = "success") {
-      const container = document.getElementById("toastContainer");
-      const toast = document.createElement("div");
-      toast.className = `toast ${type}`;
-      const icon = type === "success" ? "✅" : type === "error" ? "❌" : "ℹ️";
-      toast.textContent = `${icon} ${message}`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = "0";
-        toast.style.transition = "opacity 0.25s ease";
-        setTimeout(() => toast.remove(), 250);
-      }, 3000);
-    }
-
-    function closeModals() {
-      document.getElementById("addModal").style.display = "none";
-      document.getElementById("paymentModal").style.display = "none";
-      document.getElementById("editModal").style.display = "none";
-      document.getElementById("deleteConfirmModal").style.display = "none";
-    }
-
-    function openRowContextMenu(e, invoiceId) {
-      e.preventDefault();
-      contextTargetInvoiceId = invoiceId;
-      const menu = document.getElementById("rowContextMenu");
-      menu.style.display = "block";
-
-      const menuW = menu.offsetWidth || 180;
-      const menuH = menu.offsetHeight || 90;
-      const left = Math.min(e.clientX, window.innerWidth - menuW - 8);
-      const top = Math.min(e.clientY, window.innerHeight - menuH - 8);
-      menu.style.left = `${Math.max(8, left)}px`;
-      menu.style.top = `${Math.max(8, top)}px`;
-    }
-
-    function hideContextMenu() {
-      document.getElementById("rowContextMenu").style.display = "none";
-    }
-
-    function syncEditFromGap() {
-      const invDateVal = document.getElementById("editInvDate").value;
-      const gapVal = parseInt(document.getElementById("editPayGap").value, 10);
-      if (!invDateVal || isNaN(gapVal)) return;
-      const [y, m, d] = invDateVal.split("-").map(Number);
-      const dt = new Date(y, m - 1, d + gapVal);
-      document.getElementById("editDueDate").value = dt.toLocaleDateString("en-CA");
-    }
-
-    function syncEditFromDate() {
-      const invDateVal = document.getElementById("editInvDate").value;
-      const dueDateVal = document.getElementById("editDueDate").value;
-      if (!invDateVal || !dueDateVal) return;
-      const [y1, m1, d1] = invDateVal.split("-").map(Number);
-      const [y2, m2, d2] = dueDateVal.split("-").map(Number);
-      const diffDays = Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / (1000 * 60 * 60 * 24));
-      document.getElementById("editPayGap").value = diffDays;
-    }
-
-    function addEditPaymentRow(payId = "", defaultDate = getLocalToday(), defaultAmt = "") {
-      const container = document.getElementById("editPaymentRows");
-      const row = document.createElement("div");
-      row.className = "payment-row";
-      row.dataset.payId = payId ? String(payId) : "";
-
-      const dateGroup = document.createElement("div");
-      dateGroup.className = "form-group";
-      const dateLabel = document.createElement("label");
-      dateLabel.textContent = "Payment Date *";
-      const dateInput = document.createElement("input");
-      dateInput.type = "date";
-      dateInput.className = "edit-pay-date";
-      dateInput.value = defaultDate;
-      dateGroup.append(dateLabel, dateInput);
-
-      const amtGroup = document.createElement("div");
-      amtGroup.className = "form-group";
-      const amtLabel = document.createElement("label");
-      amtLabel.textContent = "Received Amount *";
-      const amtInput = document.createElement("input");
-      amtInput.type = "number";
-      amtInput.step = "0.01";
-      amtInput.min = "0.01";
-      amtInput.placeholder = "0.00";
-      amtInput.className = "edit-pay-amount";
-      amtInput.value = defaultAmt;
-      amtGroup.append(amtLabel, amtInput);
-
-      const removeBtn = document.createElement("button");
-      removeBtn.type = "button";
-      removeBtn.className = "btn-icon-remove";
-      removeBtn.textContent = "✕";
-      removeBtn.title = "Remove Payment";
-      removeBtn.onclick = () => row.remove();
-
-      row.append(dateGroup, amtGroup, removeBtn);
-      container.appendChild(row);
-    }
-
-    function handleContextEdit() {
-      hideContextMenu();
-      const inv = allInvoices.find(i => i.id === contextTargetInvoiceId);
-      if (!inv) return;
-
-      document.getElementById("editInvId").value = inv.id;
-      document.getElementById("editInvDate").value = inv.invoice_date;
-      document.getElementById("editInvNo").value = inv.invoice_no;
-      document.getElementById("editClientName").value = inv.client_name;
-      document.getElementById("editInvAmount").value = inv.invoice_amount;
-      document.getElementById("editPayGap").value = inv.payment_gap;
-      document.getElementById("editDueDate").value = inv.due_date;
-
-      const payContainer = document.getElementById("editPaymentRows");
-      payContainer.innerHTML = "";
-      (inv.payments || []).forEach(p => {
-        addEditPaymentRow(p.id, p.payment_date, p.received_amount);
-      });
-
-      document.getElementById("editModal").style.display = "flex";
-    }
-
-    function handleContextDelete() {
-      hideContextMenu();
-      const inv = allInvoices.find(i => i.id === contextTargetInvoiceId);
-      if (!inv) return;
-      deleteTargetInvoiceId = inv.id;
-      document.getElementById("deleteConfirmText").textContent =
-        `Are you sure you want to delete invoice "${inv.invoice_no}" (${inv.client_name})? All recorded payments for this invoice will also be deleted.`;
-      document.getElementById("deleteConfirmModal").style.display = "flex";
-    }
-
-    async function submitEditInvoice(e) {
-      e.preventDefault();
-      const id = document.getElementById("editInvId").value;
-
-      const payments = [];
-      const rows = document.querySelectorAll("#editPaymentRows .payment-row");
-      for (const row of rows) {
-        const pDate = row.querySelector(".edit-pay-date").value;
-        const pAmt = parseFloat(row.querySelector(".edit-pay-amount").value);
-        if (!pDate || isNaN(pAmt) || pAmt <= 0) {
-          showToast("Enter valid Payment Date and Amount (> 0).", "error");
-          return;
-        }
-        payments.push({
-          id: row.dataset.payId ? parseInt(row.dataset.payId, 10) : null,
-          payment_date: pDate,
-          received_amount: pAmt
+        tbody.querySelectorAll(".client-ctx-cell").forEach((cell) => {
+          cell.oncontextmenu = (e) =>
+            openClientContextMenu(e, cell.dataset.client);
         });
       }
 
-      const payload = {
-        invoice_date: document.getElementById("editInvDate").value,
-        invoice_no: document.getElementById("editInvNo").value,
-        client_name: document.getElementById("editClientName").value,
-        invoice_amount: parseFloat(document.getElementById("editInvAmount").value),
-        payment_gap: parseInt(document.getElementById("editPayGap").value, 10),
-        due_date: document.getElementById("editDueDate").value,
-        payments
-      };
-
-      const res = await fetch(`/api/python/lumin-magesh/invoice-tracker/invoices/${id}`, {
-        method: "PUT",
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.detail || "Error updating invoice", "error");
-        return;
-      }
-      closeModals();
-      showToast("Invoice updated successfully!", "success");
-      fetchInvoices();
-    }
-
-    async function confirmDeleteInvoice() {
-      if (!deleteTargetInvoiceId) return;
-      const btn = document.getElementById("confirmDeleteBtn");
-      btn.disabled = true;
-      try {
-        const res = await fetch(`/api/python/lumin-magesh/invoice-tracker/invoices/${deleteTargetInvoiceId}`, {
-          method: "DELETE",
-          headers: getAuthHeaders()
-        });
+      async function submitNewClient(e) {
+        e.preventDefault();
+        const client_name = document
+          .getElementById("newClientInput")
+          .value.trim();
+        const project_name = document
+          .getElementById("newProjectInput")
+          .value.trim();
+        const res = await fetch(
+          "/api/python/lumin-magesh/invoice-tracker/clients",
+          {
+            method: "POST",
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ client_name, project_name }),
+          },
+        );
         const data = await res.json();
         if (!res.ok) {
-          showToast(data.detail || "Error deleting invoice", "error");
+          showToast(data.detail || "Failed to add client", "error");
+          return;
+        }
+        document.getElementById("newClientInput").value = "";
+        document.getElementById("newProjectInput").value = "";
+        showToast("Client added!", "success");
+        await fetchClients();
+        renderClientListTable();
+      }
+
+      function openClientContextMenu(e, clientName) {
+        e.preventDefault();
+        e.stopPropagation();
+        hideContextMenu();
+        contextTargetClientName = clientName;
+        const menu = document.getElementById("clientContextMenu");
+        menu.style.display = "block";
+        const menuW = menu.offsetWidth || 190;
+        const menuH = menu.offsetHeight || 90;
+        const left = Math.min(e.clientX, window.innerWidth - menuW - 8);
+        const top = Math.min(e.clientY, window.innerHeight - menuH - 8);
+        menu.style.left = `${Math.max(8, left)}px`;
+        menu.style.top = `${Math.max(8, top)}px`;
+      }
+
+      function handleClientViewStatement() {
+        document.getElementById("clientContextMenu").style.display = "none";
+        if (!contextTargetClientName) return;
+        window.open(
+          `client_statement.html?client=${encodeURIComponent(contextTargetClientName)}`,
+          "_blank",
+        );
+      }
+
+      async function handleClientDownloadStatement() {
+        document.getElementById("clientContextMenu").style.display = "none";
+        if (!contextTargetClientName) return;
+        try {
+          const res = await fetch(
+            `/api/python/lumin-magesh/invoice-tracker/client-statement?client=${encodeURIComponent(contextTargetClientName)}`,
+            {
+              headers: getAuthHeaders(),
+            },
+          );
+          const stmt = await res.json();
+          if (!res.ok) {
+            showToast(stmt.detail || "Failed to load statement", "error");
+            return;
+          }
+          generateStatementPdf(stmt);
+        } catch (err) {
+          showToast("Error generating PDF", "error");
+        }
+      }
+
+      function generateStatementPdf(stmt) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({
+          orientation: "portrait",
+          unit: "mm",
+          format: "a4",
+        });
+        const pageW = doc.internal.pageSize.getWidth();
+
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, pageW, 28, "F");
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(15);
+        doc.setFont(undefined, "bold");
+        doc.text("STATEMENT OF ACCOUNT", 14, 13);
+        doc.setFontSize(9.5);
+        doc.setFont(undefined, "normal");
+        doc.text("Lumin Magesh — Invoice Tracker", 14, 20);
+        doc.text(`Date: ${getLocalToday()}`, pageW - 14, 20, {
+          align: "right",
+        });
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(11);
+        doc.setFont(undefined, "bold");
+        doc.text(`Client: ${stmt.client_name}`, 14, 37);
+        doc.setFontSize(9);
+        doc.setFont(undefined, "normal");
+        const projText =
+          stmt.projects && stmt.projects.length
+            ? stmt.projects.join(", ")
+            : "-";
+        const splitProj = doc.splitTextToSize(
+          `Projects: ${projText}`,
+          pageW - 28,
+        );
+        doc.text(splitProj, 14, 43);
+
+        const summaryY = 43 + splitProj.length * 4.5 + 3;
+        doc.setFillColor(241, 245, 249);
+        doc.roundedRect(14, summaryY, pageW - 28, 14, 2, 2, "F");
+        doc.setFontSize(9);
+        doc.setFont(undefined, "bold");
+        doc.text(
+          `Total Debit: ${formatMoney(stmt.total_invoiced)}`,
+          18,
+          summaryY + 9,
+        );
+        doc.text(
+          `Total Credit: ${formatMoney(stmt.total_received)}`,
+          84,
+          summaryY + 9,
+        );
+        doc.text(
+          `Closing Balance: ${formatMoney(stmt.balance_due)}`,
+          pageW - 18,
+          summaryY + 9,
+          { align: "right" },
+        );
+
+        const entries = [];
+        (stmt.invoices || []).forEach((inv) => {
+          const parts = [`Invoice No: ${inv.invoice_no}`];
+          if (inv.invoice_month)
+            parts.push(`Month: ${formatMonthLabel(inv.invoice_month)}`);
+          if (inv.project_name) parts.push(`Project: ${inv.project_name}`);
+          if (inv.due_date) parts.push(`Due: ${inv.due_date}`);
+          entries.push({
+            date: inv.invoice_date,
+            typeOrder: 0,
+            id: inv.id,
+            particulars: parts.join(" | "),
+            debit: Number(inv.invoice_amount || 0),
+            credit: 0,
+          });
+          (inv.payments || []).forEach((p) => {
+            const payLabel =
+              inv.invoice_date && p.payment_date < inv.invoice_date
+                ? "Advance Payment"
+                : "Payment Received";
+            entries.push({
+              date: p.payment_date,
+              typeOrder: 1,
+              id: p.id,
+              particulars: `${payLabel} — Against Inv No: ${inv.invoice_no}`,
+              debit: 0,
+              credit: Number(p.received_amount || 0),
+            });
+          });
+        });
+        entries.sort((a, b) =>
+          a.date !== b.date
+            ? a.date.localeCompare(b.date)
+            : a.typeOrder !== b.typeOrder
+              ? a.typeOrder - b.typeOrder
+              : a.id - b.id,
+        );
+
+        const rows = entries.map((e, i) => [
+          i + 1,
+          e.date,
+          e.particulars,
+          e.debit > 0 ? formatMoney(e.debit) : "-",
+          e.credit > 0 ? formatMoney(e.credit) : "-",
+        ]);
+        rows.push([
+          {
+            content: "Total",
+            colSpan: 3,
+            styles: {
+              halign: "right",
+              fontStyle: "bold",
+              fillColor: [241, 245, 249],
+            },
+          },
+          {
+            content: formatMoney(stmt.total_invoiced),
+            styles: {
+              halign: "right",
+              fontStyle: "bold",
+              fillColor: [241, 245, 249],
+            },
+          },
+          {
+            content: formatMoney(stmt.total_received),
+            styles: {
+              halign: "right",
+              fontStyle: "bold",
+              fillColor: [241, 245, 249],
+            },
+          },
+        ]);
+
+        doc.autoTable({
+          startY: summaryY + 19,
+          head: [["SN", "Date", "Particulars", "Debit", "Credit"]],
+          body: rows,
+          theme: "grid",
+          rowPageBreak: "avoid",
+          margin: { top: 14, right: 12, bottom: 16, left: 12 },
+          styles: {
+            fontSize: 8.5,
+            cellPadding: 2.6,
+            overflow: "linebreak",
+            valign: "top",
+            textColor: [15, 23, 42],
+          },
+          headStyles: {
+            fillColor: [2, 132, 199],
+            textColor: [255, 255, 255],
+            fontStyle: "bold",
+            halign: "center",
+          },
+          columnStyles: {
+            0: { halign: "center", cellWidth: 12 },
+            1: { cellWidth: 24 },
+            3: { halign: "right", cellWidth: 28 },
+            4: { halign: "right", cellWidth: 28 },
+          },
+          didDrawPage: () => {
+            const pCount = doc.internal.getNumberOfPages();
+            const pCur = doc.internal.getCurrentPageInfo().pageNumber;
+            doc.setFontSize(8);
+            doc.setTextColor(100, 116, 139);
+            doc.text(
+              `Page ${pCur} of ${pCount}`,
+              pageW / 2,
+              doc.internal.pageSize.getHeight() - 7,
+              { align: "center" },
+            );
+          },
+        });
+
+        let finalY = doc.lastAutoTable.finalY + 6;
+        if (finalY + 26 > doc.internal.pageSize.getHeight() - 14) {
+          doc.addPage();
+          finalY = 18;
+        }
+        const bal = Number(stmt.balance_due || 0);
+        const balLabel =
+          bal > 0
+            ? "Balance Receivable (Due)"
+            : bal < 0
+              ? "Excess Received (Advance)"
+              : "Balance (Settled)";
+        const balDisplay = bal === 0 ? "0.00" : formatMoney(Math.abs(bal));
+        const boxX = pageW - 88;
+        doc.setFillColor(241, 245, 249);
+        doc.roundedRect(boxX, finalY, 76, 22, 2, 2, "F");
+        doc.setFontSize(8.5);
+        doc.setTextColor(15, 23, 42);
+        doc.setFont(undefined, "normal");
+        doc.text("Total Debit:", boxX + 3, finalY + 6);
+        doc.text(formatMoney(stmt.total_invoiced), boxX + 73, finalY + 6, {
+          align: "right",
+        });
+        doc.text("Total Credit:", boxX + 3, finalY + 12);
+        doc.text(formatMoney(stmt.total_received), boxX + 73, finalY + 12, {
+          align: "right",
+        });
+        doc.setFont(undefined, "bold");
+        doc.text(balLabel + ":", boxX + 3, finalY + 18.5);
+        doc.text(balDisplay, boxX + 73, finalY + 18.5, { align: "right" });
+
+        const safeName = stmt.client_name.replace(/[^a-zA-Z0-9_-]+/g, "_");
+        doc.save(`Statement_${safeName}_${getLocalToday()}.pdf`);
+        showToast("Statement PDF downloaded!", "success");
+      }
+
+      function openRowContextMenu(e, invoiceId) {
+        e.preventDefault();
+        contextTargetInvoiceId = invoiceId;
+        const menu = document.getElementById("rowContextMenu");
+        menu.style.display = "block";
+
+        const menuW = menu.offsetWidth || 180;
+        const menuH = menu.offsetHeight || 90;
+        const left = Math.min(e.clientX, window.innerWidth - menuW - 8);
+        const top = Math.min(e.clientY, window.innerHeight - menuH - 8);
+        menu.style.left = `${Math.max(8, left)}px`;
+        menu.style.top = `${Math.max(8, top)}px`;
+      }
+
+      function hideContextMenu() {
+        document.getElementById("rowContextMenu").style.display = "none";
+        const cMenu = document.getElementById("clientContextMenu");
+        if (cMenu) cMenu.style.display = "none";
+      }
+
+      function syncEditFromGap() {
+        const invDateVal = document.getElementById("editInvDate").value;
+        const gapVal = parseInt(
+          document.getElementById("editPayGap").value,
+          10,
+        );
+        if (!invDateVal || isNaN(gapVal)) return;
+        const [y, m, d] = invDateVal.split("-").map(Number);
+        const dt = new Date(y, m - 1, d + gapVal);
+        document.getElementById("editDueDate").value =
+          dt.toLocaleDateString("en-CA");
+      }
+
+      function syncEditFromDate() {
+        const invDateVal = document.getElementById("editInvDate").value;
+        const dueDateVal = document.getElementById("editDueDate").value;
+        if (!invDateVal || !dueDateVal) return;
+        const [y1, m1, d1] = invDateVal.split("-").map(Number);
+        const [y2, m2, d2] = dueDateVal.split("-").map(Number);
+        const diffDays = Math.round(
+          (new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) /
+            (1000 * 60 * 60 * 24),
+        );
+        document.getElementById("editPayGap").value = diffDays;
+      }
+
+      function addEditPaymentRow(
+        payId = "",
+        defaultDate = getLocalToday(),
+        defaultAmt = "",
+      ) {
+        const container = document.getElementById("editPaymentRows");
+        const row = document.createElement("div");
+        row.className = "payment-row";
+        row.dataset.payId = payId ? String(payId) : "";
+
+        const dateGroup = document.createElement("div");
+        dateGroup.className = "form-group";
+        const dateLabel = document.createElement("label");
+        dateLabel.textContent = "Payment Date *";
+        const dateInput = document.createElement("input");
+        dateInput.type = "date";
+        dateInput.className = "edit-pay-date";
+        dateInput.value = defaultDate;
+        dateGroup.append(dateLabel, dateInput);
+
+        const amtGroup = document.createElement("div");
+        amtGroup.className = "form-group";
+        const amtLabel = document.createElement("label");
+        amtLabel.textContent = "Received Amount *";
+        const amtInput = document.createElement("input");
+        amtInput.type = "number";
+        amtInput.step = "0.01";
+        amtInput.min = "0.01";
+        amtInput.placeholder = "0.00";
+        amtInput.className = "edit-pay-amount";
+        amtInput.value = defaultAmt;
+        amtGroup.append(amtLabel, amtInput);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "btn-icon-remove";
+        removeBtn.textContent = "✕";
+        removeBtn.title = "Remove Payment";
+        removeBtn.onclick = () => row.remove();
+
+        row.append(dateGroup, amtGroup, removeBtn);
+        container.appendChild(row);
+      }
+
+      function syncEditInvoiceDate() {
+        const d = document.getElementById("editInvDate").value;
+        if (d && d.length >= 7) {
+          document.getElementById("editInvMonth").value = d.slice(0, 7);
+        }
+        syncEditFromGap();
+      }
+
+      function handleContextEdit() {
+        hideContextMenu();
+        const inv = allInvoices.find((i) => i.id === contextTargetInvoiceId);
+        if (!inv) return;
+
+        document.getElementById("editInvId").value = inv.id;
+        document.getElementById("editInvDate").value = inv.invoice_date;
+        document.getElementById("editInvMonth").value =
+          inv.invoice_month ||
+          (inv.invoice_date ? inv.invoice_date.slice(0, 7) : "");
+        document.getElementById("editInvNo").value = inv.invoice_no;
+        document.getElementById("editClientName").value = inv.client_name;
+        document.getElementById("editProjectName").value =
+          inv.project_name || "";
+        document.getElementById("editInvAmount").value = inv.invoice_amount;
+        document.getElementById("editPayGap").value = inv.payment_gap;
+        document.getElementById("editDueDate").value = inv.due_date;
+
+        const payContainer = document.getElementById("editPaymentRows");
+        payContainer.innerHTML = "";
+        (inv.payments || []).forEach((p) => {
+          addEditPaymentRow(p.id, p.payment_date, p.received_amount);
+        });
+
+        document.getElementById("editModal").style.display = "flex";
+      }
+
+      function handleContextDelete() {
+        hideContextMenu();
+        const inv = allInvoices.find((i) => i.id === contextTargetInvoiceId);
+        if (!inv) return;
+        deleteTargetInvoiceId = inv.id;
+        document.getElementById("deleteConfirmText").textContent =
+          `Are you sure you want to delete invoice "${inv.invoice_no}" (${inv.client_name})? All recorded payments for this invoice will also be deleted.`;
+        document.getElementById("deleteConfirmModal").style.display = "flex";
+      }
+
+      async function submitEditInvoice(e) {
+        e.preventDefault();
+        const id = document.getElementById("editInvId").value;
+
+        const payments = [];
+        const rows = document.querySelectorAll("#editPaymentRows .payment-row");
+        for (const row of rows) {
+          const pDate = row.querySelector(".edit-pay-date").value;
+          const pAmt = parseFloat(row.querySelector(".edit-pay-amount").value);
+          if (!pDate || isNaN(pAmt) || pAmt <= 0) {
+            showToast("Enter valid Payment Date and Amount (> 0).", "error");
+            return;
+          }
+          payments.push({
+            id: row.dataset.payId ? parseInt(row.dataset.payId, 10) : null,
+            payment_date: pDate,
+            received_amount: pAmt,
+          });
+        }
+
+        const payload = {
+          invoice_date: document.getElementById("editInvDate").value,
+          invoice_month: document.getElementById("editInvMonth").value,
+          invoice_no: document.getElementById("editInvNo").value,
+          client_name: document.getElementById("editClientName").value,
+          project_name: document.getElementById("editProjectName").value,
+          invoice_amount: parseFloat(
+            document.getElementById("editInvAmount").value,
+          ),
+          payment_gap: parseInt(
+            document.getElementById("editPayGap").value,
+            10,
+          ),
+          due_date: document.getElementById("editDueDate").value,
+          payments,
+        };
+
+        const res = await fetch(
+          `/api/python/lumin-magesh/invoice-tracker/invoices/${id}`,
+          {
+            method: "PUT",
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload),
+          },
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Error updating invoice", "error");
           return;
         }
         closeModals();
-        showToast("Invoice deleted successfully!", "success");
+        showToast("Invoice updated successfully!", "success");
         fetchInvoices();
-      } finally {
-        btn.disabled = false;
-        deleteTargetInvoiceId = null;
       }
-    }
 
-    async function submitInvoice(e) {
-      e.preventDefault();
-
-      const initialPayments = [];
-      if (isPaymentDataOpen) {
-        const rows = document.querySelectorAll("#initialPaymentRows .payment-row");
-        for (const row of rows) {
-          const pDate = row.querySelector(".init-pay-date").value;
-          const pAmtRaw = row.querySelector(".init-pay-amount").value;
-          const pAmt = parseFloat(pAmtRaw);
-
-          if (!pDate || isNaN(pAmt) || pAmt <= 0) {
-            showToast("Enter valid Payment Date and Amount (> 0), or hide Payment Data.", "error");
+      async function confirmDeleteInvoice() {
+        if (!deleteTargetInvoiceId) return;
+        const btn = document.getElementById("confirmDeleteBtn");
+        btn.disabled = true;
+        try {
+          const res = await fetch(
+            `/api/python/lumin-magesh/invoice-tracker/invoices/${deleteTargetInvoiceId}`,
+            {
+              method: "DELETE",
+              headers: getAuthHeaders(),
+            },
+          );
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.detail || "Error deleting invoice", "error");
             return;
           }
-          initialPayments.push({ payment_date: pDate, received_amount: pAmt });
+          closeModals();
+          showToast("Invoice deleted successfully!", "success");
+          fetchInvoices();
+        } finally {
+          btn.disabled = false;
+          deleteTargetInvoiceId = null;
         }
       }
 
-      const payload = {
-        invoice_date: document.getElementById("invDate").value,
-        invoice_no: document.getElementById("invNo").value,
-        client_name: document.getElementById("clientName").value,
-        invoice_amount: parseFloat(document.getElementById("invAmount").value),
-        payment_gap: parseInt(document.getElementById("payGap").value, 10),
-        due_date: document.getElementById("dueDate").value,
-        initial_payments: initialPayments
-      };
+      async function submitInvoice(e) {
+        e.preventDefault();
 
-      const res = await fetch("/api/python/lumin-magesh/invoice-tracker/invoices", {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.detail || "Error saving invoice", "error");
-        return;
-      }
-      closeModals();
-      showToast("Invoice saved successfully!", "success");
-      fetchInvoices();
-    }
+        const initialPayments = [];
+        if (isPaymentDataOpen) {
+          const rows = document.querySelectorAll(
+            "#initialPaymentRows .payment-row",
+          );
+          for (const row of rows) {
+            const pDate = row.querySelector(".init-pay-date").value;
+            const pAmtRaw = row.querySelector(".init-pay-amount").value;
+            const pAmt = parseFloat(pAmtRaw);
 
-    async function submitPayment(e) {
-      e.preventDefault();
-      const payload = {
-        invoice_id: parseInt(document.getElementById("payInvoiceSelect").value, 10),
-        payment_date: document.getElementById("payReceivedDate").value,
-        received_amount: parseFloat(document.getElementById("payReceivedAmount").value)
-      };
+            if (!pDate || isNaN(pAmt) || pAmt <= 0) {
+              showToast(
+                "Enter valid Payment Date and Amount (> 0), or hide Payment Data.",
+                "error",
+              );
+              return;
+            }
+            initialPayments.push({
+              payment_date: pDate,
+              received_amount: pAmt,
+            });
+          }
+        }
 
-      const res = await fetch("/api/python/lumin-magesh/invoice-tracker/payments", {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.detail || "Error adding payment", "error");
-        return;
-      }
-      closeModals();
-      showToast("Payment recorded successfully!", "success");
-      fetchInvoices();
-    }
+        const payload = {
+          invoice_date: document.getElementById("invDate").value,
+          invoice_month: document.getElementById("invMonth").value,
+          invoice_no: document.getElementById("invNo").value,
+          client_name: document.getElementById("clientName").value,
+          project_name: document.getElementById("projectName").value,
+          invoice_amount: parseFloat(
+            document.getElementById("invAmount").value,
+          ),
+          payment_gap: parseInt(document.getElementById("payGap").value, 10),
+          due_date: document.getElementById("dueDate").value,
+          initial_payments: initialPayments,
+        };
 
-    async function exportExcel() {
-      const res = await fetch("/api/python/lumin-magesh/invoice-tracker/export-excel", { headers: getAuthHeaders() });
-      if (!res.ok) {
-        showToast("Export failed", "error");
-        return;
-      }
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Lumin_Magesh_Invoices_${new Date().toISOString().split("T")[0]}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-
-    document.addEventListener("wheel", (e) => {
-      if (document.activeElement && document.activeElement.type === "number") {
-        document.activeElement.blur();
-      }
-    }, { passive: true });
-
-    document.addEventListener("click", (e) => {
-      const menu = document.getElementById("rowContextMenu");
-      if (menu.style.display === "block" && !menu.contains(e.target)) {
-        hideContextMenu();
-      }
-      const hfPopup = document.getElementById("headerFilterPopup");
-      if (hfPopup.style.display === "flex" && !hfPopup.contains(e.target)) {
-        closeHeaderFilter();
-      }
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        hideContextMenu();
-        closeHeaderFilter();
+        const res = await fetch(
+          "/api/python/lumin-magesh/invoice-tracker/invoices",
+          {
+            method: "POST",
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload),
+          },
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Error saving invoice", "error");
+          return;
+        }
         closeModals();
+        showToast("Invoice saved successfully!", "success");
+        fetchInvoices();
       }
-    });
 
-    initTheme();
-    fetchInvoices();
-  </script>
-</body>
+      async function submitPayment(e) {
+        e.preventDefault();
+        const payload = {
+          invoice_id: parseInt(
+            document.getElementById("payInvoiceSelect").value,
+            10,
+          ),
+          payment_date: document.getElementById("payReceivedDate").value,
+          received_amount: parseFloat(
+            document.getElementById("payReceivedAmount").value,
+          ),
+        };
+
+        const res = await fetch(
+          "/api/python/lumin-magesh/invoice-tracker/payments",
+          {
+            method: "POST",
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload),
+          },
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Error adding payment", "error");
+          return;
+        }
+        closeModals();
+        showToast("Payment recorded successfully!", "success");
+        fetchInvoices();
+      }
+
+      async function exportExcel() {
+        const res = await fetch(
+          "/api/python/lumin-magesh/invoice-tracker/export-excel",
+          { headers: getAuthHeaders() },
+        );
+        if (!res.ok) {
+          showToast("Export failed", "error");
+          return;
+        }
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Lumin_Magesh_Invoices_${new Date().toISOString().split("T")[0]}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      document.addEventListener(
+        "wheel",
+        (e) => {
+          if (
+            document.activeElement &&
+            document.activeElement.type === "number"
+          ) {
+            document.activeElement.blur();
+          }
+        },
+        { passive: true },
+      );
+
+      document.addEventListener("click", (e) => {
+        const menu = document.getElementById("rowContextMenu");
+        const cMenu = document.getElementById("clientContextMenu");
+        if (
+          (menu.style.display === "block" && !menu.contains(e.target)) ||
+          (cMenu.style.display === "block" && !cMenu.contains(e.target))
+        ) {
+          hideContextMenu();
+        }
+        const hfPopup = document.getElementById("headerFilterPopup");
+        if (hfPopup.style.display === "flex" && !hfPopup.contains(e.target)) {
+          closeHeaderFilter();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          hideContextMenu();
+          closeHeaderFilter();
+          closeModals();
+        }
+      });
+
+      document
+        .querySelector(".table-wrapper")
+        .addEventListener("scroll", function () {
+          if (this.scrollTop + this.clientHeight >= this.scrollHeight - 120) {
+            appendNextBatch();
+          }
+        });
+
+      document
+        .getElementById("hfListContainer")
+        .addEventListener("scroll", function () {
+          if (this.scrollTop + this.clientHeight >= this.scrollHeight - 60) {
+            appendHeaderFilterBatch();
+          }
+        });
+
+      function attachAutocomplete(inputId, dropdownId, getItemsFn) {
+        const input = document.getElementById(inputId);
+        const dropdown = document.getElementById(dropdownId);
+        let activeIndex = -1;
+
+        function renderOptions() {
+          const q = input.value.trim().toLowerCase();
+          const items = getItemsFn().filter((it) =>
+            it.label.toLowerCase().includes(q),
+          );
+          activeIndex = -1;
+
+          if (!items.length) {
+            dropdown.style.display = "none";
+            dropdown.innerHTML = "";
+            return;
+          }
+
+          dropdown.innerHTML = "";
+          items.forEach((it) => {
+            const div = document.createElement("div");
+            div.className = "ac-item";
+            const mainSpan = document.createElement("span");
+            mainSpan.textContent = it.label;
+            div.appendChild(mainSpan);
+            if (it.sub) {
+              const subSpan = document.createElement("span");
+              subSpan.className = "ac-sub";
+              subSpan.textContent = it.sub;
+              div.appendChild(subSpan);
+            }
+            div.onmousedown = (e) => {
+              e.preventDefault();
+              input.value = it.label;
+              dropdown.style.display = "none";
+            };
+            dropdown.appendChild(div);
+          });
+          dropdown.style.display = "block";
+        }
+
+        input.addEventListener("focus", renderOptions);
+        input.addEventListener("input", renderOptions);
+        input.addEventListener("blur", () => {
+          setTimeout(() => {
+            dropdown.style.display = "none";
+          }, 140);
+        });
+        input.addEventListener("keydown", (e) => {
+          const rows = dropdown.querySelectorAll(".ac-item");
+          if (dropdown.style.display !== "block" || !rows.length) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            activeIndex = (activeIndex + 1) % rows.length;
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            activeIndex = (activeIndex - 1 + rows.length) % rows.length;
+          } else if (e.key === "Enter" && activeIndex >= 0) {
+            e.preventDefault();
+            rows[activeIndex].dispatchEvent(new MouseEvent("mousedown"));
+            return;
+          } else if (e.key === "Escape") {
+            dropdown.style.display = "none";
+            return;
+          } else {
+            return;
+          }
+          rows.forEach((r, idx) =>
+            r.classList.toggle("active", idx === activeIndex),
+          );
+          rows[activeIndex].scrollIntoView({ block: "nearest" });
+        });
+      }
+
+      function getClientSuggestions() {
+        return allClients.map((c) => ({
+          label: c.client_name,
+          sub:
+            c.projects && c.projects.length ? `${c.projects.length} proj` : "",
+        }));
+      }
+
+      function getProjectSuggestions(clientInputId) {
+        const selectedClient = document
+          .getElementById(clientInputId)
+          .value.trim()
+          .toLowerCase();
+        const matchedClient = allClients.find(
+          (c) => c.client_name.toLowerCase() === selectedClient,
+        );
+        if (
+          matchedClient &&
+          matchedClient.projects &&
+          matchedClient.projects.length
+        ) {
+          return matchedClient.projects.map((p) => ({
+            label: p,
+            sub: matchedClient.client_name,
+          }));
+        }
+        const unique = new Set();
+        allClients.forEach((c) =>
+          (c.projects || []).forEach((p) => unique.add(p)),
+        );
+        return Array.from(unique)
+          .sort()
+          .map((p) => ({ label: p, sub: "" }));
+      }
+
+      attachAutocomplete("clientName", "clientNameAc", getClientSuggestions);
+      attachAutocomplete("projectName", "projectNameAc", () =>
+        getProjectSuggestions("clientName"),
+      );
+      attachAutocomplete(
+        "editClientName",
+        "editClientNameAc",
+        getClientSuggestions,
+      );
+      attachAutocomplete("editProjectName", "editProjectNameAc", () =>
+        getProjectSuggestions("editClientName"),
+      );
+
+      initTheme();
+      fetchInvoices();
+    </script>
+  </body>
 </html>

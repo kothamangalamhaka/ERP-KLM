@@ -44,6 +44,8 @@ from routers.KSA_Office.clearence.vat_customers import router as vat_clearence_r
 from routers.manpower_db.db import router as manpower_db_router
 from routers.Site_Coordinators.lumin_magesh import auth as lumin_auth
 from routers.Site_Coordinators.lumin_magesh import invoice_tracker as lumin_invoice_tracker
+from routers.Site_Coordinators.lumin_magesh import vendor_payment_tracker as lumin_vendor_tracker
+from routers.Site_Coordinators.lumin_magesh import freelancer_tracker as lumin_freelancer_tracker
 
 
 
@@ -93,6 +95,8 @@ app.include_router(material_shifting_router)
 app.include_router(vat_clearence_router)
 app.include_router(lumin_auth.router)
 app.include_router(lumin_invoice_tracker.router)
+app.include_router(lumin_vendor_tracker.router)
+app.include_router(lumin_freelancer_tracker.router)
 
 
 

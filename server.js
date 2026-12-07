@@ -21,7 +21,10 @@ const fetch = require("node-fetch");
 const compression = require("compression");
 const backupRoutes = require("./routes/backup");
 const we1OwnEqRoutes = require("./routes/We1OwnEq");
-const { createProxyMiddleware, fixRequestBody } = require("http-proxy-middleware");
+const {
+  createProxyMiddleware,
+  fixRequestBody,
+} = require("http-proxy-middleware");
 
 // Routes
 const billingRoutes = require("./routes/billing");

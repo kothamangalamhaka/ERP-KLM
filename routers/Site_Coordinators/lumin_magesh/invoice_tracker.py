@@ -33,12 +33,18 @@ class InitialPaymentCreate(BaseModel):
 
 class InvoiceCreate(BaseModel):
     invoice_date: date
+    invoice_month: str = ""
     invoice_no: str
     client_name: str
+    project_name: str = ""
     invoice_amount: float
     payment_gap: int
     due_date: date
     initial_payments: Optional[List[InitialPaymentCreate]] = []
+
+class ClientCreate(BaseModel):
+    client_name: str
+    project_name: str = ""
 
 class PaymentCreate(BaseModel):
     invoice_id: int
@@ -52,8 +58,10 @@ class PaymentEditItem(BaseModel):
 
 class InvoiceUpdate(BaseModel):
     invoice_date: date
+    invoice_month: str = ""
     invoice_no: str
     client_name: str
+    project_name: str = ""
     invoice_amount: float
     payment_gap: int
     due_date: date
@@ -66,7 +74,9 @@ def get_invoices():
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         cur.execute("""
-            SELECT id, invoice_date, invoice_no, client_name, invoice_amount, payment_gap, due_date
+            SELECT id, invoice_date, COALESCE(invoice_month, '') AS invoice_month,
+                   invoice_no, client_name, COALESCE(project_name, '') AS project_name,
+                   invoice_amount, payment_gap, due_date
             FROM lumin_magesh_invoices
             ORDER BY invoice_date DESC, id DESC
         """)
@@ -99,10 +109,10 @@ def get_invoices():
             remaining = round(inv_amount - total_received, 2)
             due_dt = inv["due_date"]
 
+            overdue_days = (today - due_dt).days if (remaining > 0 and due_dt and today > due_dt) else 0
             if remaining <= 0:
                 status = "Fully Paid"
-            elif due_dt and today > due_dt:
-                overdue_days = (today - due_dt).days
+            elif overdue_days > 0:
                 status = f"Overdue ({overdue_days}d)"
             elif total_received > 0:
                 status = "Partially Paid"
@@ -112,14 +122,17 @@ def get_invoices():
             result.append({
                 "id": inv["id"],
                 "invoice_date": str(inv["invoice_date"]),
+                "invoice_month": inv["invoice_month"],
                 "invoice_no": inv["invoice_no"],
                 "client_name": inv["client_name"],
+                "project_name": inv["project_name"],
                 "invoice_amount": inv_amount,
                 "payment_gap": inv["payment_gap"],
                 "due_date": str(due_dt) if due_dt else "",
                 "payments": inv_payments,
                 "total_received": round(total_received, 2),
                 "remaining_amount": remaining,
+                "overdue_days": overdue_days,
                 "overdue_status": status
             })
         return result
@@ -132,20 +145,33 @@ def add_invoice(data: InvoiceCreate):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
+        c_name = data.client_name.strip()
+        p_name = data.project_name.strip()
+        inv_month = data.invoice_month.strip()
+
         cur.execute("""
             INSERT INTO lumin_magesh_invoices 
-            (invoice_date, invoice_no, client_name, invoice_amount, payment_gap, due_date)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            (invoice_date, invoice_month, invoice_no, client_name, project_name, invoice_amount, payment_gap, due_date)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
         """, (
             data.invoice_date,
+            inv_month,
             data.invoice_no.strip(),
-            data.client_name.strip(),
+            c_name,
+            p_name,
             data.invoice_amount,
             data.payment_gap,
             data.due_date
         ))
         new_id = cur.fetchone()[0]
+
+        if c_name:
+            cur.execute("""
+                INSERT INTO lumin_magesh_clients (client_name, project_name)
+                VALUES (%s, %s)
+                ON CONFLICT (client_name, project_name) DO NOTHING
+            """, (c_name, p_name))
 
         if data.initial_payments:
             for p in data.initial_payments:
@@ -187,24 +213,38 @@ def update_invoice(invoice_id: int, data: InvoiceUpdate):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
+        c_name = data.client_name.strip()
+        p_name = data.project_name.strip()
+        inv_month = data.invoice_month.strip()
+
         cur.execute("""
             UPDATE lumin_magesh_invoices
             SET invoice_date = %s,
+                invoice_month = %s,
                 invoice_no = %s,
                 client_name = %s,
+                project_name = %s,
                 invoice_amount = %s,
                 payment_gap = %s,
                 due_date = %s
             WHERE id = %s
         """, (
             data.invoice_date,
+            inv_month,
             data.invoice_no.strip(),
-            data.client_name.strip(),
+            c_name,
+            p_name,
             data.invoice_amount,
             data.payment_gap,
             data.due_date,
             invoice_id
         ))
+        if cur.rowcount > 0 and c_name:
+            cur.execute("""
+                INSERT INTO lumin_magesh_clients (client_name, project_name)
+                VALUES (%s, %s)
+                ON CONFLICT (client_name, project_name) DO NOTHING
+            """, (c_name, p_name))
         if cur.rowcount == 0:
             conn.rollback()
             raise HTTPException(status_code=404, detail="Invoice not found")
@@ -271,10 +311,10 @@ def export_excel():
     ws.title = "Invoice Tracker"
 
     headers = [
-        "SN No", "Invoice Date", "Invoice No", "Client Name",
+        "SN No", "Invoice Date", "Invoice Month", "Invoice No", "Client Name", "Project Name",
         "Invoice Amount", "Payment Gap (Days)", "Payment Due Date",
         "Received Dates", "Received Amounts", "Total Received",
-        "Remaining Amount", "Payment Status"
+        "Remaining Amount", "Overdue Days", "Payment Status"
     ]
     ws.append(headers)
 
@@ -288,31 +328,45 @@ def export_excel():
         cell.alignment = Alignment(horizontal="center", vertical="center")
 
     ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:L{len(invoices) + 1}"
+    ws.auto_filter.ref = f"A1:O{len(invoices) + 1}"
     ws.sheet_view.zoomScale = 80
 
     for idx, inv in enumerate(invoices, 1):
-        rec_dates = "\n".join([p["payment_date"] for p in inv["payments"]]) if inv["payments"] else "-"
+        inv_dt_obj = date.fromisoformat(inv["invoice_date"]) if inv["invoice_date"] else ""
+        due_dt_obj = date.fromisoformat(inv["due_date"]) if inv["due_date"] else ""
+        if len(inv["payments"]) == 1:
+            rec_dates = date.fromisoformat(inv["payments"][0]["payment_date"])
+        else:
+            rec_dates = "\n".join([p["payment_date"] for p in inv["payments"]]) if inv["payments"] else "-"
         rec_amounts = "\n".join([f"{p['received_amount']:.2f}" for p in inv["payments"]]) if inv["payments"] else "0.00"
 
         row_data = [
             idx,
-            inv["invoice_date"],
+            inv_dt_obj,
+            inv["invoice_month"],
             inv["invoice_no"],
             inv["client_name"],
+            inv["project_name"],
             inv["invoice_amount"],
             inv["payment_gap"],
-            inv["due_date"],
+            due_dt_obj,
             rec_dates,
             rec_amounts,
             inv["total_received"],
             inv["remaining_amount"],
+            inv["overdue_days"],
             inv["overdue_status"]
         ]
         ws.append(row_data)
         row_idx = idx + 1
-        ws.cell(row=row_idx, column=8).alignment = Alignment(wrap_text=True, vertical="top")
-        ws.cell(row=row_idx, column=9).alignment = Alignment(wrap_text=True, vertical="top")
+        if inv_dt_obj:
+            ws.cell(row=row_idx, column=2).number_format = "dd-mmm-yyyy"
+        if due_dt_obj:
+            ws.cell(row=row_idx, column=9).number_format = "dd-mmm-yyyy"
+        if len(inv["payments"]) == 1:
+            ws.cell(row=row_idx, column=10).number_format = "dd-mmm-yyyy"
+        ws.cell(row=row_idx, column=10).alignment = Alignment(wrap_text=True, vertical="top")
+        ws.cell(row=row_idx, column=11).alignment = Alignment(wrap_text=True, vertical="top")
 
     for col in ws.columns:
         max_len = 0
@@ -334,3 +388,150 @@ def export_excel():
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
+
+@router.get("/clients", dependencies=[Depends(verify_lumin_token)])
+def get_clients():
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        cur.execute("""
+            SELECT DISTINCT TRIM(client_name) AS client_name,
+                            TRIM(COALESCE(project_name, '')) AS project_name
+            FROM (
+                SELECT client_name, project_name FROM lumin_magesh_clients
+                UNION
+                SELECT client_name, project_name FROM lumin_magesh_invoices
+            ) combined
+            WHERE TRIM(COALESCE(client_name, '')) <> ''
+            ORDER BY client_name ASC, project_name ASC
+        """)
+        rows = cur.fetchall()
+
+        grouped = {}
+        for r in rows:
+            c = r["client_name"]
+            p = r["project_name"]
+            if c not in grouped:
+                grouped[c] = []
+            if p and p not in grouped[c]:
+                grouped[c].append(p)
+
+        return [
+            {"client_name": c, "projects": projs}
+            for c, projs in grouped.items()
+        ]
+    finally:
+        cur.close()
+        conn.close()
+
+@router.post("/clients", dependencies=[Depends(verify_lumin_token)])
+def add_client(data: ClientCreate):
+    c_name = data.client_name.strip()
+    p_name = data.project_name.strip()
+    if not c_name:
+        raise HTTPException(status_code=400, detail="Client Name is required")
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            INSERT INTO lumin_magesh_clients (client_name, project_name)
+            VALUES (%s, %s)
+            ON CONFLICT (client_name, project_name) DO NOTHING
+        """, (c_name, p_name))
+        conn.commit()
+        return {"status": "success"}
+    finally:
+        cur.close()
+        conn.close()
+
+@router.get("/client-statement", dependencies=[Depends(verify_lumin_token)])
+def get_client_statement(client: str):
+    target_client = client.strip()
+    if not target_client:
+        raise HTTPException(status_code=400, detail="Client name is required")
+
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        cur.execute("""
+            SELECT id, invoice_date, COALESCE(invoice_month, '') AS invoice_month,
+                   invoice_no, client_name, COALESCE(project_name, '') AS project_name,
+                   invoice_amount, payment_gap, due_date
+            FROM lumin_magesh_invoices
+            WHERE LOWER(TRIM(client_name)) = LOWER(%s)
+            ORDER BY invoice_date ASC, id ASC
+        """, (target_client,))
+        invoices = cur.fetchall()
+
+        inv_ids = [inv["id"] for inv in invoices]
+        payment_map = {}
+        if inv_ids:
+            cur.execute("""
+                SELECT id, invoice_id, payment_date, received_amount
+                FROM lumin_magesh_payments
+                WHERE invoice_id = ANY(%s)
+                ORDER BY payment_date ASC, id ASC
+            """, (inv_ids,))
+            for p in cur.fetchall():
+                payment_map.setdefault(p["invoice_id"], []).append({
+                    "id": p["id"],
+                    "payment_date": str(p["payment_date"]),
+                    "received_amount": float(p["received_amount"])
+                })
+
+        today = date.today()
+        total_invoiced = 0.0
+        total_received_all = 0.0
+        projects_set = []
+        items = []
+
+        for inv in invoices:
+            inv_payments = payment_map.get(inv["id"], [])
+            tot_rec = sum(p["received_amount"] for p in inv_payments)
+            inv_amt = float(inv["invoice_amount"])
+            rem = round(inv_amt - tot_rec, 2)
+            due_dt = inv["due_date"]
+
+            if rem <= 0:
+                status = "Fully Paid"
+            elif due_dt and today > due_dt:
+                status = f"Overdue ({(today - due_dt).days}d)"
+            elif tot_rec > 0:
+                status = "Partially Paid"
+            else:
+                status = "Pending"
+
+            proj = inv["project_name"].strip()
+            if proj and proj not in projects_set:
+                projects_set.append(proj)
+
+            total_invoiced += inv_amt
+            total_received_all += tot_rec
+
+            items.append({
+                "id": inv["id"],
+                "invoice_date": str(inv["invoice_date"]),
+                "invoice_month": inv["invoice_month"],
+                "invoice_no": inv["invoice_no"],
+                "project_name": proj,
+                "invoice_amount": inv_amt,
+                "payment_gap": inv["payment_gap"],
+                "due_date": str(due_dt) if due_dt else "",
+                "payments": inv_payments,
+                "total_received": round(tot_rec, 2),
+                "remaining_amount": rem,
+                "payment_status": status
+            })
+
+        return {
+            "client_name": invoices[0]["client_name"] if invoices else target_client,
+            "projects": projects_set,
+            "total_invoiced": round(total_invoiced, 2),
+            "total_received": round(total_received_all, 2),
+            "balance_due": round(total_invoiced - total_received_all, 2),
+            "invoices": items
+        }
+    finally:
+        cur.close()
+        conn.close()
