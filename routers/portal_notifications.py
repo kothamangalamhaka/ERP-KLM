@@ -233,90 +233,80 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
             try:
                 cur.execute(
                     """
-                    SELECT v.plate_no, v.chassis_no, v.serial_no, v.insurance_expiry, v.fahs_expiry,
-                           s.staff_name, s.staff_code
-                    FROM staff_odometer_vehicles v
-                    JOIN staff_odometer_staff s ON s.id = v.odo_staff_id
-                    WHERE v.is_running = TRUE
-                    ORDER BY s.staff_name ASC
+                    SELECT e.unique_id, e.name, e.plate_no, e.vehicle_status,
+                           e.iqama_expiry, e.passport_expiry, e.licence_expiry, e.health_insurance_expiry,
+                           CASE WHEN e.vehicle_status = 'Sold' THEN NULL
+                                ELSE COALESCE(vh.fahs_expiry, e.fahs_expiry) END AS fahs_expiry,
+                           CASE WHEN e.vehicle_status = 'Sold' THEN NULL
+                                ELSE COALESCE(vh.insurance_expiry, e.insurance_expiry) END AS insurance_expiry
+                    FROM employees e
+                    LEFT JOIN LATERAL (
+                        SELECT fahs_expiry, insurance_expiry
+                        FROM employee_vehicle_history
+                        WHERE employee_id = e.id AND status = 'Active'
+                        ORDER BY id DESC LIMIT 1
+                    ) vh ON TRUE
+                    WHERE e.released_date IS NULL
+                    ORDER BY e.name ASC
                     """
                 )
-                odo_rows = cur.fetchall()
-                odo_missing_items = []
-                odo_exp_groups = {}
+                emp_rows = cur.fetchall()
+                emp_exp_groups = {}
 
-                for r in odo_rows:
-                    plate = (r.get("plate_no") or "").strip() or "-"
-                    staff_lbl = f"{r.get('staff_name') or ''} ({r.get('staff_code') or ''})"
-                    miss = []
-                    if not str(r.get("chassis_no") or "").strip():
-                        miss.append("Chassis No")
-                    if not str(r.get("serial_no") or "").strip():
-                        miss.append("Serial No")
-                    if not r.get("insurance_expiry"):
-                        miss.append("Insurance Date")
-                    if not r.get("fahs_expiry"):
-                        miss.append("FAHS Date")
-                    if miss:
-                        odo_missing_items.append(
-                            {
-                                "label": f"{plate} — {staff_lbl}",
-                                "sub": f"Missing: {', '.join(miss)}",
-                                "badge": f"{len(miss)} missing",
-                                "badge_type": "warning",
-                            }
-                        )
+                emp_doc_defs = [
+                    ("IQAMA", "iqama_expiry", True),
+                    ("Passport", "passport_expiry", False),
+                    ("Licence", "licence_expiry", True),
+                    ("Health Insurance", "health_insurance_expiry", False),
+                    ("Vehicle FAHS", "fahs_expiry", True),
+                    ("Vehicle Insurance", "insurance_expiry", True),
+                ]
 
-                    for doc_lbl, raw_dt in [("Insurance", r.get("insurance_expiry")), ("FAHS", r.get("fahs_expiry"))]:
-                        dt = parse_flex_date(raw_dt)
+                for r in emp_rows:
+                    emp_lbl = f"{r.get('name') or '-'} ({r.get('unique_id') or '-'})"
+                    plate = (r.get("plate_no") or "").strip()
+                    for doc_lbl, field_key, is_urgent_type in emp_doc_defs:
+                        dt = parse_flex_date(r.get(field_key))
                         if dt is None:
                             continue
                         dl = (dt - today).days
                         if dl <= days:
                             b_txt, b_type = fmt_expiry_badge(dl)
-                            odo_exp_groups.setdefault(doc_lbl, []).append(
+                            item_title = f"{plate} — {r.get('name') or '-'}" if ("Vehicle" in doc_lbl and plate) else emp_lbl
+                            emp_exp_groups.setdefault(doc_lbl, []).append(
                                 {
-                                    "label": plate,
-                                    "sub": f"{staff_lbl} | {dt.strftime('%d-%b-%Y')}",
+                                    "label": item_title,
+                                    "sub": f"Expiry: {dt.strftime('%d-%b-%Y')}",
                                     "badge": b_txt,
                                     "badge_type": b_type,
                                 }
                             )
-                            urgent_expiries.append(
-                                {
-                                    "module": "Staff Odometer",
-                                    "doc_type": doc_lbl,
-                                    "title": f"{plate} ({doc_lbl})",
-                                    "days_left": dl,
-                                    "badge": b_txt,
-                                    "severity": b_type,
-                                    "url": "/Office_staff_directory/staff_equipment_odo_meter/expiry_tracker.html",
-                                }
-                            )
+                            if is_urgent_type:
+                                short_doc = doc_lbl.replace("Vehicle ", "").replace("IQAMA", "Iqama")
+                                urgent_expiries.append(
+                                    {
+                                        "module": "Employee Tracker",
+                                        "doc_type": short_doc,
+                                        "title": f"{plate or r.get('name') or '-'} ({short_doc})",
+                                        "days_left": dl,
+                                        "badge": b_txt,
+                                        "severity": b_type,
+                                        "url": "/Office_staff_directory/Employee_Tracker/Dashboard/EMP_EXP.html",
+                                    }
+                                )
 
-                if odo_missing_items:
-                    notifications.append(
-                        {
-                            "id": "odo_missing",
-                            "title": f"Staff Odometer: Missing Specs / Expiry Dates ({len(odo_missing_items)})",
-                            "summary": "Running vehicles missing Chassis, Serial, or Expiry dates",
-                            "severity": "warning",
-                            "count": len(odo_missing_items),
-                            "url": "/Office_staff_directory/staff_equipment_odo_meter/expiry_tracker.html",
-                            "items": odo_missing_items,
-                        }
-                    )
-                for doc_lbl, grp_items in odo_exp_groups.items():
+                for doc_lbl, grp_items in emp_exp_groups.items():
                     if grp_items:
                         has_crit = any(i["badge_type"] == "critical" for i in grp_items)
+                        slug = re.sub(r"[^a-z0-9]+", "_", doc_lbl.lower()).strip("_")
                         notifications.append(
                             {
-                                "id": f"odo_exp_{doc_lbl.lower()}",
-                                "title": f"Staff Odometer: {doc_lbl} Expiry ({len(grp_items)})",
-                                "summary": f"Staff Odometer {doc_lbl} expired or expiring soon",
+                                "id": f"emp_exp_{slug}",
+                                "title": f"Employee Tracker: {doc_lbl} Expiry ({len(grp_items)})",
+                                "summary": f"Expired or expiring soon ({doc_lbl}) in EMP_EXP",
                                 "severity": "critical" if has_crit else "warning",
                                 "count": len(grp_items),
-                                "url": "/Office_staff_directory/staff_equipment_odo_meter/expiry_tracker.html",
+                                "url": "/Office_staff_directory/Employee_Tracker/Dashboard/EMP_EXP.html",
                                 "items": grp_items,
                             }
                         )

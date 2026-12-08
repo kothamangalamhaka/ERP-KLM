@@ -480,11 +480,194 @@ def recognize_odometer(payload: RecognizePayload, user=Depends(verify_jwt)):
     }
 
 
+def sync_odometer_from_employees(cur):
+    cur.execute(
+        """
+        SELECT id, unique_id, name, mobile, vehicle_model, plate_no, chassis_no,
+               serial_no, vehicle_purchase_date, vehicle_sold_date, vehicle_status, released_date
+        FROM employees
+        ORDER BY id ASC
+        """
+    )
+    emp_rows = cur.fetchall()
+    cur.execute("SELECT id, employee_id, staff_code FROM staff_odometer_staff")
+    odo_by_emp = {}
+    odo_by_code = {}
+    for s in cur.fetchall():
+        if s.get("employee_id"):
+            odo_by_emp[s["employee_id"]] = s["id"]
+        if s.get("staff_code"):
+            odo_by_code[str(s["staff_code"]).strip().upper()] = s["id"]
+
+    cur.execute(
+        """
+        SELECT employee_id, vehicle_model, plate_no, chassis_no, serial_no,
+               purchase_date, sold_date, status
+        FROM employee_vehicle_history
+        WHERE plate_no IS NOT NULL AND TRIM(plate_no) <> ''
+        ORDER BY COALESCE(purchase_date, '1970-01-01'::date) ASC, id ASC
+        """
+    )
+    hist_by_emp = {}
+    for h in cur.fetchall():
+        hist_by_emp.setdefault(h["employee_id"], []).append(h)
+
+    for e in emp_rows:
+        emp_id = e["id"]
+        code = (e.get("unique_id") or f"EMP-{emp_id}").strip()
+        name = (e.get("name") or "").strip()
+        mob = (e.get("mobile") or "").strip() or None
+        plate = (e.get("plate_no") or "").strip()
+        v_model = (e.get("vehicle_model") or "").strip()
+        is_released = e.get("released_date") is not None or str(e.get("vehicle_status") or "").strip().lower() == "sold"
+        emp_hist = hist_by_emp.get(emp_id, [])
+
+        odo_sid = odo_by_emp.get(emp_id) or odo_by_code.get(code.upper())
+        if not odo_sid:
+            if not plate and not v_model and not emp_hist:
+                continue
+            cur.execute(
+                """
+                INSERT INTO staff_odometer_staff (employee_id, staff_code, staff_name, mobile_no)
+                VALUES (%s, %s, %s, %s)
+                RETURNING id
+                """,
+                (emp_id, code, name, mob),
+            )
+            odo_sid = cur.fetchone()["id"]
+            odo_by_emp[emp_id] = odo_sid
+        else:
+            cur.execute(
+                """
+                UPDATE staff_odometer_staff
+                SET employee_id = %s, staff_code = %s, staff_name = %s, mobile_no = %s
+                WHERE id = %s
+                """,
+                (emp_id, code, name, mob, odo_sid),
+            )
+
+        if is_released:
+            end_dt = e.get("released_date") or e.get("vehicle_sold_date") or date.today()
+            cur.execute(
+                """
+                UPDATE staff_odometer_vehicles
+                SET is_running = FALSE, end_date = COALESCE(end_date, %s)
+                WHERE odo_staff_id = %s AND is_running = TRUE
+                """,
+                (end_dt, odo_sid),
+            )
+        elif plate:
+            cur.execute(
+                """
+                SELECT id FROM staff_odometer_vehicles
+                WHERE odo_staff_id = %s AND UPPER(TRIM(COALESCE(plate_no, ''))) = UPPER(TRIM(%s))
+                ORDER BY id DESC LIMIT 1
+                """,
+                (odo_sid, plate),
+            )
+            match_v = cur.fetchone()
+            if match_v:
+                cur.execute(
+                    """
+                    UPDATE staff_odometer_vehicles
+                    SET is_running = FALSE, end_date = COALESCE(end_date, %s)
+                    WHERE odo_staff_id = %s AND is_running = TRUE AND id <> %s
+                    """,
+                    (date.today(), odo_sid, match_v["id"]),
+                )
+                cur.execute(
+                    """
+                    UPDATE staff_odometer_vehicles
+                    SET vehicle_type = COALESCE(NULLIF(%s, ''), vehicle_type),
+                        chassis_no = COALESCE(NULLIF(%s, ''), chassis_no),
+                        serial_no = COALESCE(NULLIF(%s, ''), serial_no),
+                        is_running = TRUE,
+                        end_date = NULL
+                    WHERE id = %s
+                    """,
+                    (v_model, (e.get("chassis_no") or "").strip(), (e.get("serial_no") or "").strip(), match_v["id"]),
+                )
+            else:
+                cur.execute(
+                    """
+                    UPDATE staff_odometer_vehicles
+                    SET is_running = FALSE, end_date = COALESCE(end_date, %s)
+                    WHERE odo_staff_id = %s AND is_running = TRUE
+                    """,
+                    (date.today(), odo_sid),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO staff_odometer_vehicles (
+                        odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, serial_no,
+                        start_date, start_hmr, is_running
+                    )
+                    VALUES (%s, %s, 'Petrol', %s, %s, %s, %s, 0, TRUE)
+                    """,
+                    (
+                        odo_sid,
+                        v_model or "-",
+                        plate,
+                        (e.get("chassis_no") or "").strip() or None,
+                        (e.get("serial_no") or "").strip() or None,
+                        e.get("vehicle_purchase_date") or date.today(),
+                    ),
+                )
+
+        for hv in emp_hist:
+            h_plate = (hv.get("plate_no") or "").strip()
+            if not h_plate:
+                continue
+            h_running = str(hv.get("status") or "").strip().lower() == "active" and not is_released
+            cur.execute(
+                """
+                SELECT id FROM staff_odometer_vehicles
+                WHERE odo_staff_id = %s AND UPPER(TRIM(COALESCE(plate_no, ''))) = UPPER(TRIM(%s))
+                ORDER BY id DESC LIMIT 1
+                """,
+                (odo_sid, h_plate),
+            )
+            hv_row = cur.fetchone()
+            if hv_row:
+                cur.execute(
+                    """
+                    UPDATE staff_odometer_vehicles
+                    SET start_date = COALESCE(%s, start_date),
+                        end_date = CASE WHEN %s THEN NULL ELSE COALESCE(%s, end_date) END,
+                        is_running = %s
+                    WHERE id = %s
+                    """,
+                    (hv.get("purchase_date"), h_running, hv.get("sold_date"), h_running, hv_row["id"]),
+                )
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO staff_odometer_vehicles (
+                        odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, serial_no,
+                        start_date, end_date, start_hmr, is_running
+                    )
+                    VALUES (%s, %s, 'Petrol', %s, %s, %s, %s, %s, 0, %s)
+                    """,
+                    (
+                        odo_sid,
+                        (hv.get("vehicle_model") or "").strip() or "-",
+                        h_plate,
+                        (hv.get("chassis_no") or "").strip() or None,
+                        (hv.get("serial_no") or "").strip() or None,
+                        hv.get("purchase_date") or date.today(),
+                        None if h_running else hv.get("sold_date"),
+                        h_running,
+                    ),
+                )
+
+
 @router.get("/staff-options")
 def get_staff_options(user=Depends(verify_jwt)):
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
+            sync_odometer_from_employees(cur)
+            conn.commit()
             cur.execute(
                 """
                 SELECT id, unique_id, name, mobile, vehicle_model, plate_no, chassis_no,
@@ -520,9 +703,7 @@ def get_staff_options(user=Depends(verify_jwt)):
                 SELECT id, odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, serial_no,
                        start_hmr, is_running,
                        TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date,
-                       TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date,
-                       TO_CHAR(insurance_expiry, 'YYYY-MM-DD') AS insurance_expiry,
-                       TO_CHAR(fahs_expiry, 'YYYY-MM-DD') AS fahs_expiry
+                       TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date
                 FROM staff_odometer_vehicles
                 ORDER BY is_running DESC, start_date DESC, id DESC
                 """
@@ -1053,6 +1234,8 @@ def get_matrix(
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
+            sync_odometer_from_employees(cur)
+            conn.commit()
             staff_sql = """
                 SELECT id, employee_id, staff_code, staff_name, mobile_no
                 FROM staff_odometer_staff
@@ -1073,6 +1256,11 @@ def get_matrix(
             cur.execute(staff_sql, params)
             staff_rows = cur.fetchall()
 
+            import calendar
+            p_start = datetime.strptime(months[0] + "-01", "%Y-%m-%d").date()
+            y_end, m_end = map(int, months[-1].split("-"))
+            p_end = date(y_end, m_end, calendar.monthrange(y_end, m_end)[1])
+
             cur.execute(
                 """
                 SELECT id, odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, start_date, end_date, is_running
@@ -1083,8 +1271,14 @@ def get_matrix(
             veh_rows = cur.fetchall()
             veh_map = {}
             for v in veh_rows:
-                start_lbl = format_period_date(v.get("start_date"))
-                end_lbl = "Running" if v.get("is_running") else format_period_date(v.get("end_date"))
+                v_start = v.get("start_date")
+                v_end = v.get("end_date")
+                if v_start and v_start > p_end:
+                    continue
+                if not v.get("is_running") and v_end and v_end < p_start:
+                    continue
+                start_lbl = format_period_date(v_start)
+                end_lbl = "Running" if v.get("is_running") else format_period_date(v_end)
                 period_str = f"{start_lbl} - {end_lbl}" if start_lbl else end_lbl
                 veh_map.setdefault(v["odo_staff_id"], []).append(
                     {
@@ -1397,78 +1591,6 @@ def export_matrix(
     ws.auto_filter.ref = f"A2:{get_column_letter(total_cols)}{max(len(rows) + 2, 2)}"
     ws.sheet_view.zoomScale = 80
 
-    ws_exp = wb.create_sheet(title="Vehicle Expiries")
-    exp_data = get_vehicle_expiries(user=user)["rows"]
-    exp_headers = [
-        "Staff Code",
-        "Staff Name",
-        "Mobile No",
-        "Vehicle Type",
-        "Plate No",
-        "Chassis No",
-        "Serial No",
-        "Insurance Expiry",
-        "Ins. Days Left",
-        "FAHS Expiry",
-        "FAHS Days Left",
-        "Status",
-    ]
-    for idx, h in enumerate(exp_headers, start=1):
-        c = ws_exp.cell(row=1, column=idx, value=h)
-        c.fill = header_fill
-        c.font = header_font
-        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-        c.border = thin_border
-    ws_exp.row_dimensions[1].height = 24
-
-    today_dt = date.today()
-    for r_i, er in enumerate(exp_data, start=2):
-        ins_dt = datetime.strptime(er["insurance_expiry"], "%Y-%m-%d").date() if er.get("insurance_expiry") else None
-        fahs_dt = datetime.strptime(er["fahs_expiry"], "%Y-%m-%d").date() if er.get("fahs_expiry") else None
-        ins_days = (ins_dt - today_dt).days if ins_dt else None
-        fahs_days = (fahs_dt - today_dt).days if fahs_dt else None
-        day_vals = [d for d in (ins_days, fahs_days) if d is not None]
-        if not day_vals:
-            status_lbl = "Not Set"
-        elif min(day_vals) < 0:
-            status_lbl = "Expired"
-        elif min(day_vals) <= 30:
-            status_lbl = "Expiring Soon"
-        else:
-            status_lbl = "Valid"
-
-        er_vals = [
-            sanitize_excel_cell(er.get("staff_code")),
-            sanitize_excel_cell(er.get("staff_name")),
-            sanitize_excel_cell(er.get("mobile_no") or "-"),
-            sanitize_excel_cell(er.get("vehicle_type") or "-"),
-            sanitize_excel_cell(er.get("plate_no") or "-"),
-            sanitize_excel_cell(er.get("chassis_no") or "-"),
-            sanitize_excel_cell(er.get("serial_no") or "-"),
-            ins_dt or "-",
-            ins_days if ins_days is not None else "-",
-            fahs_dt or "-",
-            fahs_days if fahs_days is not None else "-",
-            status_lbl,
-        ]
-        for c_i, val in enumerate(er_vals, start=1):
-            c = ws_exp.cell(row=r_i, column=c_i, value=val)
-            c.border = thin_border
-            if c_i in (8, 10) and isinstance(val, date):
-                c.number_format = "dd-mmm-yyyy"
-                c.alignment = Alignment(horizontal="center", vertical="center")
-            elif c_i in (1, 9, 11, 12):
-                c.alignment = Alignment(horizontal="center", vertical="center")
-            else:
-                c.alignment = Alignment(vertical="center")
-
-    exp_widths = [14, 24, 16, 18, 15, 20, 18, 16, 14, 16, 14, 15]
-    for idx, w in enumerate(exp_widths, start=1):
-        ws_exp.column_dimensions[get_column_letter(idx)].width = w
-    ws_exp.freeze_panes = "A2"
-    ws_exp.auto_filter.ref = f"A1:L{max(len(exp_data) + 1, 1)}"
-    ws_exp.sheet_view.zoomScale = 80
-
     output = io.BytesIO()
     wb.save(output)
     output.seek(0)
@@ -1595,9 +1717,7 @@ def update_staff_details(staff_id: int, payload: UpdateStaffPayload, user=Depend
                         chassis_no = %s,
                         serial_no = %s,
                         start_date = COALESCE(%s, start_date),
-                        start_hmr = COALESCE(%s, start_hmr),
-                        insurance_expiry = %s,
-                        fahs_expiry = %s
+                        start_hmr = COALESCE(%s, start_hmr)
                     WHERE id = %s AND odo_staff_id = %s
                     """,
                     (
@@ -1608,8 +1728,6 @@ def update_staff_details(staff_id: int, payload: UpdateStaffPayload, user=Depend
                         (payload.serial_no or "").strip() or None,
                         start_dt,
                         payload.start_hmr,
-                        ins_exp,
-                        fahs_exp,
                         payload.vehicle_id,
                         staff_id,
                     ),
@@ -1679,14 +1797,16 @@ def get_staff_card(
 
             cur.execute(
                 """
-                SELECT id, vehicle_type, plate_no, chassis_no, serial_no, is_running,
-                       TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date,
-                       TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date,
-                       TO_CHAR(insurance_expiry, 'YYYY-MM-DD') AS insurance_expiry,
-                       TO_CHAR(fahs_expiry, 'YYYY-MM-DD') AS fahs_expiry
-                FROM staff_odometer_vehicles
-                WHERE odo_staff_id = %s
-                ORDER BY start_date ASC, id ASC
+                SELECT v.id, v.vehicle_type, v.plate_no, v.chassis_no, v.serial_no, v.is_running,
+                       TO_CHAR(v.start_date, 'YYYY-MM-DD') AS start_date,
+                       TO_CHAR(v.end_date, 'YYYY-MM-DD') AS end_date,
+                       CASE WHEN v.is_running THEN TO_CHAR(e.insurance_expiry, 'YYYY-MM-DD') ELSE NULL END AS insurance_expiry,
+                       CASE WHEN v.is_running THEN TO_CHAR(e.fahs_expiry, 'YYYY-MM-DD') ELSE NULL END AS fahs_expiry
+                FROM staff_odometer_vehicles v
+                JOIN staff_odometer_staff s ON s.id = v.odo_staff_id
+                LEFT JOIN employees e ON e.id = s.employee_id
+                WHERE v.odo_staff_id = %s
+                ORDER BY v.start_date ASC, v.id ASC
                 """,
                 (staff_id,),
             )

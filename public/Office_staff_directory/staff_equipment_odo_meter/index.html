@@ -689,36 +689,7 @@
           >
             + Monthly Data
           </button>
-          <button
-            type="button"
-            class="r-btn r-btn-success"
-            onclick="openAddStaffModal()"
-          >
-            + Add Staff
-          </button>
-          <button
-            type="button"
-            class="r-btn r-btn-warn"
-            onclick="openReplaceModal()"
-          >
-            🔄 Replace EQ
-          </button>
-          <button
-            type="button"
-            class="r-btn r-btn-danger"
-            onclick="openReleaseModal()"
-          >
-            🔓 Release EQ
-          </button>
-          <button
-            type="button"
-            class="r-btn r-btn-success"
-            onclick="openNewEqModal()"
-          >
-            ➕ New EQ
-          </button>
           <a href="./fuel_statement.html" class="r-btn">⛽ Fuel Statements</a>
-          <a href="./expiry_tracker.html" class="r-btn">⏰ Expiry Tracker</a>
           <button type="button" class="r-btn" onclick="exportExcel()">
             📊 Export
           </button>
@@ -1303,12 +1274,6 @@
       <button type="button" class="ctx-item" onclick="ctxViewCard()">
         🃏 View as Card
       </button>
-      <button type="button" class="ctx-item" onclick="ctxEditStaff()">
-        ✏️ Edit Staff
-      </button>
-      <button type="button" class="ctx-item danger" onclick="ctxDeleteStaff()">
-        🗑️ Delete Staff
-      </button>
     </div>
 
     <!-- Edit Staff Modal -->
@@ -1821,7 +1786,7 @@
             });
 
             return `<tr>
-              <td class="sticky-col sc-1" style="cursor:context-menu" oncontextmenu="openStaffMenu(event, ${row.staff_id})" title="Right-click for Card / Edit / Delete"><strong>${escapeHtml(row.staff_code)}</strong></td>
+              <td class="sticky-col sc-1" style="cursor:context-menu" oncontextmenu="openStaffMenu(event, ${row.staff_id})" title="Right-click to View Card"><strong>${escapeHtml(row.staff_code)}</strong></td>
               <td class="sticky-col sc-2">${escapeHtml(row.staff_name)}</td>
               <td class="veh-cell">${vTypes}</td>
               <td class="veh-cell">${plates}</td>
@@ -2330,10 +2295,7 @@
         e.preventDefault();
         e.stopPropagation();
         ctxStaffId = staffId;
-        const menu = document.getElementById("staffCtxMenu");
-        menu.style.left = `${Math.min(e.clientX, window.innerWidth - 190)}px`;
-        menu.style.top = `${Math.min(e.clientY, window.innerHeight - 130)}px`;
-        menu.style.display = "block";
+        ctxViewCard();
       }
 
       function ctxEditStaff() {
