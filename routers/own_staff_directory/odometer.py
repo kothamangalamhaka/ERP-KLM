@@ -5,16 +5,19 @@ import json
 import uuid
 import base64
 import urllib.request
+import csv
+import difflib
 from datetime import datetime, date
-from typing import Optional
+from typing import Optional, List
 
 import jwt
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel
-from fastapi import APIRouter, HTTPException, Header, Depends, Query
+from fastapi import APIRouter, HTTPException, Header, Depends, Query, UploadFile, File, Form
 from fastapi.responses import Response
 import openpyxl
+from pypdf import PdfReader
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
@@ -28,6 +31,7 @@ JWT_ALGO = "HS256"
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 UPLOAD_DIR = os.path.join(BASE_DIR, "public", "uploads", "Staff_Odometer")
+FUEL_STATEMENT_UPLOAD_DIR = os.path.join(BASE_DIR, "public", "uploads", "odometer", "fuelstatement")
 
 
 def get_db_connection():
@@ -949,7 +953,11 @@ def save_monthly_reading(payload: MonthlyReadingPayload, user=Depends(verify_jwt
                 raise HTTPException(status_code=404, detail="Vehicle not found for selected staff.")
 
             cur.execute(
-                "SELECT id, photo_path FROM staff_odometer_monthly_logs WHERE vehicle_id = %s AND month_ym = %s",
+                """
+                SELECT id, photo_path, fuel_amount, avg_fuel_rate, fuel_cost
+                FROM staff_odometer_monthly_logs
+                WHERE vehicle_id = %s AND month_ym = %s
+                """,
                 (payload.vehicle_id, ym),
             )
             existing = cur.fetchone()
@@ -961,6 +969,8 @@ def save_monthly_reading(payload: MonthlyReadingPayload, user=Depends(verify_jwt
                 final_photo = None
 
             if existing:
+                eff_fuel = fuel_amt if fuel_amt > 0 else float(existing.get("fuel_amount") or 0)
+                eff_mileage = round(distance_covered / eff_fuel, 2) if eff_fuel > 0 else 0.0
                 cur.execute(
                     """
                     UPDATE staff_odometer_monthly_logs
@@ -980,8 +990,8 @@ def save_monthly_reading(payload: MonthlyReadingPayload, user=Depends(verify_jwt
                         payload.hmr_start,
                         payload.hmr_end,
                         distance_covered,
-                        fuel_amt,
-                        mileage_earned,
+                        eff_fuel,
+                        eff_mileage,
                         payload.ai_reading,
                         bool(payload.ai_mismatch_ack),
                         final_photo,
@@ -1091,7 +1101,7 @@ def get_matrix(
             cur.execute(
                 """
                 SELECT l.odo_staff_id, l.vehicle_id, l.month_ym, l.hmr_start, l.hmr_end,
-                       l.distance_covered, l.fuel_amount, l.mileage_earned,
+                       l.distance_covered, l.fuel_amount, l.avg_fuel_rate, l.fuel_cost, l.mileage_earned,
                        l.ai_reading, l.photo_path, l.remarks,
                        v.plate_no, v.start_date, v.id AS v_order
                 FROM staff_odometer_monthly_logs l
@@ -1113,6 +1123,8 @@ def get_matrix(
                         "hmr_end": float(l["hmr_end"] or 0),
                         "distance_covered": float(l["distance_covered"] or 0),
                         "fuel_amount": float(l["fuel_amount"] or 0),
+                        "avg_fuel_rate": float(l.get("avg_fuel_rate") or 0),
+                        "fuel_cost": float(l.get("fuel_cost") or 0),
                         "mileage_earned": float(l["mileage_earned"] or 0),
                         "ai_reading": float(l["ai_reading"]) if l.get("ai_reading") is not None else None,
                         "photo_path": l.get("photo_path"),
@@ -1125,12 +1137,14 @@ def get_matrix(
                 sid = s["id"]
                 total_dist = 0.0
                 total_fuel = 0.0
+                total_fuel_cost = 0.0
                 month_data = {}
                 for ym in months:
                     entries = log_map.get((sid, ym), [])
                     for e in entries:
                         total_dist += e["distance_covered"]
                         total_fuel += e["fuel_amount"]
+                        total_fuel_cost += e["fuel_cost"]
                     month_data[ym] = entries
 
                 avg_mileage = round(total_dist / total_fuel, 2) if total_fuel > 0 else 0.0
@@ -1144,6 +1158,7 @@ def get_matrix(
                         "months": month_data,
                         "total_distance": round(total_dist, 2),
                         "total_fuel": round(total_fuel, 2),
+                        "total_fuel_cost": round(total_fuel_cost, 2),
                         "avg_mileage": avg_mileage,
                     }
                 )
@@ -1182,29 +1197,28 @@ def export_matrix(
 
     grand_dist = round(sum(r["total_distance"] for r in rows), 2)
     grand_fuel = round(sum(r["total_fuel"] for r in rows), 2)
+    grand_cost = round(sum(r.get("total_fuel_cost", 0) for r in rows), 2)
     grand_avg = round(grand_dist / grand_fuel, 2) if grand_fuel > 0 else 0.0
     active_vehs = sum(1 for r in rows if any(v.get("is_running") for v in (r.get("vehicles") or [])))
 
     ws_sum.cell(row=1, column=1, value=f"Staff Equipment Odometer - Summarised Report ({from_ym} to {to_ym})")
-    ws_sum.merge_cells("A1:I1")
+    ws_sum.merge_cells("A1:J1")
     ws_sum["A1"].font = Font(name="Calibri", size=13, bold=True, color="FFFFFF")
     ws_sum["A1"].fill = header_fill
     ws_sum["A1"].alignment = Alignment(horizontal="center", vertical="center")
     ws_sum.row_dimensions[1].height = 26
 
-    kpis = [
-        ("Total Staff", len(rows), "Active Vehicles", active_vehs, "Total Distance (KM)", grand_dist, "Total Fuel", grand_fuel, "Overall Avg Mileage", grand_avg),
-    ]
     ws_sum.cell(row=3, column=1, value="Total Staff").font = bold_font
     ws_sum.cell(row=3, column=2, value=len(rows))
     ws_sum.cell(row=3, column=3, value="Active Vehicles").font = bold_font
     ws_sum.cell(row=3, column=4, value=active_vehs)
     ws_sum.cell(row=3, column=5, value="Total Distance (KM)").font = bold_font
     ws_sum.cell(row=3, column=6, value=grand_dist).number_format = "#,##0.00"
-    ws_sum.cell(row=3, column=7, value="Total Fuel").font = bold_font
+    ws_sum.cell(row=3, column=7, value="Total Fuel (L)").font = bold_font
     ws_sum.cell(row=3, column=8, value=grand_fuel).number_format = "#,##0.00"
-    ws_sum.cell(row=3, column=9, value=f"Avg Mileage: {grand_avg:.2f}").font = bold_font
-    for c_i in range(1, 10):
+    ws_sum.cell(row=3, column=9, value="Total Fuel Cost").font = bold_font
+    ws_sum.cell(row=3, column=10, value=grand_cost).number_format = "#,##0.00"
+    for c_i in range(1, 11):
         cell = ws_sum.cell(row=3, column=c_i)
         cell.fill = total_fill
         cell.border = thin_border
@@ -1220,6 +1234,7 @@ def export_matrix(
         "Vehicles Used",
         "Total Distance Covered",
         "Total Fuel",
+        "Total Fuel Cost",
         "Average Mileage c/f",
     ]
     for idx, h in enumerate(sum_headers, start=1):
@@ -1244,6 +1259,7 @@ def export_matrix(
             len(vehs),
             item["total_distance"],
             item["total_fuel"],
+            item.get("total_fuel_cost", 0),
             item["avg_mileage"],
         ]
         for c_i, val in enumerate(vals, start=1):
@@ -1258,7 +1274,7 @@ def export_matrix(
                 c.alignment = Alignment(vertical="center")
 
     gt_row = len(rows) + 6
-    gt_vals = ["", "GRAND TOTAL", "", "", "", sum(len(r.get("vehicles") or []) for r in rows), grand_dist, grand_fuel, grand_avg]
+    gt_vals = ["", "GRAND TOTAL", "", "", "", sum(len(r.get("vehicles") or []) for r in rows), grand_dist, grand_fuel, grand_cost, grand_avg]
     for c_i, val in enumerate(gt_vals, start=1):
         c = ws_sum.cell(row=gt_row, column=c_i, value=val)
         c.fill = total_fill
@@ -1270,11 +1286,11 @@ def export_matrix(
         elif c_i == 6:
             c.alignment = Alignment(horizontal="center", vertical="center")
 
-    sum_widths = [14, 24, 20, 16, 13, 14, 22, 16, 20]
+    sum_widths = [14, 24, 20, 16, 13, 14, 22, 16, 18, 20]
     for idx, w in enumerate(sum_widths, start=1):
         ws_sum.column_dimensions[get_column_letter(idx)].width = w
     ws_sum.freeze_panes = "A6"
-    ws_sum.auto_filter.ref = f"A5:I{max(len(rows) + 5, 5)}"
+    ws_sum.auto_filter.ref = f"A5:J{max(len(rows) + 5, 5)}"
     ws_sum.sheet_view.zoomScale = 80
 
     ws = wb.create_sheet(title="Odometer Matrix")
@@ -1297,10 +1313,16 @@ def export_matrix(
         ws.cell(row=2, column=col + 3, value="Fuel")
 
         ws.cell(row=1, column=col + 4, value=f"{m_label}")
-        ws.cell(row=2, column=col + 4, value="Mileage Earned")
-        col += 5
+        ws.cell(row=2, column=col + 4, value="Avg Fuel Rate")
 
-    summary_headers = ["Total Distance Covered", "Total Fuel", "Average Mileage c/f"]
+        ws.cell(row=1, column=col + 5, value=f"{m_label}")
+        ws.cell(row=2, column=col + 5, value="Fuel Cost")
+
+        ws.cell(row=1, column=col + 6, value=f"{m_label}")
+        ws.cell(row=2, column=col + 6, value="Mileage")
+        col += 7
+
+    summary_headers = ["Total Distance Covered", "Total Fuel", "Total Fuel Cost", "Average Mileage c/f"]
     for title in summary_headers:
         ws.cell(row=1, column=col, value=title)
         ws.merge_cells(start_row=1, start_column=col, end_row=2, end_column=col)
@@ -1335,18 +1357,28 @@ def export_matrix(
             entries = item["months"].get(ym) or []
             if len(entries) == 1:
                 m = entries[0]
-                row_vals.extend([m["hmr_start"], m["hmr_end"], m["distance_covered"], m["fuel_amount"], m["mileage_earned"]])
+                row_vals.extend([
+                    m["hmr_start"],
+                    m["hmr_end"],
+                    m["distance_covered"],
+                    m["fuel_amount"],
+                    m.get("avg_fuel_rate", 0),
+                    m.get("fuel_cost", 0),
+                    m["mileage_earned"],
+                ])
             elif len(entries) > 1:
                 row_vals.extend([
                     "\n".join(f"{e['hmr_start']:.2f}" for e in entries),
                     "\n".join(f"{e['hmr_end']:.2f}" for e in entries),
                     "\n".join(f"{e['distance_covered']:.2f}" for e in entries),
                     "\n".join(f"{e['fuel_amount']:.2f}" for e in entries),
+                    "\n".join(f"{e.get('avg_fuel_rate', 0):.2f}" for e in entries),
+                    "\n".join(f"{e.get('fuel_cost', 0):.2f}" for e in entries),
                     "\n".join(f"{e['mileage_earned']:.2f}" for e in entries),
                 ])
             else:
-                row_vals.extend(["", "", "", "", ""])
-        row_vals.extend([item["total_distance"], item["total_fuel"], item["avg_mileage"]])
+                row_vals.extend(["", "", "", "", "", "", ""])
+        row_vals.extend([item["total_distance"], item["total_fuel"], item.get("total_fuel_cost", 0), item["avg_mileage"]])
 
         for c_idx, val in enumerate(row_vals, start=1):
             c = ws.cell(row=r_idx, column=c_idx, value=val)
@@ -1667,7 +1699,7 @@ def get_staff_card(
             cur.execute(
                 """
                 SELECT l.month_ym, v.plate_no, l.hmr_start, l.hmr_end,
-                       l.distance_covered, l.fuel_amount, l.mileage_earned
+                       l.distance_covered, l.fuel_amount, l.avg_fuel_rate, l.fuel_cost, l.mileage_earned
                 FROM staff_odometer_monthly_logs l
                 JOIN staff_odometer_vehicles v ON v.id = l.vehicle_id
                 WHERE l.odo_staff_id = %s AND l.month_ym = ANY(%s)
@@ -1678,14 +1710,18 @@ def get_staff_card(
             logs = cur.fetchall()
             total_dist = 0.0
             total_fuel = 0.0
+            total_fuel_cost = 0.0
             for l in logs:
                 l["hmr_start"] = float(l["hmr_start"] or 0)
                 l["hmr_end"] = float(l["hmr_end"] or 0)
                 l["distance_covered"] = float(l["distance_covered"] or 0)
                 l["fuel_amount"] = float(l["fuel_amount"] or 0)
+                l["avg_fuel_rate"] = float(l.get("avg_fuel_rate") or 0)
+                l["fuel_cost"] = float(l.get("fuel_cost") or 0)
                 l["mileage_earned"] = float(l["mileage_earned"] or 0)
                 total_dist += l["distance_covered"]
                 total_fuel += l["fuel_amount"]
+                total_fuel_cost += l["fuel_cost"]
 
             avg_mileage = round(total_dist / total_fuel, 2) if total_fuel > 0 else 0.0
             return {
@@ -1696,10 +1732,903 @@ def get_staff_card(
                 "summary": {
                     "total_distance": round(total_dist, 2),
                     "total_fuel": round(total_fuel, 2),
+                    "total_fuel_cost": round(total_fuel_cost, 2),
                     "avg_mileage": avg_mileage,
                     "from_ym": from_ym,
                     "to_ym": to_ym,
                 },
             }
+    finally:
+        conn.close()
+
+
+AR_TO_EN_PLATE = {
+    "ا": "A", "أ": "A", "إ": "A", "آ": "A",
+    "ب": "B",
+    "ح": "J",
+    "د": "D",
+    "ر": "R",
+    "س": "S",
+    "ص": "X",
+    "ط": "T",
+    "ع": "E",
+    "ق": "G",
+    "ك": "K",
+    "ل": "L",
+    "م": "Z",
+    "ن": "N",
+    "ه": "H", "هـ": "H",
+    "و": "U",
+    "ى": "V", "ي": "V",
+}
+
+
+def translate_saudi_plate(raw: str) -> dict:
+    s = (raw or "").strip()
+    digits = "".join(re.findall(r"\d+", s))
+    en_letters = "".join(re.findall(r"[A-Za-z]+", s)).upper()
+    ar_chars = [ch for ch in s if ch in AR_TO_EN_PLATE]
+    ar_en = "".join(AR_TO_EN_PLATE[ch] for ch in ar_chars)
+    ar_en_rev = ar_en[::-1]
+    if en_letters and digits:
+        display = f"{digits} {en_letters}"
+    elif ar_en and digits:
+        display = f"{digits} {ar_en}"
+    else:
+        display = s
+    return {
+        "display": display,
+        "digits": digits,
+        "letters": en_letters or ar_en,
+        "letters_rev": ar_en_rev if ar_en else en_letters,
+    }
+
+
+def match_vehicle_by_plate(raw_plate: str, vehicles: list) -> Optional[dict]:
+    info = translate_saudi_plate(raw_plate)
+    digits = info["digits"]
+    letters = info["letters"]
+    letters_rev = info["letters_rev"]
+    norm_candidates = set()
+    if digits and letters:
+        norm_candidates.add(f"{digits}{letters}")
+    if digits and letters_rev:
+        norm_candidates.add(f"{digits}{letters_rev}")
+
+    veh_index = []
+    for v in vehicles:
+        vp = (v.get("plate_no") or "").strip()
+        v_digits = "".join(re.findall(r"\d+", vp))
+        v_letters = "".join(re.findall(r"[A-Za-z]+", vp)).upper()
+        v_norm = f"{v_digits}{v_letters}"
+        veh_index.append((v, v_digits, v_letters, v_norm))
+
+    for v, _, _, v_norm in veh_index:
+        if v_norm and v_norm in norm_candidates:
+            return v
+
+    if digits and letters:
+        sorted_l = "".join(sorted(letters))
+        for v, v_digits, v_letters, _ in veh_index:
+            if v_digits == digits and "".join(sorted(v_letters)) == sorted_l:
+                return v
+
+    if digits:
+        digit_matches = [v for v, v_digits, _, _ in veh_index if v_digits == digits]
+        if len(digit_matches) == 1:
+            return digit_matches[0]
+        if len(digit_matches) > 1:
+            running = [v for v in digit_matches if v.get("is_running")]
+            return running[0] if running else digit_matches[0]
+
+    raw_norm = re.sub(r"[^A-Z0-9]", "", info["display"].upper())
+    best_v = None
+    best_ratio = 0.0
+    for v, _, _, v_norm in veh_index:
+        if not v_norm or not raw_norm:
+            continue
+        ratio = difflib.SequenceMatcher(None, raw_norm, v_norm).ratio()
+        if ratio > best_ratio:
+            best_ratio = ratio
+            best_v = v
+    if best_ratio >= 0.72:
+        return best_v
+    return None
+
+
+def get_rate_for_date(rates: list, fuel_type: str, txn_dt: date) -> float:
+    ft = "Diesel" if "diesel" in (fuel_type or "").lower() else "Petrol"
+    applicable = [r for r in rates if r["fuel_type"].lower() == ft.lower() and r["effective_from"] <= txn_dt]
+    if applicable:
+        applicable.sort(key=lambda x: x["effective_from"], reverse=True)
+        return float(applicable[0]["rate_per_liter"])
+    any_ft = [r for r in rates if r["fuel_type"].lower() == ft.lower()]
+    if any_ft:
+        any_ft.sort(key=lambda x: x["effective_from"])
+        return float(any_ft[0]["rate_per_liter"])
+    return 1.79 if ft == "Diesel" else 2.18
+
+
+def find_total_from_amounts(nums: list) -> Optional[float]:
+    clean = [round(float(n), 2) for n in nums if n is not None]
+    if not clean:
+        return None
+    if len(clean) >= 3:
+        for i in range(len(clean)):
+            for j in range(i + 1, len(clean)):
+                for k in range(len(clean)):
+                    if k != i and k != j:
+                        if abs((clean[i] + clean[j]) - clean[k]) <= 0.05 and clean[k] > 0:
+                            return round(clean[k], 2)
+    return round(max(clean), 2)
+
+
+def parse_aldrees_datetime(val) -> tuple[Optional[date], str]:
+    if isinstance(val, datetime):
+        return val.date(), val.strftime("%d/%m/%Y %I:%M:%S %p")
+    if isinstance(val, date):
+        return val, val.strftime("%d/%m/%Y")
+    s = str(val or "").strip()
+    m = re.search(r"(\d{2}/\d{2}/\d{4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?))?", s, re.I)
+    if m:
+        d_str = m.group(1)
+        t_str = (m.group(2) or "").strip()
+        try:
+            dt = datetime.strptime(d_str, "%d/%m/%Y").date()
+            return dt, f"{d_str} {t_str}".strip()
+        except ValueError:
+            pass
+    m2 = re.search(r"(\d{4}-\d{2}-\d{2})", s)
+    if m2:
+        try:
+            dt = datetime.strptime(m2.group(1), "%Y-%m-%d").date()
+            return dt, s
+        except ValueError:
+            pass
+    return None, s
+
+
+def parse_aldrees_excel(file_bytes: bytes, filename: str) -> list:
+    rows_out = []
+    if filename.lower().endswith(".csv"):
+        text = file_bytes.decode("utf-8-sig", errors="replace")
+        reader = csv.reader(io.StringIO(text))
+        sheet_rows = list(reader)
+        sheets = [sheet_rows]
+    else:
+        wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True)
+        sheets = [list(ws.iter_rows(values_only=True)) for ws in wb.worksheets]
+
+    for sheet_rows in sheets:
+        total_col_idx = None
+        for r in sheet_rows[:15]:
+            for idx, cell in enumerate(r):
+                c_txt = str(cell or "").strip().lower()
+                if "شامل الضريبة" in c_txt or ("total" in c_txt and "sub" not in c_txt):
+                    total_col_idx = idx
+                    break
+            if total_col_idx is not None:
+                break
+
+        for r in sheet_rows:
+            cells = list(r)
+            if not any("consumption" in str(c or "").lower() for c in cells):
+                continue
+            txn_date = None
+            txn_dt_str = ""
+            raw_plate = ""
+            nums = []
+            explicit_total = None
+
+            for idx, c in enumerate(cells):
+                if c is None:
+                    continue
+                if txn_date is None:
+                    dt_d, dt_s = parse_aldrees_datetime(c)
+                    if dt_d is not None:
+                        txn_date = dt_d
+                        txn_dt_str = dt_s
+                        continue
+                c_str = str(c).strip()
+                c_low = c_str.lower()
+                if c_low in ("consumption", "online", "offline", ""):
+                    continue
+                if isinstance(c, (int, float)) and not isinstance(c, bool):
+                    if idx == total_col_idx:
+                        explicit_total = round(float(c), 2)
+                    if isinstance(c, float) or ("." in c_str):
+                        nums.append(float(c))
+                    elif float(c) > 0 and idx != 0 and idx != len(cells) - 1:
+                        nums.append(float(c))
+                    continue
+                if re.fullmatch(r"\d{1,6}(?:,\d{3})*\.\d{2}", c_str):
+                    val = float(c_str.replace(",", ""))
+                    if idx == total_col_idx:
+                        explicit_total = round(val, 2)
+                    nums.append(val)
+                    continue
+                if re.search(r"\d{3,4}", c_str) and not re.fullmatch(r"\d+", c_str):
+                    raw_plate = c_str
+
+            total_cost = explicit_total if explicit_total is not None else find_total_from_amounts(nums)
+            if txn_date and raw_plate and total_cost and total_cost > 0:
+                rows_out.append(
+                    {
+                        "txn_date": txn_date,
+                        "txn_datetime_str": txn_dt_str,
+                        "raw_plate_no": raw_plate,
+                        "total_cost": round(total_cost, 2),
+                    }
+                )
+    return rows_out
+
+
+def parse_aldrees_pdf(file_bytes: bytes) -> list:
+    reader = PdfReader(io.BytesIO(file_bytes))
+    rows_out = []
+    for page in reader.pages:
+        text = page.extract_text() or ""
+        for line in text.splitlines():
+            if "consumption" not in line.lower():
+                continue
+            dt_d, dt_s = parse_aldrees_datetime(line)
+            if dt_d is None:
+                continue
+            cleaned = line.replace(dt_s, " ")
+            cleaned = re.sub(r"\b(?:CONSUMPTION|ONLINE|OFFLINE)\b", " ", cleaned, flags=re.I)
+            nums = [float(x.replace(",", "")) for x in re.findall(r"\b\d{1,6}(?:,\d{3})*\.\d{2}\b", cleaned)]
+            total_cost = find_total_from_amounts(nums)
+            cleaned_no_nums = re.sub(r"\b\d{1,6}(?:,\d{3})*\.\d{2}\b", " ", cleaned)
+            tokens = [t.strip() for t in cleaned_no_nums.split() if t.strip() and not re.fullmatch(r"\d{1,3}", t.strip())]
+            raw_plate = ""
+            for tok in tokens:
+                if re.search(r"\d{3,4}", tok):
+                    raw_plate = tok
+                    break
+            if not raw_plate and tokens:
+                raw_plate = " ".join(tokens[:2])
+            if raw_plate and total_cost and total_cost > 0:
+                rows_out.append(
+                    {
+                        "txn_date": dt_d,
+                        "txn_datetime_str": dt_s,
+                        "raw_plate_no": raw_plate,
+                        "total_cost": round(total_cost, 2),
+                    }
+                )
+    return rows_out
+
+
+class FuelRatePayload(BaseModel):
+    fuel_type: str
+    effective_from: str
+    rate_per_liter: float
+    notes: Optional[str] = None
+
+
+class FuelTxnItem(BaseModel):
+    vehicle_id: int
+    txn_date: str
+    txn_datetime_str: Optional[str] = None
+    raw_plate_no: Optional[str] = None
+    plate_no_en: Optional[str] = None
+    total_cost: float
+    fuel_rate: Optional[float] = None
+
+
+class SaveFuelStatementPayload(BaseModel):
+    replace_months: bool = True
+    source_filename: Optional[str] = None
+    items: List[FuelTxnItem]
+
+
+@router.get("/fuel-rates")
+def list_fuel_rates(user=Depends(verify_jwt)):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, fuel_type, TO_CHAR(effective_from, 'YYYY-MM-DD') AS effective_from,
+                       rate_per_liter, notes
+                FROM staff_odometer_fuel_rates
+                ORDER BY fuel_type ASC, effective_from DESC
+                """
+            )
+            rows = cur.fetchall()
+            for r in rows:
+                r["rate_per_liter"] = float(r["rate_per_liter"])
+            return {"success": True, "rows": rows}
+    finally:
+        conn.close()
+
+
+@router.post("/fuel-rates")
+def upsert_fuel_rate(payload: FuelRatePayload, user=Depends(verify_jwt)):
+    ft = "Diesel" if "diesel" in payload.fuel_type.lower() else "Petrol"
+    eff = parse_optional_date(payload.effective_from)
+    if not eff:
+        raise HTTPException(status_code=400, detail="Valid effective_from date (YYYY-MM-DD) is required.")
+    if payload.rate_per_liter <= 0:
+        raise HTTPException(status_code=400, detail="Rate per liter must be greater than 0.")
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO staff_odometer_fuel_rates (fuel_type, effective_from, rate_per_liter, notes)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (fuel_type, effective_from) DO UPDATE
+                SET rate_per_liter = EXCLUDED.rate_per_liter,
+                    notes = EXCLUDED.notes
+                """,
+                (ft, eff, round(payload.rate_per_liter, 3), (payload.notes or "").strip() or None),
+            )
+        conn.commit()
+        return {"success": True}
+    finally:
+        conn.close()
+
+
+@router.delete("/fuel-rates/{rate_id}")
+def delete_fuel_rate(rate_id: int, user=Depends(verify_jwt)):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM staff_odometer_fuel_rates WHERE id = %s", (rate_id,))
+        conn.commit()
+        return {"success": True}
+    finally:
+        conn.close()
+
+
+class ParseFuelStatementPayload(BaseModel):
+    filename: str
+    file_base64: str
+
+
+@router.post("/fuel-statements/parse")
+def parse_fuel_statement(payload: ParseFuelStatementPayload, user=Depends(verify_jwt)):
+    fname = (payload.filename or "").strip()
+    low = fname.lower()
+    if not low.endswith((".xlsx", ".xls", ".csv", ".pdf")):
+        raise HTTPException(status_code=400, detail="Only Excel (.xlsx, .xls, .csv) or PDF (.pdf) files are supported.")
+    b64_data = (payload.file_base64 or "").strip()
+    if "," in b64_data and b64_data.startswith("data:"):
+        b64_data = b64_data.split(",", 1)[1]
+    try:
+        content = base64.b64decode(b64_data, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 file data.")
+    if len(content) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File size exceeds 15 MB limit.")
+
+    os.makedirs(FUEL_STATEMENT_UPLOAD_DIR, exist_ok=True)
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(fname)) or "statement"
+    saved_filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}_{safe_name}"
+    saved_path = os.path.join(FUEL_STATEMENT_UPLOAD_DIR, saved_filename)
+    with open(saved_path, "wb") as f:
+        f.write(content)
+
+    if low.endswith(".pdf"):
+        parsed = parse_aldrees_pdf(content)
+    else:
+        parsed = parse_aldrees_excel(content, fname)
+
+    if not parsed:
+        raise HTTPException(
+            status_code=400,
+            detail="No CONSUMPTION fuel rows found in the uploaded file. Please check the Aldrees statement format.",
+        )
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT v.id AS vehicle_id, v.odo_staff_id, v.plate_no, v.vehicle_type, v.fuel_type, v.is_running,
+                       s.staff_code, s.staff_name
+                FROM staff_odometer_vehicles v
+                JOIN staff_odometer_staff s ON s.id = v.odo_staff_id
+                ORDER BY v.is_running DESC, v.id ASC
+                """
+            )
+            vehicles = cur.fetchall()
+            cur.execute("SELECT fuel_type, effective_from, rate_per_liter FROM staff_odometer_fuel_rates")
+            rates = cur.fetchall()
+
+        preview_rows = []
+        months_found = set()
+        for row in parsed:
+            dt = row["txn_date"]
+            ym = dt.strftime("%Y-%m")
+            months_found.add(ym)
+            plate_info = translate_saudi_plate(row["raw_plate_no"])
+            matched = match_vehicle_by_plate(row["raw_plate_no"], vehicles)
+            f_type = (matched.get("fuel_type") if matched else None) or "Petrol"
+            rate = get_rate_for_date(rates, f_type, dt)
+            total_cost = round(float(row["total_cost"]), 2)
+            before_vat = round(total_cost / 1.15, 2)
+            vat_amt = round(total_cost - before_vat, 2)
+            liters = round(total_cost / rate, 2) if rate > 0 else 0.0
+
+            preview_rows.append(
+                {
+                    "month_ym": ym,
+                    "txn_date": dt.strftime("%Y-%m-%d"),
+                    "txn_datetime_str": row["txn_datetime_str"],
+                    "raw_plate_no": row["raw_plate_no"],
+                    "plate_no_en": matched["plate_no"] if matched else plate_info["display"],
+                    "vehicle_id": matched["vehicle_id"] if matched else None,
+                    "staff_name": matched["staff_name"] if matched else None,
+                    "staff_code": matched["staff_code"] if matched else None,
+                    "fuel_type": f_type,
+                    "fuel_rate": rate,
+                    "fuel_liters": liters,
+                    "before_vat_cost": before_vat,
+                    "vat_amount": vat_amt,
+                    "total_cost": total_cost,
+                    "matched": bool(matched),
+                }
+            )
+
+        return {
+            "success": True,
+            "filename": fname,
+            "saved_filename": saved_filename,
+            "months": sorted(months_found),
+            "rows": preview_rows,
+            "vehicles": [
+                {
+                    "vehicle_id": v["vehicle_id"],
+                    "staff_code": v["staff_code"],
+                    "staff_name": v["staff_name"],
+                    "plate_no": v["plate_no"],
+                    "fuel_type": v.get("fuel_type") or "Petrol",
+                }
+                for v in vehicles
+            ],
+        }
+    finally:
+        conn.close()
+
+
+def sync_monthly_logs_from_transactions(cur, months_list: list, created_by: str):
+    if not months_list:
+        return
+    cur.execute(
+        """
+        SELECT odo_staff_id, vehicle_id, month_ym,
+               COALESCE(SUM(fuel_liters), 0) AS sum_liters,
+               COALESCE(SUM(total_cost), 0) AS sum_cost
+        FROM staff_odometer_fuel_transactions
+        WHERE month_ym = ANY(%s)
+        GROUP BY odo_staff_id, vehicle_id, month_ym
+        """,
+        (months_list,),
+    )
+    agg_rows = cur.fetchall()
+    agg_map = {(r["odo_staff_id"], r["vehicle_id"], r["month_ym"]): r for r in agg_rows}
+
+    cur.execute(
+        """
+        SELECT id, odo_staff_id, vehicle_id, month_ym, distance_covered
+        FROM staff_odometer_monthly_logs
+        WHERE month_ym = ANY(%s)
+        """,
+        (months_list,),
+    )
+    existing_logs = cur.fetchall()
+    existing_keys = set()
+    for l in existing_logs:
+        key = (l["odo_staff_id"], l["vehicle_id"], l["month_ym"])
+        existing_keys.add(key)
+        agg = agg_map.get(key)
+        if agg:
+            liters = round(float(agg["sum_liters"]), 2)
+            cost = round(float(agg["sum_cost"]), 2)
+            avg_rate = round(cost / liters, 3) if liters > 0 else 0.0
+            dist = float(l["distance_covered"] or 0)
+            mileage = round(dist / liters, 2) if liters > 0 else 0.0
+            cur.execute(
+                """
+                UPDATE staff_odometer_monthly_logs
+                SET fuel_amount = %s,
+                    fuel_cost = %s,
+                    avg_fuel_rate = %s,
+                    mileage_earned = %s,
+                    updated_at = NOW()
+                WHERE id = %s
+                """,
+                (liters, cost, avg_rate, mileage, l["id"]),
+            )
+
+    for key, agg in agg_map.items():
+        if key in existing_keys:
+            continue
+        sid, vid, ym = key
+        liters = round(float(agg["sum_liters"]), 2)
+        cost = round(float(agg["sum_cost"]), 2)
+        avg_rate = round(cost / liters, 3) if liters > 0 else 0.0
+        cur.execute(
+            """
+            SELECT hmr_end FROM staff_odometer_monthly_logs
+            WHERE vehicle_id = %s AND month_ym < %s
+            ORDER BY month_ym DESC LIMIT 1
+            """,
+            (vid, ym),
+        )
+        prev = cur.fetchone()
+        start_hmr = float(prev["hmr_end"]) if prev else 0.0
+        cur.execute(
+            """
+            INSERT INTO staff_odometer_monthly_logs (
+                odo_staff_id, vehicle_id, month_ym, hmr_start, hmr_end,
+                distance_covered, fuel_amount, avg_fuel_rate, fuel_cost, mileage_earned, created_by
+            )
+            VALUES (%s, %s, %s, %s, %s, 0, %s, %s, %s, 0, %s)
+            ON CONFLICT (vehicle_id, month_ym) DO NOTHING
+            """,
+            (sid, vid, ym, start_hmr, start_hmr, liters, avg_rate, cost, created_by),
+        )
+
+
+@router.post("/fuel-statements/save")
+def save_fuel_statement(payload: SaveFuelStatementPayload, user=Depends(verify_jwt)):
+    if not payload.items:
+        raise HTTPException(status_code=400, detail="No fuel transactions to save.")
+    created_by = user.get("username") or "unknown"
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, odo_staff_id, plate_no, fuel_type FROM staff_odometer_vehicles")
+            veh_map = {r["id"]: r for r in cur.fetchall()}
+            cur.execute("SELECT fuel_type, effective_from, rate_per_liter FROM staff_odometer_fuel_rates")
+            rates = cur.fetchall()
+
+            affected_months = sorted({datetime.strptime(i.txn_date, "%Y-%m-%d").strftime("%Y-%m") for i in payload.items})
+            if payload.replace_months and affected_months:
+                cur.execute("DELETE FROM staff_odometer_fuel_transactions WHERE month_ym = ANY(%s)", (affected_months,))
+
+            for item in payload.items:
+                v = veh_map.get(item.vehicle_id)
+                if not v:
+                    raise HTTPException(status_code=400, detail=f"Invalid vehicle_id: {item.vehicle_id}")
+                dt = datetime.strptime(item.txn_date, "%Y-%m-%d").date()
+                ym = dt.strftime("%Y-%m")
+                f_type = v.get("fuel_type") or "Petrol"
+                rate = float(item.fuel_rate) if (item.fuel_rate and item.fuel_rate > 0) else get_rate_for_date(rates, f_type, dt)
+                total_cost = round(float(item.total_cost), 2)
+                before_vat = round(total_cost / 1.15, 2)
+                vat_amt = round(total_cost - before_vat, 2)
+                liters = round(total_cost / rate, 2) if rate > 0 else 0.0
+
+                cur.execute(
+                    """
+                    INSERT INTO staff_odometer_fuel_transactions (
+                        odo_staff_id, vehicle_id, month_ym, txn_date, txn_datetime_str,
+                        raw_plate_no, plate_no_en, fuel_type, fuel_rate, fuel_liters,
+                        before_vat_cost, vat_amount, total_cost, source_filename, created_by
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        v["odo_staff_id"],
+                        v["id"],
+                        ym,
+                        dt,
+                        item.txn_datetime_str,
+                        item.raw_plate_no,
+                        v["plate_no"] or item.plate_no_en,
+                        f_type,
+                        rate,
+                        liters,
+                        before_vat,
+                        vat_amt,
+                        total_cost,
+                        payload.source_filename,
+                        created_by,
+                    ),
+                )
+
+            sync_monthly_logs_from_transactions(cur, affected_months, created_by)
+        conn.commit()
+        return {"success": True, "months": affected_months, "saved_count": len(payload.items)}
+    finally:
+        conn.close()
+
+
+@router.get("/fuel-statements/months")
+def list_fuel_statement_months(user=Depends(verify_jwt)):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT month_ym, COUNT(*) AS txn_count, COALESCE(SUM(total_cost), 0) AS total_cost
+                FROM staff_odometer_fuel_transactions
+                GROUP BY month_ym
+                ORDER BY month_ym DESC
+                """
+            )
+            rows = cur.fetchall()
+            for r in rows:
+                r["total_cost"] = round(float(r["total_cost"] or 0), 2)
+            return {"success": True, "months": rows}
+    finally:
+        conn.close()
+
+
+@router.get("/fuel-statements")
+def get_fuel_statement(month_ym: str = Query(...), user=Depends(verify_jwt)):
+    ym = parse_ym(month_ym)
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT t.id, t.odo_staff_id, t.vehicle_id, t.month_ym,
+                       TO_CHAR(t.txn_date, 'YYYY-MM-DD') AS txn_date,
+                       t.txn_datetime_str, t.raw_plate_no,
+                       COALESCE(v.plate_no, t.plate_no_en) AS plate_no,
+                       s.staff_code, s.staff_name,
+                       t.fuel_type, t.fuel_rate, t.fuel_liters,
+                       t.before_vat_cost, t.vat_amount, t.total_cost
+                FROM staff_odometer_fuel_transactions t
+                JOIN staff_odometer_staff s ON s.id = t.odo_staff_id
+                JOIN staff_odometer_vehicles v ON v.id = t.vehicle_id
+                WHERE t.month_ym = %s
+                ORDER BY s.staff_name ASC, v.plate_no ASC, t.txn_date ASC, t.id ASC
+                """,
+                (ym,),
+            )
+            rows = cur.fetchall()
+            tot_liters = 0.0
+            tot_before = 0.0
+            tot_vat = 0.0
+            tot_cost = 0.0
+            veh_set = set()
+            for r in rows:
+                r["fuel_rate"] = float(r["fuel_rate"] or 0)
+                r["fuel_liters"] = float(r["fuel_liters"] or 0)
+                r["before_vat_cost"] = float(r["before_vat_cost"] or 0)
+                r["vat_amount"] = float(r["vat_amount"] or 0)
+                r["total_cost"] = float(r["total_cost"] or 0)
+                tot_liters += r["fuel_liters"]
+                tot_before += r["before_vat_cost"]
+                tot_vat += r["vat_amount"]
+                tot_cost += r["total_cost"]
+                veh_set.add(r["vehicle_id"])
+
+            return {
+                "success": True,
+                "month_ym": ym,
+                "rows": rows,
+                "summary": {
+                    "txn_count": len(rows),
+                    "vehicle_count": len(veh_set),
+                    "total_liters": round(tot_liters, 2),
+                    "total_before_vat": round(tot_before, 2),
+                    "total_vat": round(tot_vat, 2),
+                    "total_cost": round(tot_cost, 2),
+                },
+            }
+    finally:
+        conn.close()
+
+
+@router.get("/fuel-statements/export")
+def export_fuel_statement(month_ym: str = Query(...), user=Depends(verify_jwt)):
+    data = get_fuel_statement(month_ym=month_ym, user=user)
+    rows = data["rows"]
+    m_label = datetime.strptime(data["month_ym"], "%Y-%m").strftime("%b %Y")
+
+    wb = openpyxl.Workbook()
+    ws_sum = wb.active
+    ws_sum.title = "Summarised Report"
+
+    header_fill = PatternFill(start_color="1E3A8A", end_color="1E3A8A", fill_type="solid")
+    total_fill = PatternFill(start_color="EFF6FF", end_color="EFF6FF", fill_type="solid")
+    header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    bold_font = Font(name="Calibri", size=10, bold=True, color="0F172A")
+    thin_border = Border(
+        left=Side(style="thin", color="CBD5E1"),
+        right=Side(style="thin", color="CBD5E1"),
+        top=Side(style="thin", color="CBD5E1"),
+        bottom=Side(style="thin", color="CBD5E1"),
+    )
+
+    grouped = {}
+    for r in rows:
+        k = (r["odo_staff_id"], r["vehicle_id"])
+        g = grouped.setdefault(
+            k,
+            {
+                "staff_code": r["staff_code"],
+                "staff_name": r["staff_name"],
+                "plate_no": r["plate_no"],
+                "fuel_type": r["fuel_type"],
+                "fill_count": 0,
+                "liters": 0.0,
+                "before_vat": 0.0,
+                "vat": 0.0,
+                "total_cost": 0.0,
+            },
+        )
+        g["fill_count"] += 1
+        g["liters"] += r["fuel_liters"]
+        g["before_vat"] += r["before_vat_cost"]
+        g["vat"] += r["vat_amount"]
+        g["total_cost"] += r["total_cost"]
+
+    sum_list = sorted(grouped.values(), key=lambda x: (x["staff_name"], x["plate_no"]))
+
+    ws_sum.cell(row=1, column=1, value=f"Aldrees Fuel Statement - Summarised Report ({m_label})")
+    ws_sum.merge_cells("A1:J1")
+    ws_sum["A1"].font = Font(name="Calibri", size=13, bold=True, color="FFFFFF")
+    ws_sum["A1"].fill = header_fill
+    ws_sum["A1"].alignment = Alignment(horizontal="center", vertical="center")
+    ws_sum.row_dimensions[1].height = 26
+
+    sum_headers = [
+        "Staff Code",
+        "Staff Name",
+        "Plate No",
+        "Fuel Type",
+        "Fills",
+        "Total Liters",
+        "Avg Fuel Rate",
+        "Before VAT Cost",
+        "VAT (15%)",
+        "Total Cost (SAR)",
+    ]
+    for idx, h in enumerate(sum_headers, start=1):
+        c = ws_sum.cell(row=3, column=idx, value=h)
+        c.fill = header_fill
+        c.font = header_font
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        c.border = thin_border
+    ws_sum.row_dimensions[3].height = 24
+
+    gt_fills = 0
+    gt_liters = 0.0
+    gt_before = 0.0
+    gt_vat = 0.0
+    gt_cost = 0.0
+
+    for r_i, g in enumerate(sum_list, start=4):
+        liters = round(g["liters"], 2)
+        cost = round(g["total_cost"], 2)
+        avg_r = round(cost / liters, 3) if liters > 0 else 0.0
+        before = round(g["before_vat"], 2)
+        vat = round(g["vat"], 2)
+        gt_fills += g["fill_count"]
+        gt_liters += liters
+        gt_before += before
+        gt_vat += vat
+        gt_cost += cost
+        vals = [
+            sanitize_excel_cell(g["staff_code"]),
+            sanitize_excel_cell(g["staff_name"]),
+            sanitize_excel_cell(g["plate_no"]),
+            sanitize_excel_cell(g["fuel_type"]),
+            g["fill_count"],
+            liters,
+            avg_r,
+            before,
+            vat,
+            cost,
+        ]
+        for c_i, val in enumerate(vals, start=1):
+            c = ws_sum.cell(row=r_i, column=c_i, value=val)
+            c.border = thin_border
+            if c_i >= 6:
+                c.number_format = "#,##0.00"
+                c.alignment = Alignment(horizontal="right", vertical="center")
+            elif c_i in (1, 4, 5):
+                c.alignment = Alignment(horizontal="center", vertical="center")
+            else:
+                c.alignment = Alignment(vertical="center")
+
+    gt_row = len(sum_list) + 4
+    gt_avg = round(gt_cost / gt_liters, 3) if gt_liters > 0 else 0.0
+    gt_vals = ["", "GRAND TOTAL", "", "", gt_fills, round(gt_liters, 2), gt_avg, round(gt_before, 2), round(gt_vat, 2), round(gt_cost, 2)]
+    for c_i, val in enumerate(gt_vals, start=1):
+        c = ws_sum.cell(row=gt_row, column=c_i, value=val)
+        c.fill = total_fill
+        c.font = bold_font
+        c.border = thin_border
+        if c_i >= 6:
+            c.number_format = "#,##0.00"
+            c.alignment = Alignment(horizontal="right", vertical="center")
+        elif c_i == 5:
+            c.alignment = Alignment(horizontal="center", vertical="center")
+
+    for idx, w in enumerate([14, 24, 15, 12, 10, 15, 15, 17, 15, 18], start=1):
+        ws_sum.column_dimensions[get_column_letter(idx)].width = w
+    ws_sum.freeze_panes = "A4"
+    ws_sum.auto_filter.ref = f"A3:J{max(len(sum_list) + 3, 3)}"
+    ws_sum.sheet_view.zoomScale = 80
+
+    ws_det = wb.create_sheet(title="Detailed Statement")
+    det_headers = [
+        "Staff Code",
+        "Staff Name",
+        "Plate No",
+        "Date / Time",
+        "Fuel Type",
+        "Fuel (Liters)",
+        "Rate",
+        "Before VAT Cost",
+        "VAT (15%)",
+        "Total Cost (SAR)",
+    ]
+    for idx, h in enumerate(det_headers, start=1):
+        c = ws_det.cell(row=1, column=idx, value=h)
+        c.fill = header_fill
+        c.font = header_font
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        c.border = thin_border
+    ws_det.row_dimensions[1].height = 24
+
+    for r_i, r in enumerate(rows, start=2):
+        vals = [
+            sanitize_excel_cell(r["staff_code"]),
+            sanitize_excel_cell(r["staff_name"]),
+            sanitize_excel_cell(r["plate_no"]),
+            sanitize_excel_cell(r["txn_datetime_str"] or r["txn_date"]),
+            sanitize_excel_cell(r["fuel_type"]),
+            r["fuel_liters"],
+            r["fuel_rate"],
+            r["before_vat_cost"],
+            r["vat_amount"],
+            r["total_cost"],
+        ]
+        for c_i, val in enumerate(vals, start=1):
+            c = ws_det.cell(row=r_i, column=c_i, value=val)
+            c.border = thin_border
+            if c_i >= 6:
+                c.number_format = "#,##0.00"
+                c.alignment = Alignment(horizontal="right", vertical="center")
+            elif c_i in (1, 5):
+                c.alignment = Alignment(horizontal="center", vertical="center")
+            else:
+                c.alignment = Alignment(vertical="center")
+
+    for idx, w in enumerate([14, 24, 15, 24, 12, 15, 12, 17, 15, 18], start=1):
+        ws_det.column_dimensions[get_column_letter(idx)].width = w
+    ws_det.freeze_panes = "A2"
+    ws_det.auto_filter.ref = f"A1:J{max(len(rows) + 1, 1)}"
+    ws_det.sheet_view.zoomScale = 80
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="Fuel_Statement_{data["month_ym"]}.xlsx"'},
+    )
+
+
+@router.delete("/fuel-statements/{month_ym}")
+def delete_fuel_statement_month(month_ym: str, user=Depends(verify_jwt)):
+    ym = parse_ym(month_ym)
+    created_by = user.get("username") or "unknown"
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM staff_odometer_fuel_transactions WHERE month_ym = %s", (ym,))
+            cur.execute(
+                """
+                UPDATE staff_odometer_monthly_logs
+                SET fuel_amount = 0, avg_fuel_rate = 0, fuel_cost = 0, mileage_earned = 0, updated_at = NOW()
+                WHERE month_ym = %s
+                """,
+                (ym,),
+            )
+            sync_monthly_logs_from_transactions(cur, [ym], created_by)
+        conn.commit()
+        return {"success": True}
     finally:
         conn.close()

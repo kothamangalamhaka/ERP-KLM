@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aldrees Fuel Statements - Staff Odometer</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <style>
+      :root {
+        --bg: #0b1329;
+        --surface: #111c3a;
+        --surface-2: #17254a;
+        --border: rgba(148, 163, 184, 0.22);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --row-hover: rgba(56, 189, 248, 0.08);
+      }
+
+      body.light-theme {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --row-hover: #eff6ff;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+      }
+
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      .ribbon {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 52px;
+        padding: 10px 18px;
+        background: rgba(17, 28, 58, 0.78);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-wrap: wrap;
+        z-index: 40;
+      }
+
+      body.light-theme .ribbon {
+        background: rgba(255, 255, 255, 0.88);
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      }
+
+      .ribbon-left,
+      .ribbon-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .ribbon-title {
+        font-size: 14.5px;
+        font-weight: 700;
+        margin: 0 6px 0 2px;
+        white-space: nowrap;
+      }
+
+      .r-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 32px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+      }
+
+      body.light-theme .r-btn {
+        background: rgba(15, 23, 42, 0.06);
+      }
+
+      .r-btn:hover {
+        background: rgba(56, 189, 248, 0.18);
+        color: var(--accent);
+      }
+
+      .r-btn-primary {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #fff;
+      }
+      .r-btn-primary:hover {
+        color: #fff;
+        filter: brightness(1.08);
+      }
+
+      .r-btn-success {
+        background: linear-gradient(135deg, #059669, #047857);
+        color: #fff;
+      }
+      .r-btn-success:hover {
+        color: #fff;
+        filter: brightness(1.08);
+      }
+
+      .r-btn-danger {
+        background: rgba(239, 68, 68, 0.16);
+        color: #f87171;
+      }
+
+      .month-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        overflow-x: auto;
+        flex-shrink: 0;
+      }
+
+      .m-btn {
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .m-btn.active {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+      }
+
+      .kpi-strip {
+        display: flex;
+        gap: 12px;
+        padding: 10px 18px;
+        flex-wrap: wrap;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .kpi-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 14px;
+        min-width: 135px;
+      }
+
+      .kpi-box .lbl {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+
+      .kpi-box .val {
+        font-size: 16px;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+
+      .table-wrap {
+        flex: 1;
+        overflow: auto;
+        padding: 0 18px 18px 18px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        font-size: 12.5px;
+      }
+
+      thead th {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: #1e3a8a;
+        color: #ffffff;
+        padding: 9px 10px;
+        text-align: left;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        white-space: nowrap;
+      }
+
+      tbody td {
+        padding: 7px 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      tbody tr:hover td {
+        background: var(--row-hover);
+      }
+
+      tbody tr.group-start td {
+        border-top: 2px solid var(--accent);
+      }
+
+      .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .badge-ok {
+        background: rgba(16, 185, 129, 0.16);
+        color: #34d399;
+      }
+
+      .badge-warn {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fbbf24;
+      }
+
+      .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.72);
+        backdrop-filter: blur(4px);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 980px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px 18px;
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .modal-close {
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 18px;
+        cursor: pointer;
+      }
+
+      .modal-body {
+        flex: 1;
+        overflow: auto;
+      }
+
+      .modal-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+
+      .field-inline {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+
+      .field-inline input,
+      .field-inline select,
+      .tbl-select {
+        padding: 6px 9px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 12px;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 18px;
+        right: 18px;
+        background: #0f172a;
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        z-index: 200;
+        display: none;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="ribbon">
+        <div class="ribbon-left">
+          <a href="./index.html" class="r-btn">← Odometer</a>
+          <span class="ribbon-title">⛽ Aldrees Fuel Statements</span>
+        </div>
+        <div class="ribbon-right">
+          <input
+            type="file"
+            id="stmtFileInput"
+            accept=".xlsx,.xls,.csv,.pdf"
+            style="display: none"
+            onchange="handleStatementFile(event)"
+          />
+          <button
+            type="button"
+            class="r-btn r-btn-primary"
+            onclick="document.getElementById('stmtFileInput').click()"
+          >
+            📤 Upload Statement (Excel / PDF)
+          </button>
+          <button type="button" class="r-btn" onclick="openRatesModal()">
+            ⚙️ Fuel Rates
+          </button>
+          <button type="button" class="r-btn r-btn-success" onclick="exportStatementExcel()">
+            📊 Export Excel
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-danger"
+            id="deleteMonthBtn"
+            style="display: none"
+            onclick="deleteActiveMonth()"
+          >
+            🗑 Delete Month
+          </button>
+          <button type="button" class="r-btn" id="themeBtn" onclick="toggleTheme()">
+            🌙
+          </button>
+        </div>
+      </header>
+
+      <div class="month-bar" id="monthBar">
+        <span style="font-size: 12px; color: var(--muted)">Loading months...</span>
+      </div>
+
+      <div class="kpi-strip" id="kpiStrip">
+        <div class="kpi-box"><div class="lbl">Transactions</div><div class="val" id="kTxns">0</div></div>
+        <div class="kpi-box"><div class="lbl">Vehicles</div><div class="val" id="kVehs">0</div></div>
+        <div class="kpi-box"><div class="lbl">Total Liters</div><div class="val" id="kLiters">0.00</div></div>
+        <div class="kpi-box"><div class="lbl">Before VAT</div><div class="val" id="kBefore">0.00</div></div>
+        <div class="kpi-box"><div class="lbl">VAT (15%)</div><div class="val" id="kVat">0.00</div></div>
+        <div class="kpi-box"><div class="lbl">Total Cost (SAR)</div><div class="val" id="kTotal">0.00</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Staff Name</th>
+              <th>Plate No</th>
+              <th>Date / Time</th>
+              <th>Fuel Type</th>
+              <th class="num">Fuel (Liters)</th>
+              <th class="num">Rate</th>
+              <th class="num">Before VAT Cost</th>
+              <th class="num">VAT (15%)</th>
+              <th class="num">Total Cost</th>
+            </tr>
+          </thead>
+          <tbody id="stmtTbody">
+            <tr>
+              <td colspan="10" style="text-align: center; padding: 28px; color: var(--muted)">
+                Upload an Aldrees Excel or PDF statement to view monthly fuel details.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Upload Preview Modal -->
+    <div id="previewModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>📄 Statement Upload Preview (<span id="prevFileName"></span>)</h3>
+          <button type="button" class="modal-close" onclick="closeModal('previewModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Aldrees Plate</th>
+                <th>Matched Staff / Vehicle</th>
+                <th>Fuel Type</th>
+                <th class="num">Rate</th>
+                <th class="num">Liters</th>
+                <th class="num">Before VAT</th>
+                <th class="num">VAT 15%</th>
+                <th class="num">Total Cost</th>
+              </tr>
+            </thead>
+            <tbody id="prevTbody"></tbody>
+          </table>
+        </div>
+        <div class="modal-actions">
+          <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer">
+            <input type="checkbox" id="replaceMonthChk" checked />
+            Replace existing transactions for detected month(s) to avoid duplicates
+          </label>
+          <div style="display: flex; gap: 8px">
+            <button type="button" class="r-btn" onclick="closeModal('previewModal')">Cancel</button>
+            <button type="button" class="r-btn r-btn-primary" onclick="confirmSaveStatement()">
+              Confirm &amp; Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fuel Rates Modal -->
+    <div id="ratesModal" class="modal-backdrop">
+      <div class="modal-card" style="max-width: 620px">
+        <div class="modal-header">
+          <h3>⚙️ KSA Aldrees / Aramco Fuel Rates</h3>
+          <button type="button" class="modal-close" onclick="closeModal('ratesModal')">✕</button>
+        </div>
+        <div class="field-inline">
+          <select id="rFuelType">
+            <option value="Petrol">Petrol (Gasoline 91)</option>
+            <option value="Diesel">Diesel</option>
+          </select>
+          <input type="date" id="rEffDate" />
+          <input type="number" step="0.001" id="rRate" placeholder="Rate (SAR/L)" style="width: 120px" />
+          <input type="text" id="rNotes" placeholder="Notes (optional)" style="flex: 1" />
+          <button type="button" class="r-btn r-btn-primary" onclick="saveFuelRate()">Save Rate</button>
+        </div>
+        <div class="modal-body">
+          <table>
+            <thead>
+              <tr>
+                <th>Fuel Type</th>
+                <th>Effective From</th>
+                <th class="num">Rate (SAR/L)</th>
+                <th>Notes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ratesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+      let activeMonth = null;
+      let previewData = null;
+
+      const LOGIN_URL =
+        "../Employee_Tracker/index.html?redirect=" +
+        encodeURIComponent(window.location.href);
+
+      function getToken() {
+        return localStorage.getItem("emp_token") || "";
+      }
+
+      if (!getToken()) {
+        window.location.href = LOGIN_URL;
+      }
+
+      async function apiFetch(url, opts = {}) {
+        const token = getToken();
+        const headers = Object.assign(
+          {},
+          opts.headers || {},
+          token ? { Authorization: `Bearer ${token}` } : {},
+        );
+        const res = await fetch(url, Object.assign({}, opts, { headers }));
+        if (res.status === 401) {
+          localStorage.removeItem("emp_token");
+          localStorage.removeItem("emp_user");
+          window.location.href = LOGIN_URL;
+          throw new Error("Unauthorized");
+        }
+        return res;
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.style.display = "block";
+        clearTimeout(t._tm);
+        t._tm = setTimeout(() => (t.style.display = "none"), 3500);
+      }
+
+      function escapeHtml(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function fmtNum(v) {
+        return Number(v || 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      function formatMonthLabel(ym) {
+        const [y, m] = ym.split("-");
+        const dt = new Date(Number(y), Number(m) - 1, 1);
+        return dt.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+      }
+
+      function applyTheme() {
+        const theme = localStorage.getItem("staffOdoTheme") || "dark";
+        document.body.classList.toggle("light-theme", theme === "light");
+        document.getElementById("themeBtn").textContent = theme === "light" ? "☀" : "🌙";
+      }
+
+      function toggleTheme() {
+        const next = document.body.classList.contains("light-theme") ? "dark" : "light";
+        localStorage.setItem("staffOdoTheme", next);
+        applyTheme();
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+
+      async function loadMonths(preferredYm = null) {
+        const res = await apiFetch("/py/staff-odometer/fuel-statements/months");
+        const data = await res.json();
+        const months = data.months || [];
+        const bar = document.getElementById("monthBar");
+        if (!months.length) {
+          bar.innerHTML = `<span style="font-size:12px;color:var(--muted)">No statements uploaded yet.</span>`;
+          activeMonth = null;
+          document.getElementById("deleteMonthBtn").style.display = "none";
+          return;
+        }
+        activeMonth = preferredYm && months.some((m) => m.month_ym === preferredYm) ? preferredYm : months[0].month_ym;
+        bar.innerHTML = months
+          .map(
+            (m) => `<button type="button" class="m-btn ${m.month_ym === activeMonth ? "active" : ""}" onclick="selectMonth('${m.month_ym}')">
+              ${escapeHtml(formatMonthLabel(m.month_ym))} (${m.txn_count})
+            </button>`,
+          )
+          .join("");
+        document.getElementById("deleteMonthBtn").style.display = "inline-flex";
+        await loadStatement(activeMonth);
+      }
+
+      async function selectMonth(ym) {
+        activeMonth = ym;
+        document.querySelectorAll(".m-btn").forEach((b) => {
+          b.classList.toggle("active", b.textContent.trim().startsWith(formatMonthLabel(ym)));
+        });
+        await loadStatement(ym);
+      }
+
+      async function loadStatement(ym) {
+        const res = await apiFetch(`/py/staff-odometer/fuel-statements?month_ym=${encodeURIComponent(ym)}`);
+        const data = await res.json();
+        const rows = data.rows || [];
+        const sum = data.summary || {};
+
+        document.getElementById("kTxns").textContent = sum.txn_count || 0;
+        document.getElementById("kVehs").textContent = sum.vehicle_count || 0;
+        document.getElementById("kLiters").textContent = fmtNum(sum.total_liters);
+        document.getElementById("kBefore").textContent = fmtNum(sum.total_before_vat);
+        document.getElementById("kVat").textContent = fmtNum(sum.total_vat);
+        document.getElementById("kTotal").textContent = fmtNum(sum.total_cost);
+
+        const tbody = document.getElementById("stmtTbody");
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--muted)">No rows for this month.</td></tr>`;
+          return;
+        }
+
+        let prevKey = null;
+        tbody.innerHTML = rows
+          .map((r, idx) => {
+            const key = `${r.odo_staff_id}_${r.vehicle_id}`;
+            const isGroupStart = prevKey !== null && prevKey !== key;
+            prevKey = key;
+            return `<tr class="${isGroupStart ? "group-start" : ""}">
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(r.staff_name)}</strong> <span style="color:var(--muted);font-size:11px">(${escapeHtml(r.staff_code)})</span></td>
+              <td><strong>${escapeHtml(r.plate_no)}</strong></td>
+              <td>${escapeHtml(r.txn_datetime_str || r.txn_date)}</td>
+              <td>${escapeHtml(r.fuel_type)}</td>
+              <td class="num">${fmtNum(r.fuel_liters)}</td>
+              <td class="num">${Number(r.fuel_rate).toFixed(2)}</td>
+              <td class="num">${fmtNum(r.before_vat_cost)}</td>
+              <td class="num">${fmtNum(r.vat_amount)}</td>
+              <td class="num"><strong>${fmtNum(r.total_cost)}</strong></td>
+            </tr>`;
+          })
+          .join("");
+      }
+
+      function handleStatementFile(ev) {
+        const file = ev.target.files[0];
+        ev.target.value = "";
+        if (!file) return;
+
+        showToast("⏳ Parsing Aldrees statement...");
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          const res = await apiFetch("/py/staff-odometer/fuel-statements/parse", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              filename: file.name,
+              file_base64: e.target.result,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.detail || "Failed to parse statement");
+            return;
+          }
+          previewData = data;
+          document.getElementById("prevFileName").textContent = data.filename;
+          renderPreviewRows();
+          openModal("previewModal");
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function renderPreviewRows() {
+        const vehicles = previewData.vehicles || [];
+        const tbody = document.getElementById("prevTbody");
+        tbody.innerHTML = (previewData.rows || [])
+          .map((r, idx) => {
+            const opts = [
+              `<option value="">-- Select Vehicle --</option>`,
+              ...vehicles.map(
+                (v) =>
+                  `<option value="${v.vehicle_id}" ${Number(r.vehicle_id) === Number(v.vehicle_id) ? "selected" : ""}>${escapeHtml(v.plate_no)} - ${escapeHtml(v.staff_name)} (${escapeHtml(v.fuel_type)})</option>`,
+              ),
+            ].join("");
+
+            return `<tr>
+              <td>${idx + 1}</td>
+              <td>${escapeHtml(r.txn_date)}</td>
+              <td>
+                <div>${escapeHtml(r.raw_plate_no)}</div>
+                <span class="badge ${r.vehicle_id ? "badge-ok" : "badge-warn"}">${escapeHtml(r.plate_no_en)}</span>
+              </td>
+              <td>
+                <select class="tbl-select" onchange="updatePreviewVehicle(${idx}, this.value)">
+                  ${opts}
+                </select>
+              </td>
+              <td>${escapeHtml(r.fuel_type)}</td>
+              <td class="num">${Number(r.fuel_rate).toFixed(2)}</td>
+              <td class="num">${fmtNum(r.fuel_liters)}</td>
+              <td class="num">${fmtNum(r.before_vat_cost)}</td>
+              <td class="num">${fmtNum(r.vat_amount)}</td>
+              <td class="num"><strong>${fmtNum(r.total_cost)}</strong></td>
+            </tr>`;
+          })
+          .join("");
+      }
+
+      function updatePreviewVehicle(idx, vehIdStr) {
+        const row = previewData.rows[idx];
+        const veh = (previewData.vehicles || []).find((v) => Number(v.vehicle_id) === Number(vehIdStr));
+        if (veh) {
+          row.vehicle_id = veh.vehicle_id;
+          row.plate_no_en = veh.plate_no;
+          row.staff_name = veh.staff_name;
+          row.fuel_type = veh.fuel_type;
+        } else {
+          row.vehicle_id = null;
+        }
+      }
+
+      async function confirmSaveStatement() {
+        if (!previewData || !previewData.rows.length) return;
+        const unmatched = previewData.rows.filter((r) => !r.vehicle_id);
+        if (unmatched.length) {
+          showToast(`⚠️ Please match ${unmatched.length} unmatched plate(s) before saving.`);
+          return;
+        }
+        const payload = {
+          replace_months: document.getElementById("replaceMonthChk").checked,
+          source_filename: previewData.saved_filename || previewData.filename,
+          items: previewData.rows.map((r) => ({
+            vehicle_id: Number(r.vehicle_id),
+            txn_date: r.txn_date,
+            txn_datetime_str: r.txn_datetime_str,
+            raw_plate_no: r.raw_plate_no,
+            plate_no_en: r.plate_no_en,
+            total_cost: Number(r.total_cost),
+            fuel_rate: Number(r.fuel_rate),
+          })),
+        };
+        const res = await apiFetch("/py/staff-odometer/fuel-statements/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Save failed");
+          return;
+        }
+        closeModal("previewModal");
+        showToast(`✅ Saved ${data.saved_count} fuel transactions`);
+        await loadMonths((data.months || [])[0] || null);
+      }
+
+      async function exportStatementExcel() {
+        if (!activeMonth) {
+          showToast("Select a month first.");
+          return;
+        }
+        const res = await apiFetch(`/py/staff-odometer/fuel-statements/export?month_ym=${encodeURIComponent(activeMonth)}`);
+        if (!res.ok) {
+          showToast("Export failed");
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Fuel_Statement_${activeMonth}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      async function deleteActiveMonth() {
+        if (!activeMonth) return;
+        if (!confirm(`Delete all fuel statement entries for ${formatMonthLabel(activeMonth)}?`)) return;
+        const res = await apiFetch(`/py/staff-odometer/fuel-statements/${encodeURIComponent(activeMonth)}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) {
+          showToast("Delete failed");
+          return;
+        }
+        showToast("🗑 Month deleted");
+        await loadMonths();
+      }
+
+      async function openRatesModal() {
+        openModal("ratesModal");
+        await loadFuelRates();
+      }
+
+      async function loadFuelRates() {
+        const res = await apiFetch("/py/staff-odometer/fuel-rates");
+        const data = await res.json();
+        document.getElementById("ratesTbody").innerHTML = (data.rows || [])
+          .map(
+            (r) => `<tr>
+              <td>${escapeHtml(r.fuel_type)}</td>
+              <td>${escapeHtml(r.effective_from)}</td>
+              <td class="num">${Number(r.rate_per_liter).toFixed(3)}</td>
+              <td>${escapeHtml(r.notes || "")}</td>
+              <td><button type="button" class="r-btn r-btn-danger" style="height:24px;padding:0 8px" onclick="deleteFuelRate(${r.id})">✕</button></td>
+            </tr>`,
+          )
+          .join("");
+      }
+
+      async function saveFuelRate() {
+        const fuel_type = document.getElementById("rFuelType").value;
+        const effective_from = document.getElementById("rEffDate").value;
+        const rate_per_liter = parseFloat(document.getElementById("rRate").value);
+        const notes = document.getElementById("rNotes").value.trim();
+        if (!effective_from || !rate_per_liter) {
+          showToast("Enter Effective Date & Rate.");
+          return;
+        }
+        const res = await apiFetch("/py/staff-odometer/fuel-rates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fuel_type, effective_from, rate_per_liter, notes }),
+        });
+        if (!res.ok) {
+          showToast("Failed to save rate");
+          return;
+        }
+        document.getElementById("rRate").value = "";
+        document.getElementById("rNotes").value = "";
+        await loadFuelRates();
+        showToast("✅ Rate saved");
+      }
+
+      async function deleteFuelRate(id) {
+        await apiFetch(`/py/staff-odometer/fuel-rates/${id}`, { method: "DELETE" });
+        await loadFuelRates();
+      }
+
+      applyTheme();
+      loadMonths();
+    </script>
+  </body>
+</html>
