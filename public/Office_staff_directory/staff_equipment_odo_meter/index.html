@@ -1,0 +1,2462 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff Odometer Records - Haka Rentals (P) Ltd</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <script src="/node_xlsx_scripts/html2canvas.min.js"></script>
+    <script src="/node_xlsx_scripts/jspdf.umd.min.js"></script>
+    <style>
+      :root {
+        --bg: #0b1329;
+        --surface: #111c3a;
+        --surface-2: #17254a;
+        --border: rgba(148, 163, 184, 0.22);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-strong: #0284c7;
+        --success: #10b981;
+        --warn: #f59e0b;
+        --danger: #ef4444;
+        --th-1: #0f172a;
+        --th-2: #1e293b;
+        --th-3: #334155;
+        --row-hover: rgba(56, 189, 248, 0.08);
+      }
+
+      body.light-theme {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --accent-strong: #0369a1;
+        --row-hover: #eff6ff;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          "Inter",
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+      }
+
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        width: 100%;
+      }
+
+      .ribbon {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 52px;
+        padding: 10px 18px;
+        background: rgba(17, 28, 58, 0.78);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+        flex-wrap: wrap;
+        z-index: 40;
+      }
+
+      body.light-theme .ribbon {
+        background: rgba(255, 255, 255, 0.85);
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      }
+
+      .ribbon-left,
+      .ribbon-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .ribbon-title {
+        font-size: 14.5px;
+        font-weight: 700;
+        letter-spacing: 0.25px;
+        margin: 0 6px 0 2px;
+        white-space: nowrap;
+        color: var(--text);
+      }
+
+      .r-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 32px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+      }
+
+      body.light-theme .r-btn {
+        background: rgba(15, 23, 42, 0.06);
+      }
+
+      .r-btn:hover {
+        background: rgba(56, 189, 248, 0.18);
+        color: var(--accent);
+        transform: translateY(-1px);
+      }
+
+      .r-btn-primary {
+        background: linear-gradient(
+          135deg,
+          rgba(56, 189, 248, 0.24),
+          rgba(37, 99, 235, 0.28)
+        );
+        color: #bae6fd;
+      }
+      body.light-theme .r-btn-primary {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+      .r-btn-primary:hover {
+        background: linear-gradient(135deg, #0ea5e9, #2563eb);
+        color: #ffffff;
+      }
+
+      .r-btn-success {
+        background: rgba(16, 185, 129, 0.18);
+        color: #6ee7b7;
+      }
+      body.light-theme .r-btn-success {
+        background: #d1fae5;
+        color: #047857;
+      }
+      .r-btn-success:hover {
+        background: #059669;
+        color: #ffffff;
+      }
+
+      .r-btn-warn {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fcd34d;
+      }
+      body.light-theme .r-btn-warn {
+        background: #fef3c7;
+        color: #b45309;
+      }
+      .r-btn-warn:hover {
+        background: #d97706;
+        color: #ffffff;
+      }
+
+      .r-btn-danger {
+        background: rgba(239, 68, 68, 0.16);
+        color: #fca5a5;
+      }
+      body.light-theme .r-btn-danger {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .r-btn-danger:hover {
+        background: #dc2626;
+        color: #ffffff;
+      }
+
+      .period-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.07);
+        border: none;
+        border-radius: 999px;
+        padding: 3px 6px 3px 12px;
+        height: 32px;
+        font-size: 11.5px;
+      }
+
+      body.light-theme .period-box {
+        background: rgba(15, 23, 42, 0.05);
+      }
+
+      .period-box label {
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .period-box input[type="month"] {
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-size: 11.5px;
+        font-weight: 600;
+        outline: none;
+        width: 112px;
+      }
+
+      body:not(.light-theme)
+        .period-box
+        input[type="month"]::-webkit-calendar-picker-indicator {
+        filter: invert(1);
+      }
+
+      .search-wrap {
+        display: inline-flex;
+        align-items: center;
+        height: 32px;
+        background: rgba(255, 255, 255, 0.07);
+        border: none;
+        border-radius: 999px;
+        padding: 0 12px;
+        gap: 6px;
+      }
+
+      body.light-theme .search-wrap {
+        background: rgba(15, 23, 42, 0.05);
+      }
+
+      .search-wrap input {
+        width: 130px;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 12px;
+        outline: none;
+        transition: width 0.2s ease;
+      }
+
+      .search-wrap input:focus {
+        width: 185px;
+      }
+
+      .table-container {
+        flex: 1;
+        overflow: auto;
+        position: relative;
+        background: var(--bg);
+      }
+
+      table.odo-table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: max-content;
+        min-width: 100%;
+        font-size: 12px;
+      }
+
+      .odo-table th,
+      .odo-table td {
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        padding: 6px 8px;
+        vertical-align: middle;
+      }
+
+      .odo-table thead th {
+        position: sticky;
+        z-index: 20;
+        color: #ffffff;
+        font-weight: 700;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .odo-table thead tr.hdr-r1 th {
+        top: 0;
+        height: 28px;
+        background: var(--th-1);
+      }
+      .odo-table thead tr.hdr-r2 th {
+        top: 28px;
+        height: 26px;
+        background: var(--th-2);
+      }
+      .odo-table thead tr.hdr-r3 th {
+        top: 54px;
+        height: 26px;
+        background: var(--th-3);
+        font-size: 11px;
+      }
+
+      .sticky-col {
+        position: sticky;
+        background: var(--surface);
+        z-index: 10;
+      }
+      .odo-table thead th.sticky-col {
+        z-index: 30;
+      }
+      .sc-1 {
+        left: 0;
+        min-width: 86px;
+        max-width: 86px;
+      }
+      .sc-2 {
+        left: 86px;
+        min-width: 145px;
+        max-width: 145px;
+      }
+
+      .odo-table tbody tr:hover td {
+        background: var(--row-hover);
+      }
+
+      .veh-cell {
+        line-height: 1.45;
+        white-space: nowrap;
+      }
+
+      .veh-line {
+        padding: 2px 0;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
+      }
+      .veh-line:last-child {
+        border-bottom: none;
+      }
+
+      .num-cell {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .clickable-line {
+        cursor: pointer;
+        border-radius: 4px;
+        padding: 2px 3px;
+        transition: background 0.15s;
+      }
+      .clickable-line:hover {
+        background: rgba(56, 189, 248, 0.18);
+      }
+
+      .clickable-cell {
+        cursor: pointer;
+      }
+      .clickable-cell:hover {
+        background: rgba(56, 189, 248, 0.14) !important;
+      }
+
+      .photo-badge {
+        display: inline-block;
+        margin-left: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        color: var(--accent);
+      }
+
+      .tot-col {
+        background: rgba(16, 185, 129, 0.08);
+        font-weight: 700;
+      }
+
+      .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.72);
+        backdrop-filter: blur(4px);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 560px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+        max-height: 92vh;
+        overflow-y: auto;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .modal-header h3 {
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .modal-close {
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 18px;
+        cursor: pointer;
+      }
+
+      .sec-divider {
+        grid-column: 1 / -1;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--accent);
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 4px;
+        margin-top: 6px;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .form-full {
+        grid-column: 1 / -1;
+      }
+
+      .field label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .field input,
+      .field select {
+        width: 100%;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 13px;
+        outline: none;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--accent);
+      }
+
+      .ai-status {
+        font-size: 12px;
+        margin-top: 6px;
+        padding: 6px 10px;
+        border-radius: 7px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        display: none;
+      }
+
+      .photo-preview {
+        margin-top: 8px;
+        max-height: 130px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        display: none;
+        object-fit: contain;
+      }
+
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 16px;
+      }
+
+      .mismatch-box {
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        border-radius: 10px;
+        padding: 12px;
+        margin: 10px 0;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .ctx-menu {
+        display: none;
+        position: fixed;
+        z-index: 250;
+        min-width: 175px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 5px;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      }
+      .ctx-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 8px 10px;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 600;
+        border-radius: 7px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .ctx-item:hover {
+        background: rgba(56, 189, 248, 0.16);
+        color: var(--accent);
+      }
+      .ctx-item.danger:hover {
+        background: rgba(239, 68, 68, 0.18);
+        color: #f87171;
+      }
+
+      .card-sheet {
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 12px;
+        padding: 20px;
+        border: 1px solid #cbd5e1;
+      }
+      .card-sheet h4 {
+        margin: 14px 0 6px;
+        font-size: 12.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #1e3a8a;
+      }
+      .card-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin: 12px 0;
+      }
+      .card-kpi {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      .card-kpi .lbl {
+        font-size: 11px;
+        color: #64748b;
+        font-weight: 600;
+      }
+      .card-kpi .val {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0f172a;
+        margin-top: 2px;
+      }
+      .card-mini-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+        margin-top: 4px;
+      }
+      .card-mini-tbl th,
+      .card-mini-tbl td {
+        border: 1px solid #cbd5e1;
+        padding: 5px 7px;
+        text-align: left;
+      }
+      .card-mini-tbl th {
+        background: #1e3a8a;
+        color: #ffffff;
+      }
+      .exp-tag {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-left: 4px;
+      }
+      .exp-red {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .exp-amber {
+        background: #fef3c7;
+        color: #b45309;
+      }
+      .exp-green {
+        background: #d1fae5;
+        color: #047857;
+      }
+
+      #toast {
+        position: fixed;
+        bottom: 18px;
+        right: 18px;
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid var(--accent);
+        padding: 9px 14px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 600;
+        display: none;
+        z-index: 200;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="app-shell">
+      <header class="ribbon">
+        <div class="ribbon-left">
+          <a
+            href="../index.html"
+            class="r-btn"
+            title="Back to Own Staff Directory"
+            >← Back</a
+          >
+          <span class="ribbon-title">🚗 Staff Odometer</span>
+
+          <div class="period-box">
+            <label for="fromYm">From</label>
+            <input type="month" id="fromYm" />
+            <label for="toYm">To</label>
+            <input type="month" id="toYm" />
+            <button
+              type="button"
+              class="r-btn r-btn-primary"
+              style="height: 24px; padding: 0 10px"
+              onclick="loadMatrix()"
+            >
+              Apply
+            </button>
+          </div>
+
+          <div class="search-wrap" title="Search staff, plate, chassis">
+            <span>🔍</span>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search staff / plate..."
+              oninput="debouncedLoad()"
+            />
+          </div>
+        </div>
+
+        <div class="ribbon-right">
+          <button
+            type="button"
+            class="r-btn r-btn-primary"
+            onclick="openMonthlyModal()"
+          >
+            + Monthly Data
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-success"
+            onclick="openAddStaffModal()"
+          >
+            + Add Staff
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-warn"
+            onclick="openReplaceModal()"
+          >
+            🔄 Replace EQ
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-danger"
+            onclick="openReleaseModal()"
+          >
+            🔓 Release EQ
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-success"
+            onclick="openNewEqModal()"
+          >
+            ➕ New EQ
+          </button>
+          <a href="./expiry_tracker.html" class="r-btn">⏰ Expiry Tracker</a>
+          <button type="button" class="r-btn" onclick="exportExcel()">
+            📊 Export
+          </button>
+          <button
+            type="button"
+            id="themeBtn"
+            class="r-btn"
+            onclick="toggleTheme()"
+            title="Toggle Theme"
+          >
+            🌙
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-danger"
+            onclick="logoutOdo()"
+            title="Logout"
+          >
+            🚪 Logout
+          </button>
+        </div>
+      </header>
+
+      <main class="table-container">
+        <table class="odo-table" id="odoTable">
+          <thead id="odoThead"></thead>
+          <tbody id="odoTbody">
+            <tr>
+              <td
+                colspan="10"
+                style="padding: 24px; text-align: center; color: var(--muted)"
+              >
+                Loading odometer records...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </main>
+    </div>
+
+    <!-- Monthly Reading Modal -->
+    <div id="monthlyModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>📅 Monthly Odometer &amp; Fuel Entry</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('monthlyModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Staff</label>
+            <select
+              id="mStaffId"
+              onchange="populateStaffVehicles('mVehicleId', this.value, true)"
+            ></select>
+          </div>
+          <div class="field">
+            <label>Vehicle</label>
+            <select id="mVehicleId" onchange="loadPreviousReading()"></select>
+          </div>
+          <div class="field">
+            <label>Month</label>
+            <input
+              type="month"
+              id="mMonthYm"
+              onchange="loadPreviousReading()"
+            />
+          </div>
+          <div class="field">
+            <label>HMR Start (Auto from Prev End)</label>
+            <input
+              type="number"
+              step="0.01"
+              id="mHmrStart"
+              oninput="calcModalTotals()"
+            />
+          </div>
+          <div class="field">
+            <label>HMR End</label>
+            <input
+              type="number"
+              step="0.01"
+              id="mHmrEnd"
+              oninput="calcModalTotals()"
+            />
+          </div>
+          <div class="field">
+            <label>Distance Covered (Auto)</label>
+            <input
+              type="number"
+              step="0.01"
+              id="mDist"
+              readonly
+              style="opacity: 0.8"
+            />
+          </div>
+          <div class="field">
+            <label>Fuel (Liters / Amount)</label>
+            <input
+              type="number"
+              step="0.01"
+              id="mFuel"
+              value="0"
+              oninput="calcModalTotals()"
+            />
+          </div>
+          <div class="field">
+            <label>Mileage Earned (Auto)</label>
+            <input
+              type="number"
+              step="0.01"
+              id="mMileage"
+              readonly
+              style="opacity: 0.8"
+            />
+          </div>
+          <div class="field form-full">
+            <label>Odometer Photo (AI Auto-Read)</label>
+            <input
+              type="file"
+              id="mPhotoInput"
+              accept="image/png,image/jpeg,image/webp"
+              onchange="handleAiPhoto(event, 'monthly')"
+            />
+            <div id="mAiStatus" class="ai-status"></div>
+            <img
+              id="mPhotoPreview"
+              class="photo-preview"
+              alt="Odometer preview"
+            />
+          </div>
+          <div class="field form-full">
+            <label>Remarks</label>
+            <input type="text" id="mRemarks" placeholder="Optional notes..." />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="r-btn"
+            onclick="closeModal('monthlyModal')"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-primary"
+            onclick="submitMonthlyReading()"
+          >
+            Save Reading
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Mismatch Popup -->
+    <div id="mismatchModal" class="modal-backdrop" style="z-index: 150">
+      <div class="modal-card" style="max-width: 420px">
+        <div class="modal-header">
+          <h3>⚠️ Odometer Reading Mismatch</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('mismatchModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="mismatch-box" id="mismatchText"></div>
+        <div class="modal-actions">
+          <button type="button" class="r-btn" onclick="resolveMismatch('keep')">
+            Keep My Reading
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-primary"
+            onclick="resolveMismatch('ai')"
+          >
+            Use AI Reading
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Staff Modal -->
+    <div id="addStaffModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>👤 Add Staff &amp; Initial Vehicle</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('addStaffModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="form-grid">
+          <div class="field form-full">
+            <label
+              >Link Existing Staff (Optional — or leave blank for auto ODO
+              code)</label
+            >
+            <select id="aEmpSelect" onchange="onSelectExistingEmp()">
+              <option value="">-- New / Custom Staff --</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Staff Name</label>
+            <input type="text" id="aStaffName" placeholder="Full Name" />
+          </div>
+          <div class="field">
+            <label>Mobile No</label>
+            <input type="text" id="aMobileNo" placeholder="Mobile No" />
+          </div>
+          <div class="field">
+            <label>Vehicle Type</label>
+            <input
+              type="text"
+              id="aVehType"
+              placeholder="e.g. Pickup / Sedan"
+            />
+          </div>
+          <div class="field">
+            <label>Plate No</label>
+            <input type="text" id="aPlateNo" placeholder="e.g. ABC-1234" />
+          </div>
+          <div class="field">
+            <label>Chassis No</label>
+            <input type="text" id="aChassisNo" placeholder="Chassis No" />
+          </div>
+          <div class="field">
+            <label>Serial No</label>
+            <input type="text" id="aSerialNo" placeholder="Serial No" />
+          </div>
+          <div class="field">
+            <label>Insurance Expiry</label>
+            <input type="date" id="aInsExp" />
+          </div>
+          <div class="field">
+            <label>FAHS Expiry</label>
+            <input type="date" id="aFahsExp" />
+          </div>
+          <div class="field">
+            <label>Start Date (Running from)</label>
+            <input type="date" id="aStartDate" />
+          </div>
+          <div class="field">
+            <label>Starting HMR</label>
+            <input type="number" step="0.01" id="aStartHmr" value="0" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="r-btn"
+            onclick="closeModal('addStaffModal')"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-success"
+            onclick="submitAddStaff()"
+          >
+            Add Staff
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Replace EQ Modal -->
+    <div id="replaceModal" class="modal-backdrop">
+      <div class="modal-card" style="max-width: 620px">
+        <div class="modal-header">
+          <h3>🔄 Replace Equipment (Immediate Swap)</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('replaceModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="form-grid">
+          <div class="field form-full">
+            <label>Staff (Active Vehicle Only)</label>
+            <select id="rStaffId"></select>
+          </div>
+          <div class="sec-divider">Old Equipment Closing</div>
+          <div class="field">
+            <label>Old Vehicle End Date</label>
+            <input type="date" id="rOldEnd" />
+          </div>
+          <div class="field">
+            <label>Old EQ Closing HMR</label>
+            <input
+              type="number"
+              step="0.01"
+              id="rOldClosingHmr"
+              placeholder="Closing reading"
+            />
+          </div>
+          <div class="field form-full">
+            <label>Old EQ Odometer Photo (AI Auto-Read)</label>
+            <input
+              type="file"
+              id="rOldPhotoInput"
+              accept="image/png,image/jpeg,image/webp"
+              onchange="handleAiPhoto(event, 'repOld')"
+            />
+            <div id="rOldAiStatus" class="ai-status"></div>
+            <img
+              id="rOldPhotoPreview"
+              class="photo-preview"
+              alt="Old EQ Odometer"
+            />
+          </div>
+
+          <div class="sec-divider">New Equipment Starting</div>
+          <div class="field">
+            <label>New Vehicle Start Date</label>
+            <input type="date" id="rNewStart" />
+          </div>
+          <div class="field">
+            <label>New EQ Starting HMR</label>
+            <input type="number" step="0.01" id="rNewStartHmr" value="0" />
+          </div>
+          <div class="field">
+            <label>New Vehicle Type</label>
+            <input type="text" id="rVehType" placeholder="e.g. Hilux 4x4" />
+          </div>
+          <div class="field">
+            <label>New Plate No</label>
+            <input type="text" id="rPlateNo" placeholder="New Plate No" />
+          </div>
+          <div class="field">
+            <label>New Chassis No</label>
+            <input type="text" id="rChassisNo" placeholder="New Chassis No" />
+          </div>
+          <div class="field">
+            <label>New Serial No</label>
+            <input type="text" id="rSerialNo" placeholder="New Serial No" />
+          </div>
+          <div class="field">
+            <label>Insurance Expiry</label>
+            <input type="date" id="rInsExp" />
+          </div>
+          <div class="field">
+            <label>FAHS Expiry</label>
+            <input type="date" id="rFahsExp" />
+          </div>
+          <div class="field form-full">
+            <label>New EQ Odometer Photo (AI Auto-Read)</label>
+            <input
+              type="file"
+              id="rNewPhotoInput"
+              accept="image/png,image/jpeg,image/webp"
+              onchange="handleAiPhoto(event, 'repNew')"
+            />
+            <div id="rNewAiStatus" class="ai-status"></div>
+            <img
+              id="rNewPhotoPreview"
+              class="photo-preview"
+              alt="New EQ Odometer"
+            />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="r-btn"
+            onclick="closeModal('replaceModal')"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-warn"
+            onclick="submitReplaceEq()"
+          >
+            Replace Equipment
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Release EQ Modal -->
+    <div id="releaseModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>🔓 Release Equipment</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('releaseModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="form-grid">
+          <div class="field form-full">
+            <label>Staff (Active Vehicle Only)</label>
+            <select id="relStaffId"></select>
+          </div>
+          <div class="field">
+            <label>Release Date</label>
+            <input type="date" id="relDate" />
+          </div>
+          <div class="field">
+            <label>Old EQ Closing HMR</label>
+            <input
+              type="number"
+              step="0.01"
+              id="relClosingHmr"
+              placeholder="Final odometer reading"
+            />
+          </div>
+          <div class="field form-full">
+            <label>Old EQ Odometer Photo (AI Auto-Read)</label>
+            <input
+              type="file"
+              id="relPhotoInput"
+              accept="image/png,image/jpeg,image/webp"
+              onchange="handleAiPhoto(event, 'release')"
+            />
+            <div id="relAiStatus" class="ai-status"></div>
+            <img
+              id="relPhotoPreview"
+              class="photo-preview"
+              alt="Release Odometer"
+            />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="r-btn"
+            onclick="closeModal('releaseModal')"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-danger"
+            onclick="submitReleaseEq()"
+          >
+            Release Vehicle
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- New EQ Modal -->
+    <div id="newEqModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>➕ Assign New Equipment</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('newEqModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="form-grid">
+          <div class="field form-full">
+            <label>Staff (Without Active Vehicle Only)</label>
+            <select id="nStaffId"></select>
+          </div>
+          <div class="field">
+            <label>Start Date</label>
+            <input type="date" id="nStartDate" />
+          </div>
+          <div class="field">
+            <label>Starting HMR</label>
+            <input type="number" step="0.01" id="nStartHmr" value="0" />
+          </div>
+          <div class="field">
+            <label>Vehicle Type</label>
+            <input type="text" id="nVehType" placeholder="e.g. Hilux 4x4" />
+          </div>
+          <div class="field">
+            <label>Plate No</label>
+            <input type="text" id="nPlateNo" placeholder="Plate No" />
+          </div>
+          <div class="field">
+            <label>Chassis No</label>
+            <input type="text" id="nChassisNo" placeholder="Chassis No" />
+          </div>
+          <div class="field">
+            <label>Serial No</label>
+            <input type="text" id="nSerialNo" placeholder="Serial No" />
+          </div>
+          <div class="field">
+            <label>Insurance Expiry</label>
+            <input type="date" id="nInsExp" />
+          </div>
+          <div class="field">
+            <label>FAHS Expiry</label>
+            <input type="date" id="nFahsExp" />
+          </div>
+          <div class="field form-full">
+            <label>New EQ Odometer Photo (AI Auto-Read)</label>
+            <input
+              type="file"
+              id="nPhotoInput"
+              accept="image/png,image/jpeg,image/webp"
+              onchange="handleAiPhoto(event, 'newEq')"
+            />
+            <div id="nAiStatus" class="ai-status"></div>
+            <img
+              id="nPhotoPreview"
+              class="photo-preview"
+              alt="New EQ Odometer"
+            />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="r-btn"
+            onclick="closeModal('newEqModal')"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-success"
+            onclick="submitNewEq()"
+          >
+            Assign Equipment
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Lightbox -->
+    <div
+      id="photoViewerModal"
+      class="modal-backdrop"
+      onclick="closeModal('photoViewerModal')"
+    >
+      <div
+        class="modal-card"
+        style="max-width: 680px; text-align: center"
+        onclick="event.stopPropagation()"
+      >
+        <div class="modal-header">
+          <h3>📷 Odometer Photo</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('photoViewerModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <img
+          id="viewerImg"
+          style="max-width: 100%; max-height: 75vh; border-radius: 10px"
+          alt="Odometer"
+        />
+      </div>
+    </div>
+
+    <!-- Right-Click Staff Context Menu -->
+    <div id="staffCtxMenu" class="ctx-menu">
+      <button type="button" class="ctx-item" onclick="ctxViewCard()">
+        🃏 View as Card
+      </button>
+      <button type="button" class="ctx-item" onclick="ctxEditStaff()">
+        ✏️ Edit Staff
+      </button>
+      <button type="button" class="ctx-item danger" onclick="ctxDeleteStaff()">
+        🗑️ Delete Staff
+      </button>
+    </div>
+
+    <!-- Edit Staff Modal -->
+    <div id="editStaffModal" class="modal-backdrop">
+      <div class="modal-card" style="max-width: 420px">
+        <div class="modal-header">
+          <h3>✏️ Edit Staff Details</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('editStaffModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <input type="hidden" id="esStaffId" />
+        <div class="form-grid">
+          <div class="field form-full">
+            <label>Staff Code</label>
+            <input type="text" id="esStaffCode" readonly style="opacity: 0.7" />
+          </div>
+          <div class="field form-full">
+            <label>Staff Name</label>
+            <input type="text" id="esStaffName" />
+          </div>
+          <div class="field form-full">
+            <label>Mobile No</label>
+            <input type="text" id="esMobileNo" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="r-btn"
+            onclick="closeModal('editStaffModal')"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-primary"
+            onclick="submitEditStaff()"
+          >
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- View Staff Card Modal -->
+    <div id="staffCardModal" class="modal-backdrop">
+      <div class="modal-card" style="max-width: 780px">
+        <div class="modal-header">
+          <h3>🪪 Staff Odometer Summary Card</h3>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('staffCardModal')"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="staffCardCapture" class="card-sheet"></div>
+        <div class="modal-actions">
+          <button type="button" class="r-btn" onclick="copyCardAsImage()">
+            🖼️ Copy as Image
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-primary"
+            onclick="saveCardAsPdf()"
+          >
+            📄 Save as PDF
+          </button>
+          <button
+            type="button"
+            class="r-btn"
+            onclick="closeModal('staffCardModal')"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+      const THEME_KEY = "staffOdoTheme";
+      const LOGIN_URL =
+        "../Employee_Tracker/index.html?redirect=" +
+        encodeURIComponent(window.location.href);
+
+      let staffOptions = [];
+      let employeeList = [];
+      let allVehicles = [];
+      let matrixRows = [];
+      let ctxStaffId = null;
+      let currentCardTitle = "Staff_Card";
+      let searchTimer = null;
+
+      const photoSlots = {
+        monthly: {
+          b64: null,
+          ai: null,
+          ack: false,
+          inputId: "mHmrEnd",
+          statusId: "mAiStatus",
+          previewId: "mPhotoPreview",
+        },
+        repOld: {
+          b64: null,
+          ai: null,
+          ack: false,
+          inputId: "rOldClosingHmr",
+          statusId: "rOldAiStatus",
+          previewId: "rOldPhotoPreview",
+        },
+        repNew: {
+          b64: null,
+          ai: null,
+          ack: false,
+          inputId: "rNewStartHmr",
+          statusId: "rNewAiStatus",
+          previewId: "rNewPhotoPreview",
+        },
+        release: {
+          b64: null,
+          ai: null,
+          ack: false,
+          inputId: "relClosingHmr",
+          statusId: "relAiStatus",
+          previewId: "relPhotoPreview",
+        },
+        newEq: {
+          b64: null,
+          ai: null,
+          ack: false,
+          inputId: "nStartHmr",
+          statusId: "nAiStatus",
+          previewId: "nPhotoPreview",
+        },
+      };
+      let activeMismatchSlot = null;
+
+      function getToken() {
+        return localStorage.getItem("emp_token");
+      }
+
+      if (!getToken()) {
+        window.location.href = LOGIN_URL;
+      }
+
+      function logoutOdo() {
+        localStorage.removeItem("emp_token");
+        localStorage.removeItem("emp_user");
+        window.location.replace("../Employee_Tracker/index.html");
+      }
+
+      async function apiFetch(url, options = {}) {
+        const token = getToken();
+        const headers = {
+          ...(options.headers || {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        };
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+          localStorage.removeItem("emp_token");
+          localStorage.removeItem("emp_user");
+          window.location.href = LOGIN_URL;
+          throw new Error("Unauthorized");
+        }
+        return res;
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.style.display = "block";
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => (t.style.display = "none"), 3000);
+      }
+
+      function applyTheme(theme) {
+        const isLight = theme === "light";
+        document.body.classList.toggle("light-theme", isLight);
+        document.getElementById("themeBtn").textContent = isLight ? "☀️" : "🌙";
+      }
+
+      function toggleTheme() {
+        const next = document.body.classList.contains("light-theme")
+          ? "dark"
+          : "light";
+        localStorage.setItem(THEME_KEY, next);
+        applyTheme(next);
+      }
+
+      function formatMonthLabel(ym) {
+        const [y, m] = ym.split("-").map(Number);
+        const dt = new Date(y, m - 1, 1);
+        return dt.toLocaleDateString("en-US", {
+          month: "short",
+          year: "numeric",
+        });
+      }
+
+      function fmtNum(v) {
+        return Number(v || 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function debouncedLoad() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadMatrix, 300);
+      }
+
+      async function loadStaffOptions() {
+        const res = await apiFetch("/py/staff-odometer/staff-options");
+        const data = await res.json();
+        employeeList = data.employees || [];
+        staffOptions = data.odo_staff || [];
+        allVehicles = data.vehicles || [];
+
+        const mSel = document.getElementById("mStaffId");
+        mSel.innerHTML =
+          staffOptions
+            .map(
+              (s) =>
+                `<option value="${s.id}">${escapeHtml(s.staff_code)} - ${escapeHtml(s.staff_name)}</option>`,
+            )
+            .join("") || `<option value="">-- Add staff first --</option>`;
+
+        const activeOnly = staffOptions.filter((s) => s.has_active_eq);
+        const activeHtml =
+          activeOnly
+            .map(
+              (s) =>
+                `<option value="${s.id}">${escapeHtml(s.staff_code)} - ${escapeHtml(s.staff_name)}</option>`,
+            )
+            .join("") ||
+          `<option value="">-- No staff with active EQ --</option>`;
+        document.getElementById("rStaffId").innerHTML = activeHtml;
+        document.getElementById("relStaffId").innerHTML = activeHtml;
+
+        const inactiveOnly = staffOptions.filter((s) => !s.has_active_eq);
+        document.getElementById("nStaffId").innerHTML =
+          inactiveOnly
+            .map(
+              (s) =>
+                `<option value="${s.id}">${escapeHtml(s.staff_code)} - ${escapeHtml(s.staff_name)}</option>`,
+            )
+            .join("") ||
+          `<option value="">-- All staff already have active EQ --</option>`;
+
+        document.getElementById("aEmpSelect").innerHTML =
+          `<option value="">-- New / Custom Staff --</option>` +
+          employeeList
+            .map(
+              (e) =>
+                `<option value="${e.id}">${escapeHtml(e.unique_id)} - ${escapeHtml(e.name)}</option>`,
+            )
+            .join("");
+      }
+
+      function populateStaffVehicles(
+        selectId,
+        staffId,
+        shouldLoadPrev = false,
+        preselectVehicleId = null,
+      ) {
+        const sel = document.getElementById(selectId);
+        const list = allVehicles.filter(
+          (v) => String(v.odo_staff_id) === String(staffId),
+        );
+        sel.innerHTML =
+          list
+            .map((v) => {
+              const statusTag = v.is_running
+                ? "Running"
+                : `Ended ${v.end_date || ""}`;
+              return `<option value="${v.id}">${escapeHtml(v.plate_no || v.vehicle_type || "Vehicle")} (${statusTag})</option>`;
+            })
+            .join("") || `<option value="">-- No vehicle --</option>`;
+        if (preselectVehicleId) {
+          sel.value = String(preselectVehicleId);
+        }
+        if (shouldLoadPrev) loadPreviousReading();
+      }
+
+      async function loadMatrix() {
+        const fromYm = document.getElementById("fromYm").value;
+        const toYm = document.getElementById("toYm").value;
+        const search = document.getElementById("searchInput").value.trim();
+        if (!fromYm || !toYm) return;
+
+        const qs = new URLSearchParams({ from_ym: fromYm, to_ym: toYm });
+        if (search) qs.set("search", search);
+
+        try {
+          const res = await apiFetch(
+            `/py/staff-odometer/matrix?${qs.toString()}`,
+          );
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.detail || "Failed to load data");
+            return;
+          }
+          matrixRows = data.rows || [];
+          renderMatrix(data.months || [], matrixRows);
+        } catch (e) {
+          showToast("Error loading odometer matrix");
+        }
+      }
+
+      function renderStackedCell(
+        entries,
+        formatter,
+        staffId,
+        ym,
+        showPhoto = false,
+      ) {
+        if (!entries || !entries.length) {
+          return `<td class="num-cell clickable-cell" style="color:var(--muted)" onclick="openMonthlyModal(${staffId}, '${ym}')">-</td>`;
+        }
+        const lines = entries
+          .map((e) => {
+            const photoBtn =
+              showPhoto && e.photo_path
+                ? `<span class="photo-badge" onclick="event.stopPropagation();viewPhoto('${escapeHtml(e.photo_path)}')" title="View Odometer Photo">📷</span>`
+                : "";
+            return `<div class="veh-line clickable-line" onclick="openMonthlyModal(${staffId}, '${ym}', ${e.vehicle_id})" title="${escapeHtml(e.plate_no || "")}">${formatter(e)}${photoBtn}</div>`;
+          })
+          .join("");
+        return `<td class="num-cell">${lines}</td>`;
+      }
+
+      function renderMatrix(months, rows) {
+        const thead = document.getElementById("odoThead");
+        const tbody = document.getElementById("odoTbody");
+
+        let r1 = `<tr class="hdr-r1">
+          <th rowspan="3" class="sticky-col sc-1">Staff Code</th>
+          <th rowspan="3" class="sticky-col sc-2">Staff Name</th>
+          <th rowspan="3">Vehicle Type</th>
+          <th rowspan="3">Plate No</th>
+          <th rowspan="3">Chassis No</th>
+          <th rowspan="3">Period</th>`;
+        let r2 = `<tr class="hdr-r2">`;
+        let r3 = `<tr class="hdr-r3">`;
+
+        months.forEach((ym) => {
+          const lbl = formatMonthLabel(ym);
+          r1 += `<th colspan="5">${escapeHtml(lbl)}</th>`;
+          r2 += `<th colspan="3">Distance</th><th rowspan="2">Fuel</th><th rowspan="2">Mileage Earned</th>`;
+          r3 += `<th>HMR Start</th><th>HMR End</th><th>Distance Covered</th>`;
+        });
+
+        r1 += `<th rowspan="3">Total Distance Covered</th>
+               <th rowspan="3">Total Fuel</th>
+               <th rowspan="3">Average Mileage c/f</th></tr>`;
+        r2 += `</tr>`;
+        r3 += `</tr>`;
+        thead.innerHTML = r1 + r2 + r3;
+
+        if (!rows.length) {
+          const totalCols = 9 + months.length * 5;
+          tbody.innerHTML = `<tr><td colspan="${totalCols}" style="padding:24px;text-align:center;color:var(--muted)">No staff records yet. Click "+ Add Staff" to begin.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows
+          .map((row) => {
+            const vehs = row.vehicles || [];
+            const vTypes =
+              vehs
+                .map(
+                  (v) =>
+                    `<div class="veh-line">${escapeHtml(v.vehicle_type)}</div>`,
+                )
+                .join("") || "-";
+            const plates =
+              vehs
+                .map(
+                  (v) =>
+                    `<div class="veh-line">${escapeHtml(v.plate_no)}</div>`,
+                )
+                .join("") || "-";
+            const chassis =
+              vehs
+                .map(
+                  (v) =>
+                    `<div class="veh-line">${escapeHtml(v.chassis_no)}</div>`,
+                )
+                .join("") || "-";
+            const periods =
+              vehs
+                .map(
+                  (v) => `<div class="veh-line">${escapeHtml(v.period)}</div>`,
+                )
+                .join("") || "-";
+
+            let mCells = "";
+            months.forEach((ym) => {
+              const entries = row.months[ym] || [];
+              mCells += renderStackedCell(
+                entries,
+                (e) => fmtNum(e.hmr_start),
+                row.staff_id,
+                ym,
+              );
+              mCells += renderStackedCell(
+                entries,
+                (e) => fmtNum(e.hmr_end),
+                row.staff_id,
+                ym,
+                true,
+              );
+              mCells += renderStackedCell(
+                entries,
+                (e) => fmtNum(e.distance_covered),
+                row.staff_id,
+                ym,
+              );
+              mCells += renderStackedCell(
+                entries,
+                (e) => fmtNum(e.fuel_amount),
+                row.staff_id,
+                ym,
+              );
+              mCells += renderStackedCell(
+                entries,
+                (e) => fmtNum(e.mileage_earned),
+                row.staff_id,
+                ym,
+              );
+            });
+
+            return `<tr>
+              <td class="sticky-col sc-1" style="cursor:context-menu" oncontextmenu="openStaffMenu(event, ${row.staff_id})" title="Right-click for Card / Edit / Delete"><strong>${escapeHtml(row.staff_code)}</strong></td>
+              <td class="sticky-col sc-2">${escapeHtml(row.staff_name)}</td>
+              <td class="veh-cell">${vTypes}</td>
+              <td class="veh-cell">${plates}</td>
+              <td class="veh-cell">${chassis}</td>
+              <td class="veh-cell">${periods}</td>
+              ${mCells}
+              <td class="num-cell tot-col">${fmtNum(row.total_distance)}</td>
+              <td class="num-cell tot-col">${fmtNum(row.total_fuel)}</td>
+              <td class="num-cell tot-col">${fmtNum(row.avg_mileage)}</td>
+            </tr>`;
+          })
+          .join("");
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+
+      function viewPhoto(path) {
+        document.getElementById("viewerImg").src = path;
+        openModal("photoViewerModal");
+      }
+
+      function resetSlot(slotKey, fileInputId) {
+        const s = photoSlots[slotKey];
+        s.b64 = null;
+        s.ai = null;
+        s.ack = false;
+        if (fileInputId) document.getElementById(fileInputId).value = "";
+        document.getElementById(s.statusId).style.display = "none";
+        document.getElementById(s.previewId).style.display = "none";
+      }
+
+      function openMonthlyModal(staffId = null, ym = null, vehicleId = null) {
+        if (!staffOptions.length) {
+          showToast("Please add a staff member first.");
+          return;
+        }
+        resetSlot("monthly", "mPhotoInput");
+
+        const targetStaff = staffId || staffOptions[0].id;
+        document.getElementById("mStaffId").value = String(targetStaff);
+        document.getElementById("mMonthYm").value =
+          ym || document.getElementById("toYm").value;
+        populateStaffVehicles("mVehicleId", targetStaff, true, vehicleId);
+        openModal("monthlyModal");
+      }
+
+      async function loadPreviousReading() {
+        const vehicleId = document.getElementById("mVehicleId").value;
+        const ym = document.getElementById("mMonthYm").value;
+        if (!vehicleId || !ym) return;
+
+        const res = await apiFetch(
+          `/py/staff-odometer/previous-reading?vehicle_id=${vehicleId}&month_ym=${ym}`,
+        );
+        const data = await res.json();
+        if (data.existing) {
+          document.getElementById("mHmrStart").value = data.existing.hmr_start;
+          document.getElementById("mHmrEnd").value = data.existing.hmr_end;
+          document.getElementById("mFuel").value = data.existing.fuel_amount;
+          document.getElementById("mRemarks").value =
+            data.existing.remarks || "";
+          photoSlots.monthly.ai = data.existing.ai_reading;
+          if (data.existing.photo_path) {
+            const img = document.getElementById("mPhotoPreview");
+            img.src = data.existing.photo_path;
+            img.style.display = "block";
+          }
+        } else {
+          document.getElementById("mHmrStart").value =
+            data.suggested_hmr_start ?? 0;
+          document.getElementById("mHmrEnd").value = "";
+          document.getElementById("mFuel").value = 0;
+          document.getElementById("mRemarks").value = "";
+          photoSlots.monthly.ai = null;
+        }
+        calcModalTotals();
+      }
+
+      function calcModalTotals() {
+        const start =
+          parseFloat(document.getElementById("mHmrStart").value) || 0;
+        const end = parseFloat(document.getElementById("mHmrEnd").value) || 0;
+        const fuel = parseFloat(document.getElementById("mFuel").value) || 0;
+        const dist = end >= start ? end - start : 0;
+        const mileage = fuel > 0 ? dist / fuel : 0;
+        document.getElementById("mDist").value = dist.toFixed(2);
+        document.getElementById("mMileage").value = mileage.toFixed(2);
+      }
+
+      function handleAiPhoto(event, slotKey) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const slot = photoSlots[slotKey];
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          slot.b64 = e.target.result;
+          slot.ack = false;
+          const img = document.getElementById(slot.previewId);
+          img.src = slot.b64;
+          img.style.display = "block";
+
+          const box = document.getElementById(slot.statusId);
+          box.style.display = "block";
+          box.textContent = "🤖 Reading odometer from image...";
+
+          try {
+            const res = await apiFetch("/py/staff-odometer/recognize", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ photo_base64: slot.b64 }),
+            });
+            const data = await res.json();
+            if (data.ai_reading !== null && data.ai_reading !== undefined) {
+              slot.ai = data.ai_reading;
+              box.textContent = `🤖 AI Detected Reading: ${data.ai_reading}`;
+              const inputEl = document.getElementById(slot.inputId);
+              const userValStr = inputEl.value.trim();
+              if (!userValStr || userValStr === "0") {
+                inputEl.value = data.ai_reading;
+                if (slotKey === "monthly") calcModalTotals();
+              } else {
+                const userVal = parseFloat(userValStr);
+                if (Math.abs(userVal - data.ai_reading) > 0.01) {
+                  showMismatchPopup(slotKey, userVal, data.ai_reading);
+                }
+              }
+            } else {
+              box.textContent =
+                "⚠️ Could not auto-read photo. Please enter reading manually.";
+            }
+          } catch (err) {
+            box.textContent =
+              "⚠️ AI check unavailable. Please enter reading manually.";
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function showMismatchPopup(slotKey, userVal, aiVal) {
+        activeMismatchSlot = slotKey;
+        const diff = Math.abs(userVal - aiVal).toFixed(2);
+        document.getElementById("mismatchText").innerHTML = `
+          <div><strong>Entered Reading:</strong> ${userVal}</div>
+          <div><strong>AI Photo Reading:</strong> ${aiVal}</div>
+          <div><strong>Difference:</strong> ${diff}</div>
+          <div style="margin-top:6px;color:var(--muted)">Which reading should be used?</div>
+        `;
+        openModal("mismatchModal");
+      }
+
+      function resolveMismatch(choice) {
+        const slot = photoSlots[activeMismatchSlot];
+        if (slot) {
+          if (choice === "ai" && slot.ai !== null) {
+            document.getElementById(slot.inputId).value = slot.ai;
+            if (activeMismatchSlot === "monthly") calcModalTotals();
+            slot.ack = false;
+          } else {
+            slot.ack = true;
+          }
+        }
+        closeModal("mismatchModal");
+      }
+
+      function checkMismatchBeforeSubmit(slotKey) {
+        const slot = photoSlots[slotKey];
+        const val = parseFloat(document.getElementById(slot.inputId).value);
+        if (
+          slot.ai !== null &&
+          !isNaN(val) &&
+          Math.abs(val - slot.ai) > 0.01 &&
+          !slot.ack
+        ) {
+          showMismatchPopup(slotKey, val, slot.ai);
+          return false;
+        }
+        return true;
+      }
+
+      async function submitMonthlyReading() {
+        const staffId = parseInt(document.getElementById("mStaffId").value, 10);
+        const vehicleId = parseInt(
+          document.getElementById("mVehicleId").value,
+          10,
+        );
+        const ym = document.getElementById("mMonthYm").value;
+        const start = parseFloat(document.getElementById("mHmrStart").value);
+        const end = parseFloat(document.getElementById("mHmrEnd").value);
+        const fuel = parseFloat(document.getElementById("mFuel").value) || 0;
+        const remarks = document.getElementById("mRemarks").value.trim();
+
+        if (!staffId || !vehicleId || !ym || isNaN(start) || isNaN(end)) {
+          showToast("Please fill Staff, Vehicle, Month, HMR Start & HMR End.");
+          return;
+        }
+        if (end < start) {
+          showToast("HMR End cannot be less than HMR Start.");
+          return;
+        }
+        if (!checkMismatchBeforeSubmit("monthly")) return;
+
+        const res = await apiFetch("/py/staff-odometer/monthly-reading", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            staff_id: staffId,
+            vehicle_id: vehicleId,
+            month_ym: ym,
+            hmr_start: start,
+            hmr_end: end,
+            fuel_amount: fuel,
+            remarks,
+            photo_base64: photoSlots.monthly.b64,
+            ai_reading: photoSlots.monthly.ai,
+            ai_mismatch_ack: photoSlots.monthly.ack,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Save failed");
+          return;
+        }
+        closeModal("monthlyModal");
+        showToast("✅ Monthly reading saved");
+        loadMatrix();
+      }
+
+      function openAddStaffModal() {
+        document.getElementById("aEmpSelect").value = "";
+        document.getElementById("aStaffName").value = "";
+        document.getElementById("aMobileNo").value = "";
+        document.getElementById("aVehType").value = "";
+        document.getElementById("aPlateNo").value = "";
+        document.getElementById("aChassisNo").value = "";
+        document.getElementById("aSerialNo").value = "";
+        document.getElementById("aInsExp").value = "";
+        document.getElementById("aFahsExp").value = "";
+        document.getElementById("aStartDate").value =
+          new Date().toLocaleDateString("en-CA");
+        document.getElementById("aStartHmr").value = 0;
+        openModal("addStaffModal");
+      }
+
+      function onSelectExistingEmp() {
+        const empId = parseInt(document.getElementById("aEmpSelect").value, 10);
+        const emp = employeeList.find((e) => e.id === empId);
+        if (emp) {
+          document.getElementById("aStaffName").value = emp.name || "";
+          document.getElementById("aMobileNo").value = emp.mobile || "";
+          document.getElementById("aVehType").value = emp.vehicle_model || "";
+          document.getElementById("aPlateNo").value = emp.plate_no || "";
+          document.getElementById("aChassisNo").value = emp.chassis_no || "";
+          document.getElementById("aSerialNo").value = emp.serial_no || "";
+          document.getElementById("aInsExp").value = emp.insurance_expiry || "";
+          document.getElementById("aFahsExp").value = emp.fahs_expiry || "";
+        }
+      }
+
+      async function submitAddStaff() {
+        const empVal = document.getElementById("aEmpSelect").value;
+        const payload = {
+          employee_id: empVal ? parseInt(empVal, 10) : null,
+          staff_name: document.getElementById("aStaffName").value.trim(),
+          mobile_no: document.getElementById("aMobileNo").value.trim(),
+          vehicle_type: document.getElementById("aVehType").value.trim(),
+          plate_no: document.getElementById("aPlateNo").value.trim(),
+          chassis_no: document.getElementById("aChassisNo").value.trim(),
+          serial_no: document.getElementById("aSerialNo").value.trim(),
+          insurance_expiry: document.getElementById("aInsExp").value || null,
+          fahs_expiry: document.getElementById("aFahsExp").value || null,
+          start_date: document.getElementById("aStartDate").value,
+          start_hmr:
+            parseFloat(document.getElementById("aStartHmr").value) || 0,
+        };
+        const res = await apiFetch("/py/staff-odometer/staff", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Failed to add staff");
+          return;
+        }
+        closeModal("addStaffModal");
+        showToast(`✅ Added ${data.staff_code}`);
+        await loadStaffOptions();
+        loadMatrix();
+      }
+
+      function openReplaceModal() {
+        if (!staffOptions.some((s) => s.has_active_eq)) {
+          showToast("No staff with active equipment found.");
+          return;
+        }
+        const today = new Date().toLocaleDateString("en-CA");
+        document.getElementById("rOldEnd").value = today;
+        document.getElementById("rOldClosingHmr").value = "";
+        document.getElementById("rNewStart").value = today;
+        document.getElementById("rNewStartHmr").value = "0";
+        document.getElementById("rVehType").value = "";
+        document.getElementById("rPlateNo").value = "";
+        document.getElementById("rChassisNo").value = "";
+        document.getElementById("rSerialNo").value = "";
+        document.getElementById("rInsExp").value = "";
+        document.getElementById("rFahsExp").value = "";
+        resetSlot("repOld", "rOldPhotoInput");
+        resetSlot("repNew", "rNewPhotoInput");
+        openModal("replaceModal");
+      }
+
+      async function submitReplaceEq() {
+        const oldHmr = parseFloat(
+          document.getElementById("rOldClosingHmr").value,
+        );
+        const newHmr =
+          parseFloat(document.getElementById("rNewStartHmr").value) || 0;
+        const vType = document.getElementById("rVehType").value.trim();
+        const plate = document.getElementById("rPlateNo").value.trim();
+
+        if (isNaN(oldHmr) || !vType || !plate) {
+          showToast(
+            "Old Closing HMR, New Vehicle Type, and New Plate No are required.",
+          );
+          return;
+        }
+        if (!checkMismatchBeforeSubmit("repOld")) return;
+        if (!checkMismatchBeforeSubmit("repNew")) return;
+
+        const payload = {
+          staff_id: parseInt(document.getElementById("rStaffId").value, 10),
+          old_end_date: document.getElementById("rOldEnd").value,
+          old_closing_hmr: oldHmr,
+          old_photo_base64: photoSlots.repOld.b64,
+          old_ai_reading: photoSlots.repOld.ai,
+          old_ai_mismatch_ack: photoSlots.repOld.ack,
+          new_start_date: document.getElementById("rNewStart").value,
+          new_start_hmr: newHmr,
+          new_photo_base64: photoSlots.repNew.b64,
+          new_ai_reading: photoSlots.repNew.ai,
+          new_ai_mismatch_ack: photoSlots.repNew.ack,
+          vehicle_type: vType,
+          plate_no: plate,
+          chassis_no: document.getElementById("rChassisNo").value.trim(),
+          serial_no: document.getElementById("rSerialNo").value.trim(),
+          insurance_expiry: document.getElementById("rInsExp").value || null,
+          fahs_expiry: document.getElementById("rFahsExp").value || null,
+        };
+        const res = await apiFetch("/py/staff-odometer/replace-equipment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Replace failed");
+          return;
+        }
+        closeModal("replaceModal");
+        showToast("✅ Equipment replaced & readings saved");
+        await loadStaffOptions();
+        loadMatrix();
+      }
+
+      function openReleaseModal() {
+        if (!staffOptions.some((s) => s.has_active_eq)) {
+          showToast("No staff with active equipment found.");
+          return;
+        }
+        document.getElementById("relDate").value =
+          new Date().toLocaleDateString("en-CA");
+        document.getElementById("relClosingHmr").value = "";
+        resetSlot("release", "relPhotoInput");
+        openModal("releaseModal");
+      }
+
+      async function submitReleaseEq() {
+        const closingHmr = parseFloat(
+          document.getElementById("relClosingHmr").value,
+        );
+        if (isNaN(closingHmr)) {
+          showToast("Please enter Old EQ Closing HMR.");
+          return;
+        }
+        if (!checkMismatchBeforeSubmit("release")) return;
+
+        const res = await apiFetch("/py/staff-odometer/release-equipment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            staff_id: parseInt(document.getElementById("relStaffId").value, 10),
+            release_date: document.getElementById("relDate").value,
+            closing_hmr: closingHmr,
+            photo_base64: photoSlots.release.b64,
+            ai_reading: photoSlots.release.ai,
+            ai_mismatch_ack: photoSlots.release.ack,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Release failed");
+          return;
+        }
+        closeModal("releaseModal");
+        showToast("✅ Equipment released");
+        await loadStaffOptions();
+        loadMatrix();
+      }
+
+      function openNewEqModal() {
+        if (!staffOptions.some((s) => !s.has_active_eq)) {
+          showToast(
+            "All staff already have an active vehicle. Release EQ first.",
+          );
+          return;
+        }
+        document.getElementById("nStartDate").value =
+          new Date().toLocaleDateString("en-CA");
+        document.getElementById("nStartHmr").value = "0";
+        document.getElementById("nVehType").value = "";
+        document.getElementById("nPlateNo").value = "";
+        document.getElementById("nChassisNo").value = "";
+        document.getElementById("nSerialNo").value = "";
+        document.getElementById("nInsExp").value = "";
+        document.getElementById("nFahsExp").value = "";
+        resetSlot("newEq", "nPhotoInput");
+        openModal("newEqModal");
+      }
+
+      async function submitNewEq() {
+        const vType = document.getElementById("nVehType").value.trim();
+        const plate = document.getElementById("nPlateNo").value.trim();
+        const startHmr =
+          parseFloat(document.getElementById("nStartHmr").value) || 0;
+        if (!vType || !plate) {
+          showToast("Vehicle Type and Plate No are required.");
+          return;
+        }
+        if (!checkMismatchBeforeSubmit("newEq")) return;
+
+        const res = await apiFetch("/py/staff-odometer/new-equipment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            staff_id: parseInt(document.getElementById("nStaffId").value, 10),
+            start_date: document.getElementById("nStartDate").value,
+            start_hmr: startHmr,
+            photo_base64: photoSlots.newEq.b64,
+            ai_reading: photoSlots.newEq.ai,
+            ai_mismatch_ack: photoSlots.newEq.ack,
+            vehicle_type: vType,
+            plate_no: plate,
+            chassis_no: document.getElementById("nChassisNo").value.trim(),
+            serial_no: document.getElementById("nSerialNo").value.trim(),
+            insurance_expiry: document.getElementById("nInsExp").value || null,
+            fahs_expiry: document.getElementById("nFahsExp").value || null,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Failed to assign new equipment");
+          return;
+        }
+        closeModal("newEqModal");
+        showToast("✅ New equipment assigned");
+        await loadStaffOptions();
+        loadMatrix();
+      }
+
+      async function exportExcel() {
+        const fromYm = document.getElementById("fromYm").value;
+        const toYm = document.getElementById("toYm").value;
+        const search = document.getElementById("searchInput").value.trim();
+        const qs = new URLSearchParams({ from_ym: fromYm, to_ym: toYm });
+        if (search) qs.set("search", search);
+
+        const res = await apiFetch(
+          `/py/staff-odometer/export?${qs.toString()}`,
+        );
+        if (!res.ok) {
+          showToast("Export failed");
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Staff_Odometer_Matrix_${fromYm}_to_${toYm}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      document.addEventListener("click", () => {
+        const menu = document.getElementById("staffCtxMenu");
+        if (menu) menu.style.display = "none";
+      });
+
+      function openStaffMenu(e, staffId) {
+        e.preventDefault();
+        e.stopPropagation();
+        ctxStaffId = staffId;
+        const menu = document.getElementById("staffCtxMenu");
+        menu.style.left = `${Math.min(e.clientX, window.innerWidth - 190)}px`;
+        menu.style.top = `${Math.min(e.clientY, window.innerHeight - 130)}px`;
+        menu.style.display = "block";
+      }
+
+      function ctxEditStaff() {
+        const row = matrixRows.find((r) => r.staff_id === ctxStaffId);
+        if (!row) return;
+        document.getElementById("esStaffId").value = row.staff_id;
+        document.getElementById("esStaffCode").value = row.staff_code;
+        document.getElementById("esStaffName").value = row.staff_name;
+        document.getElementById("esMobileNo").value = row.mobile_no || "";
+        openModal("editStaffModal");
+      }
+
+      async function submitEditStaff() {
+        const sid = document.getElementById("esStaffId").value;
+        const name = document.getElementById("esStaffName").value.trim();
+        const mobile = document.getElementById("esMobileNo").value.trim();
+        if (!name) return showToast("Staff name is required.");
+        const res = await apiFetch(`/py/staff-odometer/staff/${sid}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ staff_name: name, mobile_no: mobile }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.detail || "Update failed");
+        closeModal("editStaffModal");
+        showToast("✅ Staff updated");
+        await loadStaffOptions();
+        loadMatrix();
+      }
+
+      async function ctxDeleteStaff() {
+        const row = matrixRows.find((r) => r.staff_id === ctxStaffId);
+        if (!row) return;
+        if (
+          !confirm(
+            `Delete ${row.staff_code} (${row.staff_name}) and all its vehicle/odometer logs?`,
+          )
+        )
+          return;
+        const res = await apiFetch(`/py/staff-odometer/staff/${ctxStaffId}`, {
+          method: "DELETE",
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.detail || "Delete failed");
+        showToast("🗑️ Staff deleted");
+        await loadStaffOptions();
+        loadMatrix();
+      }
+
+      function cardExpiryBadge(ymd) {
+        if (!ymd) return `<span style="color:#64748b">-</span>`;
+        const [y, m, d] = ymd.split("-").map(Number);
+        const target = new Date(y, m - 1, d);
+        const now = new Date();
+        const today = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate(),
+        );
+        const diff = Math.round((target - today) / (1000 * 60 * 60 * 24));
+        const lbl = target.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+        if (diff < 0)
+          return `${lbl}<span class="exp-tag exp-red">Expired</span>`;
+        if (diff <= 30)
+          return `${lbl}<span class="exp-tag exp-amber">${diff}d left</span>`;
+        return `${lbl}<span class="exp-tag exp-green">${diff}d left</span>`;
+      }
+
+      async function ctxViewCard() {
+        const fromYm = document.getElementById("fromYm").value;
+        const toYm = document.getElementById("toYm").value;
+        const res = await apiFetch(
+          `/py/staff-odometer/staff-card/${ctxStaffId}?from_ym=${fromYm}&to_ym=${toYm}`,
+        );
+        const data = await res.json();
+        if (!res.ok) return showToast(data.detail || "Failed to load card");
+
+        const s = data.staff;
+        const sum = data.summary;
+        currentCardTitle = `${s.staff_code}_${s.staff_name.replace(/\s+/g, "_")}`;
+
+        const vehRows = (data.vehicles || [])
+          .map(
+            (v) => `<tr>
+              <td>${escapeHtml(v.vehicle_type || "-")}</td>
+              <td>${escapeHtml(v.plate_no || "-")}</td>
+              <td>${escapeHtml(v.chassis_no || "-")}</td>
+              <td>${escapeHtml(v.serial_no || "-")}</td>
+              <td>${escapeHtml(v.period || "-")}</td>
+              <td>${cardExpiryBadge(v.insurance_expiry)}</td>
+              <td>${cardExpiryBadge(v.fahs_expiry)}</td>
+            </tr>`,
+          )
+          .join("");
+
+        const logRows = (data.logs || [])
+          .map(
+            (l) => `<tr>
+              <td>${escapeHtml(formatMonthLabel(l.month_ym))}</td>
+              <td>${escapeHtml(l.plate_no || "-")}</td>
+              <td style="text-align:right">${fmtNum(l.hmr_start)}</td>
+              <td style="text-align:right">${fmtNum(l.hmr_end)}</td>
+              <td style="text-align:right">${fmtNum(l.distance_covered)}</td>
+              <td style="text-align:right">${fmtNum(l.fuel_amount)}</td>
+              <td style="text-align:right">${fmtNum(l.mileage_earned)}</td>
+            </tr>`,
+          )
+          .join("");
+
+        document.getElementById("staffCardCapture").innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1e3a8a;padding-bottom:10px">
+            <div>
+              <div style="font-size:17px;font-weight:800;color:#1e3a8a">${escapeHtml(s.staff_name)}</div>
+              <div style="font-size:12px;color:#475569;margin-top:2px">Staff Code: <strong>${escapeHtml(s.staff_code)}</strong> &nbsp;|&nbsp; Mobile: <strong>${escapeHtml(s.mobile_no || "-")}</strong></div>
+            </div>
+            <div style="text-align:right;font-size:11.5px;color:#475569">
+              <div><strong>Haka Rentals (P) Ltd</strong></div>
+              <div>Period: ${escapeHtml(sum.from_ym)} to ${escapeHtml(sum.to_ym)}</div>
+            </div>
+          </div>
+          <div class="card-kpis">
+            <div class="card-kpi"><div class="lbl">Total Distance Covered</div><div class="val">${fmtNum(sum.total_distance)} KM</div></div>
+            <div class="card-kpi"><div class="lbl">Total Fuel</div><div class="val">${fmtNum(sum.total_fuel)}</div></div>
+            <div class="card-kpi"><div class="lbl">Average Mileage c/f</div><div class="val">${fmtNum(sum.avg_mileage)}</div></div>
+          </div>
+          <h4>Vehicles &amp; Expiry Details</h4>
+          <table class="card-mini-tbl">
+            <thead><tr><th>Vehicle Type</th><th>Plate No</th><th>Chassis No</th><th>Serial No</th><th>Period</th><th>Insurance Expiry</th><th>FAHS Expiry</th></tr></thead>
+            <tbody>${vehRows || '<tr><td colspan="7" style="text-align:center">No vehicles</td></tr>'}</tbody>
+          </table>
+          <h4>Monthly Odometer Summary</h4>
+          <table class="card-mini-tbl">
+            <thead><tr><th>Month</th><th>Plate No</th><th>HMR Start</th><th>HMR End</th><th>Distance</th><th>Fuel</th><th>Mileage</th></tr></thead>
+            <tbody>${logRows || '<tr><td colspan="7" style="text-align:center">No readings in selected period</td></tr>'}</tbody>
+          </table>
+        `;
+        openModal("staffCardModal");
+      }
+
+      async function captureHighResCardCanvas() {
+        const src = document.getElementById("staffCardCapture");
+        const wrapper = document.createElement("div");
+        wrapper.style.position = "fixed";
+        wrapper.style.left = "-9999px";
+        wrapper.style.top = "0";
+        wrapper.style.width = "820px";
+        wrapper.style.background = "#ffffff";
+        wrapper.style.padding = "16px";
+        const clone = src.cloneNode(true);
+        wrapper.appendChild(clone);
+        document.body.appendChild(wrapper);
+        try {
+          return await html2canvas(wrapper, {
+            scale: 3,
+            backgroundColor: "#ffffff",
+            useCORS: true,
+          });
+        } finally {
+          wrapper.remove();
+        }
+      }
+
+      async function copyCardAsImage() {
+        try {
+          const canvas = await captureHighResCardCanvas();
+          const blob = await new Promise((resolve) =>
+            canvas.toBlob(resolve, "image/png"),
+          );
+          await navigator.clipboard.write([
+            new ClipboardItem({ "image/png": blob }),
+          ]);
+          showToast("🖼️ Card copied as high-res PNG!");
+        } catch (err) {
+          showToast("❌ Clipboard image copy failed.");
+        }
+      }
+
+      async function saveCardAsPdf() {
+        try {
+          const canvas = await captureHighResCardCanvas();
+          const imgData = canvas.toDataURL("image/png");
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF("p", "mm", "a4");
+          const pageW = pdf.internal.pageSize.getWidth();
+          const margin = 10;
+          const imgW = pageW - margin * 2;
+          const imgH = (canvas.height * imgW) / canvas.width;
+          pdf.addImage(imgData, "PNG", margin, margin, imgW, imgH);
+          pdf.save(`${currentCardTitle}_Odometer_Card.pdf`);
+          showToast("📄 PDF saved!");
+        } catch (err) {
+          showToast("❌ PDF save failed.");
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+        const now = new Date();
+        const toYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        const prev = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+        const fromYm = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
+        document.getElementById("fromYm").value = fromYm;
+        document.getElementById("toYm").value = toYm;
+
+        await loadStaffOptions();
+        await loadMatrix();
+      });
+    </script>
+  </body>
+</html>

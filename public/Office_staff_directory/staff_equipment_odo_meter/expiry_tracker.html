@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vehicle Expiry Tracker - Staff Odometer</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <style>
+      :root {
+        --bg: #0b1329;
+        --surface: #111c3a;
+        --surface-2: #17254a;
+        --border: rgba(148, 163, 184, 0.22);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --row-hover: rgba(56, 189, 248, 0.08);
+      }
+
+      body.light-theme {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --row-hover: #eff6ff;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          "Inter",
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+      }
+
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      .ribbon {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 52px;
+        padding: 10px 18px;
+        background: rgba(17, 28, 58, 0.78);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-wrap: wrap;
+        z-index: 40;
+      }
+
+      body.light-theme .ribbon {
+        background: rgba(255, 255, 255, 0.88);
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      }
+
+      .ribbon-left,
+      .ribbon-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .ribbon-title {
+        font-size: 14.5px;
+        font-weight: 700;
+        margin: 0 6px 0 2px;
+        white-space: nowrap;
+      }
+
+      .r-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 32px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+      }
+
+      body.light-theme .r-btn {
+        background: rgba(15, 23, 42, 0.06);
+      }
+
+      .r-btn:hover {
+        background: rgba(56, 189, 248, 0.18);
+        color: var(--accent);
+      }
+
+      .r-btn.active {
+        background: rgba(56, 189, 248, 0.24);
+        color: #7dd3fc;
+      }
+      body.light-theme .r-btn.active {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+
+      .r-btn-danger {
+        background: rgba(239, 68, 68, 0.16);
+        color: #fca5a5;
+      }
+      body.light-theme .r-btn-danger {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .r-btn-danger:hover {
+        background: #dc2626;
+        color: #ffffff;
+      }
+
+      .search-wrap {
+        display: inline-flex;
+        align-items: center;
+        height: 32px;
+        background: rgba(255, 255, 255, 0.07);
+        border-radius: 999px;
+        padding: 0 12px;
+        gap: 6px;
+      }
+      body.light-theme .search-wrap {
+        background: rgba(15, 23, 42, 0.05);
+      }
+      .search-wrap input {
+        width: 150px;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 12px;
+        outline: none;
+      }
+
+      .table-container {
+        flex: 1;
+        overflow: auto;
+        position: relative;
+      }
+
+      table.exp-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 12.5px;
+      }
+
+      .exp-table th,
+      .exp-table td {
+        padding: 9px 10px;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+
+      .exp-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: #0f172a;
+        color: #f8fafc;
+        font-weight: 700;
+        text-align: left;
+      }
+
+      .exp-table tbody tr:hover td {
+        background: var(--row-hover);
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .badge-expired {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+      }
+      body.light-theme .badge-expired {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .badge-soon {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+      }
+      body.light-theme .badge-soon {
+        background: #fef3c7;
+        color: #b45309;
+      }
+      .badge-ok {
+        background: rgba(16, 185, 129, 0.18);
+        color: #6ee7b7;
+      }
+      body.light-theme .badge-ok {
+        background: #d1fae5;
+        color: #047857;
+      }
+      .badge-none {
+        background: rgba(148, 163, 184, 0.16);
+        color: var(--muted);
+      }
+
+      .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.72);
+        backdrop-filter: blur(4px);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal-backdrop.open {
+        display: flex;
+      }
+      .modal-card {
+        width: 100%;
+        max-width: 480px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      }
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .modal-close {
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 18px;
+        cursor: pointer;
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .field label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .field input {
+        width: 100%;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 13px;
+        outline: none;
+      }
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 16px;
+      }
+
+      #toast {
+        position: fixed;
+        bottom: 18px;
+        right: 18px;
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid var(--accent);
+        padding: 9px 14px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 600;
+        display: none;
+        z-index: 200;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="app-shell">
+      <header class="ribbon">
+        <div class="ribbon-left">
+          <a href="./index.html" class="r-btn">← Odometer</a>
+          <span class="ribbon-title">⏰ Expiry Tracker</span>
+
+          <button
+            type="button"
+            class="r-btn active"
+            onclick="setFilter('all', this)"
+          >
+            All (<span id="cntAll">0</span>)
+          </button>
+          <button
+            type="button"
+            class="r-btn"
+            onclick="setFilter('expired', this)"
+          >
+            Expired (<span id="cntExp">0</span>)
+          </button>
+          <button type="button" class="r-btn" onclick="setFilter('soon', this)">
+            Expiring ≤30d (<span id="cntSoon">0</span>)
+          </button>
+          <button
+            type="button"
+            class="r-btn"
+            onclick="setFilter('valid', this)"
+          >
+            Valid (<span id="cntValid">0</span>)
+          </button>
+
+          <div class="search-wrap">
+            <span>🔍</span>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search name, plate, mobile..."
+              oninput="renderTable()"
+            />
+          </div>
+        </div>
+
+        <div class="ribbon-right">
+          <button
+            type="button"
+            id="themeBtn"
+            class="r-btn"
+            onclick="toggleTheme()"
+            title="Toggle Theme"
+          >
+            🌙
+          </button>
+          <button
+            type="button"
+            class="r-btn r-btn-danger"
+            onclick="logoutExp()"
+          >
+            🚪 Logout
+          </button>
+        </div>
+      </header>
+
+      <main class="table-container">
+        <table class="exp-table">
+          <thead>
+            <tr>
+              <th>Staff Code</th>
+              <th>Staff Name</th>
+              <th>Mobile No</th>
+              <th>Vehicle Type</th>
+              <th>Plate No</th>
+              <th>Chassis No</th>
+              <th>Serial No</th>
+              <th>Insurance Expiry</th>
+              <th>FAHS Expiry</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="expTbody">
+            <tr>
+              <td
+                colspan="10"
+                style="padding: 24px; text-align: center; color: var(--muted)"
+              >
+                Loading expiry records...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </main>
+    </div>
+
+    <div id="editModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="editTitle">✏️ Update Vehicle &amp; Expiry</h3>
+          <button type="button" class="modal-close" onclick="closeEditModal()">
+            ✕
+          </button>
+        </div>
+        <input type="hidden" id="eVehicleId" />
+        <input type="hidden" id="eStaffId" />
+        <div class="form-grid">
+          <div class="field">
+            <label>Mobile No</label>
+            <input type="text" id="eMobile" placeholder="Mobile No" />
+          </div>
+          <div class="field">
+            <label>Serial No</label>
+            <input type="text" id="eSerial" placeholder="Serial No" />
+          </div>
+          <div class="field">
+            <label>Chassis No</label>
+            <input type="text" id="eChassis" placeholder="Chassis No" />
+          </div>
+          <div class="field">
+            <label>Plate No</label>
+            <input type="text" id="ePlate" placeholder="Plate No" />
+          </div>
+          <div class="field">
+            <label>Insurance Expiry</label>
+            <input type="date" id="eInsExp" />
+          </div>
+          <div class="field">
+            <label>FAHS Expiry</label>
+            <input type="date" id="eFahsExp" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="r-btn" onclick="closeEditModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="r-btn active"
+            onclick="saveExpiryUpdate()"
+          >
+            Save Update
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+      const THEME_KEY = "staffOdoTheme";
+      const LOGIN_URL =
+        "../Employee_Tracker/index.html?redirect=" +
+        encodeURIComponent(window.location.href);
+
+      let allRows = [];
+      let currentFilter = "all";
+
+      function getToken() {
+        return localStorage.getItem("emp_token");
+      }
+
+      if (!getToken()) {
+        window.location.href = LOGIN_URL;
+      }
+
+      function logoutExp() {
+        localStorage.removeItem("emp_token");
+        localStorage.removeItem("emp_user");
+        window.location.replace("../Employee_Tracker/index.html");
+      }
+
+      async function apiFetch(url, options = {}) {
+        const token = getToken();
+        const headers = {
+          ...(options.headers || {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        };
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+          localStorage.removeItem("emp_token");
+          localStorage.removeItem("emp_user");
+          window.location.href = LOGIN_URL;
+          throw new Error("Unauthorized");
+        }
+        return res;
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.style.display = "block";
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => (t.style.display = "none"), 3000);
+      }
+
+      function applyTheme(theme) {
+        const isLight = theme === "light";
+        document.body.classList.toggle("light-theme", isLight);
+        document.getElementById("themeBtn").textContent = isLight ? "☀️" : "🌙";
+      }
+
+      function toggleTheme() {
+        const next = document.body.classList.contains("light-theme")
+          ? "dark"
+          : "light";
+        localStorage.setItem(THEME_KEY, next);
+        applyTheme(next);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function daysUntil(ymd) {
+        if (!ymd) return null;
+        const [y, m, d] = ymd.split("-").map(Number);
+        const target = new Date(y, m - 1, d);
+        const now = new Date();
+        const today = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate(),
+        );
+        return Math.round((target - today) / (1000 * 60 * 60 * 24));
+      }
+
+      function formatDateLabel(ymd) {
+        if (!ymd) return "-";
+        const [y, m, d] = ymd.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      }
+
+      function renderExpiryCell(ymd) {
+        if (!ymd) return `<span class="badge badge-none">Not Set</span>`;
+        const diff = daysUntil(ymd);
+        const lbl = formatDateLabel(ymd);
+        if (diff < 0) {
+          return `${lbl} <span class="badge badge-expired">Expired (${Math.abs(diff)}d ago)</span>`;
+        }
+        if (diff === 0) {
+          return `${lbl} <span class="badge badge-expired">Expires Today</span>`;
+        }
+        if (diff <= 30) {
+          return `${lbl} <span class="badge badge-soon">${diff}d left</span>`;
+        }
+        return `${lbl} <span class="badge badge-ok">${diff}d left</span>`;
+      }
+
+      function getRowUrgency(row) {
+        const d1 = daysUntil(row.insurance_expiry);
+        const d2 = daysUntil(row.fahs_expiry);
+        const vals = [d1, d2].filter((v) => v !== null);
+        if (!vals.length) return { minDays: 999999, status: "none" };
+        const minDays = Math.min(...vals);
+        if (minDays < 0) return { minDays, status: "expired" };
+        if (minDays <= 30) return { minDays, status: "soon" };
+        return { minDays, status: "valid" };
+      }
+
+      function setFilter(f, btn) {
+        currentFilter = f;
+        document
+          .querySelectorAll(".ribbon-left .r-btn")
+          .forEach((b) => b.classList.remove("active"));
+        if (btn) btn.classList.add("active");
+        renderTable();
+      }
+
+      async function loadExpiries() {
+        const res = await apiFetch("/py/staff-odometer/expiries");
+        const data = await res.json();
+        allRows = (data.rows || []).map((r) => ({
+          ...r,
+          _u: getRowUrgency(r),
+        }));
+        allRows.sort((a, b) => a._u.minDays - b._u.minDays);
+
+        document.getElementById("cntAll").textContent = allRows.length;
+        document.getElementById("cntExp").textContent = allRows.filter(
+          (r) => r._u.status === "expired",
+        ).length;
+        document.getElementById("cntSoon").textContent = allRows.filter(
+          (r) => r._u.status === "soon",
+        ).length;
+        document.getElementById("cntValid").textContent = allRows.filter(
+          (r) => r._u.status === "valid",
+        ).length;
+
+        renderTable();
+      }
+
+      function renderTable() {
+        const q = document
+          .getElementById("searchInput")
+          .value.trim()
+          .toLowerCase();
+        const filtered = allRows.filter((r) => {
+          if (currentFilter !== "all" && r._u.status !== currentFilter)
+            return false;
+          if (!q) return true;
+          return (
+            (r.staff_name || "").toLowerCase().includes(q) ||
+            (r.staff_code || "").toLowerCase().includes(q) ||
+            (r.mobile_no || "").toLowerCase().includes(q) ||
+            (r.plate_no || "").toLowerCase().includes(q) ||
+            (r.chassis_no || "").toLowerCase().includes(q) ||
+            (r.serial_no || "").toLowerCase().includes(q)
+          );
+        });
+
+        const tbody = document.getElementById("expTbody");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">No matching records found.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map(
+            (r) => `<tr>
+              <td><strong>${escapeHtml(r.staff_code)}</strong></td>
+              <td>${escapeHtml(r.staff_name)}</td>
+              <td>${escapeHtml(r.mobile_no || "-")}</td>
+              <td>${escapeHtml(r.vehicle_type || "-")}</td>
+              <td>${escapeHtml(r.plate_no || "-")}</td>
+              <td>${escapeHtml(r.chassis_no || "-")}</td>
+              <td>${escapeHtml(r.serial_no || "-")}</td>
+              <td>${renderExpiryCell(r.insurance_expiry)}</td>
+              <td>${renderExpiryCell(r.fahs_expiry)}</td>
+              <td>
+                <button type="button" class="r-btn" style="height:26px;padding:0 10px" onclick="openEditModal(${r.vehicle_id})">✏️ Update</button>
+              </td>
+            </tr>`,
+          )
+          .join("");
+      }
+
+      function openEditModal(vehicleId) {
+        const r = allRows.find((x) => x.vehicle_id === vehicleId);
+        if (!r) return;
+        document.getElementById("editTitle").textContent =
+          `✏️ Update - ${r.staff_name}`;
+        document.getElementById("eVehicleId").value = r.vehicle_id;
+        document.getElementById("eStaffId").value = r.staff_id;
+        document.getElementById("eMobile").value = r.mobile_no || "";
+        document.getElementById("eSerial").value = r.serial_no || "";
+        document.getElementById("eChassis").value = r.chassis_no || "";
+        document.getElementById("ePlate").value = r.plate_no || "";
+        document.getElementById("eInsExp").value = r.insurance_expiry || "";
+        document.getElementById("eFahsExp").value = r.fahs_expiry || "";
+        document.getElementById("editModal").classList.add("open");
+      }
+
+      function closeEditModal() {
+        document.getElementById("editModal").classList.remove("open");
+      }
+
+      async function saveExpiryUpdate() {
+        const vehicleId = document.getElementById("eVehicleId").value;
+        const payload = {
+          staff_id: parseInt(document.getElementById("eStaffId").value, 10),
+          mobile_no: document.getElementById("eMobile").value.trim(),
+          serial_no: document.getElementById("eSerial").value.trim(),
+          chassis_no: document.getElementById("eChassis").value.trim(),
+          plate_no: document.getElementById("ePlate").value.trim(),
+          insurance_expiry: document.getElementById("eInsExp").value || null,
+          fahs_expiry: document.getElementById("eFahsExp").value || null,
+        };
+        const res = await apiFetch(`/py/staff-odometer/expiries/${vehicleId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || "Update failed");
+          return;
+        }
+        closeEditModal();
+        showToast("✅ Expiry & vehicle details updated");
+        loadExpiries();
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+        loadExpiries();
+      });
+    </script>
+  </body>
+</html>

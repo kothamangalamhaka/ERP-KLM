@@ -46,6 +46,7 @@ from routers.Site_Coordinators.lumin_magesh import auth as lumin_auth
 from routers.Site_Coordinators.lumin_magesh import invoice_tracker as lumin_invoice_tracker
 from routers.Site_Coordinators.lumin_magesh import vendor_payment_tracker as lumin_vendor_tracker
 from routers.Site_Coordinators.lumin_magesh import freelancer_tracker as lumin_freelancer_tracker
+from routers.own_staff_directory.odometer import router as staff_odometer_router
 
 
 
@@ -97,6 +98,7 @@ app.include_router(lumin_auth.router)
 app.include_router(lumin_invoice_tracker.router)
 app.include_router(lumin_vendor_tracker.router)
 app.include_router(lumin_freelancer_tracker.router)
+app.include_router(staff_odometer_router)
 
 
 
