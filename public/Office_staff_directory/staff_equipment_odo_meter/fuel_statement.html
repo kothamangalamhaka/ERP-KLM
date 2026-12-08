@@ -32,7 +32,12 @@
         box-sizing: border-box;
         margin: 0;
         padding: 0;
-        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-family:
+          "Inter",
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
       }
 
       html,
@@ -372,7 +377,11 @@
           <button type="button" class="r-btn" onclick="openRatesModal()">
             ⚙️ Fuel Rates
           </button>
-          <button type="button" class="r-btn r-btn-success" onclick="exportStatementExcel()">
+          <button
+            type="button"
+            class="r-btn r-btn-success"
+            onclick="exportStatementExcel()"
+          >
             📊 Export Excel
           </button>
           <button
@@ -384,23 +393,48 @@
           >
             🗑 Delete Month
           </button>
-          <button type="button" class="r-btn" id="themeBtn" onclick="toggleTheme()">
+          <button
+            type="button"
+            class="r-btn"
+            id="themeBtn"
+            onclick="toggleTheme()"
+          >
             🌙
           </button>
         </div>
       </header>
 
       <div class="month-bar" id="monthBar">
-        <span style="font-size: 12px; color: var(--muted)">Loading months...</span>
+        <span style="font-size: 12px; color: var(--muted)"
+          >Loading months...</span
+        >
       </div>
 
       <div class="kpi-strip" id="kpiStrip">
-        <div class="kpi-box"><div class="lbl">Transactions</div><div class="val" id="kTxns">0</div></div>
-        <div class="kpi-box"><div class="lbl">Vehicles</div><div class="val" id="kVehs">0</div></div>
-        <div class="kpi-box"><div class="lbl">Total Liters</div><div class="val" id="kLiters">0.00</div></div>
-        <div class="kpi-box"><div class="lbl">Before VAT</div><div class="val" id="kBefore">0.00</div></div>
-        <div class="kpi-box"><div class="lbl">VAT (15%)</div><div class="val" id="kVat">0.00</div></div>
-        <div class="kpi-box"><div class="lbl">Total Cost (SAR)</div><div class="val" id="kTotal">0.00</div></div>
+        <div class="kpi-box">
+          <div class="lbl">Transactions</div>
+          <div class="val" id="kTxns">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="lbl">Vehicles</div>
+          <div class="val" id="kVehs">0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="lbl">Total Liters</div>
+          <div class="val" id="kLiters">0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="lbl">Before VAT</div>
+          <div class="val" id="kBefore">0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="lbl">VAT (15%)</div>
+          <div class="val" id="kVat">0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="lbl">Total Cost (SAR)</div>
+          <div class="val" id="kTotal">0.00</div>
+        </div>
       </div>
 
       <div class="table-wrap">
@@ -421,8 +455,12 @@
           </thead>
           <tbody id="stmtTbody">
             <tr>
-              <td colspan="10" style="text-align: center; padding: 28px; color: var(--muted)">
-                Upload an Aldrees Excel or PDF statement to view monthly fuel details.
+              <td
+                colspan="10"
+                style="text-align: center; padding: 28px; color: var(--muted)"
+              >
+                Upload an Aldrees Excel or PDF statement to view monthly fuel
+                details.
               </td>
             </tr>
           </tbody>
@@ -435,7 +473,13 @@
       <div class="modal-card">
         <div class="modal-header">
           <h3>📄 Statement Upload Preview (<span id="prevFileName"></span>)</h3>
-          <button type="button" class="modal-close" onclick="closeModal('previewModal')">✕</button>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('previewModal')"
+          >
+            ✕
+          </button>
         </div>
         <div class="modal-body">
           <table>
@@ -457,13 +501,32 @@
           </table>
         </div>
         <div class="modal-actions">
-          <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer">
+          <label
+            style="
+              font-size: 12px;
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              cursor: pointer;
+            "
+          >
             <input type="checkbox" id="replaceMonthChk" checked />
-            Replace existing transactions for detected month(s) to avoid duplicates
+            Replace existing transactions for detected month(s) to avoid
+            duplicates
           </label>
           <div style="display: flex; gap: 8px">
-            <button type="button" class="r-btn" onclick="closeModal('previewModal')">Cancel</button>
-            <button type="button" class="r-btn r-btn-primary" onclick="confirmSaveStatement()">
+            <button
+              type="button"
+              class="r-btn"
+              onclick="closeModal('previewModal')"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="r-btn r-btn-primary"
+              onclick="confirmSaveStatement()"
+            >
               Confirm &amp; Save
             </button>
           </div>
@@ -476,7 +539,13 @@
       <div class="modal-card" style="max-width: 620px">
         <div class="modal-header">
           <h3>⚙️ KSA Aldrees / Aramco Fuel Rates</h3>
-          <button type="button" class="modal-close" onclick="closeModal('ratesModal')">✕</button>
+          <button
+            type="button"
+            class="modal-close"
+            onclick="closeModal('ratesModal')"
+          >
+            ✕
+          </button>
         </div>
         <div class="field-inline">
           <select id="rFuelType">
@@ -484,9 +553,26 @@
             <option value="Diesel">Diesel</option>
           </select>
           <input type="date" id="rEffDate" />
-          <input type="number" step="0.001" id="rRate" placeholder="Rate (SAR/L)" style="width: 120px" />
-          <input type="text" id="rNotes" placeholder="Notes (optional)" style="flex: 1" />
-          <button type="button" class="r-btn r-btn-primary" onclick="saveFuelRate()">Save Rate</button>
+          <input
+            type="number"
+            step="0.001"
+            id="rRate"
+            placeholder="Rate (SAR/L)"
+            style="width: 120px"
+          />
+          <input
+            type="text"
+            id="rNotes"
+            placeholder="Notes (optional)"
+            style="flex: 1"
+          />
+          <button
+            type="button"
+            class="r-btn r-btn-primary"
+            onclick="saveFuelRate()"
+          >
+            Save Rate
+          </button>
         </div>
         <div class="modal-body">
           <table>
@@ -566,17 +652,23 @@
       function formatMonthLabel(ym) {
         const [y, m] = ym.split("-");
         const dt = new Date(Number(y), Number(m) - 1, 1);
-        return dt.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+        return dt.toLocaleDateString("en-US", {
+          month: "short",
+          year: "numeric",
+        });
       }
 
       function applyTheme() {
         const theme = localStorage.getItem("staffOdoTheme") || "dark";
         document.body.classList.toggle("light-theme", theme === "light");
-        document.getElementById("themeBtn").textContent = theme === "light" ? "☀" : "🌙";
+        document.getElementById("themeBtn").textContent =
+          theme === "light" ? "☀" : "🌙";
       }
 
       function toggleTheme() {
-        const next = document.body.classList.contains("light-theme") ? "dark" : "light";
+        const next = document.body.classList.contains("light-theme")
+          ? "dark"
+          : "light";
         localStorage.setItem("staffOdoTheme", next);
         applyTheme();
       }
@@ -599,10 +691,15 @@
           document.getElementById("deleteMonthBtn").style.display = "none";
           return;
         }
-        activeMonth = preferredYm && months.some((m) => m.month_ym === preferredYm) ? preferredYm : months[0].month_ym;
+        activeMonth =
+          preferredYm && months.some((m) => m.month_ym === preferredYm)
+            ? preferredYm
+            : months[0].month_ym;
         bar.innerHTML = months
           .map(
-            (m) => `<button type="button" class="m-btn ${m.month_ym === activeMonth ? "active" : ""}" onclick="selectMonth('${m.month_ym}')">
+            (
+              m,
+            ) => `<button type="button" class="m-btn ${m.month_ym === activeMonth ? "active" : ""}" onclick="selectMonth('${m.month_ym}')">
               ${escapeHtml(formatMonthLabel(m.month_ym))} (${m.txn_count})
             </button>`,
           )
@@ -614,21 +711,30 @@
       async function selectMonth(ym) {
         activeMonth = ym;
         document.querySelectorAll(".m-btn").forEach((b) => {
-          b.classList.toggle("active", b.textContent.trim().startsWith(formatMonthLabel(ym)));
+          b.classList.toggle(
+            "active",
+            b.textContent.trim().startsWith(formatMonthLabel(ym)),
+          );
         });
         await loadStatement(ym);
       }
 
       async function loadStatement(ym) {
-        const res = await apiFetch(`/py/staff-odometer/fuel-statements?month_ym=${encodeURIComponent(ym)}`);
+        const res = await apiFetch(
+          `/py/staff-odometer/fuel-statements?month_ym=${encodeURIComponent(ym)}`,
+        );
         const data = await res.json();
         const rows = data.rows || [];
         const sum = data.summary || {};
 
         document.getElementById("kTxns").textContent = sum.txn_count || 0;
         document.getElementById("kVehs").textContent = sum.vehicle_count || 0;
-        document.getElementById("kLiters").textContent = fmtNum(sum.total_liters);
-        document.getElementById("kBefore").textContent = fmtNum(sum.total_before_vat);
+        document.getElementById("kLiters").textContent = fmtNum(
+          sum.total_liters,
+        );
+        document.getElementById("kBefore").textContent = fmtNum(
+          sum.total_before_vat,
+        );
         document.getElementById("kVat").textContent = fmtNum(sum.total_vat);
         document.getElementById("kTotal").textContent = fmtNum(sum.total_cost);
 
@@ -668,14 +774,17 @@
         showToast("⏳ Parsing Aldrees statement...");
         const reader = new FileReader();
         reader.onload = async (e) => {
-          const res = await apiFetch("/py/staff-odometer/fuel-statements/parse", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              filename: file.name,
-              file_base64: e.target.result,
-            }),
-          });
+          const res = await apiFetch(
+            "/py/staff-odometer/fuel-statements/parse",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                filename: file.name,
+                file_base64: e.target.result,
+              }),
+            },
+          );
           const data = await res.json();
           if (!res.ok) {
             showToast(data.detail || "Failed to parse statement");
@@ -727,7 +836,9 @@
 
       function updatePreviewVehicle(idx, vehIdStr) {
         const row = previewData.rows[idx];
-        const veh = (previewData.vehicles || []).find((v) => Number(v.vehicle_id) === Number(vehIdStr));
+        const veh = (previewData.vehicles || []).find(
+          (v) => Number(v.vehicle_id) === Number(vehIdStr),
+        );
         if (veh) {
           row.vehicle_id = veh.vehicle_id;
           row.plate_no_en = veh.plate_no;
@@ -742,7 +853,9 @@
         if (!previewData || !previewData.rows.length) return;
         const unmatched = previewData.rows.filter((r) => !r.vehicle_id);
         if (unmatched.length) {
-          showToast(`⚠️ Please match ${unmatched.length} unmatched plate(s) before saving.`);
+          showToast(
+            `⚠️ Please match ${unmatched.length} unmatched plate(s) before saving.`,
+          );
           return;
         }
         const payload = {
@@ -778,7 +891,9 @@
           showToast("Select a month first.");
           return;
         }
-        const res = await apiFetch(`/py/staff-odometer/fuel-statements/export?month_ym=${encodeURIComponent(activeMonth)}`);
+        const res = await apiFetch(
+          `/py/staff-odometer/fuel-statements/export?month_ym=${encodeURIComponent(activeMonth)}`,
+        );
         if (!res.ok) {
           showToast("Export failed");
           return;
@@ -794,10 +909,18 @@
 
       async function deleteActiveMonth() {
         if (!activeMonth) return;
-        if (!confirm(`Delete all fuel statement entries for ${formatMonthLabel(activeMonth)}?`)) return;
-        const res = await apiFetch(`/py/staff-odometer/fuel-statements/${encodeURIComponent(activeMonth)}`, {
-          method: "DELETE",
-        });
+        if (
+          !confirm(
+            `Delete all fuel statement entries for ${formatMonthLabel(activeMonth)}?`,
+          )
+        )
+          return;
+        const res = await apiFetch(
+          `/py/staff-odometer/fuel-statements/${encodeURIComponent(activeMonth)}`,
+          {
+            method: "DELETE",
+          },
+        );
         if (!res.ok) {
           showToast("Delete failed");
           return;
@@ -830,7 +953,9 @@
       async function saveFuelRate() {
         const fuel_type = document.getElementById("rFuelType").value;
         const effective_from = document.getElementById("rEffDate").value;
-        const rate_per_liter = parseFloat(document.getElementById("rRate").value);
+        const rate_per_liter = parseFloat(
+          document.getElementById("rRate").value,
+        );
         const notes = document.getElementById("rNotes").value.trim();
         if (!effective_from || !rate_per_liter) {
           showToast("Enter Effective Date & Rate.");
@@ -839,7 +964,12 @@
         const res = await apiFetch("/py/staff-odometer/fuel-rates", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fuel_type, effective_from, rate_per_liter, notes }),
+          body: JSON.stringify({
+            fuel_type,
+            effective_from,
+            rate_per_liter,
+            notes,
+          }),
         });
         if (!res.ok) {
           showToast("Failed to save rate");
@@ -852,7 +982,9 @@
       }
 
       async function deleteFuelRate(id) {
-        await apiFetch(`/py/staff-odometer/fuel-rates/${id}`, { method: "DELETE" });
+        await apiFetch(`/py/staff-odometer/fuel-rates/${id}`, {
+          method: "DELETE",
+        });
         await loadFuelRates();
       }
 

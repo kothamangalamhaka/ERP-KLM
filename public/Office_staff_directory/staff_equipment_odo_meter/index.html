@@ -921,7 +921,11 @@
           </div>
           <div class="field">
             <label>Vehicle Type</label>
-            <input type="text" id="aVehType" placeholder="e.g. Pickup / Sedan" />
+            <input
+              type="text"
+              id="aVehType"
+              placeholder="e.g. Pickup / Sedan"
+            />
           </div>
           <div class="field">
             <label>Fuel Type</label>
@@ -1338,7 +1342,10 @@
           <div class="sec-divider">Vehicle Details</div>
           <div class="field form-full">
             <label>Select Vehicle to Edit</label>
-            <select id="esVehicleId" onchange="onEditStaffVehicleChange()"></select>
+            <select
+              id="esVehicleId"
+              onchange="onEditStaffVehicleChange()"
+            ></select>
           </div>
           <div class="field">
             <label>Vehicle Type</label>
@@ -1737,10 +1744,33 @@
         tbody.innerHTML = rows
           .map((row) => {
             const vehs = row.vehicles || [];
-            const vTypes = vehs.map((v) => `<div class="veh-line">${escapeHtml(v.vehicle_type)}</div>`).join("") || "-";
-            const plates = vehs.map((v) => `<div class="veh-line">${escapeHtml(v.plate_no)}</div>`).join("") || "-";
-            const fuels = vehs.map((v) => `<div class="veh-line">${escapeHtml(v.fuel_type)}</div>`).join("") || "-";
-            const periods = vehs.map((v) => `<div class="veh-line">${escapeHtml(v.period)}</div>`).join("") || "-";
+            const vTypes =
+              vehs
+                .map(
+                  (v) =>
+                    `<div class="veh-line">${escapeHtml(v.vehicle_type)}</div>`,
+                )
+                .join("") || "-";
+            const plates =
+              vehs
+                .map(
+                  (v) =>
+                    `<div class="veh-line">${escapeHtml(v.plate_no)}</div>`,
+                )
+                .join("") || "-";
+            const fuels =
+              vehs
+                .map(
+                  (v) =>
+                    `<div class="veh-line">${escapeHtml(v.fuel_type)}</div>`,
+                )
+                .join("") || "-";
+            const periods =
+              vehs
+                .map(
+                  (v) => `<div class="veh-line">${escapeHtml(v.period)}</div>`,
+                )
+                .join("") || "-";
 
             let mCells = "";
             months.forEach((ym) => {
@@ -2321,15 +2351,29 @@
       function onEditStaffVehicleChange() {
         const vid = parseInt(document.getElementById("esVehicleId").value, 10);
         const v = allVehicles.find((x) => x.id === vid);
-        document.getElementById("esVehType").value = v ? v.vehicle_type || "" : "";
-        document.getElementById("esFuelType").value = v && v.fuel_type ? v.fuel_type : "Petrol";
+        document.getElementById("esVehType").value = v
+          ? v.vehicle_type || ""
+          : "";
+        document.getElementById("esFuelType").value =
+          v && v.fuel_type ? v.fuel_type : "Petrol";
         document.getElementById("esPlateNo").value = v ? v.plate_no || "" : "";
-        document.getElementById("esChassisNo").value = v ? v.chassis_no || "" : "";
-        document.getElementById("esSerialNo").value = v ? v.serial_no || "" : "";
-        document.getElementById("esStartDate").value = v ? v.start_date || "" : "";
-        document.getElementById("esStartHmr").value = v && v.start_hmr != null ? v.start_hmr : 0;
-        document.getElementById("esInsExp").value = v ? v.insurance_expiry || "" : "";
-        document.getElementById("esFahsExp").value = v ? v.fahs_expiry || "" : "";
+        document.getElementById("esChassisNo").value = v
+          ? v.chassis_no || ""
+          : "";
+        document.getElementById("esSerialNo").value = v
+          ? v.serial_no || ""
+          : "";
+        document.getElementById("esStartDate").value = v
+          ? v.start_date || ""
+          : "";
+        document.getElementById("esStartHmr").value =
+          v && v.start_hmr != null ? v.start_hmr : 0;
+        document.getElementById("esInsExp").value = v
+          ? v.insurance_expiry || ""
+          : "";
+        document.getElementById("esFahsExp").value = v
+          ? v.fahs_expiry || ""
+          : "";
       }
 
       async function submitEditStaff() {
@@ -2349,7 +2393,8 @@
           chassis_no: document.getElementById("esChassisNo").value.trim(),
           serial_no: document.getElementById("esSerialNo").value.trim(),
           start_date: document.getElementById("esStartDate").value || null,
-          start_hmr: parseFloat(document.getElementById("esStartHmr").value) || 0,
+          start_hmr:
+            parseFloat(document.getElementById("esStartHmr").value) || 0,
           insurance_expiry: document.getElementById("esInsExp").value || null,
           fahs_expiry: document.getElementById("esFahsExp").value || null,
         };
