@@ -10,40 +10,91 @@
     <style>
       * {
         box-sizing: border-box;
-        font-family: "Segoe UI", sans-serif;
+        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
       }
       a {
         text-decoration: none;
         color: inherit;
       }
       body {
-        background: #f4f7f6;
+        background: #f1f5f9;
+        color: #0f172a;
         margin: 0;
-        padding: 20px;
+        padding: 12px 18px;
+        transition: background 0.2s, color 0.2s;
+      }
+      body.dark-theme {
+        background: #0b1329;
+        color: #f8fafc;
+      }
+      body.dark-theme .header {
+        background: rgba(17, 28, 58, 0.88);
+        border-color: rgba(148, 163, 184, 0.2);
+      }
+      body.dark-theme .header h2 {
+        color: #f8fafc;
+      }
+      body.dark-theme .filters {
+        background: #0b1329;
+        border-bottom-color: rgba(148, 163, 184, 0.2);
+      }
+      body.dark-theme .filters button {
+        background: #17254a;
+        color: #e2e8f0;
+        border-color: rgba(148, 163, 184, 0.22);
+      }
+      body.dark-theme .card {
+        background: #111c3a;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+      }
+      body.dark-theme .card h3 {
+        color: #f8fafc;
+      }
+      body.dark-theme .card p {
+        color: #94a3b8;
+      }
+      body.dark-theme .category-section h3 {
+        color: #e2e8f0 !important;
+        border-bottom-color: rgba(148, 163, 184, 0.22) !important;
       }
       .header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        background: #fff;
-        padding: 12px 20px;
-        border-radius: 8px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(12px);
+        border: 1px solid #e2e8f0;
+        padding: 8px 14px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
         position: relative;
-        gap: 10px;
+        gap: 8px;
       }
       .header h2 {
         margin: 0;
-        font-size: 20px;
-        color: #1e293b;
+        font-size: 16px;
+        font-weight: 700;
+        color: #0f172a;
         white-space: nowrap;
+        letter-spacing: 0.2px;
       }
       .header-actions {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-wrap: wrap;
       }
+      .header-actions .btn,
+      .header-actions .btnx {
+        height: 30px;
+        padding: 0 11px;
+        font-size: 11.5px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }      
       .mobile-menu-btn {
         display: none;
         background: #1e293b;
@@ -89,32 +140,35 @@
         }
       }
       .filters {
-        margin: 20px 0;
+        margin: 8px 0 14px 0;
         display: flex;
-        gap: 10px;
+        gap: 6px;
         flex-wrap: wrap;
         position: sticky;
         top: 0;
-        background: #f4f7f6;
-        padding: 15px 0;
+        background: #f1f5f9;
+        padding: 8px 0;
         z-index: 100;
-        border-bottom: 1px solid #ddd;
+        border-bottom: 1px solid #cbd5e1;
       }
       .filters button {
-        padding: 8px 15px;
-        border: none;
-        background: #ddd;
+        padding: 5px 12px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
         cursor: pointer;
-        border-radius: 4px;
-        font-weight: bold;
-        transition: 0.3s;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        transition: all 0.2s ease;
       }
       .filters button:hover {
-        background: #bbb;
+        background: #e2e8f0;
       }
       .filters button.active {
-        background: #007bff;
-        color: white;
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
       }
       .grid {
         display: grid;
@@ -596,6 +650,16 @@
           >
             Admin Panel
           </button>
+          <button
+            type="button"
+            id="empThemeBtn"
+            class="btn"
+            style="background: #334155"
+            onclick="toggleEmpTheme()"
+            title="Toggle Theme"
+          >
+            🌙
+          </button>
           <button class="btn btn-danger" onclick="logoutTracker()">
             🚪 Logout
           </button>
@@ -612,41 +676,7 @@
       </div>
     </div>
 
-    <div class="filters">
-      <button class="active" onclick="filterStaff('All', this)">
-        All <span id="count-All">(0)</span>
-      </button>
-      <button onclick="filterStaff('Director', this)">
-        Directors <span id="count-Director">(0)</span>
-      </button>
-      <button onclick="filterStaff('Site Co', this)">
-        Site Co <span id="count-SiteCo">(0)</span>
-      </button>
-      <button onclick="filterStaff('Field Co', this)">
-        Field Co <span id="count-FieldCo">(0)</span>
-      </button>
-      <button onclick="filterStaff('Business Co', this)">
-        Business Co <span id="count-BusinessCo">(0)</span>
-      </button>
-      <button onclick="filterStaff('Office Staff', this)">
-        Office Staff <span id="count-OfficeAdmin">(0)</span>
-      </button>
-      <button onclick="filterStaff('Office Accounts', this)">
-        Office Accounts <span id="count-OfficeAccounts">(0)</span>
-      </button>
-      <button
-        onclick="filterStaff('Pending', this)"
-        style="background: #f59e0b; color: #ffffff"
-      >
-        Pending <span id="count-Pending">(0)</span>
-      </button>
-      <button
-        onclick="filterStaff('Released', this)"
-        style="background: #dc3545; color: white"
-      >
-        Released <span id="count-Released">(0)</span>
-      </button>
-    </div>
+    <div class="filters" id="filtersBar"></div>
 
     <div id="staffContainer"></div>
 
@@ -715,8 +745,127 @@
         }
       });
 
+      const BASE_DIVISIONS = [
+        "Director",
+        "Site Co",
+        "Field Co",
+        "Business Co",
+        "Office Staff",
+        "Office Accounts",
+      ];
+      const CUSTOM_DIV_KEY = "emp_custom_divisions";
+      let activeFilterCategory = "All";
+
+      function getCustomDivisions() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(CUSTOM_DIV_KEY) || "[]");
+          return Array.isArray(arr) ? arr : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveCustomDivision(name) {
+        const clean = String(name || "").trim();
+        if (!clean) return;
+        const list = getAllDivisions();
+        if (!list.some((d) => d.toLowerCase() === clean.toLowerCase())) {
+          const custom = getCustomDivisions();
+          custom.push(clean);
+          localStorage.setItem(CUSTOM_DIV_KEY, JSON.stringify(custom));
+        }
+      }
+
+      function getAllDivisions() {
+        const seen = new Set();
+        const out = [];
+        const add = (val) => {
+          const clean = String(val || "").trim();
+          if (!clean) return;
+          const mapped = clean === "Office Admin" ? "Office Staff" : clean;
+          if (mapped === "Pending" || mapped === "Released") return;
+          if (!seen.has(mapped.toLowerCase())) {
+            seen.add(mapped.toLowerCase());
+            out.push(mapped);
+          }
+        };
+        BASE_DIVISIONS.forEach(add);
+        getCustomDivisions().forEach(add);
+        (allEmployeesData || []).forEach((e) => add(e.category));
+        return out;
+      }
+
+      function buildDivisionOptions(selectedVal = "", includeReleased = false) {
+        const divs = getAllDivisions();
+        const mappedSel =
+          selectedVal === "Office Admin" ? "Office Staff" : selectedVal;
+        let html = divs
+          .map(
+            (d) =>
+              `<option value="${d}" ${mappedSel === d ? "selected" : ""}>${d}</option>`,
+          )
+          .join("");
+        if (includeReleased) {
+          html += `<option value="Released" ${mappedSel === "Released" ? "selected" : ""}>Released</option>`;
+        }
+        html += `<option value="__add_new_div__">+ Add New</option>`;
+        return html;
+      }
+
+      async function handleDivisionChange(selectElem, desigSelectId, siteBoxId) {
+        if (selectElem.value === "__add_new_div__") {
+          let newDiv = "";
+          if (typeof Swal !== "undefined") {
+            const { value } = await Swal.fire({
+              title: "Add New Division",
+              input: "text",
+              inputPlaceholder: "Enter Division / Category Name...",
+              showCancelButton: true,
+              confirmButtonText: "Add",
+              confirmButtonColor: "#2563eb",
+              target: document.getElementById("staffModal") || document.body,
+              inputValidator: (v) =>
+                !v || !v.trim() ? "Division name is required!" : null,
+            });
+            newDiv = (value || "").trim();
+          } else {
+            newDiv = (window.prompt("Enter New Division:") || "").trim();
+          }
+          if (newDiv) {
+            saveCustomDivision(newDiv);
+            const includeRel = selectElem.id === "categorySelect";
+            selectElem.innerHTML = buildDivisionOptions(newDiv, includeRel);
+            selectElem.value = newDiv;
+            updateCounts();
+          } else {
+            selectElem.value = BASE_DIVISIONS[0];
+          }
+        }
+        toggleSiteNameField(selectElem.id, siteBoxId);
+        updateDesignationOptions(selectElem.id, desigSelectId);
+        if (typeof checkRoleOrSiteChange === "function" && selectElem.id === "categorySelect") {
+          checkRoleOrSiteChange();
+        }
+      }
+
+      function applyEmpTheme(theme) {
+        const isDark = theme === "dark";
+        document.body.classList.toggle("dark-theme", isDark);
+        const btn = document.getElementById("empThemeBtn");
+        if (btn) btn.textContent = isDark ? "☀" : "🌙";
+      }
+
+      function toggleEmpTheme() {
+        const next = document.body.classList.contains("dark-theme") ? "light" : "dark";
+        localStorage.setItem("empDashTheme", next);
+        applyEmpTheme(next);
+      }
+
       let allEmployeesData = [];
-      document.addEventListener("DOMContentLoaded", () => fetchAllStaff());
+      document.addEventListener("DOMContentLoaded", () => {
+        applyEmpTheme(localStorage.getItem("empDashTheme") || "light");
+        fetchAllStaff();
+      });
 
       function showToast(message) {
         const toast = document.getElementById("toast");
@@ -776,41 +925,32 @@
       }
 
       function updateCounts() {
-        const counts = {
-          All: allEmployeesData.length,
-          Director: 0,
-          "Site Co": 0,
-          "Field Co": 0,
-          "Business Co": 0,
-          "Office Staff": 0,
-          "Office Accounts": 0,
-          Pending: 0,
-          Released: 0,
-        };
+        const divs = getAllDivisions();
+        const counts = { All: allEmployeesData.length, Pending: 0, Released: 0 };
+        divs.forEach((d) => (counts[d] = 0));
+
         allEmployeesData.forEach((emp) => {
           const cat =
             emp.category === "Office Admin" ? "Office Staff" : emp.category;
           if (counts[cat] !== undefined) {
             counts[cat]++;
+          } else if (cat) {
+            counts[cat] = 1;
           }
         });
-        document.getElementById("count-All").innerText = `(${counts["All"]})`;
-        document.getElementById("count-Director").innerText =
-          `(${counts["Director"]})`;
-        document.getElementById("count-SiteCo").innerText =
-          `(${counts["Site Co"]})`;
-        document.getElementById("count-FieldCo").innerText =
-          `(${counts["Field Co"]})`;
-        document.getElementById("count-BusinessCo").innerText =
-          `(${counts["Business Co"]})`;
-        document.getElementById("count-OfficeAdmin").innerText =
-          `(${counts["Office Staff"]})`;
-        document.getElementById("count-OfficeAccounts").innerText =
-          `(${counts["Office Accounts"]})`;
-        document.getElementById("count-Pending").innerText =
-          `(${counts["Pending"]})`;
-        document.getElementById("count-Released").innerText =
-          `(${counts["Released"]})`;
+
+        const bar = document.getElementById("filtersBar");
+        if (!bar) return;
+        const buttons = [
+          `<button class="${activeFilterCategory === "All" ? "active" : ""}" onclick="filterStaff('All', this)">All (${counts.All})</button>`,
+          ...divs.map((d) => {
+            const safe = d.replace(/'/g, "\\'");
+            return `<button class="${activeFilterCategory === d ? "active" : ""}" onclick="filterStaff('${safe}', this)">${d} (${counts[d] || 0})</button>`;
+          }),
+          `<button class="${activeFilterCategory === "Pending" ? "active" : ""}" style="background:#f59e0b;border-color:#f59e0b;color:#fff" onclick="filterStaff('Pending', this)">Pending (${counts.Pending})</button>`,
+          `<button class="${activeFilterCategory === "Released" ? "active" : ""}" style="background:#dc3545;border-color:#dc3545;color:#fff" onclick="filterStaff('Released', this)">Released (${counts.Released})</button>`,
+        ];
+        bar.innerHTML = buttons.join("");
       }
 
       async function loadStaff() {
@@ -818,6 +958,7 @@
       }
 
       function filterStaff(category, btn) {
+        activeFilterCategory = category;
         document
           .querySelectorAll(".filters button")
           .forEach((b) => b.classList.remove("active"));
@@ -843,16 +984,7 @@
           return;
         }
 
-        const categories = [
-          "Pending",
-          "Director",
-          "Site Co",
-          "Field Co",
-          "Business Co",
-          "Office Staff",
-          "Office Accounts",
-          "Released",
-        ];
+        const categories = ["Pending", ...getAllDivisions(), "Released"];
         const grouped = {};
         categories.forEach((c) => (grouped[c] = []));
 
@@ -968,13 +1100,8 @@
                     <div class="form-group"><label>Full Name</label><input type="text" name="name" required></div>
                     <div class="form-group"><label>Joining Date</label><input type="date" name="joining_date" required></div>
                     <div class="form-group"><label>Division / Category</label>
-                        <select name="category" id="addCategorySelect" onchange="toggleSiteNameField('addCategorySelect', 'addSiteNameBox'); updateDesignationOptions('addCategorySelect', 'addDesignationSelect');" required>
-                            <option value="Director">Director</option>
-                            <option value="Site Co">Site Co</option>
-                            <option value="Field Co">Field Co</option>
-                            <option value="Business Co">Business Co</option>
-                            <option value="Office Staff">Office Staff</option>
-                            <option value="Office Accounts">Office Accounts</option>
+                        <select name="category" id="addCategorySelect" onchange="handleDivisionChange(this, 'addDesignationSelect', 'addSiteNameBox')" required>
+                            ${buildDivisionOptions("Director", false)}
                         </select>
                     </div>
                     <div class="form-group" id="addSiteNameBox" style="display:none;"><label>Site Name</label><input type="text" name="site_name" placeholder="e.g. Bisha, Afif"></div>
@@ -1080,14 +1207,8 @@
                     <div class="form-group"><label>Full Name</label><input type="text" name="name" value="${emp.name || ""}" required></div>
                     <div class="form-group"><label>Joining Date</label><input type="date" name="joining_date" value="${toInputDate(emp.joining_date)}" required></div>
                     <div class="form-group"><label>Division / Category</label>
-                        <select name="category" id="categorySelect" onchange="toggleSiteNameField('categorySelect', 'editSiteNameBox'); updateDesignationOptions('categorySelect', 'editDesignationSelect'); checkRoleOrSiteChange();" required>
-                            <option value="Director" ${emp.category === "Director" ? "selected" : ""}>Director</option>
-                            <option value="Site Co" ${emp.category === "Site Co" ? "selected" : ""}>Site Co</option>
-                            <option value="Field Co" ${emp.category === "Field Co" ? "selected" : ""}>Field Co</option>
-                            <option value="Business Co" ${emp.category === "Business Co" ? "selected" : ""}>Business Co</option>
-                            <option value="Office Staff" ${emp.category === "Office Staff" || emp.category === "Office Admin" ? "selected" : ""}>Office Staff</option>
-                            <option value="Office Accounts" ${emp.category === "Office Accounts" ? "selected" : ""}>Office Accounts</option>
-                            <option value="Released" ${emp.category === "Released" ? "selected" : ""}>Released</option>
+                        <select name="category" id="categorySelect" onchange="handleDivisionChange(this, 'editDesignationSelect', 'editSiteNameBox')" required>
+                            ${buildDivisionOptions(emp.category, true)}
                         </select>
                     </div>
                     <div class="form-group" id="editSiteNameBox" style="${emp.category === "Site Co" ? "display:block;" : "display:none;"}">
