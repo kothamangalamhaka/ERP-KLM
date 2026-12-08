@@ -21,7 +21,9 @@
         color: #0f172a;
         margin: 0;
         padding: 12px 18px;
-        transition: background 0.2s, color 0.2s;
+        transition:
+          background 0.2s,
+          color 0.2s;
       }
       body.dark-theme {
         background: #0b1329;
@@ -94,7 +96,7 @@
         align-items: center;
         gap: 4px;
         white-space: nowrap;
-      }      
+      }
       .mobile-menu-btn {
         display: none;
         background: #1e293b;
@@ -704,7 +706,10 @@
 
       const _origFetch = window.fetch;
       window.fetch = async (url, options = {}) => {
-        if (typeof url === "string" && url.startsWith("/api/employee-tracker/")) {
+        if (
+          typeof url === "string" &&
+          url.startsWith("/api/employee-tracker/")
+        ) {
           const token = localStorage.getItem("emp_token");
           options.headers = {
             ...(options.headers || {}),
@@ -712,11 +717,16 @@
           };
         }
         const res = await _origFetch(url, options);
-        if (res.status === 401 && typeof url === "string" && url.startsWith("/api/employee-tracker/")) {
+        if (
+          res.status === 401 &&
+          typeof url === "string" &&
+          url.startsWith("/api/employee-tracker/")
+        ) {
           localStorage.removeItem("emp_token");
           localStorage.removeItem("emp_user");
           window.location.href =
-            "../index.html?redirect=" + encodeURIComponent(window.location.href);
+            "../index.html?redirect=" +
+            encodeURIComponent(window.location.href);
         }
         return res;
       };
@@ -812,7 +822,11 @@
         return html;
       }
 
-      async function handleDivisionChange(selectElem, desigSelectId, siteBoxId) {
+      async function handleDivisionChange(
+        selectElem,
+        desigSelectId,
+        siteBoxId,
+      ) {
         if (selectElem.value === "__add_new_div__") {
           let newDiv = "";
           if (typeof Swal !== "undefined") {
@@ -843,7 +857,10 @@
         }
         toggleSiteNameField(selectElem.id, siteBoxId);
         updateDesignationOptions(selectElem.id, desigSelectId);
-        if (typeof checkRoleOrSiteChange === "function" && selectElem.id === "categorySelect") {
+        if (
+          typeof checkRoleOrSiteChange === "function" &&
+          selectElem.id === "categorySelect"
+        ) {
           checkRoleOrSiteChange();
         }
       }
@@ -856,7 +873,9 @@
       }
 
       function toggleEmpTheme() {
-        const next = document.body.classList.contains("dark-theme") ? "light" : "dark";
+        const next = document.body.classList.contains("dark-theme")
+          ? "light"
+          : "dark";
         localStorage.setItem("empDashTheme", next);
         applyEmpTheme(next);
       }
@@ -926,7 +945,11 @@
 
       function updateCounts() {
         const divs = getAllDivisions();
-        const counts = { All: allEmployeesData.length, Pending: 0, Released: 0 };
+        const counts = {
+          All: allEmployeesData.length,
+          Pending: 0,
+          Released: 0,
+        };
         divs.forEach((d) => (counts[d] = 0));
 
         allEmployeesData.forEach((emp) => {
@@ -1587,6 +1610,15 @@
           });
 
           xhr.addEventListener("load", () => {
+            if (xhr.status === 401) {
+              localStorage.removeItem("emp_token");
+              localStorage.removeItem("emp_user");
+              window.location.href =
+                "../index.html?redirect=" +
+                encodeURIComponent(window.location.href);
+              reject("Unauthorized");
+              return;
+            }
             if (xhr.status >= 200 && xhr.status < 300) {
               resolve(JSON.parse(xhr.responseText));
             } else {
@@ -1596,6 +1628,10 @@
 
           xhr.addEventListener("error", () => reject("Network Error"));
           xhr.open("POST", url);
+          const token = localStorage.getItem("emp_token");
+          if (token) {
+            xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+          }
           xhr.send(formData);
         });
       }
