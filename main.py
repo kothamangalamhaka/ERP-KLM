@@ -48,6 +48,7 @@ from routers.Site_Coordinators.lumin_magesh import vendor_payment_tracker as lum
 from routers.Site_Coordinators.lumin_magesh import freelancer_tracker as lumin_freelancer_tracker
 from routers.own_staff_directory.odometer import router as staff_odometer_router
 from routers.portal_notifications import router as portal_notifications_router
+from routers.clock_chat.chat_router import router as clock_chat_router
 
 
 
@@ -101,6 +102,7 @@ app.include_router(lumin_vendor_tracker.router)
 app.include_router(lumin_freelancer_tracker.router)
 app.include_router(staff_odometer_router)
 app.include_router(portal_notifications_router)
+app.include_router(clock_chat_router)
 
 
 

@@ -1563,6 +1563,59 @@ router.post("/api/record-lock/release", verifyToken, (req, res) => {
   res.json({ success: true });
 });
 
+const recordLockStreams = new Map();
+
+function pushLockTransferEvent(ownerUsername, payload) {
+  const key = String(ownerUsername || "").trim().toLowerCase();
+  const subs = recordLockStreams.get(key);
+  if (!subs) return;
+  const line = `data: ${JSON.stringify(payload)}\n\n`;
+  for (const clientRes of subs) {
+    try {
+      clientRes.write(line);
+    } catch {}
+  }
+}
+
+router.get("/api/record-lock/stream", (req, res) => {
+  const token = String(req.query.token || "").trim();
+  if (!token) return res.status(401).end();
+  let decoded;
+  try {
+    decoded = jwt.verify(token, JWT_SECRET);
+  } catch {
+    return res.status(401).end();
+  }
+  const userKey = String(decoded.username || "").trim().toLowerCase();
+  if (!userKey) return res.status(401).end();
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+  res.write(": connected\n\n");
+
+  if (!recordLockStreams.has(userKey)) {
+    recordLockStreams.set(userKey, new Set());
+  }
+  recordLockStreams.get(userKey).add(res);
+
+  const keepAlive = setInterval(() => {
+    try {
+      res.write(": keepalive\n\n");
+    } catch {}
+  }, 25000);
+
+  req.on("close", () => {
+    clearInterval(keepAlive);
+    const set = recordLockStreams.get(userKey);
+    if (set) {
+      set.delete(res);
+      if (set.size === 0) recordLockStreams.delete(userKey);
+    }
+  });
+});
+
 // 🟢 NEW: API for User B to request edit access
 router.post("/api/record-lock/request-transfer", verifyToken, (req, res) => {
   const { plate, month, year } = req.body;
@@ -1576,6 +1629,13 @@ router.post("/api/record-lock/request-transfer", verifyToken, (req, res) => {
   if (lock) {
     lock.requestedBy = req.user.username;
     lock.requestTime = Date.now();
+    pushLockTransferEvent(lock.username, {
+      type: "transfer-request",
+      plate: cleanP,
+      month: String(month),
+      year: String(year),
+      requestedBy: req.user.username,
+    });
     res.json({ success: true });
   } else {
     res.json({ success: false, message: "Record is not currently locked." });

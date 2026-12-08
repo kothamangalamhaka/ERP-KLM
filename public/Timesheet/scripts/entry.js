@@ -2907,10 +2907,44 @@ window.addEventListener("focus", async () => {});
 // 🟢 LIVE LOCK TRANSFER & POLLING LOGIC
 // ==========================================
 
+let lockSseSource = null;
+function startLockSse(p, m, y) {
+  if (lockSseSource) {
+    lockSseSource.close();
+    lockSseSource = null;
+  }
+  const tok = getAuthToken();
+  if (!tok || typeof EventSource === "undefined") return;
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission().catch(() => {});
+  }
+  lockSseSource = new EventSource(
+    `/timesheet/api/record-lock/stream?token=${encodeURIComponent(tok)}`,
+  );
+  lockSseSource.onmessage = (e) => {
+    try {
+      const ev = JSON.parse(e.data);
+      const cleanP = String(p || "").replace(/\s+/g, "").toUpperCase();
+      if (
+        ev.type === "transfer-request" &&
+        ev.plate === cleanP &&
+        String(ev.month) === String(m) &&
+        String(ev.year) === String(y) &&
+        !incomingRequestActive
+      ) {
+        incomingRequestActive = true;
+        playTransferAlertSound();
+        showTransferRequestPopup(ev.requestedBy, p, m, y);
+      }
+    } catch {}
+  };
+}
+
 let isRecordPollInFlight = false;
 function startRecordPoll(p, m, y) {
   clearInterval(recordPollTimer);
   isRecordPollInFlight = false;
+  startLockSse(p, m, y);
   const generation = recordPollGeneration;
   recordPollTimer = setInterval(async () => {
     if (generation !== recordPollGeneration) return;
@@ -3209,6 +3243,24 @@ function stopTransferAlertSound() {
 
 function showTransferRequestPopup(requester, p, m, y) {
   let timerInterval;
+  let sysNotif = null;
+  const origTitle = document.title;
+  document.title = `🔔 EDIT REQUEST: ${String(requester).toUpperCase()}`;
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      sysNotif = new Notification("🔔 Edit Access Requested", {
+        body: `${String(requester).toUpperCase()} is requesting Plate ${p} (${m} ${y}). Click to respond.`,
+        requireInteraction: true,
+        tag: "ts-lock-transfer",
+      });
+      sysNotif.onclick = () => {
+        window.focus();
+        sysNotif?.close();
+      };
+    } catch {}
+  }
+
   Swal.fire({
     title: "Edit Access Requested",
     html: `<b>${requester.toUpperCase()}</b> is requesting to edit this record.<br><br>Auto-approving in <b id="swal-timer" style="color:red; font-size:18px;"></b> seconds.`,
@@ -3230,9 +3282,13 @@ function showTransferRequestPopup(requester, p, m, y) {
     },
     willClose: () => {
       clearInterval(timerInterval);
+      document.title = origTitle;
+      if (sysNotif) sysNotif.close();
       stopTransferAlertSound(); // 🛑 Popup close aayi thudangumbol thanne sound nilkkum
     },
   }).then((result) => {
+    document.title = origTitle;
+    if (sysNotif) sysNotif.close();
     stopTransferAlertSound(); // 🛑 Approve / Reject click cheythaal udan sound nilkkum
     incomingRequestActive = false;
     if (result.isConfirmed || result.dismiss === Swal.DismissReason.timer) {

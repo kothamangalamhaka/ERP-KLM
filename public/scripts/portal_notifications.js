@@ -326,8 +326,37 @@
       .replace(/"/g, "&quot;");
   }
 
-  document.getElementById("pnBellBtn").addEventListener("click", () => {
+  let pnTempHidden = false;
+  let pnLastCount = null;
+
+  function setWidgetsHidden(hide) {
+    pnTempHidden = hide;
+    bellWrap.style.display = hide ? "none" : "flex";
+    const clockFab = document.querySelector(".cc-fab");
+    if (clockFab) clockFab.style.display = hide ? "none" : "flex";
+    if (hide) {
+      drawer.classList.remove("open");
+      urgentToggle.style.display = "none";
+      urgentBar.style.display = "none";
+      const clockPanel = document.querySelector(".cc-panel");
+      if (clockPanel) clockPanel.classList.remove("open");
+    } else {
+      updateUrgentBarVisibility(urgentBar.innerHTML.trim().length > 0);
+    }
+  }
+
+  window.addEventListener("cc-unhide-widgets", () => {
+    if (pnTempHidden) setWidgetsHidden(false);
+  });
+
+  const bellEl = document.getElementById("pnBellBtn");
+  bellEl.title = "Left-click: Alerts | Right-click: Hide Bell & Clock temporarily";
+  bellEl.addEventListener("click", () => {
     drawer.classList.toggle("open");
+  });
+  bellEl.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    setWidgetsHidden(true);
   });
   document.getElementById("pnCloseBtn").addEventListener("click", () => {
     drawer.classList.remove("open");
@@ -340,6 +369,10 @@
       if (!res.ok) return;
       const data = await res.json();
       const notifs = data.notifications || [];
+      if (pnTempHidden && pnLastCount !== null && notifs.length > pnLastCount) {
+        setWidgetsHidden(false);
+      }
+      pnLastCount = notifs.length;
       const urgent = (data.urgent_expiries || []).filter(
         (u) => typeof u.days_left === "number" && u.days_left >= 0 && u.days_left <= 10,
       );
@@ -413,4 +446,7 @@
   }
 
   loadPortalAlerts();
+  setInterval(() => {
+    if (document.visibilityState === "visible") loadPortalAlerts();
+  }, 60000);
 })();

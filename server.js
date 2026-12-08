@@ -74,6 +74,35 @@ app.use(compression());
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
+app.use((req, res, next) => {
+  if (
+    req.method !== "GET" ||
+    req.path.toLowerCase().startsWith("/we1-site-coordinators") ||
+    (!req.path.endsWith(".html") && req.path !== "/" && !req.path.endsWith("/"))
+  ) {
+    return next();
+  }
+  const rel = req.path.endsWith("/") ? path.join(req.path, "index.html") : req.path;
+  const pubRoot = path.resolve(__dirname, "public");
+  const full = path.resolve(pubRoot, "." + (rel.startsWith("/") ? rel : "/" + rel));
+  if (!full.startsWith(pubRoot + path.sep) || !fs.existsSync(full)) {
+    return next();
+  }
+  fs.readFile(full, "utf8", (err, html) => {
+    if (err || !html.includes("</body>")) {
+      return next();
+    }
+    let tags = "";
+    if (!html.includes("portal_notifications.js")) {
+      tags += '<script src="/scripts/portal_notifications.js"></script>\n';
+    }
+    if (!html.includes("clock_chat.js")) {
+      tags += '<script src="/scripts/clock_chat.js"></script>\n';
+    }
+    if (!tags) return next();
+    res.type("html").send(html.replace("</body>", tags + "</body>"));
+  });
+});
 app.use(express.static("public"));
 startEmailCron();
 app.use("/billing", billingRoutes);
