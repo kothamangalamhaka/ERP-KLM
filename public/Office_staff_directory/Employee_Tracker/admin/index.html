@@ -148,7 +148,12 @@
           const tbody = document.getElementById("userTable");
           tbody.innerHTML = "";
 
-          if (!users || users.length === 0) {
+          if (!res.ok || !Array.isArray(users)) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#dc2626;font-weight:bold;">${users?.message || "Access Denied."}</td></tr>`;
+            return;
+          }
+
+          if (users.length === 0) {
             tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No users found.</td></tr>`;
             return;
           }

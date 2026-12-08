@@ -746,7 +746,7 @@
     <div id="monthlyModal" class="modal-backdrop">
       <div class="modal-card">
         <div class="modal-header">
-          <h3>📅 Monthly Odometer &amp; Fuel Entry</h3>
+          <h3>📅 Monthly Odometer Entry</h3>
           <button
             type="button"
             class="modal-close"
@@ -924,11 +924,16 @@
           </div>
           <div class="field">
             <label>Vehicle Type</label>
-            <input
-              type="text"
-              id="aVehType"
-              placeholder="e.g. Pickup / Sedan"
-            />
+            <input type="text" id="aVehType" placeholder="e.g. Pickup / Sedan" />
+          </div>
+          <div class="field">
+            <label>Fuel Type</label>
+            <select id="aFuelType">
+              <option value="Petrol">Petrol</option>
+              <option value="Diesel">Diesel</option>
+              <option value="Electric">Electric</option>
+              <option value="Hybrid">Hybrid</option>
+            </select>
           </div>
           <div class="field">
             <label>Plate No</label>
@@ -1038,6 +1043,15 @@
           <div class="field">
             <label>New Vehicle Type</label>
             <input type="text" id="rVehType" placeholder="e.g. Hilux 4x4" />
+          </div>
+          <div class="field">
+            <label>New Fuel Type</label>
+            <select id="rFuelType">
+              <option value="Petrol">Petrol</option>
+              <option value="Diesel">Diesel</option>
+              <option value="Electric">Electric</option>
+              <option value="Hybrid">Hybrid</option>
+            </select>
           </div>
           <div class="field">
             <label>New Plate No</label>
@@ -1191,6 +1205,15 @@
             <input type="text" id="nVehType" placeholder="e.g. Hilux 4x4" />
           </div>
           <div class="field">
+            <label>Fuel Type</label>
+            <select id="nFuelType">
+              <option value="Petrol">Petrol</option>
+              <option value="Diesel">Diesel</option>
+              <option value="Electric">Electric</option>
+              <option value="Hybrid">Hybrid</option>
+            </select>
+          </div>
+          <div class="field">
             <label>Plate No</label>
             <input type="text" id="nPlateNo" placeholder="Plate No" />
           </div>
@@ -1289,9 +1312,9 @@
 
     <!-- Edit Staff Modal -->
     <div id="editStaffModal" class="modal-backdrop">
-      <div class="modal-card" style="max-width: 420px">
+      <div class="modal-card" style="max-width: 580px">
         <div class="modal-header">
-          <h3>✏️ Edit Staff Details</h3>
+          <h3>✏️ Edit Staff &amp; Vehicle Details</h3>
           <button
             type="button"
             class="modal-close"
@@ -1302,17 +1325,64 @@
         </div>
         <input type="hidden" id="esStaffId" />
         <div class="form-grid">
-          <div class="field form-full">
+          <div class="field">
             <label>Staff Code</label>
             <input type="text" id="esStaffCode" readonly style="opacity: 0.7" />
+          </div>
+          <div class="field">
+            <label>Mobile No</label>
+            <input type="text" id="esMobileNo" />
           </div>
           <div class="field form-full">
             <label>Staff Name</label>
             <input type="text" id="esStaffName" />
           </div>
+
+          <div class="sec-divider">Vehicle Details</div>
           <div class="field form-full">
-            <label>Mobile No</label>
-            <input type="text" id="esMobileNo" />
+            <label>Select Vehicle to Edit</label>
+            <select id="esVehicleId" onchange="onEditStaffVehicleChange()"></select>
+          </div>
+          <div class="field">
+            <label>Vehicle Type</label>
+            <input type="text" id="esVehType" />
+          </div>
+          <div class="field">
+            <label>Fuel Type</label>
+            <select id="esFuelType">
+              <option value="Petrol">Petrol</option>
+              <option value="Diesel">Diesel</option>
+              <option value="Electric">Electric</option>
+              <option value="Hybrid">Hybrid</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Plate No</label>
+            <input type="text" id="esPlateNo" />
+          </div>
+          <div class="field">
+            <label>Chassis No</label>
+            <input type="text" id="esChassisNo" />
+          </div>
+          <div class="field">
+            <label>Serial No</label>
+            <input type="text" id="esSerialNo" />
+          </div>
+          <div class="field">
+            <label>Start Date</label>
+            <input type="date" id="esStartDate" />
+          </div>
+          <div class="field">
+            <label>Starting HMR</label>
+            <input type="number" step="0.01" id="esStartHmr" />
+          </div>
+          <div class="field">
+            <label>Insurance Expiry</label>
+            <input type="date" id="esInsExp" />
+          </div>
+          <div class="field">
+            <label>FAHS Expiry</label>
+            <input type="date" id="esFahsExp" />
           </div>
         </div>
         <div class="modal-actions">
@@ -1640,7 +1710,7 @@
           <th rowspan="3" class="sticky-col sc-2">Staff Name</th>
           <th rowspan="3">Vehicle Type</th>
           <th rowspan="3">Plate No</th>
-          <th rowspan="3">Chassis No</th>
+          <th rowspan="3">Fuel Type</th>
           <th rowspan="3">Period</th>`;
         let r2 = `<tr class="hdr-r2">`;
         let r3 = `<tr class="hdr-r3">`;
@@ -1668,33 +1738,10 @@
         tbody.innerHTML = rows
           .map((row) => {
             const vehs = row.vehicles || [];
-            const vTypes =
-              vehs
-                .map(
-                  (v) =>
-                    `<div class="veh-line">${escapeHtml(v.vehicle_type)}</div>`,
-                )
-                .join("") || "-";
-            const plates =
-              vehs
-                .map(
-                  (v) =>
-                    `<div class="veh-line">${escapeHtml(v.plate_no)}</div>`,
-                )
-                .join("") || "-";
-            const chassis =
-              vehs
-                .map(
-                  (v) =>
-                    `<div class="veh-line">${escapeHtml(v.chassis_no)}</div>`,
-                )
-                .join("") || "-";
-            const periods =
-              vehs
-                .map(
-                  (v) => `<div class="veh-line">${escapeHtml(v.period)}</div>`,
-                )
-                .join("") || "-";
+            const vTypes = vehs.map((v) => `<div class="veh-line">${escapeHtml(v.vehicle_type)}</div>`).join("") || "-";
+            const plates = vehs.map((v) => `<div class="veh-line">${escapeHtml(v.plate_no)}</div>`).join("") || "-";
+            const fuels = vehs.map((v) => `<div class="veh-line">${escapeHtml(v.fuel_type)}</div>`).join("") || "-";
+            const periods = vehs.map((v) => `<div class="veh-line">${escapeHtml(v.period)}</div>`).join("") || "-";
 
             let mCells = "";
             months.forEach((ym) => {
@@ -1737,7 +1784,7 @@
               <td class="sticky-col sc-2">${escapeHtml(row.staff_name)}</td>
               <td class="veh-cell">${vTypes}</td>
               <td class="veh-cell">${plates}</td>
-              <td class="veh-cell">${chassis}</td>
+              <td class="veh-cell">${fuels}</td>
               <td class="veh-cell">${periods}</td>
               ${mCells}
               <td class="num-cell tot-col">${fmtNum(row.total_distance)}</td>
@@ -2004,6 +2051,7 @@
           staff_name: document.getElementById("aStaffName").value.trim(),
           mobile_no: document.getElementById("aMobileNo").value.trim(),
           vehicle_type: document.getElementById("aVehType").value.trim(),
+          fuel_type: document.getElementById("aFuelType").value,
           plate_no: document.getElementById("aPlateNo").value.trim(),
           chassis_no: document.getElementById("aChassisNo").value.trim(),
           serial_no: document.getElementById("aSerialNo").value.trim(),
@@ -2081,6 +2129,7 @@
           new_ai_reading: photoSlots.repNew.ai,
           new_ai_mismatch_ack: photoSlots.repNew.ack,
           vehicle_type: vType,
+          fuel_type: document.getElementById("rFuelType").value,
           plate_no: plate,
           chassis_no: document.getElementById("rChassisNo").value.trim(),
           serial_no: document.getElementById("rSerialNo").value.trim(),
@@ -2190,6 +2239,7 @@
             ai_reading: photoSlots.newEq.ai,
             ai_mismatch_ack: photoSlots.newEq.ack,
             vehicle_type: vType,
+            fuel_type: document.getElementById("nFuelType").value,
             plate_no: plate,
             chassis_no: document.getElementById("nChassisNo").value.trim(),
             serial_no: document.getElementById("nSerialNo").value.trim(),
@@ -2255,23 +2305,55 @@
         document.getElementById("esStaffCode").value = row.staff_code;
         document.getElementById("esStaffName").value = row.staff_name;
         document.getElementById("esMobileNo").value = row.mobile_no || "";
+        populateStaffVehicles("esVehicleId", row.staff_id, false);
+        onEditStaffVehicleChange();
         openModal("editStaffModal");
+      }
+
+      function onEditStaffVehicleChange() {
+        const vid = parseInt(document.getElementById("esVehicleId").value, 10);
+        const v = allVehicles.find((x) => x.id === vid);
+        document.getElementById("esVehType").value = v ? v.vehicle_type || "" : "";
+        document.getElementById("esFuelType").value = v && v.fuel_type ? v.fuel_type : "Petrol";
+        document.getElementById("esPlateNo").value = v ? v.plate_no || "" : "";
+        document.getElementById("esChassisNo").value = v ? v.chassis_no || "" : "";
+        document.getElementById("esSerialNo").value = v ? v.serial_no || "" : "";
+        document.getElementById("esStartDate").value = v ? v.start_date || "" : "";
+        document.getElementById("esStartHmr").value = v && v.start_hmr != null ? v.start_hmr : 0;
+        document.getElementById("esInsExp").value = v ? v.insurance_expiry || "" : "";
+        document.getElementById("esFahsExp").value = v ? v.fahs_expiry || "" : "";
       }
 
       async function submitEditStaff() {
         const sid = document.getElementById("esStaffId").value;
         const name = document.getElementById("esStaffName").value.trim();
         const mobile = document.getElementById("esMobileNo").value.trim();
+        const vidVal = document.getElementById("esVehicleId").value;
         if (!name) return showToast("Staff name is required.");
+
+        const payload = {
+          staff_name: name,
+          mobile_no: mobile,
+          vehicle_id: vidVal ? parseInt(vidVal, 10) : null,
+          vehicle_type: document.getElementById("esVehType").value.trim(),
+          fuel_type: document.getElementById("esFuelType").value,
+          plate_no: document.getElementById("esPlateNo").value.trim(),
+          chassis_no: document.getElementById("esChassisNo").value.trim(),
+          serial_no: document.getElementById("esSerialNo").value.trim(),
+          start_date: document.getElementById("esStartDate").value || null,
+          start_hmr: parseFloat(document.getElementById("esStartHmr").value) || 0,
+          insurance_expiry: document.getElementById("esInsExp").value || null,
+          fahs_expiry: document.getElementById("esFahsExp").value || null,
+        };
         const res = await apiFetch(`/py/staff-odometer/staff/${sid}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ staff_name: name, mobile_no: mobile }),
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (!res.ok) return showToast(data.detail || "Update failed");
         closeModal("editStaffModal");
-        showToast("✅ Staff updated");
+        showToast("✅ Staff & vehicle updated");
         await loadStaffOptions();
         loadMatrix();
       }

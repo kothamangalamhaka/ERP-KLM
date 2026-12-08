@@ -20,7 +20,10 @@ const verifySuperAdmin = (req, res, next) => {
     if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
     try {
         const decoded = jwt.verify(token, JWT_SECRET);
-        if (decoded.role !== 'Super Admin') return res.status(403).json({ success: false, message: 'Access Denied: Super Admin only.' });
+        const roleNorm = String(decoded.role || '').trim().toLowerCase();
+        if (!['super admin', 'super_admin', 'superadmin'].includes(roleNorm)) {
+            return res.status(403).json({ success: false, message: 'Access Denied: Super Admin only.' });
+        }
         req.user = decoded;
         next();
     } catch (e) {

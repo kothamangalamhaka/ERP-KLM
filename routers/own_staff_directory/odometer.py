@@ -356,6 +356,7 @@ class AddStaffPayload(BaseModel):
     staff_name: Optional[str] = None
     mobile_no: Optional[str] = None
     vehicle_type: Optional[str] = None
+    fuel_type: Optional[str] = None
     plate_no: Optional[str] = None
     chassis_no: Optional[str] = None
     serial_no: Optional[str] = None
@@ -378,6 +379,7 @@ class ReplaceEquipmentPayload(BaseModel):
     new_ai_reading: Optional[float] = None
     new_ai_mismatch_ack: Optional[bool] = False
     vehicle_type: str
+    fuel_type: Optional[str] = None
     plate_no: str
     chassis_no: Optional[str] = None
     serial_no: Optional[str] = None
@@ -402,6 +404,7 @@ class NewEquipmentPayload(BaseModel):
     ai_reading: Optional[float] = None
     ai_mismatch_ack: Optional[bool] = False
     vehicle_type: str
+    fuel_type: Optional[str] = None
     plate_no: str
     chassis_no: Optional[str] = None
     serial_no: Optional[str] = None
@@ -436,6 +439,16 @@ class UpdateExpiryPayload(BaseModel):
 class UpdateStaffPayload(BaseModel):
     staff_name: str
     mobile_no: Optional[str] = None
+    vehicle_id: Optional[int] = None
+    vehicle_type: Optional[str] = None
+    fuel_type: Optional[str] = None
+    plate_no: Optional[str] = None
+    chassis_no: Optional[str] = None
+    serial_no: Optional[str] = None
+    start_date: Optional[str] = None
+    start_hmr: Optional[float] = None
+    insurance_expiry: Optional[str] = None
+    fahs_expiry: Optional[str] = None
 
 
 @router.post("/recognize")
@@ -500,9 +513,12 @@ def get_staff_options(user=Depends(verify_jwt)):
 
             cur.execute(
                 """
-                SELECT id, odo_staff_id, vehicle_type, plate_no, is_running,
+                SELECT id, odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, serial_no,
+                       start_hmr, is_running,
                        TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date,
-                       TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date
+                       TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date,
+                       TO_CHAR(insurance_expiry, 'YYYY-MM-DD') AS insurance_expiry,
+                       TO_CHAR(fahs_expiry, 'YYYY-MM-DD') AS fahs_expiry
                 FROM staff_odometer_vehicles
                 ORDER BY is_running DESC, start_date DESC, id DESC
                 """
@@ -584,16 +600,17 @@ def add_staff(payload: AddStaffPayload, user=Depends(verify_jwt)):
             )
             odo_staff_id = cur.fetchone()["id"]
 
+            f_type = (payload.fuel_type or "").strip() or None
             cur.execute(
                 """
                 INSERT INTO staff_odometer_vehicles (
-                    odo_staff_id, vehicle_type, plate_no, chassis_no, serial_no,
+                    odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, serial_no,
                     insurance_expiry, fahs_expiry, start_date, start_hmr, is_running
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
                 RETURNING id
                 """,
-                (odo_staff_id, v_type, plate, chassis, serial, ins_exp, fahs_exp, start_dt, payload.start_hmr),
+                (odo_staff_id, v_type, f_type, plate, chassis, serial, ins_exp, fahs_exp, start_dt, payload.start_hmr),
             )
             veh_id = cur.fetchone()["id"]
             if payload.start_hmr > 0:
@@ -665,15 +682,16 @@ def replace_equipment(payload: ReplaceEquipmentPayload, user=Depends(verify_jwt)
             cur.execute(
                 """
                 INSERT INTO staff_odometer_vehicles (
-                    odo_staff_id, vehicle_type, plate_no, chassis_no, serial_no,
+                    odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, serial_no,
                     insurance_expiry, fahs_expiry, start_date, start_hmr, start_photo_path, is_running
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
                 RETURNING id
                 """,
                 (
                     payload.staff_id,
                     payload.vehicle_type.strip(),
+                    (payload.fuel_type or "").strip() or None,
                     payload.plate_no.strip(),
                     (payload.chassis_no or "").strip() or None,
                     (payload.serial_no or "").strip() or None,
@@ -801,15 +819,16 @@ def assign_new_equipment(payload: NewEquipmentPayload, user=Depends(verify_jwt))
             cur.execute(
                 """
                 INSERT INTO staff_odometer_vehicles (
-                    odo_staff_id, vehicle_type, plate_no, chassis_no, serial_no,
+                    odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, serial_no,
                     insurance_expiry, fahs_expiry, start_date, start_hmr, start_photo_path, is_running
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
                 RETURNING id
                 """,
                 (
                     payload.staff_id,
                     payload.vehicle_type.strip(),
+                    (payload.fuel_type or "").strip() or None,
                     payload.plate_no.strip(),
                     (payload.chassis_no or "").strip() or None,
                     (payload.serial_no or "").strip() or None,
@@ -1046,7 +1065,7 @@ def get_matrix(
 
             cur.execute(
                 """
-                SELECT id, odo_staff_id, vehicle_type, plate_no, chassis_no, start_date, end_date, is_running
+                SELECT id, odo_staff_id, vehicle_type, fuel_type, plate_no, chassis_no, start_date, end_date, is_running
                 FROM staff_odometer_vehicles
                 ORDER BY start_date ASC, id ASC
                 """
@@ -1061,6 +1080,7 @@ def get_matrix(
                     {
                         "vehicle_id": v["id"],
                         "vehicle_type": v.get("vehicle_type") or "-",
+                        "fuel_type": v.get("fuel_type") or "-",
                         "plate_no": v.get("plate_no") or "-",
                         "chassis_no": v.get("chassis_no") or "-",
                         "period": period_str,
@@ -1259,7 +1279,7 @@ def export_matrix(
 
     ws = wb.create_sheet(title="Odometer Matrix")
 
-    fixed_headers = ["Staff Code", "Staff Name", "Vehicle Type", "Plate No", "Chassis No", "Period"]
+    fixed_headers = ["Staff Code", "Staff Name", "Vehicle Type", "Plate No", "Fuel Type", "Period"]
     for idx, title in enumerate(fixed_headers, start=1):
         ws.cell(row=1, column=idx, value=title)
         ws.merge_cells(start_row=1, start_column=idx, end_row=2, end_column=idx)
@@ -1300,7 +1320,7 @@ def export_matrix(
         vehs = item["vehicles"] or []
         v_types = "\n".join(v["vehicle_type"] for v in vehs)
         plates = "\n".join(v["plate_no"] for v in vehs)
-        chassis = "\n".join(v["chassis_no"] for v in vehs)
+        fuels = "\n".join(v["fuel_type"] for v in vehs)
         periods = "\n".join(v["period"] for v in vehs)
 
         row_vals = [
@@ -1308,7 +1328,7 @@ def export_matrix(
             sanitize_excel_cell(item["staff_name"]),
             sanitize_excel_cell(v_types),
             sanitize_excel_cell(plates),
-            sanitize_excel_cell(chassis),
+            sanitize_excel_cell(fuels),
             sanitize_excel_cell(periods),
         ]
         for ym in months:
@@ -1514,6 +1534,10 @@ def update_staff_details(staff_id: int, payload: UpdateStaffPayload, user=Depend
     name = (payload.staff_name or "").strip()
     if not name:
         raise HTTPException(status_code=400, detail="Staff name is required.")
+    start_dt = parse_optional_date(payload.start_date)
+    ins_exp = parse_optional_date(payload.insurance_expiry)
+    fahs_exp = parse_optional_date(payload.fahs_expiry)
+
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
@@ -1528,8 +1552,39 @@ def update_staff_details(staff_id: int, payload: UpdateStaffPayload, user=Depend
             )
             if not cur.fetchone():
                 raise HTTPException(status_code=404, detail="Staff record not found.")
+
+            if payload.vehicle_id:
+                cur.execute(
+                    """
+                    UPDATE staff_odometer_vehicles
+                    SET vehicle_type = %s,
+                        fuel_type = %s,
+                        plate_no = %s,
+                        chassis_no = %s,
+                        serial_no = %s,
+                        start_date = COALESCE(%s, start_date),
+                        start_hmr = COALESCE(%s, start_hmr),
+                        insurance_expiry = %s,
+                        fahs_expiry = %s
+                    WHERE id = %s AND odo_staff_id = %s
+                    """,
+                    (
+                        (payload.vehicle_type or "").strip() or None,
+                        (payload.fuel_type or "").strip() or None,
+                        (payload.plate_no or "").strip() or None,
+                        (payload.chassis_no or "").strip() or None,
+                        (payload.serial_no or "").strip() or None,
+                        start_dt,
+                        payload.start_hmr,
+                        ins_exp,
+                        fahs_exp,
+                        payload.vehicle_id,
+                        staff_id,
+                    ),
+                )
+
             conn.commit()
-            return {"success": True, "message": "Staff details updated."}
+            return {"success": True, "message": "Staff & vehicle details updated."}
     except HTTPException:
         conn.rollback()
         raise
