@@ -5,7 +5,7 @@
     <title>Haka ERP | Secure Authentication</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link
@@ -13,6 +13,16 @@
       rel="stylesheet"
     />
     <style>
+      :root {
+        --gold: #d4af37;
+        --gold-soft: rgba(212, 175, 55, 0.14);
+        --card-border: rgba(212, 175, 55, 0.28);
+        --input-bg: rgba(7, 11, 20, 0.72);
+        --input-border: rgba(148, 163, 184, 0.22);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --divider: rgba(212, 175, 55, 0.22);
+      }
       * {
         box-sizing: border-box;
         margin: 0;
@@ -25,18 +35,65 @@
         align-items: center;
         justify-content: center;
         min-height: 100vh;
-        background: #4f73aa;
-        background-image: radial-gradient(circle, #000000 10%, #2c5797 90%);
+        padding: 20px;
+        background:
+          radial-gradient(
+            circle at 18% 18%,
+            rgba(212, 175, 55, 0.12) 0%,
+            transparent 42%
+          ),
+          radial-gradient(
+            circle at 82% 85%,
+            rgba(30, 58, 138, 0.28) 0%,
+            transparent 48%
+          ),
+          linear-gradient(145deg, #050811 0%, #0b1220 55%, #070b14 100%);
+        color: var(--text);
       }
 
       .wrapper {
+        position: relative;
         overflow: hidden;
-        max-width: 390px;
-        background: #fff;
-        padding: 30px;
-        border-radius: 15px;
-        box-shadow: 0px 15px 20px rgba(0, 0, 0, 0.1);
+        max-width: 420px;
+        background: rgba(15, 23, 42, 0.78);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        border: 1px solid var(--card-border);
+        padding: 28px 30px 26px;
+        border-radius: 20px;
+        box-shadow:
+          0 28px 70px rgba(0, 0, 0, 0.62),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
         width: 100%;
+      }
+
+      .wrapper::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          var(--gold) 50%,
+          transparent 100%
+        );
+      }
+
+      .brand-crest {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 12px;
+        border-radius: 14px;
+        background: var(--gold-soft);
+        border: 1px solid var(--card-border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--gold);
+        box-shadow: 0 8px 20px rgba(212, 175, 55, 0.12);
       }
 
       .wrapper .title-text {
@@ -46,42 +103,46 @@
 
       .wrapper .title {
         width: 50%;
-        font-size: 30px;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 29px;
         font-weight: 700;
+        letter-spacing: 0.02em;
         text-align: center;
         transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-        color: #1e293b;
-        margin-bottom: 20px;
+        color: var(--text);
+        margin-bottom: 16px;
       }
 
       .slide-controls {
         position: relative;
         display: flex;
-        height: 50px;
+        height: 44px;
         width: 100%;
         overflow: hidden;
-        margin: 10px 0 30px 0;
+        margin: 6px 0 22px 0;
         justify-content: space-between;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        background: #f8fafc;
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        background: rgba(7, 11, 20, 0.65);
       }
 
       .slide-controls .slide {
         height: 100%;
         width: 100%;
-        color: #475569;
-        font-size: 16px;
+        color: var(--muted);
+        font-size: 13.5px;
         font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
         text-align: center;
-        line-height: 50px;
+        line-height: 44px;
         cursor: pointer;
         z-index: 1;
         transition: all 0.6s ease;
       }
 
       .slide-controls label.signup {
-        color: #475569;
+        color: var(--muted);
       }
 
       .slide-controls .slider-tab {
@@ -90,8 +151,8 @@
         width: 50%;
         left: 0;
         z-index: 0;
-        border-radius: 8px;
-        background: #0d6efd;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #e5c158 0%, #c6972b 100%);
         transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
       }
 
@@ -104,21 +165,23 @@
       }
 
       #signup:checked ~ label.signup {
-        color: #fff;
+        color: #0b1120;
+        font-weight: 700;
         cursor: default;
         user-select: none;
       }
 
       #signup:checked ~ label.login {
-        color: #475569;
+        color: var(--muted);
       }
 
       #login:checked ~ label.signup {
-        color: #475569;
+        color: var(--muted);
       }
 
       #login:checked ~ label.login {
-        color: #fff;
+        color: #0b1120;
+        font-weight: 700;
         cursor: default;
         user-select: none;
       }
@@ -140,25 +203,33 @@
       }
 
       .form-inner form .field {
-        height: 50px;
+        height: 46px;
         width: 100%;
-        margin-top: 15px;
+        margin-top: 14px;
       }
 
       .form-inner form .field input {
         height: 100%;
         width: 100%;
         outline: none;
-        padding-left: 15px;
-        border-radius: 8px;
-        border: 1px solid #cbd5e1;
-        border-bottom-width: 2px;
-        font-size: 15px;
-        transition: all 0.3s ease;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--input-border);
+        background: var(--input-bg);
+        color: var(--text);
+        font-size: 13.5px;
+        transition:
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .form-inner form .field input::placeholder {
+        color: #64748b;
       }
 
       .form-inner form .field input:focus {
-        border-color: #0d6efd;
+        border-color: var(--gold);
+        box-shadow: 0 0 0 3px var(--gold-soft);
       }
 
       .form-inner form .pass-link {
@@ -168,9 +239,9 @@
 
       .form-inner form .pass-link a,
       .form-inner form .signup-link a {
-        color: #0d6efd;
+        color: var(--gold);
         text-decoration: none;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 500;
       }
 
@@ -180,12 +251,12 @@
       }
 
       .form-inner form .btn {
-        height: 50px;
+        height: 46px;
         width: 100%;
-        border-radius: 8px;
+        border-radius: 10px;
         position: relative;
         overflow: hidden;
-        margin-top: 25px;
+        margin-top: 22px;
       }
 
       .form-inner form .btn button,
@@ -194,32 +265,50 @@
         width: 100%;
         z-index: 1;
         position: relative;
-        background: #0d6efd;
+        background: linear-gradient(135deg, #e5c158 0%, #c6972b 100%);
         border: none;
-        color: #fff;
-        font-size: 16px;
-        font-weight: 600;
-        border-radius: 8px;
+        color: #0b1120;
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border-radius: 10px;
         cursor: pointer;
-        transition: background 0.3s ease;
+        box-shadow: 0 10px 24px rgba(212, 175, 55, 0.22);
+        transition:
+          filter 0.2s ease,
+          transform 0.15s ease;
       }
 
       .form-inner form .btn button:hover,
       .modal-btn:hover {
-        background: #0b5ed7;
+        filter: brightness(1.06);
       }
 
       .form-inner form .btn button:disabled,
       .modal-btn:disabled {
-        background: #94a3b8;
+        background: #475569;
+        color: #cbd5e1;
         cursor: not-allowed;
+        box-shadow: none;
       }
 
       .form-inner form .signup-link {
         text-align: center;
+        margin-top: 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .card-footer {
         margin-top: 20px;
-        font-size: 14px;
-        color: #64748b;
+        padding-top: 12px;
+        border-top: 1px solid var(--divider);
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
       }
 
       /* Custom Modal Styles */
@@ -227,50 +316,55 @@
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(15, 23, 42, 0.7);
-        backdrop-filter: blur(4px);
+        background: rgba(5, 8, 17, 0.82);
+        backdrop-filter: blur(6px);
         z-index: 2000;
         align-items: center;
         justify-content: center;
       }
 
       .modal-box {
-        background: white;
-        padding: 30px;
-        border-radius: 12px;
-        width: 350px;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        padding: 28px;
+        border-radius: 18px;
+        width: 370px;
+        max-width: 92vw;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
         position: relative;
       }
 
       .modal-box h3 {
         margin-top: 0;
-        color: #1e293b;
-        font-size: 20px;
+        color: var(--text);
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 24px;
         font-weight: 700;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
 
       .modal-box p {
-        color: #64748b;
+        color: var(--muted);
         font-size: 13px;
-        margin-bottom: 20px;
+        margin-bottom: 18px;
         line-height: 1.5;
       }
 
       .modal-input {
         width: 100%;
-        padding: 12px 15px;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
+        padding: 11px 14px;
+        border: 1px solid var(--input-border);
+        background: var(--input-bg);
+        color: var(--text);
+        border-radius: 10px;
         outline: none;
-        font-size: 14px;
-        margin-bottom: 15px;
-        transition: border-color 0.3s;
+        font-size: 13.5px;
+        margin-bottom: 14px;
+        transition: border-color 0.2s ease;
       }
 
       .modal-input:focus {
-        border-color: #0d6efd;
+        border-color: var(--gold);
       }
 
       .close-btn {
@@ -280,7 +374,7 @@
         background: none;
         border: none;
         font-size: 20px;
-        color: #94a3b8;
+        color: var(--muted);
         cursor: pointer;
         transition: color 0.2s;
       }
@@ -341,6 +435,22 @@
     <div id="toast"></div>
 
     <div class="wrapper">
+      <div class="brand-crest">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <circle cx="12" cy="10" r="2.5" />
+          <path d="M8.5 16c.8-1.6 2.1-2.3 3.5-2.3s2.7.7 3.5 2.3" />
+        </svg>
+      </div>
       <div class="title-text">
         <div class="title login">Master Database</div>
         <div class="title signup">Haka ERP</div>
@@ -435,6 +545,7 @@
           </form>
         </div>
       </div>
+      <div class="card-footer">Authorized Personnel Only</div>
     </div>
 
     <div id="forgotModal" class="modal-overlay">

@@ -5,30 +5,58 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Login — Manpower Database</title>
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
-        --bg: radial-gradient(
-          circle at 20% 20%,
-          #1e3a8a 0%,
-          #0f172a 55%,
-          #020617 100%
-        );
-        --card-bg: rgba(255, 255, 255, 0.08);
-        --card-border: rgba(255, 255, 255, 0.18);
+        --bg:
+          radial-gradient(
+            circle at 18% 18%,
+            rgba(212, 175, 55, 0.12) 0%,
+            transparent 42%
+          ),
+          radial-gradient(
+            circle at 82% 85%,
+            rgba(30, 58, 138, 0.28) 0%,
+            transparent 48%
+          ),
+          linear-gradient(145deg, #050811 0%, #0b1220 55%, #070b14 100%);
+        --card-bg: rgba(15, 23, 42, 0.78);
+        --card-border: rgba(212, 175, 55, 0.28);
+        --card-shadow:
+          0 28px 70px rgba(0, 0, 0, 0.62),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
         --text: #f8fafc;
-        --muted: #cbd5e1;
-        --input-bg: rgba(15, 23, 42, 0.55);
+        --muted: #94a3b8;
+        --label: #cbd5e1;
+        --gold: #d4af37;
+        --gold-soft: rgba(212, 175, 55, 0.14);
+        --input-bg: rgba(7, 11, 20, 0.72);
+        --input-border: rgba(148, 163, 184, 0.22);
+        --divider: rgba(212, 175, 55, 0.22);
       }
       [data-theme="light"] {
-        --bg: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 100%);
-        --card-bg: rgba(255, 255, 255, 0.85);
-        --card-border: rgba(15, 23, 42, 0.12);
+        --bg:
+          radial-gradient(
+            circle at 15% 15%,
+            rgba(180, 138, 40, 0.12) 0%,
+            transparent 45%
+          ),
+          linear-gradient(145deg, #f9f7f2 0%, #efeae0 100%);
+        --card-bg: rgba(255, 255, 255, 0.94);
+        --card-border: rgba(180, 138, 40, 0.32);
+        --card-shadow:
+          0 24px 60px rgba(15, 23, 42, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
         --text: #0f172a;
-        --muted: #475569;
-        --input-bg: #ffffff;
+        --muted: #64748b;
+        --label: #334155;
+        --gold: #a67c1e;
+        --gold-soft: rgba(180, 138, 40, 0.1);
+        --input-bg: #fcfbf8;
+        --input-border: rgba(15, 23, 42, 0.14);
+        --divider: rgba(180, 138, 40, 0.22);
       }
       * {
         box-sizing: border-box;
@@ -42,114 +70,248 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 16px;
+        padding: 20px;
       }
       .auth-card {
+        position: relative;
         width: 100%;
-        max-width: 400px;
+        max-width: 420px;
         background: var(--card-bg);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
         border: 1px solid var(--card-border);
-        border-radius: 16px;
-        padding: 26px 24px;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        border-radius: 20px;
+        padding: 28px 30px 26px;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+      }
+      .auth-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          var(--gold) 50%,
+          transparent 100%
+        );
       }
       .top-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 14px;
+        margin-bottom: 18px;
       }
       .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         color: var(--muted);
         text-decoration: none;
-        font-size: 18px;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--input-border);
+        transition: all 0.2s ease;
+      }
+      .back-link:hover {
+        color: var(--gold);
+        border-color: var(--card-border);
+        background: var(--gold-soft);
       }
       .theme-btn {
         background: transparent;
-        border: 1px solid var(--card-border);
-        color: var(--text);
-        border-radius: 8px;
-        padding: 4px 9px;
+        border: 1px solid var(--input-border);
+        color: var(--muted);
+        border-radius: 999px;
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
         font-size: 14px;
+        transition: all 0.2s ease;
+      }
+      .theme-btn:hover {
+        color: var(--gold);
+        border-color: var(--card-border);
+        background: var(--gold-soft);
+      }
+      .brand-header {
+        text-align: center;
+        margin-bottom: 22px;
+      }
+      .brand-crest {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 12px;
+        border-radius: 14px;
+        background: var(--gold-soft);
+        border: 1px solid var(--card-border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--gold);
+        box-shadow: 0 8px 20px rgba(212, 175, 55, 0.12);
       }
       h2 {
         margin: 0 0 4px;
-        font-size: 20px;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 27px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1.15;
       }
       p.sub {
-        margin: 0 0 18px;
+        margin: 0;
         font-size: 12.5px;
         color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+      .divider-line {
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          var(--divider) 50%,
+          transparent 100%
+        );
+        margin: 16px 0 20px;
       }
       .form-group {
-        margin-bottom: 12px;
+        margin-bottom: 15px;
       }
       label {
         display: block;
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 600;
-        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 6px;
+        color: var(--label);
+      }
+      .input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .input-icon {
+        position: absolute;
+        left: 12px;
         color: var(--muted);
+        pointer-events: none;
+        display: flex;
+        align-items: center;
       }
       input {
         width: 100%;
-        padding: 10px 12px;
-        border-radius: 8px;
-        border: 1px solid var(--card-border);
+        padding: 11px 14px 11px 38px;
+        border-radius: 10px;
+        border: 1px solid var(--input-border);
         background: var(--input-bg);
         color: var(--text);
         font-size: 13.5px;
+        transition:
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      input.has-toggle {
+        padding-right: 40px;
       }
       input:focus {
         outline: none;
-        border-color: #3b82f6;
+        border-color: var(--gold);
+        box-shadow: 0 0 0 3px var(--gold-soft);
+      }
+      .pass-toggle {
+        position: absolute;
+        right: 10px;
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        padding: 4px;
+        display: flex;
+        align-items: center;
+      }
+      .pass-toggle:hover {
+        color: var(--gold);
       }
       .btn {
         width: 100%;
-        padding: 10px;
+        padding: 12px;
         border: none;
-        border-radius: 8px;
-        background: #2563eb;
-        color: #ffffff;
-        font-size: 14px;
-        font-weight: 600;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #e5c158 0%, #c6972b 100%);
+        color: #0b1120;
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
         cursor: pointer;
-        margin-top: 6px;
+        margin-top: 8px;
+        box-shadow: 0 10px 24px rgba(212, 175, 55, 0.24);
+        transition:
+          transform 0.15s ease,
+          box-shadow 0.2s ease,
+          filter 0.2s ease;
       }
       .btn:hover {
-        background: #1d4ed8;
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+        box-shadow: 0 14px 28px rgba(212, 175, 55, 0.32);
+      }
+      .btn:active {
+        transform: translateY(0);
       }
       .switch-link {
         text-align: center;
-        margin-top: 14px;
+        margin-top: 16px;
         font-size: 12.5px;
         color: var(--muted);
       }
       .switch-link button {
         background: none;
         border: none;
-        color: #60a5fa;
+        color: var(--gold);
         font-weight: 600;
         cursor: pointer;
+        padding: 0 2px;
+      }
+      .switch-link button:hover {
+        text-decoration: underline;
+      }
+      .card-footer {
+        margin-top: 18px;
+        padding-top: 12px;
+        border-top: 1px solid var(--divider);
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
       }
       .alert {
         display: none;
-        padding: 8px 10px;
-        border-radius: 8px;
+        padding: 9px 12px;
+        border-radius: 10px;
         font-size: 12.5px;
-        margin-bottom: 12px;
+        margin-bottom: 14px;
       }
       .alert-error {
-        background: rgba(220, 38, 38, 0.18);
-        border: 1px solid #ef4444;
+        background: rgba(220, 38, 38, 0.16);
+        border: 1px solid rgba(239, 68, 68, 0.65);
         color: #fecaca;
       }
       .alert-success {
-        background: rgba(5, 150, 105, 0.2);
-        border: 1px solid #10b981;
+        background: rgba(5, 150, 105, 0.18);
+        border: 1px solid rgba(16, 185, 129, 0.65);
         color: #a7f3d0;
       }
       [data-theme="light"] .alert-error {
@@ -163,35 +325,120 @@
   <body>
     <div class="auth-card">
       <div class="top-row">
-        <a href="../../index.html" class="back-link" title="Main Portal">🏠</a>
-        <button type="button" class="theme-btn" id="themeBtn">☀</button>
+        <a href="../../index.html" class="back-link" title="Main Portal">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M19 12H5" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          Portal
+        </a>
+        <button
+          type="button"
+          class="theme-btn"
+          id="themeBtn"
+          title="Toggle Theme"
+        >
+          ☀
+        </button>
       </div>
 
-      <h2>Manpower Database</h2>
-      <p class="sub">Sign in to manage Manpower records</p>
+      <div class="brand-header">
+        <div class="brand-crest">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <circle cx="12" cy="10" r="2.5" />
+            <path d="M8.5 16c.8-1.6 2.1-2.3 3.5-2.3s2.7.7 3.5 2.3" />
+          </svg>
+        </div>
+        <h2>Manpower Database</h2>
+        <p class="sub">Sign in to manage Manpower records</p>
+      </div>
+
+      <div class="divider-line"></div>
 
       <div id="alertBox" class="alert"></div>
 
       <div id="loginForm">
         <div class="form-group">
           <label for="loginUser">Username</label>
-          <input
-            type="text"
-            id="loginUser"
-            placeholder="Enter username"
-            autocomplete="username"
-          />
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="loginUser"
+              placeholder="Enter username"
+              autocomplete="username"
+            />
+          </div>
         </div>
         <div class="form-group">
           <label for="loginPass">Password</label>
-          <input
-            type="password"
-            id="loginPass"
-            placeholder="Enter password"
-            autocomplete="current-password"
-          />
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="loginPass"
+              class="has-toggle"
+              placeholder="Enter password"
+              autocomplete="current-password"
+            />
+            <button
+              type="button"
+              class="pass-toggle"
+              onclick="togglePassField('loginPass', this)"
+              title="Show / Hide Password"
+            >
+              👁
+            </button>
+          </div>
         </div>
-        <button type="button" class="btn" id="loginSubmitBtn">Login</button>
+        <button type="button" class="btn" id="loginSubmitBtn">Sign In</button>
         <div class="switch-link">
           Don't have an account?
           <button type="button" id="showSignupBtn">Request Access</button>
@@ -201,15 +448,58 @@
       <div id="signupForm" style="display: none">
         <div class="form-group">
           <label for="signupUser">Username</label>
-          <input type="text" id="signupUser" placeholder="Choose username" />
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <input type="text" id="signupUser" placeholder="Choose username" />
+          </div>
         </div>
         <div class="form-group">
           <label for="signupPass">Password</label>
-          <input
-            type="password"
-            id="signupPass"
-            placeholder="Choose password"
-          />
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="signupPass"
+              class="has-toggle"
+              placeholder="Choose password"
+            />
+            <button
+              type="button"
+              class="pass-toggle"
+              onclick="togglePassField('signupPass', this)"
+              title="Show / Hide Password"
+            >
+              👁
+            </button>
+          </div>
         </div>
         <button type="button" class="btn" id="signupSubmitBtn">
           Submit Request
@@ -219,6 +509,8 @@
           <button type="button" id="showLoginBtn">Back to Login</button>
         </div>
       </div>
+
+      <div class="card-footer">Authorized Personnel Only</div>
     </div>
 
     <script>
@@ -334,6 +626,14 @@
       document
         .getElementById("signupSubmitBtn")
         .addEventListener("click", doSignup);
+      function togglePassField(inputId, btn) {
+        const inp = document.getElementById(inputId);
+        if (!inp) return;
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        if (btn) btn.style.opacity = show ? "1" : "0.65";
+      }
+
       ["loginUser", "loginPass"].forEach((id) =>
         document.getElementById(id).addEventListener("keydown", (e) => {
           if (e.key === "Enter") doLogin();
