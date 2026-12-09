@@ -2706,7 +2706,7 @@ def export_entries(user: dict = Depends(get_current_user)):
             oth_exp_total = round(float(e.get("other_exp_total_amount") or 0), 2)
             oth_exp = max(0.0, round(oth_exp_total - trans_cost - fuel_cost, 2))
             tot_cost = round(pur_cost + trans_cost + fuel_cost + oth_exp, 2)
-            pnl = round(pay_rec - tot_cost, 2)
+            pnl = round(pay_rec - tot_cost, 2) if pay_rec > 0 else None
             auto_status = _compute_payment_status(del_amt, pay_rec, p_date)
 
             if p_obj and rem_gap_days <= 0:
@@ -2816,7 +2816,7 @@ def export_entries(user: dict = Depends(get_current_user)):
                 cell = ws.cell(row=r_idx, column=c_idx)
                 cell.font = row_font
                 cell.border = thin_border
-                if c_idx == 37:
+                if c_idx == 37 and pnl_val is not None:
                     if pnl_val > 0:
                         cell.fill = PatternFill(start_color="47D359", end_color="47D359", fill_type="solid")
                         cell.font = Font(name="Calibri", size=10, bold=True, color="000000")
@@ -2936,6 +2936,100 @@ def resolve_or_create_items(payload: ResolveItemsRequest, user: dict = Depends(g
             conn.close()
 
 
+def _fetch_invoice_items_list(cur) -> list:
+    cur.execute(
+        """
+        SELECT
+            e.id,
+            e.quote_no,
+            COALESCE(c.name_en, '') AS client_name,
+            e.delivery_date,
+            e.delivery_note_no,
+            e.delivery_note_file,
+            e.deliveries_data,
+            e.delivery_items
+        FROM material_shifting_entries e
+        LEFT JOIN material_shifting_clients c ON c.id = e.client_id
+        ORDER BY e.id DESC
+        """
+    )
+    entries = cur.fetchall()
+    items_out = []
+    for e in entries:
+        quote_no = (e.get("quote_no") or "").strip()
+        client_name = (e.get("client_name") or "").strip()
+        entry_date = e.get("delivery_date")
+        if isinstance(entry_date, date):
+            entry_date_str = entry_date.strftime("%Y-%m-%d")
+        else:
+            entry_date_str = str(entry_date or "").strip()
+        entry_inv_no = (e.get("delivery_note_no") or "").strip()
+
+        deliveries_data = e.get("deliveries_data") or []
+        if isinstance(deliveries_data, str):
+            try:
+                deliveries_data = json.loads(deliveries_data)
+            except Exception:
+                deliveries_data = []
+
+        if deliveries_data:
+            for inv in deliveries_data:
+                if not isinstance(inv, dict):
+                    continue
+                inv_date = str(inv.get("delivery_date") or entry_date_str or "").strip()
+                inv_no = str(inv.get("delivery_note_no") or entry_inv_no or "").strip()
+                for it in inv.get("items") or []:
+                    if not isinstance(it, dict):
+                        continue
+                    qty = float(it.get("quantity") or 0)
+                    rate = float(it.get("rate") or 0)
+                    vat_pct = float(it.get("vat_percent") if it.get("vat_percent") is not None else 15)
+                    base = round(qty * rate, 2)
+                    vat_amt = float(it.get("vat_amount")) if it.get("vat_amount") is not None else round(base * (vat_pct / 100.0), 2)
+                    total = float(it.get("amount")) if it.get("amount") is not None else round(base + vat_amt, 2)
+                    items_out.append({
+                        "quote_no": quote_no,
+                        "client_name": client_name,
+                        "invoice_date": inv_date,
+                        "invoice_no": inv_no,
+                        "item_name": (it.get("item_name") or "").strip(),
+                        "quantity": round(qty, 2),
+                        "rate": round(rate, 2),
+                        "vat": round(vat_amt, 2),
+                        "total": round(total, 2),
+                    })
+        elif entry_inv_no or (e.get("delivery_note_file") or "").strip():
+            delivery_items = e.get("delivery_items") or []
+            if isinstance(delivery_items, str):
+                try:
+                    delivery_items = json.loads(delivery_items)
+                except Exception:
+                    delivery_items = []
+            for it in delivery_items:
+                if not isinstance(it, dict):
+                    continue
+                qty = float(it.get("quantity") or 0)
+                rate = float(it.get("rate") or 0)
+                vat_pct = float(it.get("vat_percent") if it.get("vat_percent") is not None else 15)
+                base = round(qty * rate, 2)
+                vat_amt = float(it.get("vat_amount")) if it.get("vat_amount") is not None else round(base * (vat_pct / 100.0), 2)
+                total = float(it.get("amount")) if it.get("amount") is not None else round(base + vat_amt, 2)
+                items_out.append({
+                    "quote_no": quote_no,
+                    "client_name": client_name,
+                    "invoice_date": entry_date_str,
+                    "invoice_no": entry_inv_no,
+                    "item_name": (it.get("item_name") or "").strip(),
+                    "quantity": round(qty, 2),
+                    "rate": round(rate, 2),
+                    "vat": round(vat_amt, 2),
+                    "total": round(total, 2),
+                })
+
+    items_out.sort(key=lambda x: x["invoice_date"] or "", reverse=True)
+    return items_out
+
+
 @router.get("/items")
 def list_master_items(user: dict = Depends(get_current_user)):
     conn = None
@@ -2943,25 +3037,7 @@ def list_master_items(user: dict = Depends(get_current_user)):
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(
-            """
-            WITH delivered AS (
-                SELECT
-                    elem->>'item_no' AS item_no,
-                    SUM(COALESCE((elem->>'quantity')::numeric, 0)) AS total_delivered
-                FROM material_shifting_entries,
-                     jsonb_array_elements(delivery_items) AS elem
-                WHERE COALESCE(elem->>'item_no', '') <> ''
-                GROUP BY elem->>'item_no'
-            )
-            SELECT m.id, m.item_no, m.item_name,
-                   COALESCE(d.total_delivered, 0) AS delivered_quantity
-            FROM material_shifting_items m
-            LEFT JOIN delivered d ON d.item_no = m.item_no
-            ORDER BY m.id ASC
-            """
-        )
-        return {"success": True, "items": cur.fetchall()}
+        return {"success": True, "items": _fetch_invoice_items_list(cur)}
     finally:
         if cur:
             cur.close()
@@ -2976,31 +3052,24 @@ def export_master_items(user: dict = Depends(get_current_user)):
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute(
-            """
-            WITH delivered AS (
-                SELECT
-                    elem->>'item_no' AS item_no,
-                    SUM(COALESCE((elem->>'quantity')::numeric, 0)) AS total_delivered
-                FROM material_shifting_entries,
-                     jsonb_array_elements(delivery_items) AS elem
-                WHERE COALESCE(elem->>'item_no', '') <> ''
-                GROUP BY elem->>'item_no'
-            )
-            SELECT m.item_no, m.item_name,
-                   COALESCE(d.total_delivered, 0) AS delivered_quantity
-            FROM material_shifting_items m
-            LEFT JOIN delivered d ON d.item_no = m.item_no
-            ORDER BY m.id ASC
-            """
-        )
-        items = cur.fetchall()
-        headers = ["SN", "Item No", "Item Name / Description", "Delivered Quantity (Total)"]
+        items = _fetch_invoice_items_list(cur)
+        headers = ["SN", "RFQ No", "Client Name", "Invoice Date", "Invoice No", "Item Name", "Quantity", "Rate", "VAT", "Total"]
         rows = [
-            [idx, it["item_no"], it["item_name"], float(it["delivered_quantity"] or 0)]
+            [
+                idx,
+                it["quote_no"],
+                it["client_name"],
+                it["invoice_date"],
+                it["invoice_no"],
+                it["item_name"],
+                float(it["quantity"] or 0),
+                float(it["rate"] or 0),
+                float(it["vat"] or 0),
+                float(it["total"] or 0),
+            ]
             for idx, it in enumerate(items, start=1)
         ]
-        xlsx_bytes = _build_styled_excel(headers, rows, "Item List", numeric_cols={1, 4})
+        xlsx_bytes = _build_styled_excel(headers, rows, "Item List", numeric_cols={7, 8, 9, 10})
         return Response(
             content=xlsx_bytes,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

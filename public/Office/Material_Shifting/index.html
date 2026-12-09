@@ -1681,18 +1681,19 @@
     </div>
 
     <div id="itemListModal" class="ms-modal-backdrop">
-      <div class="ms-modal-box">
+      <div class="ms-modal-box xl">
         <div class="ms-modal-header">
           <h6 class="m-0 fw-bold">
             <i class="fa-solid fa-boxes-packing me-2 text-primary"></i>Item List
+            (Invoice Items)
           </h6>
           <div class="d-flex align-items-center gap-2">
             <input
               type="text"
               id="itemListSearch"
               class="form-control form-control-sm"
-              style="width: 200px"
-              placeholder="Filter items..."
+              style="width: 240px"
+              placeholder="Filter RFQ, Client, Date, Inv No, Item..."
               oninput="renderMasterItemsTable()"
             />
             <button
@@ -1715,15 +1716,20 @@
             >
               <thead>
                 <tr>
-                  <th style="width: 60px">SN</th>
-                  <th style="width: 150px">Item No</th>
-                  <th>Item Name / Description</th>
-                  <th style="width: 190px" class="text-end">
-                    Delivered Quantity (Total)
-                  </th>
+                  <th style="width: 55px" class="text-center">SN</th>
+                  <th style="width: 120px">RFQ No</th>
+                  <th style="min-width: 180px">Client Name</th>
+                  <th style="width: 110px">Invoice Date</th>
+                  <th style="width: 130px">Invoice No</th>
+                  <th style="min-width: 220px">Item Name</th>
+                  <th style="width: 90px" class="text-end">Quantity</th>
+                  <th style="width: 95px" class="text-end">Rate</th>
+                  <th style="width: 95px" class="text-end">VAT</th>
+                  <th style="width: 110px" class="text-end">Total</th>
                 </tr>
               </thead>
               <tbody id="masterItemsBody"></tbody>
+              <tfoot id="masterItemsFoot" class="table-light fw-bold"></tfoot>
             </table>
           </div>
         </div>
@@ -2281,7 +2287,10 @@
             const totCost =
               Math.round((purCost + transCost + fuelCost + othExpOnly) * 100) /
               100;
-            const pnl = Math.round((payRec - totCost) * 100) / 100;
+            const hasPayment = payRec > 0;
+            const pnl = hasPayment
+              ? Math.round((payRec - totCost) * 100) / 100
+              : null;
             const autoStatus = !e.payment_date
               ? "Not Delivered"
               : payRec === 0
@@ -2318,12 +2327,14 @@
 
             let pnlStyle =
               "background-color: var(--surface) !important; color: var(--text) !important;";
-            if (pnl > 0)
-              pnlStyle =
-                "background-color: #47D359 !important; color: #0f172a !important;";
-            else if (pnl < 0)
-              pnlStyle =
-                "background-color: #FF0000 !important; color: #ffffff !important;";
+            if (pnl !== null) {
+              if (pnl > 0)
+                pnlStyle =
+                  "background-color: #47D359 !important; color: #0f172a !important;";
+              else if (pnl < 0)
+                pnlStyle =
+                  "background-color: #FF0000 !important; color: #ffffff !important;";
+            }
 
             const rfqDocs = Array.isArray(e.rfq_docs) ? e.rfq_docs : [];
             const posData = Array.isArray(e.pos_data) ? e.pos_data : [];
@@ -2442,7 +2453,7 @@
               <td class="text-end fw-semibold">${fuelCost.toFixed(2)}</td>
               <td class="text-end fw-semibold">${othExpOnly.toFixed(2)}</td>
               <td class="text-end fw-bold">${totCost.toFixed(2)}</td>
-              <td class="text-end fw-bold" style="${pnlStyle}">${pnl.toFixed(2)}</td>
+              <td class="text-end fw-bold" style="${pnlStyle}">${pnl !== null ? pnl.toFixed(2) : "-"}</td>
               <td class="text-center">
                 <button class="btn btn-light btn-sm py-0 px-2 me-1" onclick="openEditEntryModal(${e.id})" title="Edit">
                   <i class="fa-solid fa-pen"></i>
@@ -4048,15 +4059,70 @@
         closeModal("purchaseBillsModal");
       }
 
+      function getInvoiceItemsTemplateForBill(excludeBillIdx = -1) {
+        const purchasedByKey = new Map();
+        activePurchaseBills.forEach((bill, bIdx) => {
+          if (bIdx === excludeBillIdx) return;
+          (bill.items || []).forEach((r) => {
+            const key = (r.item_name || "").trim().toLowerCase();
+            const q = Number(r.quantity || 0);
+            const rate = Number(r.rate || 0);
+            if (!key || q <= 0 || rate <= 0) return;
+            purchasedByKey.set(key, (purchasedByKey.get(key) || 0) + q);
+          });
+        });
+
+        const invTotals = new Map();
+        const orderedKeys = [];
+        activeDeliveries.forEach((d) => {
+          (d.items || []).forEach((it) => {
+            const name = (it.item_name || "").trim();
+            if (!name) return;
+            const key = name.toLowerCase();
+            const qty = Number(it.quantity || 0);
+            if (!invTotals.has(key)) {
+              invTotals.set(key, {
+                item_no: (it.item_no || "").trim(),
+                item_name: name,
+                quantity: 0,
+              });
+              orderedKeys.push(key);
+            }
+            invTotals.get(key).quantity += qty;
+          });
+        });
+
+        const out = [];
+        orderedKeys.forEach((key) => {
+          const info = invTotals.get(key);
+          const alreadyBought = purchasedByKey.get(key) || 0;
+          const remaining =
+            Math.round((info.quantity - alreadyBought) * 100) / 100;
+          if (remaining > 0) {
+            out.push({
+              item_no: info.item_no,
+              item_name: info.item_name,
+              quantity: remaining,
+              rate: 0,
+              vat_percent: 15,
+              vat_amount: 0,
+              amount: 0,
+            });
+          }
+        });
+        return out;
+      }
+
       function addPurchaseBillRow(render = true) {
+        const newIdx = activePurchaseBills.length;
         activePurchaseBills.push({
-          id: `bill_${Date.now()}_${activePurchaseBills.length}`,
+          id: `bill_${Date.now()}_${newIdx}`,
           bill_date: "",
           bill_no: "",
           payment_made_by: "",
           payment_through: "By Cash",
           file_name: "",
-          items: [],
+          items: getInvoiceItemsTemplateForBill(newIdx),
         });
         if (render) renderPurchaseBillsList();
       }
@@ -4064,6 +4130,91 @@
       function removePurchaseBillRow(idx) {
         activePurchaseBills.splice(idx, 1);
         renderPurchaseBillsList();
+        syncEntryItemTotalsUI();
+      }
+
+      function syncPurchaseBillFromInvoices(billIdx) {
+        const bill = activePurchaseBills[billIdx];
+        if (!bill) return;
+        if (!Array.isArray(bill.items)) bill.items = [];
+        const existingNames = new Set(
+          bill.items.map((x) => (x.item_name || "").trim().toLowerCase()),
+        );
+        let added = 0;
+        getInvoiceItemsTemplateForBill(billIdx).forEach((tpl) => {
+          const key = tpl.item_name.toLowerCase();
+          if (!existingNames.has(key)) {
+            bill.items.push(tpl);
+            existingNames.add(key);
+            added++;
+          }
+        });
+        renderPurchaseBillsList();
+        showToast(
+          added
+            ? `Added ${added} remaining item(s) from Invoices.`
+            : "No remaining unbilled Invoice items.",
+          added ? "success" : "info",
+        );
+      }
+
+      function addPurchaseBillItemRow(billIdx) {
+        const bill = activePurchaseBills[billIdx];
+        if (!bill) return;
+        if (!Array.isArray(bill.items)) bill.items = [];
+        bill.items.push({
+          item_no: "",
+          item_name: "",
+          quantity: 0,
+          rate: 0,
+          vat_percent: 15,
+          vat_amount: 0,
+          amount: 0,
+        });
+        renderPurchaseBillsList();
+      }
+
+      function removePurchaseBillItemRow(billIdx, itemIdx) {
+        const bill = activePurchaseBills[billIdx];
+        if (!bill || !Array.isArray(bill.items)) return;
+        bill.items.splice(itemIdx, 1);
+        renderPurchaseBillsList();
+        syncEntryItemTotalsUI();
+      }
+
+      function updatePurchaseBillItemField(billIdx, itemIdx, field, val) {
+        const bill = activePurchaseBills[billIdx];
+        if (!bill || !bill.items || !bill.items[itemIdx]) return;
+        const row = bill.items[itemIdx];
+        if (field === "item_no" || field === "item_name") {
+          row[field] = val;
+        } else {
+          row[field] = parseFloat(val) || 0;
+        }
+        const base = (Number(row.quantity) || 0) * (Number(row.rate) || 0);
+        const vp = Number(row.vat_percent ?? 15);
+        row.vat_amount = Math.round(base * (vp / 100) * 100) / 100;
+        row.amount = Math.round((base + row.vat_amount) * 100) / 100;
+
+        const vatEl = document.getElementById(`pbVat_${billIdx}_${itemIdx}`);
+        const amtEl = document.getElementById(`pbAmt_${billIdx}_${itemIdx}`);
+        if (vatEl) vatEl.textContent = row.vat_amount.toFixed(2);
+        if (amtEl) amtEl.textContent = row.amount.toFixed(2);
+
+        let tBase = 0;
+        let tVat = 0;
+        let tAmt = 0;
+        bill.items.forEach((r) => {
+          tBase += (Number(r.quantity) || 0) * (Number(r.rate) || 0);
+          tVat += Number(r.vat_amount || 0);
+          tAmt += Number(r.amount || 0);
+        });
+        const totBaseEl = document.getElementById(`pbTotBase_${billIdx}`);
+        const totVatEl = document.getElementById(`pbTotVat_${billIdx}`);
+        const totAmtEl = document.getElementById(`pbTotAmt_${billIdx}`);
+        if (totBaseEl) totBaseEl.textContent = tBase.toFixed(2);
+        if (totVatEl) totVatEl.textContent = tVat.toFixed(2);
+        if (totAmtEl) totAmtEl.textContent = tAmt.toFixed(2);
         syncEntryItemTotalsUI();
       }
 
@@ -4076,31 +4227,83 @@
         }
         const methods = ["By Cash", "By Bank", "By Card", "By Credit"];
         box.innerHTML = activePurchaseBills
-          .map(
-            (b, idx) => `
+          .map((b, idx) => {
+            if (!Array.isArray(b.items)) b.items = [];
+            if (!b.items.length) {
+              const tpl = getInvoiceItemsTemplateForBill(idx);
+              if (tpl.length) b.items = tpl;
+            }
+            let tBase = 0;
+            let tVat = 0;
+            let tAmt = 0;
+            const rowsHtml = b.items.length
+              ? b.items
+                  .map((r, i) => {
+                    const qty = Number(r.quantity || 0);
+                    const rate = Number(r.rate || 0);
+                    const vp = Number(r.vat_percent ?? 15);
+                    const base = qty * rate;
+                    r.vat_amount = Math.round(base * (vp / 100) * 100) / 100;
+                    r.amount = Math.round((base + r.vat_amount) * 100) / 100;
+                    tBase += base;
+                    tVat += r.vat_amount;
+                    tAmt += r.amount;
+                    return `
+                    <tr>
+                      <td class="text-center fw-semibold">${i + 1}</td>
+                      <td>
+                        <input type="text" class="form-control form-control-sm fw-semibold" value="${escHtml(r.item_no || "")}" oninput="updatePurchaseBillItemField(${idx}, ${i}, 'item_no', this.value)" placeholder="Code" />
+                      </td>
+                      <td>
+                        <input type="text" class="form-control form-control-sm" value="${escHtml(r.item_name || "")}" oninput="updatePurchaseBillItemField(${idx}, ${i}, 'item_name', this.value)" placeholder="Item name..." />
+                      </td>
+                      <td>
+                        <input type="number" step="any" class="form-control form-control-sm text-end" value="${qty}" oninput="updatePurchaseBillItemField(${idx}, ${i}, 'quantity', this.value)" />
+                      </td>
+                      <td>
+                        <input type="number" step="any" class="form-control form-control-sm text-end" value="${rate}" oninput="updatePurchaseBillItemField(${idx}, ${i}, 'rate', this.value)" />
+                      </td>
+                      <td>
+                        <select class="form-select form-select-sm vat-select" onchange="updatePurchaseBillItemField(${idx}, ${i}, 'vat_percent', this.value)">
+                          <option value="0" ${vp === 0 ? "selected" : ""}>0%</option>
+                          <option value="15" ${vp !== 0 ? "selected" : ""}>15%</option>
+                        </select>
+                      </td>
+                      <td id="pbVat_${idx}_${i}" class="text-end">${r.vat_amount.toFixed(2)}</td>
+                      <td id="pbAmt_${idx}_${i}" class="text-end fw-semibold">${r.amount.toFixed(2)}</td>
+                      <td class="text-center">
+                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removePurchaseBillItemRow(${idx}, ${i})">
+                          <i class="fa-solid fa-xmark"></i>
+                        </button>
+                      </td>
+                    </tr>`;
+                  })
+                  .join("")
+              : '<tr><td colspan="9" class="text-center text-muted py-2 small">No Invoice items found. Add Invoice items first or click "+ Add Row".</td></tr>';
+
+            return `
           <div class="section-card">
             <div class="row g-2 align-items-end mb-2">
-              <div class="col-md-3">
+              <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Bill Date</label>
                 <input type="date" class="form-control form-control-sm" value="${escHtml(b.bill_date || "")}" onchange="activePurchaseBills[${idx}].bill_date = this.value" />
               </div>
-              <div class="col-md-3">
+              <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Bill No</label>
                 <input type="text" class="form-control form-control-sm" value="${escHtml(b.bill_no || "")}" oninput="activePurchaseBills[${idx}].bill_no = this.value" placeholder="Bill No..." />
               </div>
-              <div class="col-md-3">
+              <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Payment Made By</label>
                 <input type="text" class="form-control form-control-sm" value="${escHtml(b.payment_made_by || "")}" oninput="activePurchaseBills[${idx}].payment_made_by = this.value" placeholder="Name..." />
               </div>
-              <div class="col-md-3">
+              <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Payment Through</label>
                 <select class="form-select form-select-sm" onchange="activePurchaseBills[${idx}].payment_through = this.value">
                   ${methods.map((m) => `<option value="${m}" ${b.payment_through === m ? "selected" : ""}>${m}</option>`).join("")}
                 </select>
               </div>
-            </div>
-            <div class="row g-2 align-items-end">
-              <div class="col-md-6">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Bill Doc</label>
                 ${
                   b._pendingFile || b.file_name
                     ? `<div class="form-control form-control-sm d-flex align-items-center justify-content-between gap-2">
@@ -4108,28 +4311,65 @@
                           <i class="fa-solid fa-file-circle-check me-1"></i>${escHtml(String(b.file_name || b._pendingFile?.name || "").replace(/^\d+_[a-f0-9]+_/i, ""))}
                         </span>
                         <span class="d-flex align-items-center gap-2 flex-shrink-0">
-                          ${b._parsing ? '<span class="badge bg-info text-dark"><i class="fa-solid fa-spinner fa-spin me-1"></i>AI Reading...</span>' : ""}
+                          ${b._parsing ? '<span class="badge bg-info text-dark"><i class="fa-solid fa-spinner fa-spin me-1"></i>Reading...</span>' : ""}
                           <button type="button" class="btn btn-link btn-sm text-danger p-0 lh-1" onclick="activePurchaseBills[${idx}]._pendingFile = null; activePurchaseBills[${idx}].file_name = ''; activePurchaseBills[${idx}]._parsing = false; renderPurchaseBillsList();" title="Remove File">
                             <i class="fa-solid fa-xmark"></i>
                           </button>
                         </span>
                       </div>`
-                    : `<label class="form-label small fw-semibold mb-1">Bill Doc</label>
-                      <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onPurchaseBillFileSelect(${idx}, this)" />`
+                    : `<input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onPurchaseBillFileSelect(${idx}, this)" />`
                 }
               </div>
-              <div class="col-md-4">
-                <button type="button" class="btn btn-outline-warning btn-sm w-100" onclick="openItemsModalFor('bill', ${idx}, 'Bill #${idx + 1} Items')">
-                  <i class="fa-solid fa-table-list me-1"></i> Items (${(b.items || []).length}) | ${sumItemsAmt(b.items).toFixed(2)}
-                </button>
-              </div>
-              <div class="col-md-2 d-flex gap-1">
-                ${b._pendingFile || b.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="viewPendingItemFile('bill', ${idx}, 'Purchase Bill')" title="View File"><i class="fa-solid fa-eye"></i></button>` : ""}
-                <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="removePurchaseBillRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+              <div class="col-md-1 d-flex gap-1">
+                ${b._pendingFile || b.file_name ? `<button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="viewPendingItemFile('bill', ${idx}, 'Purchase Bill')" title="View File"><i class="fa-solid fa-eye"></i></button>` : ""}
+                <button type="button" class="btn btn-outline-danger btn-sm flex-fill" onclick="removePurchaseBillRow(${idx})" title="Delete Bill"><i class="fa-solid fa-trash"></i></button>
               </div>
             </div>
-          </div>`,
-          )
+
+            <div class="d-flex justify-content-between align-items-center mb-1 mt-2">
+              <span class="small fw-semibold text-muted">
+                <i class="fa-solid fa-list-check me-1 text-warning"></i>Invoice Items — Enter Bill Quantity &amp; Rate
+              </span>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" onclick="syncPurchaseBillFromInvoices(${idx})">
+                  <i class="fa-solid fa-rotate me-1"></i> Sync from Invoices
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="addPurchaseBillItemRow(${idx})">
+                  <i class="fa-solid fa-plus me-1"></i> Add Row
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered items-popup-table mb-0">
+                <thead>
+                  <tr>
+                    <th style="width: 44px">SN</th>
+                    <th style="width: 120px">Item No</th>
+                    <th>Item Name / Description</th>
+                    <th style="width: 95px">Quantity</th>
+                    <th style="width: 105px">Rate</th>
+                    <th style="width: 82px">VAT %</th>
+                    <th style="width: 95px">VAT</th>
+                    <th style="width: 110px">Amount</th>
+                    <th style="width: 45px">Del</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+                <tfoot>
+                  <tr class="fw-bold">
+                    <td colspan="4" class="text-end">Totals:</td>
+                    <td id="pbTotBase_${idx}" class="text-end">${tBase.toFixed(2)}</td>
+                    <td></td>
+                    <td id="pbTotVat_${idx}" class="text-end">${tVat.toFixed(2)}</td>
+                    <td id="pbTotAmt_${idx}" class="text-end text-primary">${tAmt.toFixed(2)}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>`;
+          })
           .join("");
       }
 
@@ -4141,18 +4381,16 @@
         target.file_name = file.name;
         target._parsing = true;
         renderPurchaseBillsList();
-        showToast("Reading Purchase Bill via AI...", "info");
+        showToast("Reading Bill No & Date via AI...", "info");
         try {
           const res = await parseItemsFromDoc(file, null, "purchase_bill");
           if (res.bill_no && !target.bill_no) target.bill_no = res.bill_no;
           if (res.bill_date && !target.bill_date)
             target.bill_date = res.bill_date;
-          if (res.items && res.items.length) {
-            target.items = res.items;
-            showToast(res.message, "success");
-          } else if (res.message) {
-            showToast(res.message, "warning");
-          }
+          showToast(
+            "Bill file attached. Enter Quantity & Rate in the table below.",
+            "success",
+          );
         } finally {
           target._parsing = false;
           renderPurchaseBillsList();
@@ -4647,8 +4885,10 @@
       async function openItemListModal() {
         openModal("itemListModal");
         const tbody = document.getElementById("masterItemsBody");
+        const tfoot = document.getElementById("masterItemsFoot");
         tbody.innerHTML =
-          '<tr><td colspan="4" class="text-center py-3">Loading items...</td></tr>';
+          '<tr><td colspan="10" class="text-center py-3">Loading items...</td></tr>';
+        if (tfoot) tfoot.innerHTML = "";
         try {
           const res = await fetch(`${PY_API}/items`, {
             headers: authHeaders(),
@@ -4658,7 +4898,8 @@
           renderMasterItemsTable();
         } catch {
           tbody.innerHTML =
-            '<tr><td colspan="4" class="text-center text-danger py-3">Failed to load items.</td></tr>';
+            '<tr><td colspan="10" class="text-center text-danger py-3">Failed to load items.</td></tr>';
+          if (tfoot) tfoot.innerHTML = "";
         }
       }
 
@@ -4669,26 +4910,57 @@
         const filtered = masterItemsCache.filter(
           (it) =>
             !q ||
-            (it.item_no || "").toLowerCase().includes(q) ||
+            (it.quote_no || "").toLowerCase().includes(q) ||
+            (it.client_name || "").toLowerCase().includes(q) ||
+            (it.invoice_date || "").toLowerCase().includes(q) ||
+            (it.invoice_no || "").toLowerCase().includes(q) ||
             (it.item_name || "").toLowerCase().includes(q),
         );
         const tbody = document.getElementById("masterItemsBody");
+        const tfoot = document.getElementById("masterItemsFoot");
         if (!filtered.length) {
           tbody.innerHTML =
-            '<tr><td colspan="4" class="text-center py-3">No items found.</td></tr>';
+            '<tr><td colspan="10" class="text-center py-3">No items found.</td></tr>';
+          if (tfoot) tfoot.innerHTML = "";
           return;
         }
+        let totQty = 0;
+        let totVat = 0;
+        let totAmt = 0;
         tbody.innerHTML = filtered
-          .map(
-            (it, idx) => `
+          .map((it, idx) => {
+            const qty = Number(it.quantity || 0);
+            const rate = Number(it.rate || 0);
+            const vat = Number(it.vat || 0);
+            const total = Number(it.total || 0);
+            totQty += qty;
+            totVat += vat;
+            totAmt += total;
+            return `
           <tr>
             <td class="text-center">${idx + 1}</td>
-            <td class="fw-semibold">${escHtml(it.item_no)}</td>
-            <td>${escHtml(it.item_name)}</td>
-            <td class="text-end fw-bold">${Number(it.delivered_quantity || 0).toFixed(2)}</td>
-          </tr>`,
-          )
+            <td class="fw-semibold text-nowrap">${escHtml(it.quote_no || "-")}</td>
+            <td>${escHtml(it.client_name || "-")}</td>
+            <td class="text-nowrap">${escHtml(it.invoice_date || "-")}</td>
+            <td class="fw-semibold text-nowrap">${escHtml(it.invoice_no || "-")}</td>
+            <td>${escHtml(it.item_name || "-")}</td>
+            <td class="text-end">${qty.toFixed(2)}</td>
+            <td class="text-end">${rate.toFixed(2)}</td>
+            <td class="text-end">${vat.toFixed(2)}</td>
+            <td class="text-end fw-bold">${total.toFixed(2)}</td>
+          </tr>`;
+          })
           .join("");
+        if (tfoot) {
+          tfoot.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-end">Totals:</td>
+            <td class="text-end">${totQty.toFixed(2)}</td>
+            <td></td>
+            <td class="text-end">${totVat.toFixed(2)}</td>
+            <td class="text-end text-primary">${totAmt.toFixed(2)}</td>
+          </tr>`;
+        }
       }
 
       function exportMasterItemsExcel() {
