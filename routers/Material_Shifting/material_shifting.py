@@ -1849,11 +1849,10 @@ def _extract_delivery_note_with_gemini(file_bytes: bytes, filename: str, cur=Non
         text_out = ""
         payload_bytes = json.dumps(body).encode("utf-8")
         for model_name in (
-            "gemini-3-flash-preview",
-            "gemini-3.5-flash-lite",
-            "gemini-3.1-flash-lite",
-            "gemini-flash-lite-latest",
+            "gemini-2.5-flash",
             "gemini-2.5-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-flash-lite-latest",
         ):
             try:
                 req = urllib.request.Request(
@@ -1966,11 +1965,10 @@ def _extract_invoice_with_gemini(file_bytes: bytes, filename: str, cur=None) -> 
         text_out = ""
         payload_bytes = json.dumps(body).encode("utf-8")
         for model_name in (
-            "gemini-3-flash-preview",
-            "gemini-3.5-flash-lite",
-            "gemini-3.1-flash-lite",
-            "gemini-flash-lite-latest",
+            "gemini-2.5-flash",
             "gemini-2.5-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-flash-lite-latest",
         ):
             try:
                 req = urllib.request.Request(
@@ -2032,6 +2030,293 @@ def _extract_invoice_with_gemini(file_bytes: bytes, filename: str, cur=None) -> 
         return None
 
 
+def _call_gemini_vision_json(file_bytes: bytes, filename: str, prompt: str) -> Optional[dict]:
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    ext = os.path.splitext(filename or "")[1].lower()
+    mime_map = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".bmp": "image/bmp",
+        ".tif": "image/tiff",
+        ".tiff": "image/tiff",
+        ".pdf": "application/pdf",
+    }
+    mime_type = mime_map.get(ext)
+    if not mime_type:
+        return None
+
+    body = {
+        "contents": [
+            {
+                "parts": [
+                    {"text": prompt},
+                    {
+                        "inline_data": {
+                            "mime_type": mime_type,
+                            "data": base64.b64encode(file_bytes).decode("ascii"),
+                        }
+                    },
+                ]
+            }
+        ],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.1,
+        },
+    }
+    try:
+        text_out = ""
+        payload_bytes = json.dumps(body).encode("utf-8")
+        for model_name in (
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-flash-lite-latest",
+        ):
+            try:
+                req = urllib.request.Request(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                    data=payload_bytes,
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": api_key,
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    resp_json = json.loads(resp.read().decode("utf-8"))
+                text_out = resp_json["candidates"][0]["content"]["parts"][0]["text"]
+                if text_out:
+                    break
+            except Exception:
+                continue
+        if not text_out:
+            return None
+        parsed = json.loads(text_out)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
+
+
+def _build_ai_items_list(cur, raw_items, default_vat: float = 15.0) -> List[dict]:
+    items = []
+    for it in (raw_items or []):
+        if not isinstance(it, dict):
+            continue
+        name = _strip_arabic_text(str(it.get("item_name") or ""))
+        qty = _parse_num(it.get("quantity"))
+        rate = _parse_num(it.get("rate"))
+        raw_vp = it.get("vat_percent")
+        vat_pct = _parse_num(raw_vp) if raw_vp not in (None, "") else default_vat
+        if name and qty > 0:
+            base = round(qty * rate, 2)
+            vat_amt = round(base * (vat_pct / 100.0), 2)
+            amt = round(base + vat_amt, 2)
+            items.append({
+                "item_no": "",
+                "item_name": name,
+                "quantity": qty,
+                "rate": rate,
+                "vat_percent": vat_pct,
+                "vat_amount": vat_amt,
+                "amount": amt,
+            })
+    _resolve_item_codes(cur, items)
+    return items
+
+
+def _normalize_ai_date(raw_val) -> str:
+    raw_dt = str(raw_val or "").strip()
+    if raw_dt and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_dt):
+        raw_dt = _parse_raw_date_str(raw_dt)
+    return raw_dt
+
+
+def _extract_po_with_gemini(file_bytes: bytes, filename: str, cur=None) -> Optional[dict]:
+    prompt = (
+        "Read this Purchase Order (PO) document and extract the fields strictly as JSON.\n"
+        "Rules:\n"
+        "- po_no: the Purchase Order / PO Number as string (empty string if not found).\n"
+        "- po_date: the PO Date converted to YYYY-MM-DD (empty string if not found).\n"
+        "- prepared_by: English name of the buyer / contact / Prepared By person (empty string if not found).\n"
+        "- prepared_email: email address of the buyer / contact person (empty string if not found).\n"
+        "- items: array of {item_name, quantity, rate, vat_percent}.\n"
+        "  * Keep item_name in English ONLY (strip Arabic text, no row numbers or headers).\n"
+        "  * rate must be the Unit Price excluding VAT.\n"
+        "  * vat_percent must be the VAT percentage (e.g. 15 for 15% VAT, 0 if VAT is 0 or not applied).\n"
+        "Return ONLY valid JSON with keys: po_no, po_date, prepared_by, prepared_email, items."
+    )
+    parsed = _call_gemini_vision_json(file_bytes, filename, prompt)
+    if not parsed:
+        return None
+    items = _build_ai_items_list(cur, parsed.get("items"), default_vat=15.0)
+    return {
+        "po_no": str(parsed.get("po_no") or "").strip(),
+        "po_date": _normalize_ai_date(parsed.get("po_date")),
+        "prepared_by": _strip_arabic_text(str(parsed.get("prepared_by") or "")),
+        "prepared_email": str(parsed.get("prepared_email") or "").strip(),
+        "items": items,
+    }
+
+
+def _extract_purchase_bill_with_gemini(file_bytes: bytes, filename: str, cur=None) -> Optional[dict]:
+    prompt = (
+        "Read this Supplier Purchase Bill / Vendor Tax Invoice / Receipt (printed, thermal, or photo) and extract the fields strictly as JSON.\n"
+        "Rules:\n"
+        "- bill_no: the Invoice / Bill / Receipt No as string (empty string if not found).\n"
+        "- bill_date: the Bill / Invoice Date converted to YYYY-MM-DD (empty string if not found).\n"
+        "- items: array of {item_name, quantity, rate, vat_percent}.\n"
+        "  * Keep item_name in English ONLY (strip Arabic text, no row numbers or headers).\n"
+        "  * rate must be the Unit Price excluding VAT.\n"
+        "  * vat_percent must be the VAT percentage (e.g. 15 for 15% VAT, 0 if no VAT).\n"
+        "Return ONLY valid JSON with keys: bill_no, bill_date, items."
+    )
+    parsed = _call_gemini_vision_json(file_bytes, filename, prompt)
+    if not parsed:
+        return None
+    items = _build_ai_items_list(cur, parsed.get("items"), default_vat=15.0)
+    return {
+        "bill_no": str(parsed.get("bill_no") or "").strip(),
+        "bill_date": _normalize_ai_date(parsed.get("bill_date")),
+        "items": items,
+    }
+
+
+def _extract_rfq_with_gemini(file_bytes: bytes, filename: str, cur=None) -> Optional[dict]:
+    prompt = (
+        "Read this Quotation / RFQ document and extract the fields strictly as JSON.\n"
+        "Rules:\n"
+        "- quote_no: the Quotation / RFQ No (usually starts with QT-, e.g. QT-WE1-016; empty string if not found).\n"
+        "- quote_date: the Quotation Date converted to YYYY-MM-DD (empty string if not found).\n"
+        "- quote_expiry_date: the Quotation Expiry / Valid Until Date converted to YYYY-MM-DD (empty string if not found).\n"
+        "- items: array of {item_name, quantity, rate, vat_percent}.\n"
+        "  * Keep item_name in English ONLY (strip Arabic text, no row numbers or headers).\n"
+        "  * rate must be the Unit Price excluding VAT.\n"
+        "  * vat_percent must be the VAT percentage (e.g. 15 for 15% VAT, 0 if VAT is 0).\n"
+        "Return ONLY valid JSON with keys: quote_no, quote_date, quote_expiry_date, items."
+    )
+    parsed = _call_gemini_vision_json(file_bytes, filename, prompt)
+    if not parsed:
+        return None
+    qno = str(parsed.get("quote_no") or "").strip().upper()
+    if not qno:
+        qno = _extract_quote_no_bytes(file_bytes, filename)
+    items = _build_ai_items_list(cur, parsed.get("items"), default_vat=15.0)
+    return {
+        "quote_no": qno,
+        "quote_date": _normalize_ai_date(parsed.get("quote_date")),
+        "quote_expiry_date": _normalize_ai_date(parsed.get("quote_expiry_date")),
+        "items": items,
+    }
+
+
+def _parse_doc_bytes_by_type(content: bytes, filename: str, doc_type_raw: str, cur) -> dict:
+    doc_type = (doc_type_raw or "").strip().lower()
+    if doc_type == "delivery_note":
+        ai_res = _extract_delivery_note_with_gemini(content, filename, cur)
+        if ai_res is not None:
+            items = ai_res["items"]
+            return {
+                "success": True,
+                **ai_res,
+                "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+            }
+        doc_text = _extract_doc_text_fast(content, filename)
+        items = _parse_delivery_note_items_bytes(content, filename, cur, pre_text=doc_text)
+        dn_meta = _extract_delivery_note_meta_bytes(content, filename, pre_text=doc_text)
+        return {
+            "success": True,
+            "items": items,
+            **dn_meta,
+            "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+        }
+
+    if doc_type == "invoice":
+        ai_res = _extract_invoice_with_gemini(content, filename, cur)
+        if ai_res is not None:
+            items = ai_res["items"]
+            return {
+                "success": True,
+                **ai_res,
+                "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+            }
+        doc_text = _extract_doc_text_fast(content, filename)
+        items = _parse_document_items_bytes(content, filename, cur, pre_text=doc_text)
+        inv_meta = _extract_invoice_meta_bytes(content, filename, pre_text=doc_text)
+        return {
+            "success": True,
+            "items": items,
+            **inv_meta,
+            "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+        }
+
+    if doc_type == "po":
+        ai_res = _extract_po_with_gemini(content, filename, cur)
+        if ai_res is not None:
+            items = ai_res["items"]
+            return {
+                "success": True,
+                **ai_res,
+                "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+            }
+        doc_text = _extract_doc_text_fast(content, filename)
+        items = _parse_document_items_bytes(content, filename, cur, pre_text=doc_text)
+        return {
+            "success": True,
+            "items": items,
+            "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+        }
+
+    if doc_type == "purchase_bill":
+        ai_res = _extract_purchase_bill_with_gemini(content, filename, cur)
+        if ai_res is not None:
+            items = ai_res["items"]
+            return {
+                "success": True,
+                **ai_res,
+                "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+            }
+        doc_text = _extract_doc_text_fast(content, filename)
+        items = _parse_document_items_bytes(content, filename, cur, pre_text=doc_text)
+        return {
+            "success": True,
+            "items": items,
+            "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+        }
+
+    if doc_type == "rfq":
+        ai_res = _extract_rfq_with_gemini(content, filename, cur)
+        if ai_res is not None:
+            items = ai_res["items"]
+            return {
+                "success": True,
+                **ai_res,
+                "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+            }
+
+    doc_text = _extract_doc_text_fast(content, filename)
+    items = _parse_document_items_bytes(content, filename, cur, pre_text=doc_text)
+    quote_no = _extract_quote_no_bytes(content, filename, pre_text=doc_text)
+    quote_date = _extract_quote_date_bytes(content, filename, pre_text=doc_text)
+    quote_expiry_date = _extract_quote_expiry_date_bytes(
+        content, filename, pre_text=doc_text, quote_date=quote_date
+    )
+    inv_meta = _extract_invoice_meta_bytes(content, filename, pre_text=doc_text)
+    return {
+        "success": True,
+        "items": items,
+        "quote_no": quote_no,
+        "quote_date": quote_date,
+        "quote_expiry_date": quote_expiry_date,
+        **inv_meta,
+        "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+    }
+
+
 @router.post("/parse-doc")
 def parse_uploaded_doc(
     payload: ParseUploadedDocRequest,
@@ -2049,59 +2334,7 @@ def parse_uploaded_doc(
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
-        if (payload.doc_type or "").strip().lower() == "delivery_note":
-            ai_res = _extract_delivery_note_with_gemini(content, payload.filename or "", cur)
-            if ai_res is not None:
-                items = ai_res["items"]
-                return {
-                    "success": True,
-                    **ai_res,
-                    "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
-                }
-            doc_text = _extract_doc_text_fast(content, payload.filename or "")
-            items = _parse_delivery_note_items_bytes(content, payload.filename or "", cur, pre_text=doc_text)
-            dn_meta = _extract_delivery_note_meta_bytes(content, payload.filename or "", pre_text=doc_text)
-            return {
-                "success": True,
-                "items": items,
-                **dn_meta,
-                "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
-            }
-        if (payload.doc_type or "").strip().lower() == "invoice":
-            ai_res = _extract_invoice_with_gemini(content, payload.filename or "", cur)
-            if ai_res is not None:
-                items = ai_res["items"]
-                return {
-                    "success": True,
-                    **ai_res,
-                    "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
-                }
-            doc_text = _extract_doc_text_fast(content, payload.filename or "")
-            items = _parse_document_items_bytes(content, payload.filename or "", cur, pre_text=doc_text)
-            inv_meta = _extract_invoice_meta_bytes(content, payload.filename or "", pre_text=doc_text)
-            return {
-                "success": True,
-                "items": items,
-                **inv_meta,
-                "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
-            }
-        doc_text = _extract_doc_text_fast(content, payload.filename or "")
-        items = _parse_document_items_bytes(content, payload.filename or "", cur, pre_text=doc_text)
-        quote_no = _extract_quote_no_bytes(content, payload.filename or "", pre_text=doc_text)
-        quote_date = _extract_quote_date_bytes(content, payload.filename or "", pre_text=doc_text)
-        quote_expiry_date = _extract_quote_expiry_date_bytes(
-            content, payload.filename or "", pre_text=doc_text, quote_date=quote_date
-        )
-        inv_meta = _extract_invoice_meta_bytes(content, payload.filename or "", pre_text=doc_text)
-        return {
-            "success": True,
-            "items": items,
-            "quote_no": quote_no,
-            "quote_date": quote_date,
-            "quote_expiry_date": quote_expiry_date,
-            **inv_meta,
-            "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
-        }
+        return _parse_doc_bytes_by_type(content, payload.filename or "", payload.doc_type or "", cur)
     finally:
         if cur:
             cur.close()
@@ -2134,59 +2367,7 @@ def parse_stored_doc(
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
-        if (payload.doc_type or "").strip().lower() == "delivery_note":
-            ai_res = _extract_delivery_note_with_gemini(content, safe_name, cur)
-            if ai_res is not None:
-                items = ai_res["items"]
-                return {
-                    "success": True,
-                    **ai_res,
-                    "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
-                }
-            doc_text = _extract_doc_text_fast(content, safe_name)
-            items = _parse_delivery_note_items_bytes(content, safe_name, cur, pre_text=doc_text)
-            dn_meta = _extract_delivery_note_meta_bytes(content, safe_name, pre_text=doc_text)
-            return {
-                "success": True,
-                "items": items,
-                **dn_meta,
-                "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
-            }
-        if (payload.doc_type or "").strip().lower() == "invoice":
-            ai_res = _extract_invoice_with_gemini(content, safe_name, cur)
-            if ai_res is not None:
-                items = ai_res["items"]
-                return {
-                    "success": True,
-                    **ai_res,
-                    "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
-                }
-            doc_text = _extract_doc_text_fast(content, safe_name)
-            items = _parse_document_items_bytes(content, safe_name, cur, pre_text=doc_text)
-            inv_meta = _extract_invoice_meta_bytes(content, safe_name, pre_text=doc_text)
-            return {
-                "success": True,
-                "items": items,
-                **inv_meta,
-                "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
-            }
-        doc_text = _extract_doc_text_fast(content, safe_name)
-        items = _parse_document_items_bytes(content, safe_name, cur, pre_text=doc_text)
-        quote_no = _extract_quote_no_bytes(content, safe_name, pre_text=doc_text)
-        quote_date = _extract_quote_date_bytes(content, safe_name, pre_text=doc_text)
-        quote_expiry_date = _extract_quote_expiry_date_bytes(
-            content, safe_name, pre_text=doc_text, quote_date=quote_date
-        )
-        inv_meta = _extract_invoice_meta_bytes(content, safe_name, pre_text=doc_text)
-        return {
-            "success": True,
-            "items": items,
-            "quote_no": quote_no,
-            "quote_date": quote_date,
-            "quote_expiry_date": quote_expiry_date,
-            **inv_meta,
-            "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
-        }
+        return _parse_doc_bytes_by_type(content, safe_name, payload.doc_type or "", cur)
     finally:
         if cur:
             cur.close()
@@ -2395,6 +2576,13 @@ def update_entry(entry_id: int, payload: EntryPayload, user: dict = Depends(get_
             if target and os.path.isfile(target):
                 try:
                     os.unlink(target)
+                    old_dir = os.path.dirname(target)
+                    while old_dir.startswith(upload_root + os.sep):
+                        try:
+                            os.rmdir(old_dir)
+                            old_dir = os.path.dirname(old_dir)
+                        except OSError:
+                            break
                 except Exception:
                     pass
 
@@ -2450,6 +2638,13 @@ def delete_entry(
             if target and os.path.isfile(target):
                 try:
                     os.unlink(target)
+                    old_dir = os.path.dirname(target)
+                    while old_dir.startswith(upload_root + os.sep):
+                        try:
+                            os.rmdir(old_dir)
+                            old_dir = os.path.dirname(old_dir)
+                        except OSError:
+                            break
                 except Exception:
                     pass
 

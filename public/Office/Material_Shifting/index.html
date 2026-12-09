@@ -3156,8 +3156,8 @@
           activeRfqDocs.unshift(newDoc);
           renderRfqDocsList();
           syncEntryItemTotalsUI();
-          showToast(`${label} added. Reading items...`, "info");
-          const res = await parseItemsFromDoc(file, null);
+          showToast(`${label} added. Reading via AI...`, "info");
+          const res = await parseItemsFromDoc(file, null, "rfq");
           if (
             res.quote_no &&
             quoteInput &&
@@ -3693,8 +3693,22 @@
             </div>
             <div class="row g-2 align-items-end">
               <div class="col-md-6">
-                <label class="form-label small fw-semibold mb-1">PO Document ${p.file_name ? `<span class="text-success">(${escHtml(p.file_name)})</span>` : ""}</label>
-                <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onPoFileSelect(${idx}, this)" />
+                ${
+                  p._pendingFile || p.file_name
+                    ? `<div class="form-control form-control-sm d-flex align-items-center justify-content-between gap-2">
+                        <span class="text-success fw-semibold text-truncate" title="${escHtml(p.file_name || p._pendingFile?.name || "")}">
+                          <i class="fa-solid fa-file-circle-check me-1"></i>${escHtml(String(p.file_name || p._pendingFile?.name || "").replace(/^\d+_[a-f0-9]+_/i, ""))}
+                        </span>
+                        <span class="d-flex align-items-center gap-2 flex-shrink-0">
+                          ${p._parsing ? '<span class="badge bg-info text-dark"><i class="fa-solid fa-spinner fa-spin me-1"></i>AI Reading...</span>' : ""}
+                          <button type="button" class="btn btn-link btn-sm text-danger p-0 lh-1" onclick="activePos[${idx}]._pendingFile = null; activePos[${idx}].file_name = ''; activePos[${idx}]._parsing = false; renderPoList();" title="Remove File">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </span>
+                      </div>`
+                    : `<label class="form-label small fw-semibold mb-1">PO Document</label>
+                      <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onPoFileSelect(${idx}, this)" />`
+                }
               </div>
               <div class="col-md-4">
                 <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="openItemsModalFor('po', ${idx}, 'PO #${idx + 1} Items')">
@@ -3723,18 +3737,31 @@
       async function onPoFileSelect(idx, inputEl) {
         const file = inputEl.files && inputEl.files[0];
         if (!file) return;
-        activePos[idx]._pendingFile = file;
-        activePos[idx].file_name = file.name;
-        showToast("Assessing items from PO document...", "info");
-        const res = await parseItemsFromDoc(file, null);
-        if (res.items && res.items.length) {
-          activePos[idx].items = res.items;
-          showToast(res.message, "success");
-        } else if (res.message) {
-          showToast(res.message, "warning");
-        }
+        const target = activePos[idx];
+        target._pendingFile = file;
+        target.file_name = file.name;
+        target._parsing = true;
         renderPoList();
-        syncEntryItemTotalsUI();
+        showToast("Reading PO details & items via AI...", "info");
+        try {
+          const res = await parseItemsFromDoc(file, null, "po");
+          if (res.po_no && !target.po_no) target.po_no = res.po_no;
+          if (res.po_date && !target.po_date) target.po_date = res.po_date;
+          if (res.prepared_by && !target.prepared_by)
+            target.prepared_by = res.prepared_by;
+          if (res.prepared_email && !target.prepared_email)
+            target.prepared_email = res.prepared_email;
+          if (res.items && res.items.length) {
+            target.items = res.items;
+            showToast(res.message, "success");
+          } else if (res.message) {
+            showToast(res.message, "warning");
+          }
+        } finally {
+          target._parsing = false;
+          renderPoList();
+          syncEntryItemTotalsUI();
+        }
       }
 
       function openDeliveryModal() {
@@ -3809,9 +3836,12 @@
                         <span class="text-success fw-semibold text-truncate" title="${escHtml(d.file_name || d._pendingFile?.name || "")}">
                           <i class="fa-solid fa-file-circle-check me-1"></i>${escHtml(String(d.file_name || d._pendingFile?.name || "").replace(/^\d+_[a-f0-9]+_/i, ""))}
                         </span>
-                        <button type="button" class="btn btn-link btn-sm text-danger p-0 lh-1" onclick="activeDeliveries[${idx}]._pendingFile = null; activeDeliveries[${idx}].file_name = ''; renderDeliveryList();" title="Remove File">
-                          <i class="fa-solid fa-xmark"></i>
-                        </button>
+                        <span class="d-flex align-items-center gap-2 flex-shrink-0">
+                          ${d._parsing ? '<span class="badge bg-info text-dark"><i class="fa-solid fa-spinner fa-spin me-1"></i>AI Reading...</span>' : ""}
+                          <button type="button" class="btn btn-link btn-sm text-danger p-0 lh-1" onclick="activeDeliveries[${idx}]._pendingFile = null; activeDeliveries[${idx}].file_name = ''; activeDeliveries[${idx}]._parsing = false; renderDeliveryList();" title="Remove File">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </span>
                       </div>`
                     : `<label class="form-label small fw-semibold mb-1">Invoice Doc</label>
                       <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onDeliveryFileSelect(${idx}, this)" />`
@@ -3846,35 +3876,40 @@
         const target = activeDeliveries[idx];
         target._pendingFile = file;
         target.file_name = file.name;
+        target._parsing = true;
         const fnInv = extractInvNoFromFilename(file.name);
         if (!target.delivery_note_no && fnInv) {
           target.delivery_note_no = fnInv;
         }
         renderDeliveryList();
-        showToast("Recognising Invoice details & items...", "info");
-        const res = await parseItemsFromDoc(file, null, "invoice");
-        if (
-          res.invoice_no &&
-          (!target.delivery_note_no ||
-            (fnInv && target.delivery_note_no === fnInv))
-        ) {
-          target.delivery_note_no = res.invoice_no;
+        showToast("Recognising Invoice details & items via AI...", "info");
+        try {
+          const res = await parseItemsFromDoc(file, null, "invoice");
+          if (
+            res.invoice_no &&
+            (!target.delivery_note_no ||
+              (fnInv && target.delivery_note_no === fnInv))
+          ) {
+            target.delivery_note_no = res.invoice_no;
+          }
+          if (res.invoice_date && !target.delivery_date) {
+            target.delivery_date = res.invoice_date;
+            recalcPaymentDate();
+          }
+          if (res.project_name && !target.delivery_location) {
+            target.delivery_location = res.project_name;
+          }
+          if (res.items && res.items.length) {
+            target.items = res.items;
+            showToast(res.message, "success");
+          } else if (res.message) {
+            showToast(res.message, "warning");
+          }
+        } finally {
+          target._parsing = false;
+          renderDeliveryList();
+          syncEntryItemTotalsUI();
         }
-        if (res.invoice_date && !target.delivery_date) {
-          target.delivery_date = res.invoice_date;
-          recalcPaymentDate();
-        }
-        if (res.project_name && !target.delivery_location) {
-          target.delivery_location = res.project_name;
-        }
-        if (res.items && res.items.length) {
-          target.items = res.items;
-          showToast(res.message, "success");
-        } else if (res.message) {
-          showToast(res.message, "warning");
-        }
-        renderDeliveryList();
-        syncEntryItemTotalsUI();
       }
 
       function openDeliveryNotesModal() {
@@ -3938,8 +3973,22 @@
             </div>
             <div class="row g-2 align-items-end">
               <div class="col-md-6">
-                <label class="form-label small fw-semibold mb-1">Delivery Note Doc ${dn.file_name ? `<span class="text-success">(${escHtml(dn.file_name)})</span>` : ""}</label>
-                <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onDeliveryNoteFileSelect(${idx}, this)" />
+                ${
+                  dn._pendingFile || dn.file_name
+                    ? `<div class="form-control form-control-sm d-flex align-items-center justify-content-between gap-2">
+                        <span class="text-success fw-semibold text-truncate" title="${escHtml(dn.file_name || dn._pendingFile?.name || "")}">
+                          <i class="fa-solid fa-file-circle-check me-1"></i>${escHtml(String(dn.file_name || dn._pendingFile?.name || "").replace(/^\d+_[a-f0-9]+_/i, ""))}
+                        </span>
+                        <span class="d-flex align-items-center gap-2 flex-shrink-0">
+                          ${dn._parsing ? '<span class="badge bg-info text-dark"><i class="fa-solid fa-spinner fa-spin me-1"></i>AI Reading...</span>' : ""}
+                          <button type="button" class="btn btn-link btn-sm text-danger p-0 lh-1" onclick="activeDeliveryNotes[${idx}]._pendingFile = null; activeDeliveryNotes[${idx}].file_name = ''; activeDeliveryNotes[${idx}]._parsing = false; renderDeliveryNotesList();" title="Remove File">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </span>
+                      </div>`
+                    : `<label class="form-label small fw-semibold mb-1">Delivery Note Doc</label>
+                      <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onDeliveryNoteFileSelect(${idx}, this)" />`
+                }
               </div>
               <div class="col-md-4">
                 <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="openItemsModalFor('delivery_note', ${idx}, 'Delivery Note #${idx + 1} Items')">
@@ -3959,26 +4008,33 @@
       async function onDeliveryNoteFileSelect(idx, inputEl) {
         const file = inputEl.files && inputEl.files[0];
         if (!file) return;
-        activeDeliveryNotes[idx]._pendingFile = file;
-        activeDeliveryNotes[idx].file_name = file.name;
-        showToast("Reading Delivery Note...", "info");
-        const res = await parseItemsFromDoc(file, null, "delivery_note");
-        if (res.delivery_note_no)
-          activeDeliveryNotes[idx].delivery_note_no = res.delivery_note_no;
-        if (res.delivery_date)
-          activeDeliveryNotes[idx].delivery_date = res.delivery_date;
-        if (res.prepared_by)
-          activeDeliveryNotes[idx].prepared_by = res.prepared_by;
-        if (res.received_by)
-          activeDeliveryNotes[idx].received_by = res.received_by;
-        if (res.items && res.items.length) {
-          activeDeliveryNotes[idx].items = res.items;
-          showToast(res.message, "success");
-        } else if (res.message) {
-          showToast(res.message, "warning");
-        }
+        const target = activeDeliveryNotes[idx];
+        target._pendingFile = file;
+        target.file_name = file.name;
+        target._parsing = true;
         renderDeliveryNotesList();
-        syncEntryItemTotalsUI();
+        showToast("Reading Delivery Note via AI...", "info");
+        try {
+          const res = await parseItemsFromDoc(file, null, "delivery_note");
+          if (res.delivery_note_no && !target.delivery_note_no)
+            target.delivery_note_no = res.delivery_note_no;
+          if (res.delivery_date && !target.delivery_date)
+            target.delivery_date = res.delivery_date;
+          if (res.prepared_by && !target.prepared_by)
+            target.prepared_by = res.prepared_by;
+          if (res.received_by && !target.received_by)
+            target.received_by = res.received_by;
+          if (res.items && res.items.length) {
+            target.items = res.items;
+            showToast(res.message, "success");
+          } else if (res.message) {
+            showToast(res.message, "warning");
+          }
+        } finally {
+          target._parsing = false;
+          renderDeliveryNotesList();
+          syncEntryItemTotalsUI();
+        }
       }
 
       function openPurchaseBillsModal() {
@@ -4045,8 +4101,22 @@
             </div>
             <div class="row g-2 align-items-end">
               <div class="col-md-6">
-                <label class="form-label small fw-semibold mb-1">Bill Doc ${b.file_name ? `<span class="text-success">(${escHtml(b.file_name)})</span>` : ""}</label>
-                <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onPurchaseBillFileSelect(${idx}, this)" />
+                ${
+                  b._pendingFile || b.file_name
+                    ? `<div class="form-control form-control-sm d-flex align-items-center justify-content-between gap-2">
+                        <span class="text-success fw-semibold text-truncate" title="${escHtml(b.file_name || b._pendingFile?.name || "")}">
+                          <i class="fa-solid fa-file-circle-check me-1"></i>${escHtml(String(b.file_name || b._pendingFile?.name || "").replace(/^\d+_[a-f0-9]+_/i, ""))}
+                        </span>
+                        <span class="d-flex align-items-center gap-2 flex-shrink-0">
+                          ${b._parsing ? '<span class="badge bg-info text-dark"><i class="fa-solid fa-spinner fa-spin me-1"></i>AI Reading...</span>' : ""}
+                          <button type="button" class="btn btn-link btn-sm text-danger p-0 lh-1" onclick="activePurchaseBills[${idx}]._pendingFile = null; activePurchaseBills[${idx}].file_name = ''; activePurchaseBills[${idx}]._parsing = false; renderPurchaseBillsList();" title="Remove File">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </span>
+                      </div>`
+                    : `<label class="form-label small fw-semibold mb-1">Bill Doc</label>
+                      <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onPurchaseBillFileSelect(${idx}, this)" />`
+                }
               </div>
               <div class="col-md-4">
                 <button type="button" class="btn btn-outline-warning btn-sm w-100" onclick="openItemsModalFor('bill', ${idx}, 'Bill #${idx + 1} Items')">
@@ -4066,18 +4136,28 @@
       async function onPurchaseBillFileSelect(idx, inputEl) {
         const file = inputEl.files && inputEl.files[0];
         if (!file) return;
-        activePurchaseBills[idx]._pendingFile = file;
-        activePurchaseBills[idx].file_name = file.name;
-        showToast("Recognising items from Purchase Bill...", "info");
-        const res = await parseItemsFromDoc(file, null);
-        if (res.items && res.items.length) {
-          activePurchaseBills[idx].items = res.items;
-          showToast(res.message, "success");
-        } else if (res.message) {
-          showToast(res.message, "warning");
-        }
+        const target = activePurchaseBills[idx];
+        target._pendingFile = file;
+        target.file_name = file.name;
+        target._parsing = true;
         renderPurchaseBillsList();
-        syncEntryItemTotalsUI();
+        showToast("Reading Purchase Bill via AI...", "info");
+        try {
+          const res = await parseItemsFromDoc(file, null, "purchase_bill");
+          if (res.bill_no && !target.bill_no) target.bill_no = res.bill_no;
+          if (res.bill_date && !target.bill_date)
+            target.bill_date = res.bill_date;
+          if (res.items && res.items.length) {
+            target.items = res.items;
+            showToast(res.message, "success");
+          } else if (res.message) {
+            showToast(res.message, "warning");
+          }
+        } finally {
+          target._parsing = false;
+          renderPurchaseBillsList();
+          syncEntryItemTotalsUI();
+        }
       }
 
       function getTargetItemsArray() {
