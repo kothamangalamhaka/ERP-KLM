@@ -1622,7 +1622,16 @@
             if (xhr.status >= 200 && xhr.status < 300) {
               resolve(JSON.parse(xhr.responseText));
             } else {
-              reject("Upload Failed");
+              if (btn) {
+                btn.disabled = false;
+                btn.innerText = btnId === "updateBtn" ? "Update Staff" : "Save Staff";
+              }
+              let errMsg = "Upload Failed";
+              try {
+                const errJson = JSON.parse(xhr.responseText);
+                if (errJson && errJson.message) errMsg = errJson.message;
+              } catch (_) {}
+              reject(errMsg);
             }
           });
 
@@ -1693,7 +1702,7 @@
           }
         } catch (err) {
           console.error("Update Error:", err);
-          showToast("Error updating data!");
+          showToast("Error: " + (err?.message || err || "Error updating data!"));
         }
       }
 

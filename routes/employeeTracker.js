@@ -332,6 +332,7 @@ router.post(
       }
       res.json({ success: true, message: "Employee added successfully!" });
     } catch (err) {
+      console.error("Edit Employee Error:", err);
       res.status(500).json({ success: false, message: err.message });
     }
   },
@@ -408,7 +409,7 @@ router.post(
       const empData = oldData.rows[0];
       const prevCat = empData.category;
       const prevDept = (empData.department || "").trim();
-      const prevDesig = empData.designation;
+      const prevDesig = (empData.designation || "").trim();
       const prevSite = (empData.site_name || "").trim();
       const prevJoiningDate = empData.joining_date;
 
@@ -434,8 +435,8 @@ router.post(
             prevDept || null,
             prevDesig,
             prevSite || null,
-            prevJoiningDate,
-            prev_end_date,
+            cleanDate(prevJoiningDate),
+            cleanDate(prev_end_date),
           ],
         );
       }
@@ -640,10 +641,32 @@ router.post(
           if (!Array.isArray(docNames)) docNames = [docNames];
 
           if (doc_action === "replace" && replace_doc_id) {
+            const oldDocRes = await pool.query(
+              `SELECT file_path FROM employee_documents WHERE id = $1`,
+              [replace_doc_id],
+            );
+            if (oldDocRes.rows.length > 0 && oldDocRes.rows[0].file_path) {
+              const oldDocPath = path.join(
+                __dirname,
+                "../public",
+                oldDocRes.rows[0].file_path,
+              );
+              if (fs.existsSync(oldDocPath)) {
+                try {
+                  fs.unlinkSync(oldDocPath);
+                } catch (_) {}
+              }
+            }
             await pool.query(`DELETE FROM employee_documents WHERE id = $1`, [
               replace_doc_id,
             ]);
           }
+
+          const docDir = path.join(
+            __dirname,
+            "../public/uploads/employee_docs/",
+          );
+          if (!fs.existsSync(docDir)) fs.mkdirSync(docDir, { recursive: true });
 
           const maxDocRes = await pool.query(
             `SELECT COALESCE(MAX(CAST(substring(file_path FROM '-([0-9]+)\\.[^/]+$') AS INTEGER)), 0) AS max_number FROM employee_documents WHERE employee_id = $1`,
@@ -655,11 +678,7 @@ router.post(
             docCount++;
             const fileExt = path.extname(docs[i].originalname);
             const customFileName = `${empData.unique_id}-${docCount}${fileExt}`;
-            const docFullPath = path.join(
-              __dirname,
-              "../public/uploads/employee_docs/",
-              customFileName,
-            );
+            const docFullPath = path.join(docDir, customFileName);
             fs.writeFileSync(docFullPath, docs[i].buffer);
             const docPath = `/uploads/employee_docs/${customFileName}`;
             const customDocName = docNames[i] || docs[i].originalname;
@@ -672,6 +691,7 @@ router.post(
       }
       res.json({ success: true, message: "Employee updated successfully!" });
     } catch (err) {
+      console.error("Edit Employee Error:", err);
       res.status(500).json({ success: false, message: err.message });
     }
   },
@@ -1033,6 +1053,7 @@ router.post(
         message: `${oldDoc.doc_name} replaced successfully!`,
       });
     } catch (err) {
+      console.error("Edit Employee Error:", err);
       res.status(500).json({ success: false, message: err.message });
     }
   },
@@ -1247,6 +1268,7 @@ router.post(
         message: "Your details have been submitted successfully!",
       });
     } catch (err) {
+      console.error("Edit Employee Error:", err);
       res.status(500).json({ success: false, message: err.message });
     }
   },
