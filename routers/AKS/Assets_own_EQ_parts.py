@@ -1,5 +1,6 @@
 import os
 import io
+import re
 import calendar
 from datetime import datetime, date
 from fastapi import APIRouter, HTTPException
@@ -13,6 +14,116 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 router = APIRouter(prefix="/py/assets-tracker", tags=["Assets Own EQ Parts Tracker"])
+
+_SANTHOOK_CODE_RE = re.compile(r"^(WT|FT|R)\s*[-_]?\s*(\d+)$", re.IGNORECASE)
+
+def _norm_asset_type_key(type_name: Optional[str]) -> str:
+    t = str(type_name or "").strip().lower().replace(" ", "").replace("-", "").replace("_", "")
+    if t in ("santhook", "santook"):
+        return "santhook"
+    if t in ("watertank", "wt"):
+        return "watertank"
+    if t in ("flatbed", "ft"):
+        return "flatbed"
+    return t
+
+def _norm_asset_code_key(code: Optional[str]) -> str:
+    c = str(code or "").strip().upper()
+    if c.isdigit():
+        return str(int(c))
+    return c
+
+def _parse_santhook_asset_key(santhook_val: Optional[str]):
+    s = str(santhook_val or "").strip().upper()
+    if not s:
+        return None
+    m = _SANTHOOK_CODE_RE.match(s)
+    if not m:
+        return None
+    prefix, num_part = m.group(1).upper(), m.group(2)
+    if prefix == "R":
+        type_key = "santhook"
+    elif prefix == "WT":
+        type_key = "watertank"
+    elif prefix == "FT":
+        type_key = "flatbed"
+    else:
+        return None
+    return (type_key, _norm_asset_code_key(num_part))
+
+def _fetch_santhook_plate_logs(cur):
+    logs_map = {}
+    try:
+        cur.execute("""
+            SELECT id, plate_no, santhook_name, start_date, end_date
+            FROM we1_santhook_log
+            WHERE santhook_name IS NOT NULL AND TRIM(santhook_name) <> ''
+              AND plate_no IS NOT NULL AND TRIM(plate_no) <> ''
+            ORDER BY COALESCE(start_date, '1970-01-01'::date) ASC, id ASC;
+        """)
+        for row in cur.fetchall():
+            key = _parse_santhook_asset_key(row.get("santhook_name"))
+            if not key:
+                continue
+            logs_map.setdefault(key, []).append({
+                "plate_no": str(row["plate_no"]).strip(),
+                "start_date": row.get("start_date"),
+                "end_date": row.get("end_date"),
+            })
+    except Exception:
+        pass
+
+    try:
+        cur.execute("""
+            SELECT plate_no, santhook, mob_date
+            FROM we1_own_eq_master
+            WHERE santhook IS NOT NULL AND TRIM(santhook) <> ''
+              AND plate_no IS NOT NULL AND TRIM(plate_no) <> '';
+        """)
+        for row in cur.fetchall():
+            key = _parse_santhook_asset_key(row.get("santhook"))
+            if not key:
+                continue
+            if key not in logs_map:
+                logs_map[key] = [{
+                    "plate_no": str(row["plate_no"]).strip(),
+                    "start_date": row.get("mob_date"),
+                    "end_date": None,
+                }]
+    except Exception:
+        pass
+
+    return logs_map
+
+def _resolve_running_plate(logs_map, type_name: Optional[str], asset_code: Optional[str], purchase_date, year: int, month: int, today: date) -> str:
+    key = (_norm_asset_type_key(type_name), _norm_asset_code_key(asset_code))
+    entries = logs_map.get(key)
+    if not entries:
+        return ""
+    ym = (year, month)
+    today_ym = (today.year, today.month)
+    if ym > today_ym:
+        return ""
+    p_ym = (purchase_date.year, purchase_date.month) if isinstance(purchase_date, (date, datetime)) else None
+    matched_plate = ""
+    for e in entries:
+        s_d = e.get("start_date")
+        e_d = e.get("end_date")
+        if isinstance(s_d, (date, datetime)):
+            s_ym = (s_d.year, s_d.month)
+        elif p_ym is not None:
+            s_ym = p_ym
+        else:
+            s_ym = (1900, 1)
+
+        if isinstance(e_d, (date, datetime)):
+            e_ym = (e_d.year, e_d.month)
+        else:
+            e_ym = today_ym
+
+        if s_ym <= ym <= e_ym:
+            matched_plate = e["plate_no"]
+    return matched_plate
 
 def get_db_connection():
     return psycopg2.connect(
@@ -139,6 +250,7 @@ def get_assets_data():
             FROM asset_monthly_records;
         """)
         records = cur.fetchall()
+        santhook_logs_map = _fetch_santhook_plate_logs(cur)
         cur.close()
         conn.close()
 
@@ -187,9 +299,20 @@ def get_assets_data():
                     "on_site_exp": 0,
                     "revenue": 0
                 })
+                plate_val = (r_item["plate_no"] or "").strip()
+                if not plate_val:
+                    plate_val = _resolve_running_plate(
+                        santhook_logs_map,
+                        a.get("type_name"),
+                        a.get("asset_code"),
+                        a.get("purchase_date"),
+                        tm["year"],
+                        tm["month"],
+                        today
+                    )
                 m_data.append({
                     "site_name": r_item["site_name"],
-                    "plate_no": r_item["plate_no"],
+                    "plate_no": plate_val,
                     "off_site_exp": float(r_item["off_site_exp"]),
                     "on_site_exp": float(r_item["on_site_exp"]),
                     "revenue": float(r_item["revenue"])
@@ -237,25 +360,47 @@ def get_year_records(asset_id: int, year: int):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("""
+            SELECT m.asset_code, m.purchase_date, t.type_name
+            FROM assets_master m
+            LEFT JOIN assets_types t ON m.asset_type_id = t.id
+            WHERE m.id = %s;
+        """, (asset_id,))
+        asset_info = cur.fetchone() or {}
+
+        cur.execute("""
             SELECT month, site_name, plate_no, off_site_exp, on_site_exp, revenue
             FROM asset_monthly_records
             WHERE asset_id = %s AND year = %s
             ORDER BY month ASC;
         """, (asset_id, year))
         rows = cur.fetchall()
+        santhook_logs_map = _fetch_santhook_plate_logs(cur)
         cur.close()
         conn.close()
 
+        today = date.today()
         rec_dict = {r["month"]: r for r in rows}
         result = []
         for m in range(1, 13):
+            auto_plate = _resolve_running_plate(
+                santhook_logs_map,
+                asset_info.get("type_name"),
+                asset_info.get("asset_code"),
+                asset_info.get("purchase_date"),
+                year,
+                m,
+                today
+            )
             if m in rec_dict:
-                result.append(rec_dict[m])
+                item = dict(rec_dict[m])
+                if not (item.get("plate_no") or "").strip() and auto_plate:
+                    item["plate_no"] = auto_plate
+                result.append(item)
             else:
                 result.append({
                     "month": m,
                     "site_name": "",
-                    "plate_no": "",
+                    "plate_no": auto_plate,
                     "off_site_exp": 0.0,
                     "on_site_exp": 0.0,
                     "revenue": 0.0

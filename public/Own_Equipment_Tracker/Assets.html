@@ -124,6 +124,63 @@
           0 20px 25px -5px rgba(0, 0, 0, 0.1),
           0 10px 10px -5px rgba(0, 0, 0, 0.04);
       }
+      #editSelectModal .modal-box {
+        width: 470px;
+        max-width: 95vw;
+      }
+      #newAssetModal .modal-box {
+        width: 470px;
+        max-width: 95vw;
+      }
+      #editAssetBarModal .modal-box {
+        width: 540px;
+        max-width: 95vw;
+      }
+      .new-asset-type-grid {
+        display: grid;
+        gap: 6px;
+        padding: 4px 2px;
+      }
+      .asset-type-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+        gap: 6px;
+        padding: 4px 2px;
+      }
+      .asset-code-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+        max-height: 210px;
+        overflow-y: auto;
+        padding: 4px 2px;
+      }
+      .asset-code-chip {
+        padding: 7px 4px;
+        border-radius: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.65);
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .asset-code-chip:hover {
+        border-color: #38bdf8;
+        color: #ffffff;
+        background: rgba(56, 189, 248, 0.18);
+      }
+      .asset-code-chip.active {
+        background: #0284c7;
+        border-color: #38bdf8;
+        color: #ffffff;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
+      }
 
       /* Modal Table & Inputs Spreadsheet Borders Styling */
       #yearFeedModal table {
@@ -844,50 +901,81 @@
     <!-- 1. Add Asset Modal -->
     <div id="newAssetModal" class="modal-overlay">
       <div class="modal-box">
-        <h4 style="margin: 0 0 15px 0">➕ Create New Asset</h4>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+          "
+        >
+          <h4 style="margin: 0">➕ Create New Asset</h4>
+          <button
+            type="button"
+            class="btn"
+            style="
+              background: #e2e8f0;
+              color: #1e293b;
+              padding: 5px 10px;
+              font-size: 12px;
+            "
+            onclick="openNewTypeModal()"
+          >
+            + Add Type
+          </button>
+        </div>
         <div class="form-group">
           <label>Asset Type</label>
-          <div style="display: flex; gap: 6px">
-            <select id="modalAssetType" style="flex: 1"></select>
-            <button
-              type="button"
-              class="btn"
-              style="background: #e2e8f0"
-              onclick="openNewTypeModal()"
-            >
-              Add Type
-            </button>
+          <select id="modalAssetType" style="display: none"></select>
+          <div id="newAssetTypeGrid" class="new-asset-type-grid"></div>
+        </div>
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+          "
+        >
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Asset Code</label>
+            <input
+              type="text"
+              id="modalAssetCode"
+              placeholder="e.g. ST-01 / FB-102"
+            />
+          </div>
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Date of Purchase</label>
+            <input type="date" id="modalPurchaseDate" />
           </div>
         </div>
-        <div class="form-group">
-          <label>Asset Code</label>
-          <input
-            type="text"
-            id="modalAssetCode"
-            placeholder="e.g. ST-01 / FB-102"
-          />
-        </div>
-        <div class="form-group">
-          <label>Date of Purchase</label>
-          <input type="date" id="modalPurchaseDate" />
-        </div>
-        <div class="form-group">
-          <label>Cost of Purchase</label>
-          <input
-            type="number"
-            step="0.01"
-            id="modalPurchaseCost"
-            placeholder="0.00"
-          />
-        </div>
-        <div class="form-group">
-          <label>Remaining Purchase Price</label>
-          <input
-            type="number"
-            step="0.01"
-            id="modalRemainingPrice"
-            placeholder="0.00"
-          />
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+          "
+        >
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Cost of Purchase</label>
+            <input
+              type="number"
+              step="0.01"
+              id="modalPurchaseCost"
+              placeholder="0.00"
+            />
+          </div>
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Remaining Purchase Price</label>
+            <input
+              type="number"
+              step="0.01"
+              id="modalRemainingPrice"
+              placeholder="0.00"
+            />
+          </div>
         </div>
         <div
           style="
@@ -932,33 +1020,52 @@
         </h4>
         <div class="form-group">
           <label>Select Asset Type</label>
-          <select id="barSelectType" onchange="onBarTypeChange()"></select>
+          <select
+            id="barSelectType"
+            onchange="onBarTypeChange()"
+            style="display: none"
+          ></select>
+          <div id="barAssetTypeGrid" class="asset-type-grid"></div>
         </div>
         <div class="form-group">
           <label>Select Asset Code</label>
-          <select id="barSelectAsset" onchange="fillEditBarInputs()"></select>
+          <select
+            id="barSelectAsset"
+            onchange="fillEditBarInputs()"
+            style="display: none"
+          ></select>
+          <div id="barAssetCodeGrid" class="asset-code-grid"></div>
         </div>
-        <div class="form-group">
-          <label>Date of Purchase</label>
-          <input type="date" id="barPurchaseDate" />
-        </div>
-        <div class="form-group">
-          <label>Cost of Purchase</label>
-          <input
-            type="number"
-            step="0.01"
-            id="barPurchaseCost"
-            placeholder="0.00"
-          />
-        </div>
-        <div class="form-group">
-          <label>Remaining Purchase Price</label>
-          <input
-            type="number"
-            step="0.01"
-            id="barRemainingPrice"
-            placeholder="0.00"
-          />
+        <div
+          style="
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+          "
+        >
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Date of Purchase</label>
+            <input type="date" id="barPurchaseDate" />
+          </div>
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Cost of Purchase</label>
+            <input
+              type="number"
+              step="0.01"
+              id="barPurchaseCost"
+              placeholder="0.00"
+            />
+          </div>
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Remaining Purchase Price</label>
+            <input
+              type="number"
+              step="0.01"
+              id="barRemainingPrice"
+              placeholder="0.00"
+            />
+          </div>
         </div>
         <div
           style="
@@ -990,17 +1097,27 @@
     <div id="editSelectModal" class="modal-overlay">
       <div class="modal-box">
         <h4 style="margin: 0 0 15px 0">✏️ Select Asset & Year to Feed Data</h4>
-        <div class="form-group">
-          <label>Select Asset Type</label>
-          <select id="editSelectType" onchange="onEditTypeChange()"></select>
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 140px;
+            gap: 10px;
+            margin-bottom: 12px;
+          "
+        >
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Select Asset Type</label>
+            <select id="editSelectType" onchange="onEditTypeChange()"></select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0">
+            <label>Select Year</label>
+            <select id="editSelectYear"></select>
+          </div>
         </div>
         <div class="form-group">
           <label>Select Asset Code</label>
-          <select id="editSelectAsset"></select>
-        </div>
-        <div class="form-group">
-          <label>Select Year</label>
-          <select id="editSelectYear"></select>
+          <select id="editSelectAsset" style="display: none"></select>
+          <div id="editAssetCodeGrid" class="asset-code-grid"></div>
         </div>
         <div
           style="
@@ -1043,6 +1160,13 @@
         </table>
         <div style="display: flex; justify-content: flex-end; gap: 8px">
           <button
+            id="saveAndBackBtn"
+            class="btn btn-blue"
+            onclick="saveYearRecords('back')"
+          >
+            Save &amp; Back
+          </button>
+          <button
             class="btn"
             style="background: #e2e8f0"
             onclick="closeModal('yearFeedModal')"
@@ -1052,9 +1176,16 @@
           <button
             class="btn"
             style="background: #27ae60; color: white"
-            onclick="saveYearRecords()"
+            onclick="saveYearRecords(false)"
           >
             Save Records
+          </button>
+          <button
+            id="saveAndNextBtn"
+            class="btn btn-blue"
+            onclick="saveYearRecords('next')"
+          >
+            Save &amp; Next
           </button>
         </div>
       </div>
@@ -1502,6 +1633,19 @@
         document.getElementById(id).style.display = "none";
       }
 
+      function selectNewAssetType(typeId) {
+        const sel = document.getElementById("modalAssetType");
+        if (sel) sel.value = String(typeId);
+        const grid = document.getElementById("newAssetTypeGrid");
+        if (!grid) return;
+        grid.querySelectorAll(".asset-code-chip").forEach((btn) => {
+          btn.classList.toggle(
+            "active",
+            String(btn.dataset.typeId) === String(typeId),
+          );
+        });
+      }
+
       async function loadTypes(selectedId = null) {
         try {
           const res = await fetch("/py/assets-tracker/types");
@@ -1509,16 +1653,31 @@
           if (data.success) {
             assetTypes = data.types || [];
             const sel = document.getElementById("modalAssetType");
+            const grid = document.getElementById("newAssetTypeGrid");
             sel.innerHTML = "";
+            if (grid) grid.innerHTML = "";
             if (assetTypes.length === 0) {
               sel.innerHTML = `<option value="">-- No Types Found --</option>`;
             } else {
-              assetTypes.forEach((t) => {
-                const isSel =
-                  selectedId && Number(selectedId) === Number(t.id)
-                    ? "selected"
-                    : "";
-                sel.innerHTML += `<option value="${t.id}" ${isSel}>${t.type_name}</option>`;
+              if (grid) {
+                const cols = Math.min(Math.max(assetTypes.length, 1), 5);
+                grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+              }
+              assetTypes.forEach((t, idx) => {
+                const isSel = selectedId
+                  ? Number(selectedId) === Number(t.id)
+                  : idx === 0;
+                sel.innerHTML += `<option value="${t.id}" ${isSel ? "selected" : ""}>${t.type_name}</option>`;
+                if (grid) {
+                  const btn = document.createElement("button");
+                  btn.type = "button";
+                  btn.className = "asset-code-chip" + (isSel ? " active" : "");
+                  btn.dataset.typeId = String(t.id);
+                  btn.textContent = t.type_name;
+                  btn.title = t.type_name;
+                  btn.onclick = () => selectNewAssetType(t.id);
+                  grid.appendChild(btn);
+                }
               });
             }
           } else {
@@ -1698,6 +1857,8 @@
       }
 
       let activeFilters = {};
+      let lastFilteredAssets = [];
+      let activeEditQueue = [];
       let currentFilterCol = null;
 
       function renderTableVirtual(list, timeline) {
@@ -1815,6 +1976,7 @@
           return true;
         });
 
+        lastFilteredAssets = filteredList;
         updateRibbonTotals(filteredList);
 
         const chunkSize = 50;
@@ -2346,23 +2508,63 @@
         }
       }
 
+      function selectBarAssetType(typeName) {
+        const typeSel = document.getElementById("barSelectType");
+        if (typeSel) typeSel.value = typeName;
+        const grid = document.getElementById("barAssetTypeGrid");
+        if (grid) {
+          grid.querySelectorAll(".asset-code-chip").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.typeName === typeName);
+          });
+        }
+        onBarTypeChange();
+      }
+
       function openEditAssetBarModal() {
         const typeSel = document.getElementById("barSelectType");
+        const typeGrid = document.getElementById("barAssetTypeGrid");
         typeSel.innerHTML = "";
+        if (typeGrid) typeGrid.innerHTML = "";
         const distinctTypes = [
           ...new Set(rawAssets.map((a) => a.type_name).filter(Boolean)),
         ].sort();
-        distinctTypes.forEach((t) => {
+        distinctTypes.forEach((t, idx) => {
           typeSel.innerHTML += `<option value="${t}">${t}</option>`;
+          if (typeGrid) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "asset-code-chip" + (idx === 0 ? " active" : "");
+            btn.dataset.typeName = t;
+            btn.textContent = t;
+            btn.onclick = () => selectBarAssetType(t);
+            typeGrid.appendChild(btn);
+          }
         });
         onBarTypeChange();
         openModal("editAssetBarModal");
       }
 
+      function selectBarAssetCode(assetId) {
+        const assetSel = document.getElementById("barSelectAsset");
+        if (assetSel) assetSel.value = String(assetId);
+        const grid = document.getElementById("barAssetCodeGrid");
+        if (grid) {
+          grid.querySelectorAll(".asset-code-chip").forEach((btn) => {
+            btn.classList.toggle(
+              "active",
+              String(btn.dataset.assetId) === String(assetId),
+            );
+          });
+        }
+        fillEditBarInputs();
+      }
+
       function onBarTypeChange() {
         const selectedType = document.getElementById("barSelectType").value;
         const assetSel = document.getElementById("barSelectAsset");
+        const grid = document.getElementById("barAssetCodeGrid");
         assetSel.innerHTML = "";
+        if (grid) grid.innerHTML = "";
         const matched = rawAssets
           .filter((a) => a.type_name === selectedType)
           .sort((a, b) =>
@@ -2373,8 +2575,18 @@
             ),
           );
 
-        matched.forEach((a) => {
+        matched.forEach((a, idx) => {
           assetSel.innerHTML += `<option value="${a.id}">${a.asset_code}</option>`;
+          if (grid) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "asset-code-chip" + (idx === 0 ? " active" : "");
+            btn.dataset.assetId = String(a.id);
+            btn.textContent = a.asset_code;
+            btn.title = a.asset_code;
+            btn.onclick = () => selectBarAssetCode(a.id);
+            grid.appendChild(btn);
+          }
         });
         fillEditBarInputs();
       }
@@ -2424,11 +2636,26 @@
         }
       }
 
+      function getVisibleAssetsForEdit() {
+        const base = lastFilteredAssets.length ? lastFilteredAssets : rawAssets;
+        const q = (document.getElementById("searchAsset")?.value || "")
+          .trim()
+          .toLowerCase();
+        if (!q) return base;
+        const searched = base.filter((item) => {
+          const searchStr =
+            `${item.asset_code || ""} ${item.type_name || ""}`.toLowerCase();
+          return searchStr.includes(q);
+        });
+        return searched.length ? searched : base;
+      }
+
       function openEditSelectModal() {
+        const editPool = getVisibleAssetsForEdit();
         const typeSel = document.getElementById("editSelectType");
         typeSel.innerHTML = "";
         const distinctTypes = [
-          ...new Set(rawAssets.map((a) => a.type_name).filter(Boolean)),
+          ...new Set(editPool.map((a) => a.type_name).filter(Boolean)),
         ].sort();
         distinctTypes.forEach((t) => {
           typeSel.innerHTML += `<option value="${t}">${t}</option>`;
@@ -2445,11 +2672,27 @@
         openModal("editSelectModal");
       }
 
+      function selectEditAssetCode(assetId) {
+        const assetSel = document.getElementById("editSelectAsset");
+        if (assetSel) assetSel.value = String(assetId);
+        const grid = document.getElementById("editAssetCodeGrid");
+        if (!grid) return;
+        grid.querySelectorAll(".asset-code-chip").forEach((btn) => {
+          btn.classList.toggle(
+            "active",
+            String(btn.dataset.assetId) === String(assetId),
+          );
+        });
+      }
+
       function onEditTypeChange() {
+        const editPool = getVisibleAssetsForEdit();
         const selectedType = document.getElementById("editSelectType").value;
         const assetSel = document.getElementById("editSelectAsset");
+        const grid = document.getElementById("editAssetCodeGrid");
         assetSel.innerHTML = "";
-        const matched = rawAssets
+        if (grid) grid.innerHTML = "";
+        const matched = editPool
           .filter((a) => a.type_name === selectedType)
           .sort((a, b) =>
             String(a.asset_code).localeCompare(
@@ -2459,32 +2702,83 @@
             ),
           );
 
-        matched.forEach((a) => {
+        matched.forEach((a, idx) => {
           assetSel.innerHTML += `<option value="${a.id}">${a.asset_code}</option>`;
+          if (grid) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "asset-code-chip" + (idx === 0 ? " active" : "");
+            btn.dataset.assetId = String(a.id);
+            btn.textContent = a.asset_code;
+            btn.title = a.asset_code;
+            btn.onclick = () => selectEditAssetCode(a.id);
+            btn.ondblclick = () => {
+              selectEditAssetCode(a.id);
+              fetchAndOpenYearRecords();
+            };
+            grid.appendChild(btn);
+          }
         });
       }
-      async function fetchAndOpenYearRecords() {
-        const assetId = document.getElementById("editSelectAsset").value;
-        const year = document.getElementById("editSelectYear").value;
+
+      function syncSaveNextButtonState() {
+        const idx = activeEditQueue.findIndex(
+          (id) => id === activeEditingAssetId,
+        );
+        const backBtn = document.getElementById("saveAndBackBtn");
+        if (backBtn) {
+          const hasPrev = idx > 0;
+          backBtn.disabled = !hasPrev;
+          backBtn.style.opacity = hasPrev ? "1" : "0.5";
+          backBtn.title = hasPrev
+            ? "Save and open previous asset"
+            : "First asset in list";
+        }
+        const nextBtn = document.getElementById("saveAndNextBtn");
+        if (nextBtn) {
+          const hasNext = idx !== -1 && idx + 1 < activeEditQueue.length;
+          nextBtn.disabled = !hasNext;
+          nextBtn.style.opacity = hasNext ? "1" : "0.5";
+          nextBtn.title = hasNext
+            ? "Save and open next asset"
+            : "Last asset in list";
+        }
+      }
+
+      async function loadYearRecordsForAsset(assetId, year) {
         activeEditingAssetId = parseInt(assetId);
         activeEditingYear = parseInt(year);
 
         const assetObj = rawAssets.find((a) => a.id === activeEditingAssetId);
+        const assetLabel = assetObj
+          ? `${assetObj.type_name ? assetObj.type_name + " " : ""}${assetObj.asset_code || ""}`
+          : "";
         document.getElementById("yearFeedTitle").innerText =
-          `Feed Monthly Data: ${assetObj ? assetObj.asset_code : ""} (${year})`;
+          `Feed Monthly Data: ${assetLabel} (${year})`;
+        syncSaveNextButtonState();
+
+        const res = await fetch(
+          `/py/assets-tracker/get-year-records?asset_id=${assetId}&year=${year}`,
+        );
+        const d = await res.json();
+        if (!d.success) {
+          throw new Error("Failed to fetch records");
+        }
+        renderYearFeedTable(d.records);
+      }
+
+      async function fetchAndOpenYearRecords() {
+        const assetSel = document.getElementById("editSelectAsset");
+        const assetId = assetSel.value;
+        const year = document.getElementById("editSelectYear").value;
+        activeEditQueue = Array.from(assetSel.options)
+          .map((opt) => parseInt(opt.value))
+          .filter((v) => !isNaN(v));
 
         try {
-          const res = await fetch(
-            `/py/assets-tracker/get-year-records?asset_id=${assetId}&year=${year}`,
-          );
-          const d = await res.json();
-          if (d.success) {
-            closeModal("editSelectModal");
-            renderYearFeedTable(d.records);
-            openModal("yearFeedModal");
-          } else {
-            showToast("Failed to fetch records", "error");
-          }
+          await loadYearRecordsForAsset(assetId, year);
+          closeModal("editSelectModal");
+          openModal("yearFeedModal");
         } catch (e) {
           showToast("Server connection error", "error");
         }
@@ -2528,14 +2822,81 @@
               <td class="feed-month-cell">${monthNames[r.month - 1]}</td>
               <td><input type="text" class="feed-input feed-site" value="${r.site_name || ""}" /></td>
               <td><input type="text" class="feed-input feed-plate" value="${r.plate_no || ""}" style="text-align: center;" /></td>
-              <td><input type="number" step="0.01" class="feed-input feed-off" value="${r.off_site_exp || ""}" style="text-align: right;" /></td>
-              <td><input type="number" step="0.01" class="feed-input feed-on" value="${r.on_site_exp || ""}" style="text-align: right;" /></td>
-              <td><input type="number" step="0.01" class="feed-input feed-rev feed-rev-cell" value="${r.revenue || ""}" style="text-align: right; font-weight: 600;" /></td>
+              <td><input type="text" inputmode="decimal" class="feed-input feed-off feed-calc" value="${r.off_site_exp || ""}" style="text-align: right;" onblur="commitFeedMath(this)" /></td>
+              <td><input type="text" inputmode="decimal" class="feed-input feed-on feed-calc" value="${r.on_site_exp || ""}" style="text-align: right;" onblur="commitFeedMath(this)" /></td>
+              <td><input type="text" inputmode="decimal" class="feed-input feed-rev feed-rev-cell feed-calc" value="${r.revenue || ""}" style="text-align: right; font-weight: 600;" onblur="commitFeedMath(this)" /></td>
             `;
           }
           tbody.appendChild(tr);
         });
         attachModalArrowNavigation();
+      }
+
+      function evalFeedMath(expr) {
+        const cleaned = String(expr || "")
+          .replace(/,/g, "")
+          .replace(/\s+/g, "");
+        if (!cleaned) return 0;
+        if (!/^[0-9+\-*/().]+$/.test(cleaned)) return NaN;
+        try {
+          const tokens = cleaned.match(/(\d+(\.\d+)?|[+\-*/()])/g);
+          if (!tokens) return NaN;
+          let pos = 0;
+          function parseExpr() {
+            let val = parseTerm();
+            while (tokens[pos] === "+" || tokens[pos] === "-") {
+              const op = tokens[pos++];
+              const rhs = parseTerm();
+              val = op === "+" ? val + rhs : val - rhs;
+            }
+            return val;
+          }
+          function parseTerm() {
+            let val = parseFactor();
+            while (tokens[pos] === "*" || tokens[pos] === "/") {
+              const op = tokens[pos++];
+              const rhs = parseFactor();
+              val = op === "*" ? val * rhs : rhs === 0 ? NaN : val / rhs;
+            }
+            return val;
+          }
+          function parseFactor() {
+            if (tokens[pos] === "(") {
+              pos++;
+              const val = parseExpr();
+              if (tokens[pos] === ")") pos++;
+              return val;
+            }
+            if (tokens[pos] === "-") {
+              pos++;
+              return -parseFactor();
+            }
+            if (tokens[pos] === "+") {
+              pos++;
+              return parseFactor();
+            }
+            return parseFloat(tokens[pos++]);
+          }
+          const result = parseExpr();
+          return pos === tokens.length && isFinite(result)
+            ? Math.round(result * 100) / 100
+            : NaN;
+        } catch {
+          return NaN;
+        }
+      }
+
+      function commitFeedMath(input) {
+        if (!input || !input.classList.contains("feed-calc")) return;
+        const raw = String(input.value || "").trim();
+        if (!raw) {
+          input.value = "";
+          return;
+        }
+        const val = evalFeedMath(raw);
+        if (!isNaN(val)) {
+          input.value = val === 0 ? "" : String(val);
+        }
       }
 
       function attachModalArrowNavigation() {
@@ -2544,6 +2905,12 @@
         );
         inputs.forEach((input) => {
           input.onkeydown = (e) => {
+            if (e.key === "Enter" && input.classList.contains("feed-calc")) {
+              e.preventDefault();
+              commitFeedMath(input);
+              input.select();
+              return;
+            }
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
               e.preventDefault();
               const currentTr = input.closest("tr");
@@ -2587,18 +2954,27 @@
         });
       }
 
-      async function saveYearRecords() {
+      async function saveYearRecords(goNext = false) {
         const trs = document.querySelectorAll("#yearFeedTbody tr");
         const records = [];
         trs.forEach((tr) => {
           const m = parseInt(tr.getAttribute("data-month"));
+          const offEl = tr.querySelector(".feed-off");
+          const onEl = tr.querySelector(".feed-on");
+          const revEl = tr.querySelector(".feed-rev");
+          commitFeedMath(offEl);
+          commitFeedMath(onEl);
+          commitFeedMath(revEl);
+          const offVal = evalFeedMath(offEl.value);
+          const onVal = evalFeedMath(onEl.value);
+          const revVal = evalFeedMath(revEl.value);
           records.push({
             month: m,
             site_name: tr.querySelector(".feed-site").value.trim(),
             plate_no: tr.querySelector(".feed-plate").value.trim(),
-            off_site_exp: parseFloat(tr.querySelector(".feed-off").value || 0),
-            on_site_exp: parseFloat(tr.querySelector(".feed-on").value || 0),
-            revenue: parseFloat(tr.querySelector(".feed-rev").value || 0),
+            off_site_exp: isNaN(offVal) ? 0 : offVal,
+            on_site_exp: isNaN(onVal) ? 0 : onVal,
+            revenue: isNaN(revVal) ? 0 : revVal,
           });
         });
 
@@ -2614,9 +2990,32 @@
           });
           const d = await res.json();
           if (d.success) {
+            loadAssetsData();
+            if (goNext === true || goNext === "next" || goNext === "back") {
+              const curIdx = activeEditQueue.findIndex(
+                (id) => id === activeEditingAssetId,
+              );
+              const targetId =
+                goNext === "back"
+                  ? curIdx > 0
+                    ? activeEditQueue[curIdx - 1]
+                    : null
+                  : curIdx !== -1 && curIdx + 1 < activeEditQueue.length
+                    ? activeEditQueue[curIdx + 1]
+                    : null;
+              if (targetId !== null) {
+                showToast(
+                  goNext === "back"
+                    ? "Saved! Loading previous asset..."
+                    : "Saved! Loading next asset...",
+                  "success",
+                );
+                await loadYearRecordsForAsset(targetId, activeEditingYear);
+                return;
+              }
+            }
             showToast("Records saved successfully!", "success");
             closeModal("yearFeedModal");
-            loadAssetsData();
           } else {
             showToast("Failed to save records", "error");
           }

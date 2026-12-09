@@ -176,6 +176,18 @@ router.post("/log/save", verifyEditor, async (req, res) => {
           r.new_eq || null,
         );
       }
+
+      const siteEndDate = data.work_end_date || data.replaced_date || null;
+      if (siteEndDate) {
+        await client.query(
+          `UPDATE we1_santhook_log
+           SET end_date = $2
+           WHERE UPPER(TRIM(plate_no)) = UPPER(TRIM($1))
+             AND end_date IS NULL
+             AND (start_date IS NULL OR start_date <= $2::date)`,
+          [plate_no, siteEndDate],
+        );
+      }
     } else if (type === "DriverLog") {
       const latest = await client.query(
         `SELECT driver_name, driver_mobile, join_date, salary, iqama_no, iqama_expiry, licence_expiry, passport_no, passport_expiry FROM we1_driver_log WHERE UPPER(TRIM(plate_no)) = UPPER(TRIM($1)) ORDER BY COALESCE(join_date, '1970-01-01'::date) DESC, id DESC LIMIT 1`,
