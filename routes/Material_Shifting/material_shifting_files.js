@@ -110,7 +110,11 @@ const upload = multer({
 
 function resolveSafeFilePath(storedFilename) {
   if (!storedFilename) return null;
-  const resolved = path.resolve(UPLOAD_ROOT, path.basename(storedFilename));
+  const cleaned = String(storedFilename)
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "");
+  if (!cleaned || cleaned.includes("..")) return null;
+  const resolved = path.resolve(UPLOAD_ROOT, cleaned);
   if (!resolved.startsWith(UPLOAD_ROOT + path.sep)) {
     return null;
   }
@@ -198,8 +202,14 @@ router.post(
   },
 );
 
-router.get("/view-file/:filename", authenticateMSUser, async (req, res) => {
-  const filePath = resolveSafeFilePath(req.params.filename);
+router.get(/^\/view-file\/(.+)$/, authenticateMSUser, async (req, res) => {
+  let relName = "";
+  try {
+    relName = decodeURIComponent(req.params[0] || "");
+  } catch {
+    return res.status(400).json({ success: false, detail: "Invalid path." });
+  }
+  const filePath = resolveSafeFilePath(relName);
   if (!filePath || !fs.existsSync(filePath)) {
     return res.status(404).json({ success: false, detail: "File not found." });
   }
@@ -209,18 +219,20 @@ router.get("/view-file/:filename", authenticateMSUser, async (req, res) => {
   return res.sendFile(filePath);
 });
 
-router.delete(
-  "/delete-file/:filename",
-  authenticateMSUser,
-  async (req, res) => {
-    if (!verifyDeleteCode(req, res)) return;
-    const filePath = resolveSafeFilePath(req.params.filename);
-    if (filePath && fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-    }
-    return res.json({ success: true });
-  },
-);
+router.delete(/^\/delete-file\/(.+)$/, authenticateMSUser, async (req, res) => {
+  if (!verifyDeleteCode(req, res)) return;
+  let relName = "";
+  try {
+    relName = decodeURIComponent(req.params[0] || "");
+  } catch {
+    return res.status(400).json({ success: false, detail: "Invalid path." });
+  }
+  const filePath = resolveSafeFilePath(relName);
+  if (filePath && fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
+  }
+  return res.json({ success: true });
+});
 
 // Upload or Replace File for an Entry
 router.post(

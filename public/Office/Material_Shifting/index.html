@@ -406,6 +406,50 @@
         padding: 5px;
         vertical-align: middle;
       }
+      .rfq-modal-box {
+        max-width: 1280px !important;
+      }
+      .rfq-summary-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-bottom: 10px;
+        font-size: 12px;
+      }
+      .rfq-table-scroll {
+        max-height: 55vh;
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .rfq-table-scroll table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--table-header-bg);
+        color: var(--table-header-color);
+        white-space: nowrap;
+      }
+      .rfq-row-final td {
+        background: rgba(16, 185, 129, 0.08) !important;
+      }
+      [data-theme="dark"] .rfq-row-final td {
+        background: rgba(16, 185, 129, 0.14) !important;
+      }
+      .rfq-doc-name {
+        display: inline-block;
+        max-width: 260px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+      }
     </style>
   </head>
   <body>
@@ -672,7 +716,7 @@
                 <th>Delivery Note Docs</th>
                 <th>Invoice No</th>
                 <th>Invoice Date</th>
-                <th>Location</th>
+                <th>Project Name</th>
                 <th>Invoice Docs</th>
                 <th>Invoice Amount</th>
                 <th>Gap (Days)</th>
@@ -1136,13 +1180,30 @@
     </div>
 
     <div id="rfqDocsModal" class="ms-modal-backdrop" style="z-index: 5250">
-      <div class="ms-modal-box xl">
-        <div class="ms-modal-header">
-          <h6 class="m-0 fw-bold">
-            <i class="fa-solid fa-file-lines me-2 text-primary"></i>RFQ
-            Documents (Latest on Top)
-          </h6>
+      <div class="ms-modal-box xl rfq-modal-box">
+        <div class="ms-modal-header flex-wrap gap-2">
           <div class="d-flex align-items-center gap-2">
+            <h6 class="m-0 fw-bold">
+              <i class="fa-solid fa-file-lines me-2 text-primary"></i>RFQ
+              Documents (Latest on Top)
+            </h6>
+            <span
+              id="rfqModalNoBadge"
+              class="badge bg-primary-subtle text-primary border border-primary-subtle"
+              style="display: none"
+            ></span>
+          </div>
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <button
+              type="button"
+              id="rfqDownloadZipBtn"
+              class="btn btn-success btn-sm"
+              onclick="downloadAllRfqsAsZip()"
+              disabled
+            >
+              <i class="fa-solid fa-file-zipper me-1"></i>
+              <span id="rfqDownloadZipLabel">Download All as ZIP</span>
+            </button>
             <button
               type="button"
               class="btn btn-outline-primary btn-sm"
@@ -1166,10 +1227,18 @@
           </div>
         </div>
         <div class="ms-modal-body">
-          <div class="small text-muted mb-2">
-            Upload the initial RFQ or add Revised RFQs (automatically named
-            <strong>Revised V1</strong>, <strong>Revised V2</strong>, ...). Use
-            <strong>Set as Final</strong> on the right to lock the active RFQ.
+          <div id="rfqSummaryBar" class="rfq-summary-bar">
+            <div class="text-muted">
+              Upload the initial RFQ or add Revised RFQs (<strong
+                >Revised V1</strong
+              >, <strong>Revised V2</strong>, ...). Use
+              <strong>Set as Final</strong>
+              to lock the active RFQ.
+            </div>
+            <div
+              id="rfqSummaryStats"
+              class="d-flex align-items-center gap-2"
+            ></div>
           </div>
           <div id="rfqDocsList"></div>
           <div id="rfqFinalNotesWrap" class="mt-3" style="display: none">
@@ -1737,6 +1806,7 @@
       </div>
     </div>
 
+    <script src="/node_xlsx_scripts/jszip.min.js"></script>
     <script>
       const TOKEN_KEY = "materialShiftingToken";
       const PY_API = "/py/material-shifting";
@@ -3050,11 +3120,28 @@
         inp.click();
       }
 
+      function extractQtNoFromFilename(filename) {
+        const base = String(filename || "").replace(/\.[^.]+$/, "");
+        const m = base.match(
+          /(?:^|[^A-Za-z0-9])(QT-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*|QT\d[A-Za-z0-9\-]*)/i,
+        );
+        if (!m) return "";
+        return m[1]
+          .split(/_(?:Rev|Final)/i)[0]
+          .trim()
+          .toUpperCase();
+      }
+
       document
         .getElementById("rfqDocFileInput")
         .addEventListener("change", async (e) => {
           const file = e.target.files[0];
           if (!file) return;
+          const quoteInput = document.getElementById("entryQuoteNo");
+          const fnQt = extractQtNoFromFilename(file.name);
+          if (quoteInput && !quoteInput.value.trim() && fnQt) {
+            quoteInput.value = fnQt;
+          }
           const revNum = activeRfqDocs.length;
           const label = revNum === 0 ? "Original" : `Revised V${revNum}`;
           const newDoc = {
@@ -3071,6 +3158,14 @@
           syncEntryItemTotalsUI();
           showToast(`${label} added. Reading items...`, "info");
           const res = await parseItemsFromDoc(file, null);
+          if (
+            res.quote_no &&
+            quoteInput &&
+            (!quoteInput.value.trim() ||
+              (fnQt && quoteInput.value.trim() === fnQt))
+          ) {
+            quoteInput.value = res.quote_no;
+          }
           if (res.quote_date) {
             newDoc.quote_date = res.quote_date;
           }
@@ -3139,28 +3234,222 @@
         showToast("Final RFQ updated.");
       }
 
+      function getCleanRfqFileName(rawName) {
+        if (!rawName) return "";
+        return String(rawName).replace(/^\d+_[a-f0-9]+_/i, "");
+      }
+
+      async function downloadSingleRfqDoc(idx) {
+        const doc = activeRfqDocs[idx];
+        if (!doc) return;
+        const cleanName =
+          getCleanRfqFileName(doc.file_name) ||
+          `${(doc.label || "RFQ").replace(/[^a-zA-Z0-9_-]+/g, "_")}.pdf`;
+        try {
+          let blob;
+          if (doc._pendingFile) {
+            blob = doc._pendingFile;
+          } else if (doc.file_name) {
+            const res = await fetch(
+              `${NODE_FILE_API}/view-file/${encodeURIComponent(doc.file_name)}?download=1`,
+              { headers: authHeaders(false) },
+            );
+            if (!res.ok) throw new Error("Failed to download RFQ file");
+            blob = await res.blob();
+          } else {
+            return showToast(
+              "No file attached to this RFQ version.",
+              "warning",
+            );
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = cleanName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        } catch (err) {
+          showToast(err.message || "Download failed", "danger");
+        }
+      }
+
+      async function downloadAllRfqsAsZip() {
+        if (typeof JSZip === "undefined") {
+          return showToast(
+            "ZIP library failed to load. Please refresh.",
+            "danger",
+          );
+        }
+        const downloadable = activeRfqDocs
+          .map((d, idx) => ({ doc: d, idx }))
+          .filter(({ doc }) => Boolean(doc._pendingFile || doc.file_name));
+        if (!downloadable.length) {
+          return showToast("No RFQ files available to download.", "warning");
+        }
+        const btn = document.getElementById("rfqDownloadZipBtn");
+        const lbl = document.getElementById("rfqDownloadZipLabel");
+        const prevText = lbl ? lbl.textContent : "Download All as ZIP";
+        if (btn) btn.disabled = true;
+        if (lbl) lbl.textContent = `Zipping 0/${downloadable.length}...`;
+
+        try {
+          const zip = new JSZip();
+          const usedNames = new Set();
+          let addedCount = 0;
+          const failedNames = [];
+
+          for (let i = 0; i < downloadable.length; i++) {
+            const { doc, idx } = downloadable[i];
+            if (lbl)
+              lbl.textContent = `Zipping ${i + 1}/${downloadable.length}...`;
+            const baseName =
+              getCleanRfqFileName(doc.file_name) ||
+              `${(doc.label || "RFQ").replace(/[^a-zA-Z0-9_-]+/g, "_")}.pdf`;
+            const verTag = (doc.label || `V${idx + 1}`).replace(
+              /[^a-zA-Z0-9_-]+/g,
+              "_",
+            );
+            const prefix = `${String(idx + 1).padStart(2, "0")}_${verTag}${doc.is_final ? "_FINAL" : ""}_`;
+            let entryName = `${prefix}${baseName}`;
+            if (usedNames.has(entryName)) {
+              const dot = entryName.lastIndexOf(".");
+              entryName =
+                dot > 0
+                  ? `${entryName.slice(0, dot)}_${idx + 1}${entryName.slice(dot)}`
+                  : `${entryName}_${idx + 1}`;
+            }
+            usedNames.add(entryName);
+
+            try {
+              if (doc._pendingFile) {
+                const buf = await doc._pendingFile.arrayBuffer();
+                zip.file(entryName, buf);
+                addedCount++;
+              } else if (doc.file_name) {
+                const res = await fetch(
+                  `${NODE_FILE_API}/view-file/${encodeURIComponent(doc.file_name)}?download=1`,
+                  { headers: authHeaders(false) },
+                );
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const buf = await res.arrayBuffer();
+                zip.file(entryName, buf);
+                addedCount++;
+              }
+            } catch (err) {
+              failedNames.push(baseName);
+            }
+          }
+
+          if (!addedCount) {
+            throw new Error("Could not fetch any RFQ files for ZIP.");
+          }
+
+          const rfqNo = (
+            document.getElementById("entryQuoteNo")?.value || ""
+          ).trim();
+          const safeRfqNo = rfqNo.replace(/[^a-zA-Z0-9_-]+/g, "_");
+          const todayStr = new Date().toLocaleDateString("en-CA");
+          const zipName = safeRfqNo
+            ? `RFQ_${safeRfqNo}_Documents.zip`
+            : `RFQ_Documents_${todayStr}.zip`;
+
+          const zipBlob = await zip.generateAsync({
+            type: "blob",
+            compression: "DEFLATE",
+            compressionOptions: { level: 6 },
+          });
+          const url = URL.createObjectURL(zipBlob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = zipName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+          if (failedNames.length) {
+            showToast(
+              `Downloaded ${addedCount} file(s) in ZIP. Failed: ${failedNames.join(", ")}`,
+              "warning",
+            );
+          } else {
+            showToast(
+              `Downloaded ${addedCount} RFQ file(s) as ${zipName}`,
+              "success",
+            );
+          }
+        } catch (err) {
+          showToast(err.message || "Failed to create ZIP", "danger");
+        } finally {
+          if (lbl) lbl.textContent = prevText;
+          renderRfqDocsList();
+        }
+      }
+
       function renderRfqDocsList() {
         document.getElementById("rfqUploadBtnLabel").textContent =
           activeRfqDocs.length === 0 ? "Upload RFQ" : "Add Revised RFQ";
+
+        const rfqNoVal = (
+          document.getElementById("entryQuoteNo")?.value || ""
+        ).trim();
+        const badgeEl = document.getElementById("rfqModalNoBadge");
+        if (badgeEl) {
+          if (rfqNoVal) {
+            badgeEl.textContent = `RFQ: ${rfqNoVal}`;
+            badgeEl.style.display = "inline-block";
+          } else {
+            badgeEl.style.display = "none";
+          }
+        }
+
+        const downloadableCount = activeRfqDocs.filter((d) =>
+          Boolean(d._pendingFile || d.file_name),
+        ).length;
+        const zipBtn = document.getElementById("rfqDownloadZipBtn");
+        const zipLbl = document.getElementById("rfqDownloadZipLabel");
+        if (zipBtn) zipBtn.disabled = downloadableCount === 0;
+        if (zipLbl) {
+          zipLbl.textContent = downloadableCount
+            ? `Download All as ZIP (${downloadableCount})`
+            : "Download All as ZIP";
+        }
+
+        const statsEl = document.getElementById("rfqSummaryStats");
+        if (statsEl) {
+          const finalDoc = activeRfqDocs.find((d) => d.is_final);
+          const finalSum = finalDoc ? sumItemsAmt(finalDoc.items) : 0;
+          statsEl.innerHTML = `
+            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Total: ${activeRfqDocs.length}</span>
+            ${
+              finalDoc
+                ? `<span class="badge bg-success-subtle text-success border border-success-subtle">Final: ${escHtml(finalDoc.label)} (${finalSum.toFixed(2)})</span>`
+                : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle">No Final Set</span>`
+            }
+          `;
+        }
+
         const box = document.getElementById("rfqDocsList");
         if (!activeRfqDocs.length) {
           box.innerHTML =
             '<div class="text-center text-muted py-4 small">No RFQ documents uploaded yet. Click "Upload RFQ" above.</div>';
         } else {
           box.innerHTML = `
-            <div class="table-responsive">
+            <div class="rfq-table-scroll">
               <table class="table table-sm table-bordered items-popup-table align-middle mb-0" style="font-size: 12.5px;">
                 <thead>
                   <tr>
                     <th style="width: 45px;">SN</th>
-                    <th style="width: 135px;">Version</th>
+                    <th style="width: 145px;">Version</th>
                     <th>Document</th>
-                    <th style="width: 145px;">Quotation Date</th>
-                    <th style="width: 145px;">Quotation Expiry Date</th>
-                    <th style="width: 70px;">Items</th>
-                    <th style="width: 110px;">Total</th>
-                    <th style="width: 200px;">Actions</th>
-                    <th style="width: 120px;">Final</th>
+                    <th style="width: 140px;">Quotation Date</th>
+                    <th style="width: 140px;">Quotation Expiry Date</th>
+                    <th style="width: 65px;">Items</th>
+                    <th style="width: 105px;">Total</th>
+                    <th style="width: 235px;">Actions</th>
+                    <th style="width: 115px;">Final</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -3168,18 +3457,21 @@
                     .map((d, idx) => {
                       const isLatest = idx === 0;
                       const isPending = Boolean(d._pendingFile);
+                      const hasFile = Boolean(d._pendingFile || d.file_name);
+                      const cleanDisplay =
+                        getCleanRfqFileName(d.file_name) || "No file";
                       const itemSum = sumItemsAmt(d.items);
                       const finalCell = d.is_final
                         ? `<span class="badge bg-success w-100 py-2"><i class="fa-solid fa-check me-1"></i>Final</span>`
                         : `<button type="button" class="btn btn-outline-success btn-sm w-100" onclick="setFinalRfq(${idx})">Set as Final</button>`;
                       return `
-                    <tr>
+                    <tr class="${d.is_final ? "rfq-row-final" : ""}">
                       <td class="text-center fw-semibold">${idx + 1}</td>
                       <td>
                         <span class="badge ${isLatest ? "bg-primary" : "bg-secondary"}">${escHtml(d.label)}${isLatest ? " (Latest)" : ""}</span>
                       </td>
                       <td>
-                        <span class="fw-semibold">${escHtml(d.file_name || "No file")}</span>
+                        <span class="fw-semibold rfq-doc-name" title="${escHtml(d.file_name || "No file")}">${escHtml(cleanDisplay)}</span>
                         ${isPending ? '<span class="badge bg-warning text-dark ms-1">Pending Save</span>' : ""}
                       </td>
                       <td>
@@ -3200,6 +3492,14 @@
                               ? `
                             <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="viewStoredFile('${escHtml(d.file_name)}', '${escHtml(d.label)}')" title="View">
                               <i class="fa-solid fa-eye"></i>
+                            </button>`
+                              : ""
+                          }
+                          ${
+                            hasFile
+                              ? `
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="downloadSingleRfqDoc(${idx})" title="Download">
+                              <i class="fa-solid fa-download"></i>
                             </button>`
                               : ""
                           }
@@ -3489,8 +3789,8 @@
                 <input type="text" class="form-control form-control-sm" value="${escHtml(d.delivery_note_no || "")}" oninput="activeDeliveries[${idx}].delivery_note_no = this.value" placeholder="Invoice No..." />
               </div>
               <div class="col-md-3">
-                <label class="form-label small fw-semibold mb-1">Location</label>
-                <input type="text" class="form-control form-control-sm" value="${escHtml(d.delivery_location || "")}" oninput="activeDeliveries[${idx}].delivery_location = this.value" placeholder="Location..." />
+                <label class="form-label small fw-semibold mb-1">Project Name</label>
+                <input type="text" class="form-control form-control-sm" value="${escHtml(d.delivery_location || "")}" oninput="activeDeliveries[${idx}].delivery_location = this.value" placeholder="Project Name..." />
               </div>
               <div class="col-md-2">
                 <label class="form-label small fw-semibold mb-1">Delivery Charge</label>
@@ -3503,8 +3803,19 @@
             </div>
             <div class="row g-2 align-items-end">
               <div class="col-md-6">
-                <label class="form-label small fw-semibold mb-1">Invoice Doc ${d.file_name ? `<span class="text-success">(${escHtml(d.file_name)})</span>` : ""}</label>
-                <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onDeliveryFileSelect(${idx}, this)" />
+                ${
+                  d._pendingFile || d.file_name
+                    ? `<div class="form-control form-control-sm d-flex align-items-center justify-content-between gap-2">
+                        <span class="text-success fw-semibold text-truncate" title="${escHtml(d.file_name || d._pendingFile?.name || "")}">
+                          <i class="fa-solid fa-file-circle-check me-1"></i>${escHtml(String(d.file_name || d._pendingFile?.name || "").replace(/^\d+_[a-f0-9]+_/i, ""))}
+                        </span>
+                        <button type="button" class="btn btn-link btn-sm text-danger p-0 lh-1" onclick="activeDeliveries[${idx}]._pendingFile = null; activeDeliveries[${idx}].file_name = ''; renderDeliveryList();" title="Remove File">
+                          <i class="fa-solid fa-xmark"></i>
+                        </button>
+                      </div>`
+                    : `<label class="form-label small fw-semibold mb-1">Invoice Doc</label>
+                      <input type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.doc,.docx" onchange="onDeliveryFileSelect(${idx}, this)" />`
+                }
               </div>
               <div class="col-md-4">
                 <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="openItemsModalFor('delivery', ${idx}, 'Invoice #${idx + 1} Items')">
@@ -3521,15 +3832,43 @@
           .join("");
       }
 
+      function extractInvNoFromFilename(filename) {
+        const base = String(filename || "").replace(/\.[^.]+$/, "");
+        const m = base.match(
+          /(?:^|[^A-Za-z0-9])(INV-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)/i,
+        );
+        return m ? m[1].trim().toUpperCase() : "";
+      }
+
       async function onDeliveryFileSelect(idx, inputEl) {
         const file = inputEl.files && inputEl.files[0];
         if (!file) return;
-        activeDeliveries[idx]._pendingFile = file;
-        activeDeliveries[idx].file_name = file.name;
-        showToast("Recognising items from Invoice...", "info");
-        const res = await parseItemsFromDoc(file, null);
+        const target = activeDeliveries[idx];
+        target._pendingFile = file;
+        target.file_name = file.name;
+        const fnInv = extractInvNoFromFilename(file.name);
+        if (!target.delivery_note_no && fnInv) {
+          target.delivery_note_no = fnInv;
+        }
+        renderDeliveryList();
+        showToast("Recognising Invoice details & items...", "info");
+        const res = await parseItemsFromDoc(file, null, "invoice");
+        if (
+          res.invoice_no &&
+          (!target.delivery_note_no ||
+            (fnInv && target.delivery_note_no === fnInv))
+        ) {
+          target.delivery_note_no = res.invoice_no;
+        }
+        if (res.invoice_date && !target.delivery_date) {
+          target.delivery_date = res.invoice_date;
+          recalcPaymentDate();
+        }
+        if (res.project_name && !target.delivery_location) {
+          target.delivery_location = res.project_name;
+        }
         if (res.items && res.items.length) {
-          activeDeliveries[idx].items = res.items;
+          target.items = res.items;
           showToast(res.message, "success");
         } else if (res.message) {
           showToast(res.message, "warning");

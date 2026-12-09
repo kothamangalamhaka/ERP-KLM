@@ -193,6 +193,9 @@ app.use("/py", async (req, res) => {
         ...(req.headers.authorization
           ? { Authorization: req.headers.authorization }
           : {}),
+        ...(req.headers["x-delete-code"]
+          ? { "x-delete-code": req.headers["x-delete-code"] }
+          : {}),
         ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
       },
     };

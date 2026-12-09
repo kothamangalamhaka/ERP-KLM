@@ -2,6 +2,7 @@ import os
 import io
 import re
 import json
+import shutil
 import base64
 import urllib.request
 import urllib.error
@@ -803,11 +804,12 @@ def list_entries(user: dict = Depends(get_current_user)):
                     if not isinstance(d, dict):
                         continue
                     if "quote_expiry_date" not in d:
-                        fname = os.path.basename((d.get("file_name") or "").strip())
+                        raw_fn = (d.get("file_name") or "").strip()
+                        fname = os.path.basename(raw_fn)
                         exp_val = ""
-                        if fname:
-                            target_path = os.path.realpath(os.path.join(upload_root, fname))
-                            if target_path.startswith(upload_root + os.sep) and os.path.isfile(target_path):
+                        if raw_fn:
+                            target_path = _resolve_safe_ms_file(upload_root, raw_fn)
+                            if target_path and os.path.isfile(target_path):
                                 try:
                                     with open(target_path, "rb") as f:
                                         content = f.read()
@@ -1032,6 +1034,148 @@ def _sanitize_purchase_bills(bills: List[PurchaseBillPayload]):
             "total_amount": a,
         })
     return cleaned, round(tot_amt, 2)
+
+
+def _safe_rfq_folder_name(quote_no: Optional[str], entry_id: int) -> str:
+    raw = (quote_no or "").strip()
+    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", raw).strip("._")
+    return cleaned if cleaned else f"Entry-{entry_id}"
+
+
+def _resolve_safe_ms_file(upload_root: str, rel_or_name: Optional[str]) -> Optional[str]:
+    if not rel_or_name:
+        return None
+    cleaned = str(rel_or_name).replace("\\", "/").lstrip("/")
+    if not cleaned or ".." in cleaned.split("/"):
+        return None
+    target = os.path.realpath(os.path.join(upload_root, *cleaned.split("/")))
+    if not target.startswith(upload_root + os.sep):
+        return None
+    return target
+
+
+def _organize_entry_files(cur, entry_id: int, entry_row: Optional[dict] = None) -> Optional[dict]:
+    if not entry_row:
+        cur.execute("SELECT * FROM material_shifting_entries WHERE id = %s", (entry_id,))
+        entry_row = cur.fetchone()
+    if not entry_row:
+        return entry_row
+
+    upload_root = os.path.realpath(os.path.join(PUBLIC_ROOT, "uploads", "Material_Shifting"))
+    os.makedirs(upload_root, exist_ok=True)
+    rfq_folder = _safe_rfq_folder_name(entry_row.get("quote_no"), entry_id)
+
+    def _move_rel(old_rel: Optional[str], subfolder: str) -> str:
+        val = (old_rel or "").strip()
+        if not val:
+            return ""
+        base = os.path.basename(val.replace("\\", "/"))
+        if not base:
+            return val
+        dst_rel = f"{rfq_folder}/{subfolder}/{base}"
+        dst_path = _resolve_safe_ms_file(upload_root, dst_rel)
+        if not dst_path:
+            return val
+        if os.path.isfile(dst_path):
+            return dst_rel
+        src_path = _resolve_safe_ms_file(upload_root, val)
+        if not src_path or not os.path.isfile(src_path):
+            fallback = _resolve_safe_ms_file(upload_root, base)
+            src_path = fallback if (fallback and os.path.isfile(fallback)) else None
+        if src_path and os.path.isfile(src_path) and src_path != dst_path:
+            os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+            shutil.move(src_path, dst_path)
+            old_dir = os.path.dirname(src_path)
+            while old_dir.startswith(upload_root + os.sep):
+                try:
+                    os.rmdir(old_dir)
+                    old_dir = os.path.dirname(old_dir)
+                except OSError:
+                    break
+            return dst_rel
+        return val
+
+    changed = False
+    updates = {}
+
+    col_map = {
+        "quote_file": "RFQ",
+        "po_file": "PO",
+        "delivery_note_file": "Invoice",
+    }
+    for col, sub in col_map.items():
+        old_val = entry_row.get(col)
+        if old_val:
+            new_val = _move_rel(old_val, sub)
+            if new_val != old_val:
+                updates[col] = new_val
+                changed = True
+
+    arr_map = {
+        "rfq_docs": "RFQ",
+        "pos_data": "PO",
+        "deliveries_data": "Invoice",
+        "delivery_notes_data": "Delivery_Note",
+        "purchase_bills": "Purchase_Bill",
+    }
+    for arr_col, sub in arr_map.items():
+        arr = entry_row.get(arr_col)
+        if isinstance(arr, list) and arr:
+            new_arr = []
+            arr_changed = False
+            for item in arr:
+                if isinstance(item, dict) and item.get("file_name"):
+                    new_fn = _move_rel(item["file_name"], sub)
+                    if new_fn != item["file_name"]:
+                        item = {**item, "file_name": new_fn}
+                        arr_changed = True
+                new_arr.append(item)
+            if arr_changed:
+                updates[arr_col] = new_arr
+                changed = True
+
+    if changed:
+        set_parts = []
+        params = []
+        for k, v in updates.items():
+            if k in arr_map:
+                set_parts.append(f"{k} = %s::jsonb")
+                params.append(json.dumps(v))
+            else:
+                set_parts.append(f"{k} = %s")
+                params.append(v)
+        params.append(entry_id)
+        cur.execute(
+            f"UPDATE material_shifting_entries SET {', '.join(set_parts)} WHERE id = %s RETURNING *",
+            tuple(params),
+        )
+        entry_row = cur.fetchone()
+    return entry_row
+
+
+def _migrate_existing_uploads_on_startup():
+    conn = None
+    cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("SELECT id FROM material_shifting_entries ORDER BY id ASC")
+        rows = cur.fetchall()
+        for r in rows:
+            _organize_entry_files(cur, r["id"])
+        conn.commit()
+    except Exception as exc:
+        print(f"[MaterialShifting] Startup folder migration skipped/error: {exc}")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+
+@router.on_event("startup")
+def _on_ms_startup_organize():
+    _migrate_existing_uploads_on_startup()
 
 
 def _extract_entry_aggregates(payload: EntryPayload):
@@ -1368,6 +1512,84 @@ def _parse_raw_date_str(raw_dt: str) -> str:
     return ""
 
 
+def _extract_quote_no_bytes(file_bytes: bytes, filename: str, pre_text: Optional[str] = None) -> str:
+    ext = os.path.splitext(filename or "")[1].lower()
+    if ext in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        try:
+            text = pre_text if pre_text is not None else _extract_doc_text_fast(file_bytes, filename)
+            m_lbl = re.search(
+                r"(?:Quot(?:e|ation)|RFQ|Ref(?:erence)?)\s*(?:No\.?|Number|#)?\s*[:\-#]?\s*(QT[-A-Za-z0-9/]{2,40})",
+                text,
+                re.IGNORECASE,
+            )
+            if m_lbl:
+                val = m_lbl.group(1).strip(" .,:;|_").upper()
+                val = re.split(r"_(?:Rev|Final)", val, maxsplit=1, flags=re.IGNORECASE)[0]
+                if val.startswith("QT"):
+                    return val
+            m_qt = re.search(r"\b(QT-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*|QT\d[A-Za-z0-9\-]*)\b", text, re.IGNORECASE)
+            if m_qt:
+                val = m_qt.group(1).strip(" .,:;|_").upper()
+                if val.startswith("QT"):
+                    return val
+        except Exception:
+            pass
+    base = os.path.splitext(os.path.basename(filename or ""))[0]
+    m_fn = re.search(r"(?:^|[^A-Za-z0-9])(QT-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*|QT\d[A-Za-z0-9\-]*)", base, re.IGNORECASE)
+    if m_fn:
+        val = m_fn.group(1).strip(" .,:;|_").upper()
+        val = re.split(r"_(?:Rev|Final)", val, maxsplit=1, flags=re.IGNORECASE)[0]
+        if val.startswith("QT"):
+            return val
+    return ""
+
+
+def _extract_invoice_meta_bytes(file_bytes: bytes, filename: str, pre_text: Optional[str] = None) -> dict:
+    ext = os.path.splitext(filename or "")[1].lower()
+    out = {"invoice_no": "", "invoice_date": "", "project_name": ""}
+    if ext in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        try:
+            text = pre_text if pre_text is not None else _extract_doc_text_fast(file_bytes, filename)
+            m_no = re.search(
+                r"(?:Tax\s*)?(?:Invoice|Inv\.?)\s*(?:No\.?|Number|#)\s*[:\-#]?\s*([A-Za-z0-9][A-Za-z0-9\-/_.]{2,40})",
+                text,
+                re.IGNORECASE,
+            )
+            if not m_no:
+                m_no = re.search(r"\b(INV-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\b", text, re.IGNORECASE)
+            if m_no:
+                out["invoice_no"] = m_no.group(1).strip(" .,:;|_")
+
+            m_dt = re.search(
+                rf"(?:(?:Tax\s*)?(?:Invoice|Inv\.?|Issue)\s*Date|Date\s*of\s*Issue)\s*[:\-]?\s*{_DATE_TOKEN_PAT}",
+                text,
+                re.IGNORECASE,
+            )
+            if not m_dt:
+                m_dt = re.search(rf"(?:^|\n)\s*Date\s*[:\-]\s*{_DATE_TOKEN_PAT}", text, re.IGNORECASE)
+            if m_dt:
+                out["invoice_date"] = _parse_raw_date_str(m_dt.group(1))
+
+            m_proj = re.search(
+                r"(?:Project\s*(?:Name|Title)?|Site\s*(?:Name|Location)?|Delivery\s*Location|Work\s*Location|Location)\s*[:\-]\s*([^\n\r|]{2,120})",
+                text,
+                re.IGNORECASE,
+            )
+            if m_proj:
+                proj_val = _strip_arabic_text(m_proj.group(1))
+                proj_val = re.sub(r"\s+", " ", proj_val).strip(" .,:;|-")
+                if proj_val:
+                    out["project_name"] = proj_val
+        except Exception:
+            pass
+    if not out["invoice_no"]:
+        base = os.path.splitext(os.path.basename(filename or ""))[0]
+        m_fn = re.search(r"(?:^|[^A-Za-z0-9])(INV-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)", base, re.IGNORECASE)
+        if m_fn:
+            out["invoice_no"] = m_fn.group(1).strip(" .,:;|_").upper()
+    return out
+
+
 def _extract_quote_date_bytes(file_bytes: bytes, filename: str, pre_text: Optional[str] = None) -> str:
     ext = os.path.splitext(filename or "")[1].lower()
     if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
@@ -1690,6 +1912,126 @@ def _extract_delivery_note_with_gemini(file_bytes: bytes, filename: str, cur=Non
         return None
 
 
+def _extract_invoice_with_gemini(file_bytes: bytes, filename: str, cur=None) -> Optional[dict]:
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    ext = os.path.splitext(filename or "")[1].lower()
+    mime_map = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".bmp": "image/bmp",
+        ".tif": "image/tiff",
+        ".tiff": "image/tiff",
+        ".pdf": "application/pdf",
+    }
+    mime_type = mime_map.get(ext)
+    if not mime_type:
+        return None
+
+    prompt = (
+        "Read this Tax Invoice / Invoice document (printed or scanned) and extract the fields strictly as JSON.\n"
+        "Rules:\n"
+        "- invoice_no: the Invoice No / رقم الفاتورة value as string (empty string if not found).\n"
+        "- invoice_date: the Invoice Date / تاريخ الفاتورة converted to YYYY-MM-DD (e.g. 05 Dec 2026 -> 2026-12-05; empty string if not found).\n"
+        "- project_name: the Project Name / اسم المشروع in English only (empty string if not found).\n"
+        "- items: array of {item_name, quantity, rate, vat_percent}.\n"
+        "  * Keep item_name in English ONLY (strip Arabic text, do NOT include row numbers or table headers).\n"
+        "  * rate must be the Unit Price excluding VAT.\n"
+        "  * vat_percent must be the VAT percentage (e.g. 15 for 15% VAT, 0 if VAT amount is 0).\n"
+        "Return ONLY valid JSON with keys: invoice_no, invoice_date, project_name, items."
+    )
+    body = {
+        "contents": [
+            {
+                "parts": [
+                    {"text": prompt},
+                    {
+                        "inline_data": {
+                            "mime_type": mime_type,
+                            "data": base64.b64encode(file_bytes).decode("ascii"),
+                        }
+                    },
+                ]
+            }
+        ],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.1,
+        },
+    }
+    try:
+        text_out = ""
+        payload_bytes = json.dumps(body).encode("utf-8")
+        for model_name in (
+            "gemini-3-flash-preview",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-flash-lite-latest",
+            "gemini-2.5-flash-lite",
+        ):
+            try:
+                req = urllib.request.Request(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                    data=payload_bytes,
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": api_key,
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    resp_json = json.loads(resp.read().decode("utf-8"))
+                text_out = resp_json["candidates"][0]["content"]["parts"][0]["text"]
+                if text_out:
+                    break
+            except Exception:
+                continue
+        if not text_out:
+            return None
+        parsed = json.loads(text_out)
+        if not isinstance(parsed, dict):
+            return None
+
+        raw_dt = str(parsed.get("invoice_date") or "").strip()
+        if raw_dt and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_dt):
+            raw_dt = _parse_raw_date_str(raw_dt)
+
+        items = []
+        for it in (parsed.get("items") or []):
+            if not isinstance(it, dict):
+                continue
+            name = _strip_arabic_text(str(it.get("item_name") or ""))
+            qty = _parse_num(it.get("quantity"))
+            rate = _parse_num(it.get("rate"))
+            raw_vp = it.get("vat_percent")
+            vat_pct = _parse_num(raw_vp) if raw_vp not in (None, "") else 15.0
+            if name and qty > 0:
+                base = round(qty * rate, 2)
+                vat_amt = round(base * (vat_pct / 100.0), 2)
+                amt = round(base + vat_amt, 2)
+                items.append({
+                    "item_no": "",
+                    "item_name": name,
+                    "quantity": qty,
+                    "rate": rate,
+                    "vat_percent": vat_pct,
+                    "vat_amount": vat_amt,
+                    "amount": amt,
+                })
+        _resolve_item_codes(cur, items)
+        return {
+            "invoice_no": str(parsed.get("invoice_no") or "").strip(),
+            "invoice_date": raw_dt,
+            "project_name": _strip_arabic_text(str(parsed.get("project_name") or "")),
+            "items": items,
+        }
+    except Exception:
+        return None
+
+
 @router.post("/parse-doc")
 def parse_uploaded_doc(
     payload: ParseUploadedDocRequest,
@@ -1725,17 +2067,39 @@ def parse_uploaded_doc(
                 **dn_meta,
                 "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
             }
+        if (payload.doc_type or "").strip().lower() == "invoice":
+            ai_res = _extract_invoice_with_gemini(content, payload.filename or "", cur)
+            if ai_res is not None:
+                items = ai_res["items"]
+                return {
+                    "success": True,
+                    **ai_res,
+                    "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+                }
+            doc_text = _extract_doc_text_fast(content, payload.filename or "")
+            items = _parse_document_items_bytes(content, payload.filename or "", cur, pre_text=doc_text)
+            inv_meta = _extract_invoice_meta_bytes(content, payload.filename or "", pre_text=doc_text)
+            return {
+                "success": True,
+                "items": items,
+                **inv_meta,
+                "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+            }
         doc_text = _extract_doc_text_fast(content, payload.filename or "")
         items = _parse_document_items_bytes(content, payload.filename or "", cur, pre_text=doc_text)
+        quote_no = _extract_quote_no_bytes(content, payload.filename or "", pre_text=doc_text)
         quote_date = _extract_quote_date_bytes(content, payload.filename or "", pre_text=doc_text)
         quote_expiry_date = _extract_quote_expiry_date_bytes(
             content, payload.filename or "", pre_text=doc_text, quote_date=quote_date
         )
+        inv_meta = _extract_invoice_meta_bytes(content, payload.filename or "", pre_text=doc_text)
         return {
             "success": True,
             "items": items,
+            "quote_no": quote_no,
             "quote_date": quote_date,
             "quote_expiry_date": quote_expiry_date,
+            **inv_meta,
             "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
         }
     finally:
@@ -1751,12 +2115,16 @@ def parse_stored_doc(
     user: dict = Depends(get_current_user),
 ):
     upload_root = os.path.realpath(os.path.join(PUBLIC_ROOT, "uploads", "Material_Shifting"))
-    safe_name = os.path.basename((payload.filename or "").strip())
-    if not safe_name:
+    target_path = _resolve_safe_ms_file(upload_root, payload.filename or "")
+    if not target_path:
         raise HTTPException(status_code=400, detail="Filename is required.")
-    target_path = os.path.realpath(os.path.join(upload_root, safe_name))
-    if not target_path.startswith(upload_root + os.sep) or not os.path.isfile(target_path):
-        raise HTTPException(status_code=404, detail="Stored file not found.")
+    if not os.path.isfile(target_path):
+        fallback_path = _resolve_safe_ms_file(upload_root, os.path.basename(payload.filename or ""))
+        if fallback_path and os.path.isfile(fallback_path):
+            target_path = fallback_path
+        else:
+            raise HTTPException(status_code=404, detail="Stored file not found.")
+    safe_name = os.path.basename(target_path)
 
     with open(target_path, "rb") as f:
         content = f.read()
@@ -1784,17 +2152,39 @@ def parse_stored_doc(
                 **dn_meta,
                 "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
             }
+        if (payload.doc_type or "").strip().lower() == "invoice":
+            ai_res = _extract_invoice_with_gemini(content, safe_name, cur)
+            if ai_res is not None:
+                items = ai_res["items"]
+                return {
+                    "success": True,
+                    **ai_res,
+                    "message": f"Extracted {len(items)} item(s) via AI Vision." if items else "No tabular items detected; you can add/edit rows manually.",
+                }
+            doc_text = _extract_doc_text_fast(content, safe_name)
+            items = _parse_document_items_bytes(content, safe_name, cur, pre_text=doc_text)
+            inv_meta = _extract_invoice_meta_bytes(content, safe_name, pre_text=doc_text)
+            return {
+                "success": True,
+                "items": items,
+                **inv_meta,
+                "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
+            }
         doc_text = _extract_doc_text_fast(content, safe_name)
         items = _parse_document_items_bytes(content, safe_name, cur, pre_text=doc_text)
+        quote_no = _extract_quote_no_bytes(content, safe_name, pre_text=doc_text)
         quote_date = _extract_quote_date_bytes(content, safe_name, pre_text=doc_text)
         quote_expiry_date = _extract_quote_expiry_date_bytes(
             content, safe_name, pre_text=doc_text, quote_date=quote_date
         )
+        inv_meta = _extract_invoice_meta_bytes(content, safe_name, pre_text=doc_text)
         return {
             "success": True,
             "items": items,
+            "quote_no": quote_no,
             "quote_date": quote_date,
             "quote_expiry_date": quote_expiry_date,
+            **inv_meta,
             "message": f"Extracted {len(items)} item(s)." if items else "No tabular items detected automatically; you can add/edit rows manually.",
         }
     finally:
@@ -1889,6 +2279,7 @@ def create_entry(payload: EntryPayload, user: dict = Depends(get_current_user)):
             ),
         )
         entry = cur.fetchone()
+        entry = _organize_entry_files(cur, entry["id"], entry)
         conn.commit()
         return {"success": True, "entry": entry}
     finally:
@@ -1907,12 +2298,19 @@ def update_entry(entry_id: int, payload: EntryPayload, user: dict = Depends(get_
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute(
+            "SELECT po_file, quote_file, delivery_note_file, rfq_docs, pos_data, deliveries_data, delivery_notes_data, purchase_bills FROM material_shifting_entries WHERE id = %s",
+            (entry_id,),
+        )
+        prev_row = cur.fetchone()
+        if not prev_row:
+            raise HTTPException(status_code=404, detail="Entry not found.")
+        cur.execute(
             """
             UPDATE material_shifting_entries
             SET client_id = %s,
-                po_no = %s, po_file = COALESCE(%s, po_file), po_items = %s::jsonb, po_total_rate = %s, po_total_vat = %s, po_total_amount = %s,
-                quote_no = %s, quote_file = COALESCE(%s, quote_file), quotation_items = %s::jsonb, quotation_total_rate = %s, quotation_total_vat = %s, quotation_total_amount = %s,
-                delivery_note_no = %s, delivery_date = %s, delivery_location = %s, delivery_note_file = COALESCE(%s, delivery_note_file),
+                po_no = %s, po_file = %s, po_items = %s::jsonb, po_total_rate = %s, po_total_vat = %s, po_total_amount = %s,
+                quote_no = %s, quote_file = %s, quotation_items = %s::jsonb, quotation_total_rate = %s, quotation_total_vat = %s, quotation_total_amount = %s,
+                delivery_note_no = %s, delivery_date = %s, delivery_location = %s, delivery_note_file = %s,
                 delivery_items = %s::jsonb, delivery_total_rate = %s, delivery_total_vat = %s, delivery_total_amount = %s,
                 other_expenses = %s::jsonb, other_exp_total_amount = %s,
                 payment_gap_days = %s, payment_date = %s, payment_status = %s, amount_received = %s,
@@ -1970,7 +2368,36 @@ def update_entry(entry_id: int, payload: EntryPayload, user: dict = Depends(get_
         entry = cur.fetchone()
         if not entry:
             raise HTTPException(status_code=404, detail="Entry not found.")
+        entry = _organize_entry_files(cur, entry["id"], entry)
         conn.commit()
+
+        old_files = set()
+        for col in ("po_file", "quote_file", "delivery_note_file"):
+            if prev_row.get(col):
+                old_files.add(prev_row[col])
+        for arr_col in ("rfq_docs", "pos_data", "deliveries_data", "delivery_notes_data", "purchase_bills"):
+            for item in (prev_row.get(arr_col) or []):
+                if isinstance(item, dict) and item.get("file_name"):
+                    old_files.add(item["file_name"])
+
+        new_files = set()
+        for col in ("po_file", "quote_file", "delivery_note_file"):
+            if entry.get(col):
+                new_files.add(entry[col])
+        for arr_col in ("rfq_docs", "pos_data", "deliveries_data", "delivery_notes_data", "purchase_bills"):
+            for item in (entry.get(arr_col) or []):
+                if isinstance(item, dict) and item.get("file_name"):
+                    new_files.add(item["file_name"])
+
+        upload_root = os.path.realpath(os.path.join(PUBLIC_ROOT, "uploads", "Material_Shifting"))
+        for fname in old_files - new_files:
+            target = _resolve_safe_ms_file(upload_root, str(fname))
+            if target and os.path.isfile(target):
+                try:
+                    os.unlink(target)
+                except Exception:
+                    pass
+
         return {"success": True, "entry": entry}
     finally:
         if cur:
@@ -2019,8 +2446,8 @@ def delete_entry(
                 if isinstance(item, dict) and item.get("file_name"):
                     files_to_remove.add(item["file_name"])
         for fname in files_to_remove:
-            target = os.path.realpath(os.path.join(upload_root, os.path.basename(str(fname))))
-            if target.startswith(upload_root + os.sep) and os.path.isfile(target):
+            target = _resolve_safe_ms_file(upload_root, str(fname))
+            if target and os.path.isfile(target):
                 try:
                     os.unlink(target)
                 except Exception:
@@ -2054,7 +2481,7 @@ def export_entries(user: dict = Depends(get_current_user)):
             "Client ID", "Client Name", "RFQ No", "Quotation Date", "Quotation Expiry Date", "RFQ Docs", "RFQ Amount",
             "PO No", "PO Date", "Prepared By", "Email ID", "PO Docs", "PO Amount",
             "Delivery Note No", "Delivery Date", "Prepared By", "Received By", "Delivery Note Docs",
-            "Invoice No", "Invoice Date", "Location", "Invoice Docs", "Invoice Amount",
+            "Invoice No", "Invoice Date", "Project Name", "Invoice Docs", "Invoice Amount",
             "Gap (Days)", "Payment Date", "Remaining Gap", "Payment Status",
             "Advance Received", "Payment Received", "Total Received", "Remaining Balance",
             "Purchase Cost", "Transportation", "Fuel", "Other Exp", "Total Cost", "Profit / Loss"
