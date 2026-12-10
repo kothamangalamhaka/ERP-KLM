@@ -104,6 +104,38 @@ def get_aks_data():
         """)
         site_logs = cur.fetchall()
 
+        own_eq_map = {}
+        owner_logs_by_plate = {}
+        try:
+            cur.execute("""
+                SELECT UPPER(TRIM(plate_no)) AS plate_key,
+                       COALESCE(vehicle_type, '') AS vehicle_type,
+                       COALESCE(vehicle_owner, '') AS vehicle_owner
+                FROM we1_own_eq_master
+                WHERE plate_no IS NOT NULL;
+            """)
+            for r in cur.fetchall():
+                own_eq_map[r["plate_key"]] = r
+
+            cur.execute("""
+                SELECT UPPER(TRIM(plate_no)) AS plate_key,
+                       COALESCE(owner_name, '') AS owner_name,
+                       start_date,
+                       end_date
+                FROM we1_owner_log
+                WHERE plate_no IS NOT NULL
+                ORDER BY COALESCE(start_date, '1970-01-01'::date) ASC, id ASC;
+            """)
+            for r in cur.fetchall():
+                pk = r["plate_key"]
+                owner_logs_by_plate.setdefault(pk, []).append({
+                    "owner_name": (r["owner_name"] or "").strip(),
+                    "start_date": r["start_date"].isoformat() if r["start_date"] else None,
+                    "end_date": r["end_date"].isoformat() if r["end_date"] else None,
+                })
+        except Exception:
+            pass
+
         cur.execute("""
             SELECT 
                 equipment_id, year, month, 
@@ -300,9 +332,25 @@ def get_aks_data():
                     "tor": round(tor_val, 2)
                 })
 
+            p_key = (eq.get("plate_no") or "").strip().upper()
+            own_eq = own_eq_map.get(p_key)
+            mapped_asset_type = eq.get("asset_type", "")
+            default_owner = eq.get("owner_name", "")
+            if own_eq:
+                vt = (own_eq.get("vehicle_type") or "").strip().lower()
+                if "dyna" in vt:
+                    mapped_asset_type = "Dyna"
+                elif any(k in vt for k in ("dump truck", "flatbed", "flat bed", "water tanker", "tanker", "head", "trailer", "tractor")):
+                    mapped_asset_type = "Head"
+                if (own_eq.get("vehicle_owner") or "").strip():
+                    default_owner = own_eq["vehicle_owner"].strip()
+
             net_off_site_mtc = max(0.0, calculated_off_site_mtc - float(eq.get("off_site_insurance") or 0))
             records.append({
                 **eq,
+                "asset_type": mapped_asset_type,
+                "default_owner_name": default_owner,
+                "owner_logs": owner_logs_by_plate.get(p_key, []),
                 "off_site_mtc": round(net_off_site_mtc, 2),
                 "months_data": month_columns_data
             })
@@ -467,7 +515,29 @@ def export_aks_excel(
                 ws.cell(row=curr_row, column=2, value=item.get("asset_type") or "").alignment = center_align
                 ws.cell(row=curr_row, column=3, value=item.get("model") or "").alignment = center_align
                 ws.cell(row=curr_row, column=4, value=item.get("make") or "").alignment = center_align
-                ws.cell(row=curr_row, column=5, value=item.get("owner_name") or "").alignment = center_align
+                excel_owner = (item.get("default_owner_name") or item.get("owner_name") or "").strip()
+                o_logs = item.get("owner_logs") or []
+                if sheet_timeline and o_logs:
+                    p_start = date(sheet_timeline[0]["year"], sheet_timeline[0]["month"], 1)
+                    _, p_last = calendar.monthrange(sheet_timeline[-1]["year"], sheet_timeline[-1]["month"])
+                    p_end = date(sheet_timeline[-1]["year"], sheet_timeline[-1]["month"], p_last)
+                    matched_owners = []
+                    seen_owners = set()
+                    for ol in o_logs:
+                        oname = (ol.get("owner_name") or "").strip()
+                        if not oname:
+                            continue
+                        st = datetime.strptime(ol["start_date"], "%Y-%m-%d").date() if ol.get("start_date") else None
+                        en = datetime.strptime(ol["end_date"], "%Y-%m-%d").date() if ol.get("end_date") else None
+                        if (not st or st <= p_end) and (not en or en >= p_start):
+                            if oname.lower() not in seen_owners:
+                                seen_owners.add(oname.lower())
+                                matched_owners.append(oname)
+                    if len(matched_owners) == 1:
+                        excel_owner = matched_owners[0]
+                    elif len(matched_owners) >= 2:
+                        excel_owner = "\n".join(f"{i + 1}. {o}" for i, o in enumerate(matched_owners))
+                ws.cell(row=curr_row, column=5, value=excel_owner).alignment = center_align
                 ws.cell(row=curr_row, column=6, value=item.get("plate_no") or "").alignment = center_align
 
                 c_date = ws.cell(row=curr_row, column=7, value=p_date_obj)
