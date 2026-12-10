@@ -366,93 +366,173 @@ def get_aks_data():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-def parse_istimara_with_gemini(img_bytes: bytes, mime_type: str, existing_makers: List[str]) -> dict:
-    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
-    if not api_key:
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured in .env")
+def _extract_json_obj(text_out: str) -> dict:
+    import re
+    cleaned = text_out.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE | re.DOTALL).strip()
+    m = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+    if m:
+        cleaned = m.group(0)
+    return json.loads(cleaned)
+
+def parse_single_istimara(img_bytes: bytes, mime_type: str, existing_makers: List[str]) -> dict:
+    import time
+    import urllib.error
 
     makers_hint = ", ".join(existing_makers[:60]) if existing_makers else "Mercedes, Volvo, MAN, Isuzu, Scania, Hino"
     prompt = (
         "Extract vehicle details from this Saudi Vehicle Registration (Istimara / رخصة سير) image.\n"
         "Return ONLY valid JSON with exact keys: "
-        "{\"plate_no\": string or null, \"model\": string or null, \"make\": string or null}.\n"
-        "- plate_no: English plate number from رقم اللوحة with digits first then 3 letters joined without spaces between letters (example: \"4495 XRA\", \"5645 JAA\").\n"
-        "- model: 4-digit manufacturing year from سنة الصنع converted to Western digits (example: ٢ -> 2, ٠ -> 0, ١ -> 1, ٨ -> 8, so ٢٠١٨ becomes \"2018\").\n"
-        f"- make: Short English brand/maker name only from ماركة (e.g. مرسيدس -> Mercedes, فولفو -> Volvo, ايسوزو -> Isuzu, مان -> MAN, سكانيا -> Scania; never include model/series like Benz or Actros). Prefer exact spelling from this list if it matches: [{makers_hint}]."
+        '{"plate_no": string or null, "model": string or null, "make": string or null}.\n'
+        '- plate_no: English plate number from رقم اللوحة with digits first then 3 letters joined without spaces (example: "4495 XRA", "5645 JAA").\n'
+        '- model: 4-digit manufacturing year from سنة الصنع converted to Western digits (example: ٢٠١٨ becomes "2018").\n'
+        f"- make: Short English brand/maker name only from ماركة (e.g. مرسيدس -> Mercedes, فولفو -> Volvo, ايسوزو -> Isuzu, مان -> MAN, سكانيا -> Scania). Prefer exact spelling from: [{makers_hint}]."
     )
-    body = {
-        "contents": [
-            {
-                "parts": [
-                    {"text": prompt},
-                    {
-                        "inline_data": {
-                            "mime_type": mime_type or "image/jpeg",
-                            "data": base64.b64encode(img_bytes).decode("ascii"),
-                        }
-                    },
-                ]
-            }
-        ],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "temperature": 0.1,
-        },
-    }
-    payload_bytes = json.dumps(body).encode("utf-8")
-    last_err = None
-    for model_name in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview"):
+    b64_str = base64.b64encode(img_bytes).decode("ascii")
+    errors = []
+
+    # 1. Try Groq Free Vision first (Fastest ~0.5-1s) if GROQ_API_KEY is set
+    groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
+    if groq_key:
         try:
+            g_body = json.dumps({
+                "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+                "messages": [{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{b64_str}"}},
+                    ],
+                }],
+                "temperature": 0.1,
+            }).encode("utf-8")
+            groq_url = "https" + "://api.groq.com/openai/v1/chat/completions"
             req = urllib.request.Request(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
-                data=payload_bytes,
-                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                groq_url,
+                data=g_body,
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {groq_key}", "User-Agent": "Mozilla/5.0"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                resp_json = json.loads(resp.read().decode("utf-8"))
-            text_out = (
-                resp_json.get("candidates", [{}])[0]
-                .get("content", {})
-                .get("parts", [{}])[0]
-                .get("text", "")
-            ).strip()
-            if not text_out:
-                continue
-            parsed = json.loads(text_out)
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                rj = json.loads(resp.read().decode("utf-8"))
+            parsed = _extract_json_obj(rj["choices"][0]["message"]["content"])
             return {
+                "success": True,
                 "plate_no": (parsed.get("plate_no") or "").strip(),
                 "model": (str(parsed.get("model") or "")).strip(),
                 "make": (parsed.get("make") or "").strip(),
             }
+        except urllib.error.HTTPError as e:
+            errors.append(f"Groq HTTP {e.code}: {e.read().decode('utf-8', 'ignore')[:100]}")
         except Exception as e:
-            last_err = str(e)
-            continue
-    raise HTTPException(status_code=502, detail=f"Gemini could not parse Istimara: {last_err or 'Unknown error'}")
+            errors.append(f"Groq: {str(e)[:100]}")
+
+    # 2. Try OpenRouter Free Qwen2.5-VL (Backup) if OPENROUTER_API_KEY is set
+    or_key = (os.getenv("OPENROUTER_API_KEY") or "").strip()
+    if or_key:
+        try:
+            or_body = json.dumps({
+                "model": "openrouter/free",
+                "messages": [{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{b64_str}"}},
+                    ],
+                }],
+                "temperature": 0.1,
+            }).encode("utf-8")
+            or_url = "https" + "://openrouter.ai/api/v1/chat/completions"
+            req = urllib.request.Request(
+                or_url,
+                data=or_body,
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {or_key}", "User-Agent": "Mozilla/5.0"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                rj = json.loads(resp.read().decode("utf-8"))
+            parsed = _extract_json_obj(rj["choices"][0]["message"]["content"])
+            return {
+                "success": True,
+                "plate_no": (parsed.get("plate_no") or "").strip(),
+                "model": (str(parsed.get("model") or "")).strip(),
+                "make": (parsed.get("make") or "").strip(),
+            }
+        except urllib.error.HTTPError as e:
+            errors.append(f"Qwen/OR HTTP {e.code}: {e.read().decode('utf-8', 'ignore')[:100]}")
+        except Exception as e:
+            errors.append(f"Qwen/OR: {str(e)[:100]}")
+
+    # 3. Try Gemini
+    gemini_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if gemini_key:
+        gem_body = json.dumps({
+            "contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime_type or "image/jpeg", "data": b64_str}}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+        }).encode("utf-8")
+        for model_name in ("gemini-3-flash-preview", "gemini-2.5-flash-lite"):
+            try:
+                gem_url = "https" + "://generativelanguage.googleapis.com/v1beta/models/" + model_name + ":generateContent"
+                req = urllib.request.Request(
+                    gem_url,
+                    data=gem_body,
+                    headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    rj = json.loads(resp.read().decode("utf-8"))
+                txt = (rj.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")).strip()
+                if not txt:
+                    continue
+                parsed = _extract_json_obj(txt)
+                return {
+                    "success": True,
+                    "plate_no": (parsed.get("plate_no") or "").strip(),
+                    "model": (str(parsed.get("model") or "")).strip(),
+                    "make": (parsed.get("make") or "").strip(),
+                }
+            except urllib.error.HTTPError as e:
+                err_txt = e.read().decode("utf-8", "ignore")[:120]
+                errors.append(f"{model_name} HTTP {e.code}: {err_txt}")
+            except Exception as e:
+                errors.append(f"{model_name}: {str(e)[:100]}")
+    else:
+        errors.append("No API key configured")
+
+    return {"success": False, "plate_no": "", "model": "", "make": "", "error": " | ".join(errors)}
+
+class IstimaraImageItem(BaseModel):
+    filename: str
+    image_data: str
 
 class IstimaraParsePayload(BaseModel):
-    image_data: str
+    images: List[IstimaraImageItem]
     existing_makers: Optional[List[str]] = []
 
 @router.post("/parse-istimara")
-async def parse_istimara(payload: IstimaraParsePayload):
-    raw = (payload.image_data or "").strip()
-    mime_type = "image/jpeg"
-    if "," in raw and raw.startswith("data:"):
-        header, b64_part = raw.split(",", 1)
-        if ";" in header:
-            mime_type = header.split(":", 1)[1].split(";", 1)[0] or "image/jpeg"
-    else:
-        b64_part = raw
-    try:
-        img_bytes = base64.b64decode(b64_part, validate=True)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid base64 image data")
-    if not img_bytes:
-        raise HTTPException(status_code=400, detail="Empty image file")
+def parse_istimara(payload: IstimaraParsePayload):
     makers_list = [m.strip() for m in (payload.existing_makers or []) if m and m.strip()]
-    result = parse_istimara_with_gemini(img_bytes, mime_type, makers_list)
-    return {"success": True, **result}
+    results = []
+    for item in payload.images:
+        raw = (item.image_data or "").strip()
+        mime_type = "image/jpeg"
+        if "," in raw and raw.startswith("data:"):
+            header, b64_part = raw.split(",", 1)
+            if ";" in header:
+                mime_type = header.split(":", 1)[1].split(";", 1)[0] or "image/jpeg"
+        else:
+            b64_part = raw
+        try:
+            img_bytes = base64.b64decode(b64_part, validate=True)
+        except Exception:
+            img_bytes = b""
+        if not img_bytes:
+            results.append({"filename": item.filename, "success": False, "plate_no": "", "model": "", "make": "", "error": "Empty image"})
+            continue
+        res = parse_single_istimara(img_bytes, mime_type, makers_list)
+        results.append({"filename": item.filename, **res})
+    return {"success": True, "results": results}
 
 @router.post("/save")
 def save_aks_data(payload: AKSSavePayload):
