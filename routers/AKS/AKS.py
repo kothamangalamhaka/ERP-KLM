@@ -167,6 +167,8 @@ def get_aks_data():
         otc_map = {}
         toc_map = {}
         rev_map = {}
+        sal_map = {}
+        other_exp_map = {}
         all_logged_months = set()
         for ml in maint_logs:
             k = f"{ml['equipment_id']}_{ml['year']}_{ml['month']}"
@@ -202,16 +204,16 @@ def get_aks_data():
                 is_single_non_we1 = (len(active_comps) == 1 and "We1" not in active_comps)
                 kaf = round(rev * 0.03, 1) if (is_single_non_we1 and rev > 0) else 0.0
             net_sal = float(ml["basic_salary"]) + float(ml["overtime"]) + float(ml["allowance"]) - float(ml["penalty"])
-            tot_otc = (
-                net_sal + float(ml["santook_rent"]) +
-                float(ml["debit"]) + float(ml["pwas"]) + float(ml["other_expense"])
-            )
+            other_exp_val = float(ml["debit"]) + float(ml["pwas"]) + float(ml["other_expense"])
+            tot_otc = net_sal + float(ml["santook_rent"]) + other_exp_val
             # TOC = Commission paid (Kafil + Owner). Investor commission is omitted from this screen.
             tot_toc = kaf + float(ml["owner_comm"])
+            sal_map[k] = net_sal
+            other_exp_map[k] = other_exp_val
             otc_map[k] = tot_otc
             toc_map[k] = tot_toc
 
-            if m_cost > 0 or tot_otc > 0 or tot_toc > 0 or rev > 0:
+            if m_cost > 0 or tot_otc > 0 or tot_toc > 0 or rev > 0 or net_sal != 0 or other_exp_val != 0:
                 all_logged_months.add((ml["year"], ml["month"]))
 
         # Build dynamic month timeline starting from earliest site/expense log up to current month
@@ -326,13 +328,17 @@ def get_aks_data():
                 otc_val = otc_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
                 toc_val = toc_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
                 tor_val = rev_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
+                sal_val = sal_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
+                other_exp_val = other_exp_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
 
                 month_columns_data.append({
                     "site": site_display,
                     "mtc": round(mtc_val, 2),
                     "otc": round(otc_val, 2),
                     "toc": round(toc_val, 2),
-                    "tor": round(tor_val, 2)
+                    "tor": round(tor_val, 2),
+                    "salary": round(sal_val, 2),
+                    "other_expense": round(other_exp_val, 2)
                 })
 
             p_key = (eq.get("plate_no") or "").strip().upper()
