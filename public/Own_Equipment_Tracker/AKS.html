@@ -587,6 +587,26 @@
         background: rgba(56, 189, 248, 0.2);
         color: #ffffff;
       }
+      #istimaraConfirmModal input,
+      #istimaraConfirmModal select {
+        background: rgba(6, 12, 26, 0.9) !important;
+        border: 1px solid rgba(148, 163, 184, 0.35) !important;
+        color: #f8fafc !important;
+        border-radius: 6px !important;
+        outline: none;
+      }
+      #istimaraConfirmModal input:focus,
+      #istimaraConfirmModal select:focus {
+        border-color: #38bdf8 !important;
+      }
+      #istimaraConfirmModal table th,
+      #istimaraConfirmModal table td {
+        border-color: rgba(148, 163, 184, 0.2) !important;
+        color: #f8fafc;
+      }
+      #istimaraConfirmModal table tbody tr:hover {
+        background: rgba(56, 189, 248, 0.08) !important;
+      }
     </style>
   </head>
   <body>
@@ -640,6 +660,22 @@
           >
             🛠️ Edit Asset
           </button>
+          <button
+            id="btnScanIstimara"
+            class="btn"
+            style="background: #0284c7; color: white"
+            onclick="document.getElementById('istimaraFileInput').click()"
+          >
+            📄 Scan Istimara
+          </button>
+          <input
+            type="file"
+            id="istimaraFileInput"
+            accept="image/*"
+            multiple
+            style="display: none"
+            onchange="handleIstimaraUpload(event)"
+          />
           <button
             class="btn"
             style="background: #1e7e34; color: white"
@@ -1560,6 +1596,63 @@
               Save Details
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Istimara Multi-Scan Confirmation Modal -->
+    <div
+      id="istimaraConfirmModal"
+      class="modal-overlay"
+      style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        z-index: 10005;
+        justify-content: center;
+        align-items: center;
+      "
+    >
+      <div
+        class="modal-box-large"
+        style="
+          width: min(96vw, 960px);
+          max-height: 88vh;
+          display: flex;
+          flex-direction: column;
+          padding: 20px;
+          border-radius: 12px;
+        "
+      >
+        <h4 style="margin: 0 0 12px 0; color: #38bdf8">
+          📄 Istimara Scan Results — Review &amp; Update
+        </h4>
+        <datalist id="istimaraMakeDatalist"></datalist>
+        <div style="overflow: auto; max-height: 64vh; margin-bottom: 14px">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px">
+            <thead>
+              <tr>
+                <th style="padding: 8px; text-align: left">Plate No</th>
+                <th style="padding: 8px; text-align: center">Current Maker</th>
+                <th style="padding: 8px; text-align: center">Current Model</th>
+                <th style="padding: 8px; text-align: left">New Maker</th>
+                <th style="padding: 8px; text-align: left">New Model</th>
+                <th style="padding: 8px; text-align: center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="istimaraResultsBody"></tbody>
+          </table>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <button
+            type="button"
+            class="btn"
+            style="background: #e2e8f0; color: #334155"
+            onclick="closeModal('istimaraConfirmModal')"
+          >
+            Close
+          </button>
         </div>
       </div>
     </div>
@@ -3041,6 +3134,194 @@
             showToast("Save failed", "error");
           }
         } catch (e) {
+          showToast("Server error during save", "error");
+        }
+      }
+
+      function normalizePlateKey(p) {
+        return String(p || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      }
+
+      function fileToBase64DataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Failed to read file"));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function handleIstimaraUpload(event) {
+        const files = Array.from(event.target.files || []);
+        event.target.value = "";
+        if (!files.length) return;
+
+        const btn = document.getElementById("btnScanIstimara");
+        const prevText = btn ? btn.innerHTML : "";
+        const makersList = getUniqueMakersFromUI();
+
+        const dl = document.getElementById("istimaraMakeDatalist");
+        dl.innerHTML = "";
+        makersList.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m;
+          dl.appendChild(opt);
+        });
+
+        const tbody = document.getElementById("istimaraResultsBody");
+        tbody.innerHTML = "";
+
+        let completed = 0;
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `⏳ Scanning 0/${files.length}...`;
+        }
+
+        try {
+          const results = await Promise.all(
+            files.map(async (file) => {
+              try {
+                const imageData = await fileToBase64DataUrl(file);
+                const res = await fetch("/py/aks/parse-istimara", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    image_data: imageData,
+                    existing_makers: makersList,
+                  }),
+                });
+                const data = await res.json();
+                completed++;
+                if (btn) btn.innerHTML = `⏳ Scanning ${completed}/${files.length}...`;
+                return { fileName: file.name, ok: res.ok && data.success, data };
+              } catch (e) {
+                completed++;
+                if (btn) btn.innerHTML = `⏳ Scanning ${completed}/${files.length}...`;
+                return { fileName: file.name, ok: false, data: {} };
+              }
+            })
+          );
+
+          results.forEach((r, rowIdx) => {
+            const tr = document.createElement("tr");
+            const detectedPlate = r.ok ? (r.data.plate_no || "") : "";
+            const normDetected = normalizePlateKey(detectedPlate);
+            const matchedItem = normDetected
+              ? rawData.find((x) => normalizePlateKey(x.plate_no) === normDetected)
+              : null;
+
+            const selOptions = ['<option value="">-- Select Plate --</option>']
+              .concat(
+                rawData.map(
+                  (item) =>
+                    `<option value="${item.id}" ${
+                      matchedItem && item.id === matchedItem.id ? "selected" : ""
+                    }>${item.plate_no || "ID: " + item.id}</option>`
+                )
+              )
+              .join("");
+
+            tr.innerHTML = `
+              <td style="padding: 6px; text-align: left; min-width: 155px;">
+                <select id="istimara_plate_${rowIdx}" onchange="onIstimaraRowPlateChange(${rowIdx})" style="width: 100%; padding: 6px; font-size: 12px;">
+                  ${selOptions}
+                </select>
+                <div style="font-size: 10.5px; color: #94a3b8; margin-top: 3px;">
+                  ${r.ok ? `Scanned: ${detectedPlate || "N/A"}` : `Failed: ${r.fileName}`}
+                </div>
+              </td>
+              <td id="istimara_cur_make_${rowIdx}" style="padding: 6px; text-align: center; color: #cbd5e1;">
+                ${matchedItem ? (matchedItem.make || "-") : "-"}
+              </td>
+              <td id="istimara_cur_model_${rowIdx}" style="padding: 6px; text-align: center; color: #cbd5e1;">
+                ${matchedItem ? (matchedItem.model || "-") : "-"}
+              </td>
+              <td style="padding: 6px;">
+                <input type="text" id="istimara_new_make_${rowIdx}" list="istimaraMakeDatalist" value="${escapeOwnerHtml(r.data.make || "")}" style="width: 125px; padding: 6px; font-size: 12px;" />
+              </td>
+              <td style="padding: 6px;">
+                <input type="text" id="istimara_new_model_${rowIdx}" value="${escapeOwnerHtml(r.data.model || "")}" style="width: 90px; padding: 6px; font-size: 12px;" />
+              </td>
+              <td style="padding: 6px; text-align: center;">
+                <button type="button" id="istimara_btn_${rowIdx}" class="btn" style="background: #27ae60; color: white; padding: 5px 10px; font-size: 12px;" onclick="updateIstimaraRow(${rowIdx})">
+                  Update
+                </button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+
+          document.getElementById("istimaraConfirmModal").style.display = "flex";
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = prevText;
+          }
+        }
+      }
+
+      function onIstimaraRowPlateChange(rowIdx) {
+        const eqId = Number(document.getElementById(`istimara_plate_${rowIdx}`).value);
+        const item = rawData.find((x) => x.id === eqId);
+        document.getElementById(`istimara_cur_make_${rowIdx}`).innerText = item ? (item.make || "-") : "-";
+        document.getElementById(`istimara_cur_model_${rowIdx}`).innerText = item ? (item.model || "-") : "-";
+      }
+
+      async function updateIstimaraRow(rowIdx) {
+        const eqId = Number(document.getElementById(`istimara_plate_${rowIdx}`).value);
+        const aMake = document.getElementById(`istimara_new_make_${rowIdx}`).value.trim();
+        const aModel = document.getElementById(`istimara_new_model_${rowIdx}`).value.trim();
+        const btn = document.getElementById(`istimara_btn_${rowIdx}`);
+
+        if (!eqId) {
+          showToast("Please select a matching Plate No", "error");
+          return;
+        }
+
+        if (btn) {
+          btn.disabled = true;
+          btn.innerText = "Saving...";
+        }
+
+        const updates = [
+          { equipment_id: eqId, field: "model", value: aModel },
+          { equipment_id: eqId, field: "make", value: aMake },
+        ];
+
+        try {
+          const res = await fetch("/py/aks-summary/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ updates }),
+          });
+          const result = await res.json();
+          if (res.ok && result.success) {
+            const item = rawData.find((x) => x.id === eqId);
+            if (item) {
+              item.model = aModel;
+              item.make = aMake;
+            }
+            document.getElementById(`istimara_cur_make_${rowIdx}`).innerText = aMake || "-";
+            document.getElementById(`istimara_cur_model_${rowIdx}`).innerText = aModel || "-";
+            if (btn) {
+              btn.style.background = "#0284c7";
+              btn.innerText = "✅ Updated";
+              btn.disabled = false;
+            }
+            onRibbonYearChange();
+            showToast(`Updated ${item ? item.plate_no : "asset"}!`, "success");
+          } else {
+            if (btn) {
+              btn.disabled = false;
+              btn.innerText = "Update";
+            }
+            showToast("Save failed", "error");
+          }
+        } catch (e) {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerText = "Update";
+          }
           showToast("Server error during save", "error");
         }
       }

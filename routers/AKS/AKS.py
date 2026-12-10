@@ -1,5 +1,8 @@
 import os
 import io
+import json
+import base64
+import urllib.request
 import calendar
 from datetime import datetime, date
 from fastapi import APIRouter, HTTPException
@@ -362,6 +365,94 @@ def get_aks_data():
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+def parse_istimara_with_gemini(img_bytes: bytes, mime_type: str, existing_makers: List[str]) -> dict:
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured in .env")
+
+    makers_hint = ", ".join(existing_makers[:60]) if existing_makers else "Mercedes, Volvo, MAN, Isuzu, Scania, Hino"
+    prompt = (
+        "Extract vehicle details from this Saudi Vehicle Registration (Istimara / رخصة سير) image.\n"
+        "Return ONLY valid JSON with exact keys: "
+        "{\"plate_no\": string or null, \"model\": string or null, \"make\": string or null}.\n"
+        "- plate_no: English plate number from رقم اللوحة with digits first then 3 letters joined without spaces between letters (example: \"4495 XRA\", \"5645 JAA\").\n"
+        "- model: 4-digit manufacturing year from سنة الصنع converted to Western digits (example: ٢ -> 2, ٠ -> 0, ١ -> 1, ٨ -> 8, so ٢٠١٨ becomes \"2018\").\n"
+        f"- make: Short English brand/maker name only from ماركة (e.g. مرسيدس -> Mercedes, فولفو -> Volvo, ايسوزو -> Isuzu, مان -> MAN, سكانيا -> Scania; never include model/series like Benz or Actros). Prefer exact spelling from this list if it matches: [{makers_hint}]."
+    )
+    body = {
+        "contents": [
+            {
+                "parts": [
+                    {"text": prompt},
+                    {
+                        "inline_data": {
+                            "mime_type": mime_type or "image/jpeg",
+                            "data": base64.b64encode(img_bytes).decode("ascii"),
+                        }
+                    },
+                ]
+            }
+        ],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.1,
+        },
+    }
+    payload_bytes = json.dumps(body).encode("utf-8")
+    last_err = None
+    for model_name in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview"):
+        try:
+            req = urllib.request.Request(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                data=payload_bytes,
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+            text_out = (
+                resp_json.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [{}])[0]
+                .get("text", "")
+            ).strip()
+            if not text_out:
+                continue
+            parsed = json.loads(text_out)
+            return {
+                "plate_no": (parsed.get("plate_no") or "").strip(),
+                "model": (str(parsed.get("model") or "")).strip(),
+                "make": (parsed.get("make") or "").strip(),
+            }
+        except Exception as e:
+            last_err = str(e)
+            continue
+    raise HTTPException(status_code=502, detail=f"Gemini could not parse Istimara: {last_err or 'Unknown error'}")
+
+class IstimaraParsePayload(BaseModel):
+    image_data: str
+    existing_makers: Optional[List[str]] = []
+
+@router.post("/parse-istimara")
+async def parse_istimara(payload: IstimaraParsePayload):
+    raw = (payload.image_data or "").strip()
+    mime_type = "image/jpeg"
+    if "," in raw and raw.startswith("data:"):
+        header, b64_part = raw.split(",", 1)
+        if ";" in header:
+            mime_type = header.split(":", 1)[1].split(";", 1)[0] or "image/jpeg"
+    else:
+        b64_part = raw
+    try:
+        img_bytes = base64.b64decode(b64_part, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 image data")
+    if not img_bytes:
+        raise HTTPException(status_code=400, detail="Empty image file")
+    makers_list = [m.strip() for m in (payload.existing_makers or []) if m and m.strip()]
+    result = parse_istimara_with_gemini(img_bytes, mime_type, makers_list)
+    return {"success": True, **result}
 
 @router.post("/save")
 def save_aks_data(payload: AKSSavePayload):
