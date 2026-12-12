@@ -99,7 +99,7 @@ async def export_dashboard_excel():
         sl_no = 1
 
         for rec in records:
-            inv_id, inv_no, comp_name, cust_name, bill_month, inv_date, raw_payload = (
+            _inv_id, inv_no, comp_name, cust_name, bill_month, inv_date, raw_payload = (
                 rec
             )
 
@@ -107,7 +107,7 @@ async def export_dashboard_excel():
             if isinstance(raw_payload, str):
                 try:
                     payload = json.loads(raw_payload)
-                except Exception:
+                except (json.JSONDecodeError, TypeError, ValueError):
                     payload = {}
 
             manual_items = payload.get("manual_items") or []
@@ -182,7 +182,6 @@ async def export_dashboard_excel():
                 inv_total_sum += round(sub + vat, 2)
 
             inv_grand_total = round(inv_total_sum, 2)
-            is_first_line_of_bill = True
 
             for eq in equipments:
                 eq_seq = eq["seq"]
@@ -318,7 +317,7 @@ async def export_dashboard_excel():
             headers=headers_resp,
         )
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         if cur:

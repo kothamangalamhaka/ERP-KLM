@@ -52,7 +52,7 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
                 ORDER BY COALESCE(work_start_date, '1970-01-01') ASC, id ASC
             """)
             site_log_rows = cur.fetchall()
-        except Exception:
+        except psycopg2.Error:
             site_log_rows = []
 
         def norm_comp(raw_site):
@@ -258,9 +258,10 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
                 filtered_equipments = []
                 for eq in equipments:
                     p_date = eq[2]
-                    if p_date is not None:
-                        if p_date.year > y or (p_date.year == y and p_date.month > m):
-                            continue
+                    if p_date is not None and (
+                        p_date.year > y or (p_date.year == y and p_date.month > m)
+                    ):
+                        continue
                     filtered_equipments.append(eq)
 
                 # Data Rows (collect first to detect any decimals per column)
@@ -485,5 +486,5 @@ async def export_monthly_summary_excel(from_y: int, from_m: int, to_y: int, to_m
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={"Content-Disposition": f"attachment; filename={filename}"},
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=str(e))
