@@ -151,10 +151,19 @@ def export_combined_aks_excel(
             c_pcost = ws_eq.cell(row=curr_row, column=8, value=float(item.get("purchase_cost") or 0))
             c_pcost.alignment = center_align; c_pcost.number_format = '#,##0.00'
 
-            c_off_ins = ws_eq.cell(row=curr_row, column=9, value=float(item.get("off_site_insurance") or 0))
+            m_data_pre = item.get("months_data", [])
+            period_off_ins = 0.0
+            period_on_ins = 0.0
+            for tm_p in tab1_timeline:
+                o_idx = next((i for i, x in enumerate(aks_timeline) if x["year"] == tm_p["year"] and x["month"] == tm_p["month"]), -1)
+                if o_idx != -1 and o_idx < len(m_data_pre):
+                    period_off_ins += float(m_data_pre[o_idx].get("off_site_ins") or 0)
+                    period_on_ins += float(m_data_pre[o_idx].get("on_site_ins") or 0)
+
+            c_off_ins = ws_eq.cell(row=curr_row, column=9, value=round(period_off_ins, 2))
             c_off_ins.alignment = center_align; c_off_ins.number_format = '#,##0.00'
 
-            c_on_ins = ws_eq.cell(row=curr_row, column=10, value=float(item.get("on_site_insurance") or 0))
+            c_on_ins = ws_eq.cell(row=curr_row, column=10, value=round(period_on_ins, 2))
             c_on_ins.alignment = center_align; c_on_ins.number_format = '#,##0.00'
 
             c_offmtc = ws_eq.cell(row=curr_row, column=11, value=float(item.get("off_site_mtc") or 0))

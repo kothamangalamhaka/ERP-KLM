@@ -90,7 +90,8 @@ def get_aks_summary_data():
         cur.execute("""
             SELECT 
                 equipment_id, year, month, 
-                COALESCE(maintenance_cost, 0) AS maintenance_cost
+                COALESCE(maintenance_cost, 0) AS maintenance_cost,
+                COALESCE(insurance, 0) AS insurance
             FROM equipment_monthly_logs;
         """)
         maint_logs = cur.fetchall()
@@ -99,12 +100,15 @@ def get_aks_summary_data():
         conn.close()
 
         maint_map = {}
+        ins_eq_map = {}
         all_logged_months = set()
         for ml in maint_logs:
             k = f"{ml['equipment_id']}_{ml['year']}_{ml['month']}"
             m_cost = float(ml["maintenance_cost"])
+            ins_cost = float(ml.get("insurance") or 0)
             maint_map[k] = m_cost
-            if m_cost > 0:
+            ins_eq_map[ml["equipment_id"]] = ins_eq_map.get(ml["equipment_id"], 0.0) + ins_cost
+            if m_cost > 0 or ins_cost > 0:
                 all_logged_months.add((ml["year"], ml["month"]))
 
         for s in site_logs:
@@ -202,8 +206,8 @@ def get_aks_summary_data():
                     else:
                         on_site_maint_map[f"{yr}_{mn}"] = on_site_maint_map.get(f"{yr}_{mn}", 0.0) + daily_cost
 
-            total_insurance = float(eq.get("off_site_insurance") or 0) + float(eq.get("on_site_insurance") or 0)
-            net_off_site_mtc = max(0.0, during_purchase_mtc - float(eq.get("off_site_insurance") or 0))
+            total_insurance = ins_eq_map.get(eq_id, 0.0)
+            net_off_site_mtc = during_purchase_mtc
 
             # Monthly MTC List (Single column per month)
             month_mtc_data = []

@@ -4,7 +4,7 @@ import json
 import base64
 import urllib.request
 import calendar
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -152,6 +152,7 @@ def get_aks_data():
                 kafil_pct,
                 COALESCE(owner_comm, 0) AS owner_comm,
                 COALESCE(investor_comm, 0) AS investor_comm,
+                COALESCE(insurance, 0) AS insurance,
                 COALESCE(debit, 0) AS debit,
                 COALESCE(pwas, 0) AS pwas,
                 COALESCE(other_expense, 0) AS other_expense,
@@ -160,10 +161,23 @@ def get_aks_data():
         """)
         maint_logs = cur.fetchall()
 
+        insurance_policies_by_eq = {}
+        try:
+            cur.execute("""
+                SELECT equipment_id, start_date, end_date, COALESCE(amount, 0) AS amount
+                FROM equipment_insurance_policies
+                ORDER BY start_date ASC, id ASC;
+            """)
+            for pr in cur.fetchall():
+                insurance_policies_by_eq.setdefault(pr["equipment_id"], []).append(pr)
+        except Exception:
+            pass
+
         cur.close()
         conn.close()
 
         maint_map = {}
+        ins_map = {}
         otc_map = {}
         toc_map = {}
         rev_map = {}
@@ -174,6 +188,10 @@ def get_aks_data():
             k = f"{ml['equipment_id']}_{ml['year']}_{ml['month']}"
             m_cost = float(ml["maintenance_cost"])
             maint_map[k] = m_cost
+            ins_val_log = float(ml.get("insurance") or 0)
+            ins_map[k] = ins_val_log
+            if ins_val_log > 0:
+                all_logged_months.add((ml["year"], ml["month"]))
             rev_map[k] = float(ml["op_revenue"])
 
             # Calculate Operational Expenses (OTC) - without commission
@@ -265,8 +283,22 @@ def get_aks_data():
                         "raw": s
                     })
 
+            def _is_day_on_site(d_check):
+                for interval in site_intervals:
+                    st = interval["start"]
+                    en = interval["end"]
+                    if en:
+                        if st <= d_check <= en:
+                            return True
+                    else:
+                        if d_check >= st:
+                            return True
+                return False
+
             calculated_off_site_mtc = 0.0
             on_site_maint_map = {}
+            off_site_ins_map = {}
+            on_site_ins_map = {}
             p_date = eq["purchase_date"]
 
             all_eq_years_months = set()
@@ -284,24 +316,43 @@ def get_aks_data():
 
                 for day in range(1, num_days + 1):
                     current_d = date(yr, mn, day)
-
-                    is_on_site = False
-                    for interval in site_intervals:
-                        st = interval["start"]
-                        en = interval["end"]
-                        if en:
-                            if st <= current_d <= en:
-                                is_on_site = True
-                                break
-                        else:
-                            if current_d >= st:
-                                is_on_site = True
-                                break
-
-                    if not is_on_site:
+                    if not _is_day_on_site(current_d):
                         calculated_off_site_mtc += daily_cost
                     else:
                         on_site_maint_map[f"{yr}_{mn}"] = on_site_maint_map.get(f"{yr}_{mn}", 0.0) + daily_cost
+
+            # Auto-calculate Off-Site vs On-Site Insurance day-by-day from policies
+            eq_policies = insurance_policies_by_eq.get(eq_id, [])
+            if eq_policies:
+                for pol in eq_policies:
+                    st_d = pol["start_date"]
+                    en_d = pol["end_date"]
+                    amt_f = float(pol["amount"] or 0)
+                    if not st_d or not en_d or en_d < st_d or amt_f <= 0:
+                        continue
+                    total_days = (en_d - st_d).days + 1
+                    daily_ins = amt_f / total_days
+                    curr_d = st_d
+                    while curr_d <= en_d:
+                        mk = f"{curr_d.year}_{curr_d.month}"
+                        if _is_day_on_site(curr_d):
+                            on_site_ins_map[mk] = on_site_ins_map.get(mk, 0.0) + daily_ins
+                        else:
+                            off_site_ins_map[mk] = off_site_ins_map.get(mk, 0.0) + daily_ins
+                        curr_d += timedelta(days=1)
+            else:
+                for yr, mn in all_eq_years_months:
+                    m_ins = ins_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
+                    if m_ins <= 0:
+                        continue
+                    _, num_days = calendar.monthrange(yr, mn)
+                    daily_ins = m_ins / num_days
+                    mk = f"{yr}_{mn}"
+                    for day in range(1, num_days + 1):
+                        if _is_day_on_site(date(yr, mn, day)):
+                            on_site_ins_map[mk] = on_site_ins_map.get(mk, 0.0) + daily_ins
+                        else:
+                            off_site_ins_map[mk] = off_site_ins_map.get(mk, 0.0) + daily_ins
 
             month_columns_data = []
             for tm in timeline:
@@ -338,7 +389,9 @@ def get_aks_data():
                     "toc": round(toc_val, 2),
                     "tor": round(tor_val, 2),
                     "salary": round(sal_val, 2),
-                    "other_expense": round(other_exp_val, 2)
+                    "other_expense": round(other_exp_val, 2),
+                    "off_site_ins": round(off_site_ins_map.get(f"{yr}_{mn}", 0.0), 2),
+                    "on_site_ins": round(on_site_ins_map.get(f"{yr}_{mn}", 0.0), 2)
                 })
 
             p_key = (eq.get("plate_no") or "").strip().upper()
@@ -354,12 +407,16 @@ def get_aks_data():
                 if (own_eq.get("vehicle_owner") or "").strip():
                     default_owner = own_eq["vehicle_owner"].strip()
 
-            net_off_site_mtc = max(0.0, calculated_off_site_mtc - float(eq.get("off_site_insurance") or 0))
+            total_off_ins = round(sum(m["off_site_ins"] for m in month_columns_data), 2)
+            total_on_ins = round(sum(m["on_site_ins"] for m in month_columns_data), 2)
+            net_off_site_mtc = calculated_off_site_mtc
             records.append({
                 **eq,
                 "asset_type": mapped_asset_type,
                 "default_owner_name": default_owner,
                 "owner_logs": owner_logs_by_plate.get(p_key, []),
+                "off_site_insurance": total_off_ins,
+                "on_site_insurance": total_on_ins,
                 "off_site_mtc": round(net_off_site_mtc, 2),
                 "months_data": month_columns_data
             })
@@ -742,11 +799,20 @@ def export_aks_excel(
                 c_pcost.alignment = center_align
                 c_pcost.number_format = '#,##0.00'
 
-                c_off_ins = ws.cell(row=curr_row, column=9, value=float(item.get("off_site_insurance") or 0))
+                m_data_pre = item.get("months_data", [])
+                period_off_ins = 0.0
+                period_on_ins = 0.0
+                for tm_p in sheet_timeline:
+                    o_idx = next((i for i, x in enumerate(timeline) if x["year"] == tm_p["year"] and x["month"] == tm_p["month"]), -1)
+                    if o_idx != -1 and o_idx < len(m_data_pre):
+                        period_off_ins += float(m_data_pre[o_idx].get("off_site_ins") or 0)
+                        period_on_ins += float(m_data_pre[o_idx].get("on_site_ins") or 0)
+
+                c_off_ins = ws.cell(row=curr_row, column=9, value=round(period_off_ins, 2))
                 c_off_ins.alignment = center_align
                 c_off_ins.number_format = '#,##0.00'
 
-                c_on_ins = ws.cell(row=curr_row, column=10, value=float(item.get("on_site_insurance") or 0))
+                c_on_ins = ws.cell(row=curr_row, column=10, value=round(period_on_ins, 2))
                 c_on_ins.alignment = center_align
                 c_on_ins.number_format = '#,##0.00'
 

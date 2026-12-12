@@ -1,7 +1,8 @@
 import os
 import io
+from datetime import datetime, date, timedelta
 import psycopg2
-from psycopg2.extras import execute_batch
+from psycopg2.extras import execute_batch, RealDictCursor
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -46,7 +47,7 @@ class CellLevelUpdateRequest(BaseModel):
 ALLOWED_COLUMNS = {
     "maintenance_cost", "basic_salary", "overtime", "allowance",
     "penalty", "santook_rent", "kafil_comm", "kafil_pct", "owner_comm",
-    "investor_comm", "debit", "pwas", "other_expense", "op_revenue"
+    "investor_comm", "insurance", "debit", "pwas", "other_expense", "op_revenue"
 }
 
 @router.post("/cell-level-save")
@@ -134,6 +135,157 @@ async def bulk_save_logs(payload: BulkLogUpdateRequest):
         conn.close()
 
         return {"success": True, "message": f"Successfully bulk updated {len(log_dicts)} logs via Python Engine!"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ==========================================
+# 🛡️ INSURANCE POLICY PRORATION ENDPOINTS
+# ==========================================
+class InsurancePolicyRequest(BaseModel):
+    equipment_id: int
+    start_date: str
+    end_date: str
+    amount: float
+
+def _get_eq_db_conn():
+    return psycopg2.connect(
+        dbname=os.getenv("DB_NAME"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASS"),
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=os.getenv("DB_PORT", "5432")
+    )
+
+def _sync_equipment_insurance(cur, equipment_id: int):
+    """Recalculate monthly day-wise prorated insurance from all policies for an equipment."""
+    cur.execute("""
+        SELECT start_date, end_date, amount
+        FROM equipment_insurance_policies
+        WHERE equipment_id = %s
+        ORDER BY start_date ASC, id ASC;
+    """, (equipment_id,))
+    policies = cur.fetchall()
+
+    monthly_totals = {}
+    for st_d, en_d, amt in policies:
+        amt_f = float(amt or 0)
+        if not st_d or not en_d or en_d < st_d or amt_f <= 0:
+            continue
+        total_days = (en_d - st_d).days + 1
+        daily_rate = amt_f / total_days
+
+        # Count exact days falling in each (year, month)
+        month_day_counts = {}
+        curr = st_d
+        while curr <= en_d:
+            key = (curr.year, curr.month)
+            month_day_counts[key] = month_day_counts.get(key, 0) + 1
+            curr += timedelta(days=1)
+
+        sorted_months = sorted(month_day_counts.keys())
+        allocated = 0.0
+        for idx, key in enumerate(sorted_months):
+            if idx == len(sorted_months) - 1:
+                m_amt = round(amt_f - allocated, 2)
+            else:
+                m_amt = round(daily_rate * month_day_counts[key], 2)
+                allocated = round(allocated + m_amt, 2)
+            monthly_totals[key] = round(monthly_totals.get(key, 0.0) + m_amt, 2)
+
+    # Reset existing insurance for this equipment, then upsert recalculated monthly totals
+    cur.execute(
+        "UPDATE equipment_monthly_logs SET insurance = 0 WHERE equipment_id = %s;",
+        (equipment_id,)
+    )
+    for (yr, mn), val in monthly_totals.items():
+        cur.execute("""
+            INSERT INTO equipment_monthly_logs (equipment_id, year, month, insurance)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (equipment_id, year, month)
+            DO UPDATE SET insurance = EXCLUDED.insurance;
+        """, (equipment_id, yr, mn, val))
+
+@router.get("/insurance-policies/{equipment_id}")
+async def list_insurance_policies(equipment_id: int):
+    try:
+        conn = _get_eq_db_conn()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("""
+            SELECT id, equipment_id, start_date, end_date, amount
+            FROM equipment_insurance_policies
+            WHERE equipment_id = %s
+            ORDER BY start_date DESC, id DESC;
+        """, (equipment_id,))
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        policies = []
+        for r in rows:
+            st = r["start_date"]
+            en = r["end_date"]
+            days = (en - st).days + 1 if (st and en and en >= st) else 0
+            policies.append({
+                "id": r["id"],
+                "equipment_id": r["equipment_id"],
+                "start_date": st.isoformat() if st else "",
+                "end_date": en.isoformat() if en else "",
+                "amount": float(r["amount"] or 0),
+                "days": days
+            })
+        return {"success": True, "policies": policies}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/insurance-policies")
+async def add_insurance_policy(payload: InsurancePolicyRequest):
+    try:
+        st_d = datetime.strptime(payload.start_date[:10], "%Y-%m-%d").date()
+        en_d = datetime.strptime(payload.end_date[:10], "%Y-%m-%d").date()
+        if en_d < st_d:
+            raise HTTPException(status_code=400, detail="End Date must be on or after Start Date.")
+        if payload.amount <= 0:
+            raise HTTPException(status_code=400, detail="Amount must be greater than 0.")
+
+        conn = _get_eq_db_conn()
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO equipment_insurance_policies (equipment_id, start_date, end_date, amount)
+            VALUES (%s, %s, %s, %s)
+            RETURNING id;
+        """, (payload.equipment_id, st_d, en_d, round(float(payload.amount), 2)))
+        new_id = cur.fetchone()[0]
+        _sync_equipment_insurance(cur, payload.equipment_id)
+        conn.commit()
+        cur.close()
+        conn.close()
+        return {"success": True, "id": new_id, "message": "Insurance policy saved & distributed monthly!"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.delete("/insurance-policies/{policy_id}")
+async def delete_insurance_policy(policy_id: int):
+    try:
+        conn = _get_eq_db_conn()
+        cur = conn.cursor()
+        cur.execute(
+            "DELETE FROM equipment_insurance_policies WHERE id = %s RETURNING equipment_id;",
+            (policy_id,)
+        )
+        row = cur.fetchone()
+        if not row:
+            cur.close()
+            conn.close()
+            raise HTTPException(status_code=404, detail="Policy not found.")
+        eq_id = row[0]
+        _sync_equipment_insurance(cur, eq_id)
+        conn.commit()
+        cur.close()
+        conn.close()
+        return {"success": True, "message": "Insurance policy deleted & monthly values updated!"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

@@ -283,9 +283,9 @@ function renderTable() {
     r4 = `<tr>`;
 
   vM.forEach((m) => {
-    r1 += `<th colspan="21" class="month-head">${fullMonthNames[m - 1]} ${y}</th>`;
+    r1 += `<th colspan="22" class="month-head">${fullMonthNames[m - 1]} ${y}</th>`;
     r2 += `<th rowspan="3" class="sub-head col-filter-th" data-col="maint_${m}" style="cursor:context-menu;" title="Right-click to filter">Equipment <br> Maintanance <br> Cost${fInd(`maint_${m}`)}</th>
-           <th colspan="15" class="sub-head bg-opc">Operating Expenses</th>
+           <th colspan="16" class="sub-head bg-opc">Operating Expenses</th>
            <th rowspan="3" class="sub-head bg-total-cost col-filter-th" data-col="tcost_${m}" style="cursor:context-menu;" title="Right-click to filter">Total Cost${fInd(`tcost_${m}`)}</th>
            <th rowspan="3" class="sub-head bg-revenue col-filter-th" data-col="rev_${m}" style="cursor:context-menu;" title="Right-click to filter">OPerational <br> Revenue${fInd(`rev_${m}`)}</th>
            <th rowspan="3" class="sub-head bg-gl col-filter-th" data-col="gl_${m}" style="cursor:context-menu;" title="Right-click to filter"> This Month <br> Gain / Loss${fInd(`gl_${m}`)}</th>
@@ -296,7 +296,7 @@ function renderTable() {
            <th rowspan="2" class="sub-head bg-opc col-filter-th" data-col="company_${m}" style="cursor:context-menu; min-width: 50px; width: max-content;" title="Right-click to filter">Company${fInd(`company_${m}`)}</th>
            <th rowspan="2" class="sub-head bg-opc col-filter-th" data-col="site_${m}" style="cursor:context-menu; min-width: 50px; width: max-content;" title="Right-click to filter">Site Name${fInd(`site_${m}`)}</th>
            <th colspan="4" class="sub-head bg-opc">Commission Paid</th>
-           <th colspan="3" class="sub-head bg-opc">Other Expense</th>`;
+           <th colspan="4" class="sub-head bg-opc">Other Expense</th>`;
     r4 += `<th class="sub-head bg-opc col-filter-th" data-col="basic_${m}" style="cursor:context-menu;" title="Right-click to filter">Basic${fInd(`basic_${m}`)}</th>
            <th class="sub-head bg-opc col-filter-th" data-col="ot_${m}" style="cursor:context-menu;" title="Right-click to filter">OT${fInd(`ot_${m}`)}</th>
            <th class="sub-head bg-opc col-filter-th" data-col="allowance_${m}" style="cursor:context-menu;" title="Right-click to filter">Allowance${fInd(`allowance_${m}`)}</th>
@@ -306,6 +306,7 @@ function renderTable() {
            <th class="sub-head bg-opc col-filter-th" data-col="kafil_${m}" style="cursor:context-menu;" title="Right-click to filter">Kafil${fInd(`kafil_${m}`)}</th>
            <th class="sub-head bg-opc col-filter-th" data-col="owner_${m}" style="cursor:context-menu;" title="Right-click to filter">Owner${fInd(`owner_${m}`)}</th>
            <th class="sub-head bg-opc col-filter-th" data-col="inv_${m}" style="cursor:context-menu;" title="Right-click to filter">Investor${fInd(`inv_${m}`)}</th>
+           <th class="sub-head bg-opc col-filter-th" data-col="ins_${m}" style="cursor:context-menu;" title="Right-click to filter">Insurance${fInd(`ins_${m}`)}</th>
            <th class="sub-head bg-opc col-filter-th" data-col="debit_${m}" style="cursor:context-menu;" title="Right-click to filter">Debit${fInd(`debit_${m}`)}</th>
            <th class="sub-head bg-opc col-filter-th" data-col="pwas_${m}" style="cursor:context-menu;" title="Right-click to filter">PWAS${fInd(`pwas_${m}`)}</th>
            <th class="sub-head bg-opc col-filter-th" data-col="other_${m}" style="cursor:context-menu;" title="Right-click to filter">Other${fInd(`other_${m}`)}</th>`;
@@ -426,6 +427,7 @@ function renderTable() {
         penalty = Number(l.penalty || 0),
         santook = Number(l.santook_rent || 0),
         rev = Number(l.op_revenue || 0),
+        ins = Number(l.insurance || 0),
         debit = Number(l.debit || 0),
         pwas = Number(l.pwas || 0),
         other_exp = Number(l.other_expense || 0);
@@ -467,7 +469,7 @@ function renderTable() {
       const owner = Number(l.owner_comm || 0),
         inv = Number(l.investor_comm || 0);
       const opc =
-        netSal + santook + kafil + owner + inv + debit + pwas + other_exp;
+        netSal + santook + kafil + owner + inv + ins + debit + pwas + other_exp;
       const tCost = maint + opc;
       let gl = 0;
       if (tCost > 0 || rev > 0) gl = rev - tCost;
@@ -490,6 +492,7 @@ function renderTable() {
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="kafil_comm" id="cell_kafil_${eq.id}_${m}">${fmt(kafil, 1)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="owner_comm">${fmt(owner, 1)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="investor_comm">${fmt(inv, 1)}</td>
+          <td class="bg-opc" data-eq="${eq.id}" data-month="${m}" data-field="insurance" title="Auto-calculated from Insurance Policies">${fmt(ins)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="debit">${fmt(debit)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="pwas">${fmt(pwas)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="other_expense">${fmt(other_exp)}</td>
@@ -567,6 +570,7 @@ function getEquipmentColumnValue(eq, colKey) {
       penalty = Number(l.penalty || 0),
       santook = Number(l.santook_rent || 0),
       rev = Number(l.op_revenue || 0),
+      ins = Number(l.insurance || 0),
       debit = Number(l.debit || 0),
       pwas = Number(l.pwas || 0),
       other_exp = Number(l.other_expense || 0);
@@ -601,7 +605,7 @@ function getEquipmentColumnValue(eq, colKey) {
     const owner = Number(l.owner_comm || 0);
     const inv = Number(l.investor_comm || 0);
     const opc =
-      netSal + santook + kafil + owner + inv + debit + pwas + other_exp;
+      netSal + santook + kafil + owner + inv + ins + debit + pwas + other_exp;
     const tCost = maint + opc;
 
     let gl = tCost > 0 || rev > 0 ? rev - tCost : 0;
@@ -647,6 +651,7 @@ function getEquipmentColumnValue(eq, colKey) {
         kafil: Number(kafil.toFixed(1)),
         owner: Number(owner.toFixed(1)),
         inv: Number(inv.toFixed(1)),
+        ins: ins,
         debit: debit,
         pwas: pwas,
         other: other_exp,
@@ -1607,7 +1612,7 @@ function updateActiveUserBadge() {
     badge.innerText = `🟢 Active: ${currentActiveUsers[0]}`;
   } else {
     badge.style.display = "flex";
-    badge.innerText = `🟢 Active Users: ${currentActiveUsers.length}`;
+    badge.innerText = `🟢  ${currentActiveUsers.length}`;
   }
 }
 
@@ -1617,7 +1622,7 @@ function showActiveUsersModal() {
   list.innerHTML = currentActiveUsers
     .map(
       (u) =>
-        `<li style="padding: 10px; border-bottom: 1px solid #eee; color: #2c3e50; font-weight: 500;"><span style="color: #2ecc71;">●</span> ${u}</li>`,
+        `<li style="padding: 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.22); color: #f8fafc; font-weight: 600;"><span style="color: #22c55e; margin-right: 6px;">●</span> ${u}</li>`,
     )
     .join("");
   document.getElementById("activeUsersModal").style.display = "flex";
@@ -1959,7 +1964,7 @@ function populateExpenseTable() {
     const otherVal = cleanZero(log.other_expense);
 
     html += `<tr>
-      <td style="font-weight: bold; background: #fafafa; text-align: center;">${fullMonthNames[m - 1]} ${y}</td>
+      <td style="font-weight: bold; background: #fafafa; text-align: center; white-space: nowrap;">${fullMonthNames[m - 1].slice(0, 3)}-${y}</td>
       <td style="padding:0;"><input type="number" class="exp-input" data-month="${m}" data-field="maintenance_cost" data-initial="${maintVal}" data-row="${m}" data-col="1" id="exp_maint_${m}" value="${maintVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
       <td style="padding:0;"><input type="number" class="exp-input" data-month="${m}" data-field="santook_rent" data-initial="${santookVal}" data-row="${m}" data-col="2" id="exp_santook_${m}" value="${santookVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
       <td style="padding:0;"><input type="number" class="exp-input" data-month="${m}" data-field="debit" data-initial="${debitVal}" data-row="${m}" data-col="3" id="exp_debit_${m}" value="${debitVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
@@ -2067,7 +2072,7 @@ function populateSalaryTable() {
     const penVal = penalty || "";
 
     html += `<tr>
-      <td style="font-weight: bold; background: #fafafa; text-align: center;">${fullMonthNames[m - 1]} ${y}</td>
+      <td style="font-weight: bold; background: #fafafa; text-align: center; white-space: nowrap;">${fullMonthNames[m - 1].slice(0, 3)}-${y}</td>
       <td style="padding:0;"><input type="number" class="sal-input" data-month="${m}" data-field="basic_salary" data-initial="${bVal}" data-row="${m}" data-col="1" id="sal_basic_${m}" value="${bVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
       <td style="padding:0;"><input type="number" class="sal-input" data-month="${m}" data-field="overtime" data-initial="${otVal}" data-row="${m}" data-col="2" id="sal_ot_${m}" value="${otVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
       <td style="padding:0;"><input type="number" class="sal-input" data-month="${m}" data-field="allowance" data-initial="${alVal}" data-row="${m}" data-col="3" id="sal_allowance_${m}" value="${alVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
@@ -2151,7 +2156,7 @@ function populateCommissionTable() {
     const ownerVal = log.owner_comm || "";
     const invVal = log.investor_comm || "";
     html += `<tr>
-      <td style="font-weight: bold; background: #fafafa; text-align: center;">${fullMonthNames[m - 1]} ${y}</td>
+      <td style="font-weight: bold; background: #fafafa; text-align: center; white-space: nowrap;">${fullMonthNames[m - 1].slice(0, 3)}-${y}</td>
       <td style="padding:0;"><input type="number" class="comm-input" data-month="${m}" data-field="kafil_comm" data-initial="${kafilVal}" data-row="${m}" data-col="1" id="comm_kafil_${m}" value="${kafilVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
       <td style="padding:0;"><input type="number" class="comm-input" data-month="${m}" data-field="owner_comm" data-initial="${ownerVal}" data-row="${m}" data-col="2" id="comm_owner_${m}" value="${ownerVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
       <td style="padding:0;"><input type="number" class="comm-input" data-month="${m}" data-field="investor_comm" data-initial="${invVal}" data-row="${m}" data-col="3" id="comm_investor_${m}" value="${invVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
@@ -2222,5 +2227,171 @@ async function saveAndNextCommission() {
     await loadDashboardData();
     populateCommissionTable();
     showToast("Saved & Moved Next!", "success");
+  }
+}
+
+// ==========================================
+// 🛡️ INSURANCE POLICY MODAL
+// ==========================================
+function openInsuranceModal() {
+  const sortedEq = [...rawEquipments].sort((a, b) =>
+    (a.plate_no || "")
+      .toString()
+      .trim()
+      .localeCompare((b.plate_no || "").toString().trim(), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      }),
+  );
+
+  const grid = document.getElementById("insurancePlateGrid");
+  grid.innerHTML = sortedEq
+    .map(
+      (e) =>
+        `<button type="button" class="ins-plate-chip" data-eq-id="${e.id}" onclick="selectInsurancePlate(${e.id}, '${(e.plate_no || "").replace(/'/g, "\\'")}')">${e.plate_no || ""}</button>`,
+    )
+    .join("");
+
+  document.getElementById("insStartDate").value = "";
+  document.getElementById("insEndDate").value = "";
+  document.getElementById("insAmount").value = "";
+  document.getElementById("insCalcPreview").textContent = "";
+  document.getElementById("insuranceModal").style.display = "flex";
+
+  if (sortedEq.length > 0) {
+    selectInsurancePlate(sortedEq[0].id, sortedEq[0].plate_no || "");
+  } else {
+    document.getElementById("insuranceEqId").value = "";
+    document.getElementById("insSelectedPlateBadge").textContent = "";
+    document.getElementById("insurancePolicyListBody").innerHTML = "";
+  }
+}
+
+function selectInsurancePlate(eqId, plateNo) {
+  document.getElementById("insuranceEqId").value = eqId;
+  document.getElementById("insSelectedPlateBadge").textContent =
+    `Selected: ${plateNo}`;
+  document.querySelectorAll("#insurancePlateGrid .ins-plate-chip").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.eqId) === Number(eqId));
+  });
+  loadInsurancePolicies();
+}
+
+function updateInsurancePreview() {
+  const st = document.getElementById("insStartDate").value;
+  const en = document.getElementById("insEndDate").value;
+  const amt = parseFloat(document.getElementById("insAmount").value || "0");
+  const el = document.getElementById("insCalcPreview");
+  if (!st || !en) {
+    el.textContent = "";
+    return;
+  }
+  const d1 = new Date(st + "T00:00:00");
+  const d2 = new Date(en + "T00:00:00");
+  const diffDays = Math.round((d2 - d1) / 86400000) + 1;
+  if (diffDays <= 0) {
+    el.textContent = "⚠️ End Date must be on or after Start Date.";
+    return;
+  }
+  if (amt > 0) {
+    const perDay = (amt / diffDays).toFixed(2);
+    el.textContent = `Period: ${diffDays} days | Daily Rate: ${perDay} / day (auto-prorated by exact days per month)`;
+  } else {
+    el.textContent = `Period: ${diffDays} days`;
+  }
+}
+
+async function loadInsurancePolicies() {
+  const eqId = Number(document.getElementById("insuranceEqId").value);
+  const tbody = document.getElementById("insurancePolicyListBody");
+  if (!eqId) {
+    tbody.innerHTML = "";
+    return;
+  }
+  tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:10px; opacity:0.7;">Loading...</td></tr>`;
+  try {
+    const res = await fetch(`/py/own-equipment/insurance-policies/${eqId}`);
+    const data = await res.json();
+    if (!data.success || !data.policies.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:10px; opacity:0.7;">No insurance policies added yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.policies
+      .map(
+        (p) => `<tr>
+          <td style="text-align:center; padding:6px;">${p.start_date}</td>
+          <td style="text-align:center; padding:6px;">${p.end_date}</td>
+          <td style="text-align:center; padding:6px;">${p.days}</td>
+          <td style="text-align:center; padding:6px; font-weight:600;">${Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td style="text-align:center; padding:6px;">
+            <button class="btn" style="background:#e74c3c; color:white; padding:3px 8px; font-size:11px;" onclick="deleteInsurancePolicy(${p.id})">Delete</button>
+          </td>
+        </tr>`,
+      )
+      .join("");
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:10px; color:#f87171;">Failed to load policies.</td></tr>`;
+  }
+}
+
+async function saveInsurancePolicy() {
+  const eqId = Number(document.getElementById("insuranceEqId").value);
+  const startDate = document.getElementById("insStartDate").value;
+  const endDate = document.getElementById("insEndDate").value;
+  const amount = parseFloat(document.getElementById("insAmount").value || "0");
+
+  if (!eqId || !startDate || !endDate || amount <= 0) {
+    showToast("Please fill Plate No, Start Date, End Date & Amount!", "error");
+    return;
+  }
+  if (new Date(endDate) < new Date(startDate)) {
+    showToast("End Date must be on or after Start Date!", "error");
+    return;
+  }
+
+  try {
+    const res = await fetch("/py/own-equipment/insurance-policies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        equipment_id: eqId,
+        start_date: startDate,
+        end_date: endDate,
+        amount: amount,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      showToast(data.detail || "Failed to save policy!", "error");
+      return;
+    }
+    document.getElementById("insStartDate").value = "";
+    document.getElementById("insEndDate").value = "";
+    document.getElementById("insAmount").value = "";
+    document.getElementById("insCalcPreview").textContent = "";
+    await loadInsurancePolicies();
+    await loadDashboardData();
+    showToast("Insurance policy saved & distributed!", "success");
+  } catch (e) {
+    showToast("Error saving insurance policy!", "error");
+  }
+}
+
+async function deleteInsurancePolicy(policyId) {
+  if (!confirm("Delete this insurance policy and recalculate monthly insurance?")) return;
+  try {
+    const res = await fetch(`/py/own-equipment/insurance-policies/${policyId}`, {
+      method: "DELETE",
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      showToast(data.detail || "Delete failed!", "error");
+      return;
+    }
+    await loadInsurancePolicies();
+    await loadDashboardData();
+    showToast("Policy deleted & monthly values updated!", "success");
+  } catch (e) {
+    showToast("Error deleting policy!", "error");
   }
 }

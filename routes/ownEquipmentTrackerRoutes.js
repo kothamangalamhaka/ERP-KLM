@@ -329,6 +329,7 @@ router.get("/summary-data", async (req, res) => {
           kafil: 0,
           owner: 0,
           inv: 0,
+          insurance: 0,
           debit: 0,
           pwas: 0,
           other_exp: 0,
@@ -342,6 +343,7 @@ router.get("/summary-data", async (req, res) => {
       y.allowance += Number(log.allowance || 0);
       y.penalty += Number(log.penalty || 0);
       y.santook += Number(log.santook_rent || 0);
+      y.insurance += Number(log.insurance || 0);
       y.debit += Number(log.debit || 0);
       y.pwas = (y.pwas || 0) + Number(log.pwas || 0);
       y.other_exp += Number(log.other_expense || 0);
@@ -374,6 +376,7 @@ router.get("/summary-data", async (req, res) => {
           d.kafil +
           d.owner +
           d.inv +
+          (d.insurance || 0) +
           d.debit +
           (d.pwas || 0) +
           d.other_exp;
@@ -405,6 +408,7 @@ router.get("/summary-data", async (req, res) => {
           kafil: d.kafil,
           owner: d.owner,
           inv: d.inv,
+          insurance: d.insurance || 0,
           debit: d.debit,
           pwas: d.pwas || 0,
           other_exp: d.other_exp,

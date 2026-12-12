@@ -411,7 +411,7 @@
         border-bottom: none;
       }
       .dropdown-content-menu button:hover {
-        background-color: #f1f1f1;
+        background-color: #727272;
         color: #000;
       }
       .dropdown-btn-group.active .dropdown-content-menu,
@@ -985,6 +985,7 @@
             <div class="dropdown-content-menu">
               <button onclick="openRevenueModal()">💰 Revenue</button>
               <button onclick="openExpenseModal()">🧾 Expense</button>
+              <button onclick="openInsuranceModal()">🛡️ Insurance</button>
               <button onclick="openSalaryModal()">💵 Driver Salary</button>
               <button onclick="openCommissionModal()">🤝 Commission's</button>
             </div>
@@ -1447,6 +1448,121 @@
           <button class="btn btn-blue" onclick="saveAndNextExpense()">
             Save & Next
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= INSURANCE POLICY MODAL ================= -->
+    <div id="insuranceModal" class="modal">
+      <div
+        class="modal-content"
+        style="width: 96vw; max-width: 1460px; max-height: 92vh; overflow-y: auto; padding: 20px"
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+          "
+        >
+          <h3 style="margin: 0">🛡️ Insurance Policy Distribution</h3>
+          <span
+            id="insSelectedPlateBadge"
+            style="
+              font-size: 13px;
+              font-weight: 700;
+              color: #38bdf8;
+              background: rgba(56, 189, 248, 0.14);
+              border: 1px solid rgba(56, 189, 248, 0.35);
+              padding: 4px 12px;
+              border-radius: 999px;
+            "
+          ></span>
+        </div>
+
+        <input type="hidden" id="insuranceEqId" />
+        <div id="insurancePlateGrid" class="ins-plate-grid"></div>
+
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+          "
+        >
+          <div class="form-group" style="margin: 0">
+            <label style="font-size: 12px; font-weight: 600">Policy Start Date</label>
+            <input
+              type="date"
+              id="insStartDate"
+              oninput="updateInsurancePreview()"
+              style="width: 100%"
+            />
+          </div>
+          <div class="form-group" style="margin: 0">
+            <label style="font-size: 12px; font-weight: 600">Policy End Date</label>
+            <input
+              type="date"
+              id="insEndDate"
+              oninput="updateInsurancePreview()"
+              style="width: 100%"
+            />
+          </div>
+          <div class="form-group" style="margin: 0">
+            <label style="font-size: 12px; font-weight: 600">Total Amount</label>
+            <input
+              type="number"
+              step="0.01"
+              id="insAmount"
+              placeholder="e.g. 3650"
+              oninput="updateInsurancePreview()"
+              style="width: 100%"
+            />
+          </div>
+        </div>
+
+        <div
+          id="insCalcPreview"
+          style="
+            font-size: 12px;
+            color: #38bdf8;
+            min-height: 18px;
+            margin-bottom: 12px;
+          "
+        ></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px">
+          <button
+            class="btn btn-primary"
+            style="background: #27ae60"
+            onclick="saveInsurancePolicy()"
+          >
+            + Add & Distribute Policy
+          </button>
+        </div>
+
+        <div
+          class="table-container"
+          style="max-height: 220px; overflow-y: auto; margin-bottom: 15px"
+        >
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px">
+            <thead>
+              <tr>
+                <th style="text-align: center; padding: 7px">Start Date</th>
+                <th style="text-align: center; padding: 7px">End Date</th>
+                <th style="text-align: center; padding: 7px">Days</th>
+                <th style="text-align: center; padding: 7px">Amount</th>
+                <th style="text-align: center; padding: 7px">Action</th>
+              </tr>
+            </thead>
+            <tbody id="insurancePolicyListBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <button class="btn" onclick="closeModal('insuranceModal')">Close</button>
         </div>
       </div>
     </div>

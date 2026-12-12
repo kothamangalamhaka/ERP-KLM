@@ -660,14 +660,6 @@
       <div style="display: flex; align-items: center; gap: 6px">
         <div id="aksActionMenu" class="controls action-controls">
           <button
-            id="btnEditInsurance"
-            class="btn"
-            style="background: #8e44ad; color: white"
-            onclick="toggleInsuranceEdit()"
-          >
-            ✏️ Insurance
-          </button>
-          <button
             id="btnEditAsset"
             class="btn"
             style="background: #d97706; color: white"
@@ -2255,20 +2247,16 @@
               )
             )
               return false;
-            if (
-              col === "off_site_insurance" &&
-              !selectedVals.includes(
-                fmtNumber(item.off_site_insurance) || "__BLANK__",
-              )
-            )
-              return false;
-            if (
-              col === "on_site_insurance" &&
-              !selectedVals.includes(
-                fmtNumber(item.on_site_insurance) || "__BLANK__",
-              )
-            )
-              return false;
+            if (col === "off_site_insurance") {
+              const pIns = getPeriodInsuranceTotals(item, timeline);
+              if (!selectedVals.includes(fmtNumber(pIns.off) || "__BLANK__"))
+                return false;
+            }
+            if (col === "on_site_insurance") {
+              const pIns = getPeriodInsuranceTotals(item, timeline);
+              if (!selectedVals.includes(fmtNumber(pIns.on) || "__BLANK__"))
+                return false;
+            }
             if (
               col === "off_site_mtc" &&
               !selectedVals.includes(
@@ -2330,8 +2318,8 @@
             <td style="position: sticky; left: 50px; background: ${stickyBg}; z-index: 10; font-weight: 700; color: #0f172a; border-right: 2px solid #94a3b8 !important;">${item.plate_no || ""}</td>
             <td>${formatDate(item.purchase_date)}</td>
             <td>${fmtNumber(item.purchase_cost)}</td>
-            <td class="insurance-cell calc-cell" contenteditable="false" data-id="${item.id}" data-field="off_site_insurance">${fmtNumber(item.off_site_insurance)}</td>
-            <td class="insurance-cell calc-cell" contenteditable="false" data-id="${item.id}" data-field="on_site_insurance">${fmtNumber(item.on_site_insurance)}</td>
+            <td style="color: #1e293b;">${fmtNumber(getPeriodInsuranceTotals(item, timeline).off)}</td>
+            <td style="color: #1e293b;">${fmtNumber(getPeriodInsuranceTotals(item, timeline).on)}</td>
             <td style="color: #1e293b;">${fmtNumber(item.off_site_mtc)}</td>
           `;
 
@@ -2399,36 +2387,18 @@
         });
       }
 
-      let isInsuranceEditing = false;
-
-      function toggleInsuranceEdit() {
-        isInsuranceEditing = !isInsuranceEditing;
-        const btn = document.getElementById("btnEditInsurance");
-        const insuranceCells = document.querySelectorAll(".insurance-cell");
-
-        if (isInsuranceEditing) {
-          btn.innerHTML = "🔒 Lock Insurance";
-          btn.style.background = "#e67e22";
-          insuranceCells.forEach((cell) => {
-            cell.setAttribute("contenteditable", "true");
-            cell.classList.add("editable-cell");
-            cell.style.backgroundColor = "#fffbcc";
-            cell.style.outline = "1px solid #f39c12";
-          });
-          attachCellListeners();
-          showToast("Insurance Cost is now editable!", "success");
-        } else {
-          btn.innerHTML = "✏️ Edit Insurance";
-          btn.style.background = "#8e44ad";
-          insuranceCells.forEach((cell) => {
-            cell.setAttribute("contenteditable", "false");
-            cell.classList.remove("editable-cell");
-            cell.style.backgroundColor = "";
-            cell.style.outline = "";
-          });
-          showToast("Insurance Cost locked to read-only.", "success");
-          saveAllChanges();
-        }
+      function getPeriodInsuranceTotals(item, timeline) {
+        let off = 0,
+          on = 0;
+        (timeline || []).forEach((_, tIdx) => {
+          const m = getDisplayedMonthData(item, tIdx);
+          off += Number(m.off_site_ins) || 0;
+          on += Number(m.on_site_ins) || 0;
+        });
+        return {
+          off: Math.round(off * 100) / 100,
+          on: Math.round(on * 100) / 100,
+        };
       }
 
       async function saveAllChanges() {
@@ -2686,9 +2656,17 @@
           else if (colKey === "purchase_cost")
             valueSet.add(fmtNumber(item.purchase_cost));
           else if (colKey === "off_site_insurance")
-            valueSet.add(fmtNumber(item.off_site_insurance));
+            valueSet.add(
+              fmtNumber(
+                getPeriodInsuranceTotals(item, getDisplayedTimeline()).off,
+              ),
+            );
           else if (colKey === "on_site_insurance")
-            valueSet.add(fmtNumber(item.on_site_insurance));
+            valueSet.add(
+              fmtNumber(
+                getPeriodInsuranceTotals(item, getDisplayedTimeline()).on,
+              ),
+            );
           else if (colKey === "off_site_mtc")
             valueSet.add(fmtNumber(item.off_site_mtc));
           else if (colKey === "work_assign_site") {
@@ -2960,12 +2938,16 @@
           let valB = "";
 
           if (
-            [
-              "purchase_cost",
-              "off_site_insurance",
-              "on_site_insurance",
-              "off_site_mtc",
-            ].includes(currentFilterCol)
+            currentFilterCol === "off_site_insurance" ||
+            currentFilterCol === "on_site_insurance"
+          ) {
+            const tl = getDisplayedTimeline();
+            const k = currentFilterCol === "off_site_insurance" ? "off" : "on";
+            valA = getPeriodInsuranceTotals(a, tl)[k];
+            valB = getPeriodInsuranceTotals(b, tl)[k];
+            return dir === "asc" ? valA - valB : valB - valA;
+          } else if (
+            ["purchase_cost", "off_site_mtc"].includes(currentFilterCol)
           ) {
             valA = Number(a[currentFilterCol] || 0);
             valB = Number(b[currentFilterCol] || 0);
