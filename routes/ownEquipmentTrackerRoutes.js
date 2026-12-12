@@ -275,11 +275,49 @@ router.post('/save-log', async (req, res) => {
     }
 });
 
-// Summary Data logic covering all years
-router.get('/summary-data', async (req, res) => {
-    try {
-        const [eqRes, assetsDivRes, logsRes] = await Promise.all([
-            pool.query(`SELECT id, purchase_cost, remaining_purchase_cost FROM equipments`),
+const normPlateKey = (p) => String(p || '').trim().toUpperCase().replace(/\s+/g, '');
+
+const normAssetTypeKey = (t) => {
+    const s = String(t || '').trim().toLowerCase().replace(/[\s\-_]+/g, '');
+    if (s === 'santhook' || s === 'santook') return 'santhook';
+    if (s === 'watertank' || s === 'wt') return 'watertank';
+    if (s === 'flatbed' || s === 'ft') return 'flatbed';
+    return s;
+};
+
+const normAssetCodeKey = (c) => {
+    const s = String(c || '').trim().toUpperCase();
+    return /^\d+$/.test(s) ? String(Number(s)) : s;
+};
+
+const parseSanthookAssetKey = (val) => {
+    const m = String(val || '').trim().toUpperCase().match(/^(WT|FT|R)\s*[-_]?\s*(\d+)$/i);
+    if (!m) return null;
+    const prefix = m[1].toUpperCase();
+    const typeKey = prefix === 'R' ? 'santhook' : prefix === 'WT' ? 'watertank' : prefix === 'FT' ? 'flatbed' : null;
+    return typeKey ? `${typeKey}|${normAssetCodeKey(m[2])}` : null;
+};
+
+const toYmTuple = (val) => {
+    if (!val) return null;
+    const d = val instanceof Date ? val : new Date(val);
+    if (isNaN(d.getTime())) return null;
+    return d.getFullYear() * 100 + (d.getMonth() + 1);
+};
+
+async function buildSummaryData() {
+        const [
+            eqRes,
+            assetsDivRes,
+            assetsMaintRes,
+            logsRes,
+            assetsMasterRes,
+            assetRecordsRes,
+            santhookLogsRes,
+            we1MasterRes,
+            santookRentRes,
+        ] = await Promise.all([
+            pool.query(`SELECT id, plate_no, purchase_cost, remaining_purchase_cost FROM equipments`),
             pool.query(`
                 SELECT
                     COALESCE(NULLIF(TRIM(t.type_name), ''), 'Uncategorized') AS type_name,
@@ -290,8 +328,85 @@ router.get('/summary-data', async (req, res) => {
                 GROUP BY t.id, t.type_name
                 ORDER BY t.id ASC
             `),
+            pool.query(`
+                SELECT
+                    year,
+                    COALESCE(SUM(COALESCE(off_site_exp, 0) + COALESCE(on_site_exp, 0)), 0) AS assets_maint
+                FROM asset_monthly_records
+                GROUP BY year
+            `),
             pool.query(`SELECT * FROM equipment_monthly_logs ORDER BY year ASC, month ASC`),
+            pool.query(`
+                SELECT m.id, m.asset_code, m.purchase_date,
+                       COALESCE(NULLIF(TRIM(t.type_name), ''), 'Uncategorized') AS type_name
+                FROM assets_master m
+                LEFT JOIN assets_types t ON m.asset_type_id = t.id
+                ORDER BY t.id ASC, m.id ASC
+            `),
+            pool.query(`SELECT asset_id, year, month, COALESCE(plate_no, '') AS plate_no, COALESCE(revenue, 0) AS revenue FROM asset_monthly_records`),
+            pool.query(`
+                SELECT id, plate_no, santhook_name, start_date, end_date
+                FROM we1_santhook_log
+                WHERE NULLIF(TRIM(santhook_name), '') IS NOT NULL
+                  AND NULLIF(TRIM(plate_no), '') IS NOT NULL
+                ORDER BY COALESCE(start_date, '1970-01-01'::date) ASC, id ASC
+            `).catch(() => ({ rows: [] })),
+            pool.query(`
+                SELECT plate_no, santhook, mob_date
+                FROM we1_own_eq_master
+                WHERE NULLIF(TRIM(santhook), '') IS NOT NULL
+                  AND NULLIF(TRIM(plate_no), '') IS NOT NULL
+            `).catch(() => ({ rows: [] })),
+            pool.query(`
+                SELECT e.plate_no, l.year, l.month, COALESCE(l.santook_rent, 0) AS santook_rent
+                FROM equipment_monthly_logs l
+                JOIN equipments e ON l.equipment_id = e.id
+                WHERE COALESCE(l.santook_rent, 0) > 0
+            `),
         ]);
+
+        const assetsMaintByYear = {};
+        assetsMaintRes.rows.forEach((r) => {
+            assetsMaintByYear[String(r.year)] = Number(r.assets_maint || 0);
+        });
+
+        const santookLogsMap = {};
+        santhookLogsRes.rows.forEach((row) => {
+            const k = parseSanthookAssetKey(row.santhook_name);
+            if (!k) return;
+            if (!santookLogsMap[k]) santookLogsMap[k] = [];
+            santookLogsMap[k].push({
+                plate_no: String(row.plate_no).trim(),
+                start_date: row.start_date,
+                end_date: row.end_date,
+            });
+        });
+        we1MasterRes.rows.forEach((row) => {
+            const k = parseSanthookAssetKey(row.santhook);
+            if (!k || santookLogsMap[k]) return;
+            santookLogsMap[k] = [{
+                plate_no: String(row.plate_no).trim(),
+                start_date: row.mob_date,
+                end_date: null,
+            }];
+        });
+
+        const santookRentMap = {};
+        santookRentRes.rows.forEach((r) => {
+            const pKey = normPlateKey(r.plate_no);
+            if (!pKey) return;
+            const k = `${pKey}_${r.year}_${r.month}`;
+            santookRentMap[k] = (santookRentMap[k] || 0) + Number(r.santook_rent || 0);
+        });
+
+        const assetRecMap = {};
+        assetRecordsRes.rows.forEach((r) => {
+            assetRecMap[`${r.asset_id}_${r.year}_${r.month}`] = r;
+        });
+
+        const todayNow = new Date();
+        const todayYm = todayNow.getFullYear() * 100 + (todayNow.getMonth() + 1);
+        const divisionOrder = assetsDivRes.rows.map((r) => r.type_name);
 
         const eqPurchaseCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.purchase_cost || 0), 0);
         const eqRemainingCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.remaining_purchase_cost || 0), 0);
@@ -375,11 +490,49 @@ router.get('/summary-data', async (req, res) => {
                     return;
                 }
 
+                const eqMaint = d.maint;
+                const assetsMaint = assetsMaintByYear[String(yr)] || 0;
+                const totalMaint = eqMaint + assetsMaint;
+
+                const yrNum = Number(yr);
+                const divRevTotals = {};
+                divisionOrder.forEach((tName) => {
+                    divRevTotals[tName] = 0;
+                });
+                assetsMasterRes.rows.forEach((asset) => {
+                    const aKey = `${normAssetTypeKey(asset.type_name)}|${normAssetCodeKey(asset.asset_code)}`;
+                    const entries = santookLogsMap[aKey] || [];
+                    const pYm = toYmTuple(asset.purchase_date);
+                    for (let m = 1; m <= 12; m++) {
+                        const ym = yrNum * 100 + m;
+                        if (ym > todayYm) continue;
+                        const rec = assetRecMap[`${asset.id}_${yrNum}_${m}`];
+                        let plateVal = (rec?.plate_no || '').trim();
+                        if (!plateVal && entries.length > 0) {
+                            entries.forEach((e) => {
+                                const sYm = toYmTuple(e.start_date) || pYm || 190001;
+                                const eYm = toYmTuple(e.end_date) || todayYm;
+                                if (sYm <= ym && ym <= eYm) {
+                                    plateVal = e.plate_no;
+                                }
+                            });
+                        }
+                        const dashRent = plateVal ? (santookRentMap[`${normPlateKey(plateVal)}_${yrNum}_${m}`] || 0) : 0;
+                        const revVal = dashRent > 0 ? dashRent : Number(rec?.revenue || 0);
+                        divRevTotals[asset.type_name] = (divRevTotals[asset.type_name] || 0) + revVal;
+                    }
+                });
+                const assetRentDivisions = Object.keys(divRevTotals).map((tName) => ({
+                    type_name: tName,
+                    revenue: divRevTotals[tName],
+                }));
+                const assetRentTotal = assetRentDivisions.reduce((s, x) => s + x.revenue, 0);
+
                 let grossSal = d.basic + d.ot + d.allowance;
                 let netSal = grossSal - d.penalty;
                 let opCost =
                     netSal +
-                    d.santook +
+                    assetRentTotal +
                     d.kafil +
                     d.owner +
                     d.inv +
@@ -387,11 +540,13 @@ router.get('/summary-data', async (req, res) => {
                     d.debit +
                     (d.pwas || 0) +
                     d.other_exp;
-                let currentOpProfitLoss = d.revenue - (d.maint + opCost);
+                const eqRevenue = d.revenue;
+                const totalRevenue = eqRevenue + assetRentTotal;
+                let currentOpProfitLoss = totalRevenue - (totalMaint + opCost);
 
                 const totalAssetCost = totalPurchaseCost + totalRemainingCost;
-                let expenseSide = totalAssetCost + d.maint + opCost;
-                let incomeSide = d.revenue + totalRemainingCost;
+                let expenseSide = totalAssetCost + totalMaint + opCost;
+                let incomeSide = totalRevenue;
 
                 if (prevOpBalance < 0) expenseSide += Math.abs(prevOpBalance);
                 if (prevOpBalance > 0) incomeSide += prevOpBalance;
@@ -409,7 +564,9 @@ router.get('/summary-data', async (req, res) => {
                     purchaseCost: totalPurchaseCost,
                     remainingCost: totalRemainingCost,
                     totalAssetCost: totalAssetCost,
-                    maint: d.maint,
+                    eqMaint: eqMaint,
+                    assetsMaint: assetsMaint,
+                    maint: totalMaint,
                     opCost: opCost,
                     basic: d.basic,
                     ot: d.ot,
@@ -418,6 +575,8 @@ router.get('/summary-data', async (req, res) => {
                     driverNet: netSal,
                     driverPenalty: d.penalty,
                     santook: d.santook,
+                    assetRentDivisions: assetRentDivisions,
+                    assetRentTotal: assetRentTotal,
                     kafil: d.kafil,
                     owner: d.owner,
                     inv: d.inv,
@@ -425,7 +584,8 @@ router.get('/summary-data', async (req, res) => {
                     debit: d.debit,
                     pwas: d.pwas || 0,
                     other_exp: d.other_exp,
-                    revenue: d.revenue,
+                    eqRevenue: eqRevenue,
+                    revenue: totalRevenue,
                     prevBalance: prevOpBalance,
                     isNetLoss: isNetLoss,
                     netDiff: netDiff,
@@ -436,9 +596,627 @@ router.get('/summary-data', async (req, res) => {
                 prevOpBalance = currentOpProfitLoss;
             });
 
+        return summaryList;
+}
+
+// Summary Data logic covering all years
+router.get('/summary-data', async (req, res) => {
+    try {
+        const summaryList = await buildSummaryData();
         res.json(summaryList);
     } catch (err) {
-        res.status(500).json({ message: 'Failed' });
+        console.error('Summary Data Error:', err);
+        res.status(500).json({ message: 'Failed', error: err.message });
+    }
+});
+
+async function generateAISummaryPoints(rows) {
+    const fmtNum = (n) =>
+        Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    let totalEqRev = 0;
+    let totalAssetRev = 0;
+    let totalRev = 0;
+    let totalMaint = 0;
+    let totalDriverNet = 0;
+    let totalAssetRent = 0;
+    let totalOtherExp = 0;
+    let totalComm = 0;
+    const divTotals = {};
+
+    const perYearStats = rows.map((d) => {
+        const eqRev = Number(d.eqRevenue ?? d.revenue ?? 0);
+        const assetRev = Number(d.assetRentTotal ?? 0);
+        const rev = Number(d.revenue || 0);
+        const maint = Number(d.maint || 0);
+        const driverNet = Number(d.driverNet || 0);
+        const assetRent = Number(d.assetRentTotal ?? d.santook ?? 0);
+        const otherExp =
+            Number(d.insurance || 0) + Number(d.debit || 0) + Number(d.pwas || 0) + Number(d.other_exp || 0);
+        const comm = Number(d.kafil || 0) + Number(d.owner || 0) + Number(d.inv || 0);
+        const opAndMaint = maint + driverNet + assetRent + otherExp + comm;
+        const opNet = rev - opAndMaint;
+
+        totalEqRev += eqRev;
+        totalAssetRev += assetRev;
+        totalRev += rev;
+        totalMaint += maint;
+        totalDriverNet += driverNet;
+        totalAssetRent += assetRent;
+        totalOtherExp += otherExp;
+        totalComm += comm;
+
+        (d.assetRentDivisions || []).forEach((div) => {
+            divTotals[div.type_name] = (divTotals[div.type_name] || 0) + Number(div.revenue || 0);
+        });
+
+        return {
+            year: String(d.year),
+            eqRev: Number(eqRev.toFixed(2)),
+            assetRev: Number(assetRev.toFixed(2)),
+            rev: Number(rev.toFixed(2)),
+            maint: Number(maint.toFixed(2)),
+            driverNet: Number(driverNet.toFixed(2)),
+            assetRent: Number(assetRent.toFixed(2)),
+            otherExp: Number(otherExp.toFixed(2)),
+            comm: Number(comm.toFixed(2)),
+            opAndMaint: Number(opAndMaint.toFixed(2)),
+            opNet: Number(opNet.toFixed(2)),
+        };
+    });
+
+    const totalOpAndMaint = totalMaint + totalDriverNet + totalAssetRent + totalOtherExp + totalComm;
+    const totalOpNet = totalRev - totalOpAndMaint;
+    const latest = rows[rows.length - 1] || {};
+    const topDivEntry = Object.entries(divTotals).sort((a, b) => b[1] - a[1])[0];
+
+    const costBreakdown = [
+        { name: 'Maintenance Cost', val: totalMaint },
+        { name: 'Driver Salary (Net)', val: totalDriverNet },
+        { name: 'Other Expenses', val: totalOtherExp },
+        { name: 'Asset Rent', val: totalAssetRent },
+        { name: 'Commissions', val: totalComm },
+    ].sort((a, b) => b.val - a.val);
+    const topCost = costBreakdown[0];
+    const topCostPct = totalOpAndMaint > 0 ? ((topCost.val / totalOpAndMaint) * 100).toFixed(1) : '0.0';
+
+    const payloadForAI = {
+        years: perYearStats.map((y) => y.year),
+        totals: {
+            equipmentRevenue: Number(totalEqRev.toFixed(2)),
+            assetsRevenue: Number(totalAssetRev.toFixed(2)),
+            totalRevenue: Number(totalRev.toFixed(2)),
+            totalOperatingAndMaintCost: Number(totalOpAndMaint.toFixed(2)),
+            operationalProfitOrLoss: Number(totalOpNet.toFixed(2)),
+            topCostDriver: `${topCost.name} (${topCostPct}%)`,
+            topAssetDivision: topDivEntry ? `${topDivEntry[0]} (${fmtNum(topDivEntry[1])})` : 'N/A',
+            latestTotalAssetPurchaseCost: Number((latest.totalAssetCost ?? latest.purchaseCost ?? 0).toFixed(2)),
+            latestRemainingPurchaseCost: Number((latest.remainingCost ?? 0).toFixed(2)),
+        },
+        yearlyBreakdown: perYearStats,
+    };
+
+    const promptText =
+        'Write a concise 4 to 5 bullet-point executive financial summary based strictly on this JSON data. ' +
+        'Each bullet must be one short clear sentence starting with a label like "Overall Performance:", "Revenue Mix:", "Cost Drivers:", "Trend:", or "Capital Position:". ' +
+        'Use exact numbers from the JSON. Do not use markdown bolding (**) or extra intro/outro text.\n\n' +
+        JSON.stringify(payloadForAI);
+
+    const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    const openaiKey = process.env.OPENAI_API_KEY;
+
+    if (typeof fetch === 'function' && geminiKey) {
+        try {
+            const resp = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: promptText }] }],
+                        generationConfig: { temperature: 0.2, maxOutputTokens: 450 },
+                    }),
+                    signal: AbortSignal.timeout(6000),
+                },
+            );
+            if (resp.ok) {
+                const json = await resp.json();
+                const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const lines = raw
+                    .split('\n')
+                    .map((l) => l.replace(/^[-*•\d.)\s]+/, '').replace(/\*\*/g, '').trim())
+                    .filter(Boolean)
+                    .slice(0, 5);
+                if (lines.length >= 2) {
+                    return { source: 'AI Generated (Gemini)', points: lines };
+                }
+            }
+        } catch (_) {}
+    }
+
+    if (typeof fetch === 'function' && openaiKey) {
+        try {
+            const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${openaiKey}`,
+                },
+                body: JSON.stringify({
+                    model: 'gpt-4o-mini',
+                    messages: [{ role: 'user', content: promptText }],
+                    temperature: 0.2,
+                    max_tokens: 450,
+                }),
+                signal: AbortSignal.timeout(6000),
+            });
+            if (resp.ok) {
+                const json = await resp.json();
+                const raw = json?.choices?.[0]?.message?.content || '';
+                const lines = raw
+                    .split('\n')
+                    .map((l) => l.replace(/^[-*•\d.)\s]+/, '').replace(/\*\*/g, '').trim())
+                    .filter(Boolean)
+                    .slice(0, 5);
+                if (lines.length >= 2) {
+                    return { source: 'AI Generated (OpenAI)', points: lines };
+                }
+            }
+        } catch (_) {}
+    }
+
+    // Smart Data-Driven Fallback (when no external AI key is configured)
+    const eqShare = totalRev > 0 ? ((totalEqRev / totalRev) * 100).toFixed(1) : '0.0';
+    const assetShare = totalRev > 0 ? ((totalAssetRev / totalRev) * 100).toFixed(1) : '0.0';
+    const opStatus = totalOpNet >= 0 ? 'Operational Profit' : 'Operational Loss';
+
+    const points = [
+        `Overall Performance: Across ${perYearStats.map((y) => y.year).join(', ')}, total operational revenue reached ${fmtNum(totalRev)} against ${fmtNum(totalOpAndMaint)} in operating and maintenance costs, resulting in a net ${opStatus} of ${fmtNum(Math.abs(totalOpNet))}.`,
+        `Revenue Mix: Equipment rentals generated ${fmtNum(totalEqRev)} (${eqShare}% of revenue), while Assets contributed ${fmtNum(totalAssetRev)} (${assetShare}%)${topDivEntry && topDivEntry[1] > 0 ? `, led by ${topDivEntry[0]} at${fmtNum(topDivEntry[1])}` : ''}.`,
+        `Cost Drivers: ${topCost.name} was the largest expense at ${fmtNum(topCost.val)} (${topCostPct}% of operating & maintenance spend), followed by ${costBreakdown[1].name} at ${fmtNum(costBreakdown[1].val)}.`,
+    ];
+
+    if (perYearStats.length >= 2) {
+        const bestYr = [...perYearStats].sort((a, b) => b.opNet - a.opNet)[0];
+        const firstYr = perYearStats[0];
+        const lastYr = perYearStats[perYearStats.length - 1];
+        const revDelta = lastYr.rev - firstYr.rev;
+        points.push(
+            `Year-over-Year Trend: ${bestYr.year} recorded the strongest operational result (${bestYr.opNet >= 0 ? 'Profit' : 'Loss'} of ${fmtNum(Math.abs(bestYr.opNet))}), while total revenue ${revDelta >= 0 ? 'increased' : 'decreased'} by ${fmtNum(Math.abs(revDelta))} from ${firstYr.year} to ${lastYr.year}.`,
+        );
+    }
+
+    points.push(
+        `Capital Position: Combined fleet and asset purchase value stands at ${fmtNum(latest.totalAssetCost ?? latest.purchaseCost ?? 0)}, with ${fmtNum(latest.remainingCost ?? 0)} in remaining purchase balance as of ${latest.year || 'latest year'}.`,
+    );
+
+    return { source: 'Automated Executive Summary', points };
+}
+
+router.get('/export-summary-excel', async (req, res) => {
+    try {
+        const allSummary = await buildSummaryData();
+        const yearsParam = String(req.query.years || '').trim();
+        const yearFilter = yearsParam
+            ? new Set(yearsParam.split(',').map((y) => y.trim()).filter(Boolean))
+            : null;
+        const list = yearFilter
+            ? allSummary.filter((d) => yearFilter.has(String(d.year)))
+            : allSummary;
+
+        const wb = new excelJS.Workbook();
+        const sideBorder = {
+            left: { style: 'thin' },
+            right: { style: 'thin' },
+        };
+        const fullBorder = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' },
+        };
+        const headFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBDD7EE' } };
+        const totalFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFB4C6E7' } };
+        const subTotalFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+
+        const fmt = (n) => Number(n || 0).toFixed(2);
+
+        const rowsToExport = list.length > 0 ? list : allSummary;
+
+        // ==========================================
+        // FIRST TAB: EXECUTIVE SUMMARY (AI + KPI OVERVIEW)
+        // ==========================================
+        const execSummary = await generateAISummaryPoints(rowsToExport);
+        const execWs = wb.addWorksheet('Executive Summary');
+        execWs.views = [{ zoomScale: 90 }];
+
+        const execWidths = [10, 18, 17, 18, 17, 18, 15, 16, 15, 21, 22];
+        execWidths.forEach((w, i) => {
+            execWs.getColumn(i + 1).width = w;
+        });
+
+        execWs.mergeCells('A1:K1');
+        const bannerCell = execWs.getCell('A1');
+        bannerCell.value = 'OWN EQUIPMENT & ASSETS — EXECUTIVE SUMMARY';
+        bannerCell.font = { name: 'Segoe UI', bold: true, size: 14, color: { argb: 'FFFFFFFF' } };
+        bannerCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        bannerCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        execWs.getRow(1).height = 30;
+
+        execWs.mergeCells('A2:K2');
+        const subBanner = execWs.getCell('A2');
+        subBanner.value = `Years Covered: ${rowsToExport.map((r) => r.year).join(', ')}   |   Generated: ${new Date().toISOString().slice(0, 10)}   |   ${execSummary.source}`;
+        subBanner.font = { name: 'Segoe UI', italic: true, size: 10, color: { argb: 'FF334155' } };
+        subBanner.fill = subTotalFill;
+        subBanner.alignment = { horizontal: 'center', vertical: 'middle' };
+        execWs.getRow(2).height = 22;
+
+        execWs.addRow([]);
+
+        const aiHeadRowNum = execWs.rowCount + 1;
+        execWs.mergeCells(`A${aiHeadRowNum}:K${aiHeadRowNum}`);
+        const aiHeadCell = execWs.getCell(`A${aiHeadRowNum}`);
+        aiHeadCell.value = 'SHORT AI EXECUTIVE SUMMARY';
+        aiHeadCell.font = { name: 'Segoe UI', bold: true, size: 11, color: { argb: 'FF0F172A' } };
+        aiHeadCell.fill = headFill;
+        aiHeadCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+        execWs.getRow(aiHeadRowNum).height = 24;
+        for (let c = 1; c <= 11; c++) execWs.getCell(aiHeadRowNum, c).border = fullBorder;
+
+        execSummary.points.forEach((pt) => {
+            const rNum = execWs.rowCount + 1;
+            execWs.mergeCells(`A${rNum}:K${rNum}`);
+            const cell = execWs.getCell(`A${rNum}`);
+            cell.value = `• ${pt}`;
+            cell.font = { name: 'Segoe UI', size: 10, color: { argb: 'FF1E293B' } };
+            cell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true, indent: 1 };
+            execWs.getRow(rNum).height = Math.max(24, Math.ceil(pt.length / 135) * 16 + 10);
+            for (let c = 1; c <= 11; c++) execWs.getCell(rNum, c).border = fullBorder;
+        });
+
+        execWs.addRow([]);
+
+        const kpiTitleRow = execWs.rowCount + 1;
+        execWs.mergeCells(`A${kpiTitleRow}:K${kpiTitleRow}`);
+        const kpiTitleCell = execWs.getCell(`A${kpiTitleRow}`);
+        kpiTitleCell.value = 'YEAR-BY-YEAR FINANCIAL OVERVIEW';
+        kpiTitleCell.font = { name: 'Segoe UI', bold: true, size: 11, color: { argb: 'FF0F172A' } };
+        kpiTitleCell.fill = headFill;
+        kpiTitleCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+        execWs.getRow(kpiTitleRow).height = 24;
+        for (let c = 1; c <= 11; c++) execWs.getCell(kpiTitleRow, c).border = fullBorder;
+
+        const kpiHeaders = [
+            'Year',
+            'Equipment Revenue',
+            'Assets Revenue',
+            'Total Revenue',
+            'Maintenance Cost',
+            'Driver Salary (Net)',
+            'Asset Rent',
+            'Other Expenses',
+            'Commissions',
+            'Total Op. + Maint.',
+            'Operational Profit / (Loss)',
+        ];
+        const kpiHRow = execWs.addRow(kpiHeaders);
+        kpiHRow.height = 28;
+        kpiHRow.eachCell((c) => {
+            c.fill = subTotalFill;
+            c.border = fullBorder;
+            c.font = { name: 'Segoe UI', bold: true, size: 10 };
+            c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        });
+
+        const grand = {
+            eqRev: 0,
+            assetRev: 0,
+            rev: 0,
+            maint: 0,
+            driverNet: 0,
+            assetRent: 0,
+            otherExp: 0,
+            comm: 0,
+            opMaint: 0,
+            opNet: 0,
+        };
+
+        rowsToExport.forEach((d) => {
+            const eqRev = Number(d.eqRevenue ?? d.revenue ?? 0);
+            const assetRev = Number(d.assetRentTotal ?? 0);
+            const rev = Number(d.revenue || 0);
+            const maint = Number(d.maint || 0);
+            const driverNet = Number(d.driverNet || 0);
+            const assetRent = Number(d.assetRentTotal ?? d.santook ?? 0);
+            const otherExp =
+                Number(d.insurance || 0) + Number(d.debit || 0) + Number(d.pwas || 0) + Number(d.other_exp || 0);
+            const comm = Number(d.kafil || 0) + Number(d.owner || 0) + Number(d.inv || 0);
+            const opMaint = maint + driverNet + assetRent + otherExp + comm;
+            const opNet = rev - opMaint;
+
+            grand.eqRev += eqRev;
+            grand.assetRev += assetRev;
+            grand.rev += rev;
+            grand.maint += maint;
+            grand.driverNet += driverNet;
+            grand.assetRent += assetRent;
+            grand.otherExp += otherExp;
+            grand.comm += comm;
+            grand.opMaint += opMaint;
+            grand.opNet += opNet;
+
+            const r = execWs.addRow([
+                String(d.year),
+                eqRev,
+                assetRev,
+                rev,
+                maint,
+                driverNet,
+                assetRent,
+                otherExp,
+                comm,
+                opMaint,
+                opNet,
+            ]);
+            r.height = 22;
+            r.eachCell((c, colNum) => {
+                c.border = fullBorder;
+                c.font = { name: 'Segoe UI', size: 10, bold: colNum === 1 || colNum === 4 || colNum === 11 };
+                if (colNum === 1) {
+                    c.alignment = { horizontal: 'center', vertical: 'middle' };
+                } else {
+                    c.alignment = { horizontal: 'right', vertical: 'middle' };
+                    c.numFmt = '#,##0.00';
+                }
+                if (colNum === 11) {
+                    c.font = {
+                        name: 'Segoe UI',
+                        size: 10,
+                        bold: true,
+                        color: { argb: opNet >= 0 ? 'FF166534' : 'FFFF0000' },
+                    };
+                }
+            });
+        });
+
+        const gRow = execWs.addRow([
+            'TOTAL',
+            grand.eqRev,
+            grand.assetRev,
+            grand.rev,
+            grand.maint,
+            grand.driverNet,
+            grand.assetRent,
+            grand.otherExp,
+            grand.comm,
+            grand.opMaint,
+            grand.opNet,
+        ]);
+        gRow.height = 24;
+        gRow.eachCell((c, colNum) => {
+            c.border = fullBorder;
+            c.fill = totalFill;
+            c.font = { name: 'Segoe UI', size: 10, bold: true };
+            if (colNum === 1) {
+                c.alignment = { horizontal: 'center', vertical: 'middle' };
+            } else {
+                c.alignment = { horizontal: 'right', vertical: 'middle' };
+                c.numFmt = '#,##0.00';
+            }
+            if (colNum === 11) {
+                c.font = {
+                    name: 'Segoe UI',
+                    size: 10,
+                    bold: true,
+                    color: { argb: grand.opNet >= 0 ? 'FF166534' : 'FFFF0000' },
+                };
+            }
+        });
+
+        rowsToExport.forEach((d) => {
+            const ws = wb.addWorksheet(String(d.year));
+            ws.views = [{ zoomScale: 90 }];
+            ws.getColumn(1).width = 8;
+            ws.getColumn(2).width = 42;
+            ws.getColumn(3).width = 16;
+            ws.getColumn(4).width = 8;
+            ws.getColumn(5).width = 42;
+            ws.getColumn(6).width = 16;
+
+            ws.mergeCells('A1:F1');
+            const titleCell = ws.getCell('A1');
+            titleCell.value = `Annual Summary - ${d.year}`;
+            titleCell.font = { name: 'Segoe UI', bold: true, size: 14 };
+            titleCell.alignment = { horizontal: 'center', vertical: 'center' };
+            ws.getRow(1).height = 28;
+
+            const hRow = ws.addRow(['Date', 'Expense', 'Amount', 'Date', 'Income', 'Amount']);
+            hRow.height = 24;
+            hRow.eachCell((c) => {
+                c.fill = headFill;
+                c.border = fullBorder;
+                c.font = { name: 'Segoe UI', bold: true, size: 11 };
+                c.alignment = { horizontal: 'center', vertical: 'middle' };
+            });
+
+            const leftRows = [];
+            const rightRows = [];
+
+            const pushLeft = (yr, text, amt, opts = {}) => leftRows.push({ yr, text, amt, ...opts });
+            const pushRight = (yr, text, amt, opts = {}) => rightRows.push({ yr, text, amt, ...opts });
+
+            // Left: Purchase Cost
+            pushLeft(d.year, 'Total Purchase Cost', null, { bold: true });
+            pushLeft('', `   Equipment Purchase Cost :: ${fmt(d.eqPurchaseCost ?? d.purchaseCost)}`, null, { bold: true });
+            pushLeft('', `   Remaining Purchase Cost :: ${fmt(d.eqRemainingCost ?? d.remainingCost)}`, null, { bold: true });
+            pushLeft('', '   Assets Purchase Cost', null, { bold: true });
+            (d.assetsDivisions || []).forEach((div) => {
+                pushLeft('', `      ${div.type_name}`, null, { bold: true });
+                pushLeft('', `         Purchase : ${fmt(div.purchase_cost)}`, null);
+                pushLeft('', `         Remaining : ${fmt(div.remaining_cost)}`, null);
+            });
+            pushLeft('', `   Total Asset Value :: ${fmt(d.totalAssetCost)}`, Number(d.totalAssetCost || 0), {
+                bold: true,
+                color: 'FF1E40AF',
+                fill: subTotalFill,
+            });
+
+            // Left: Maintenance Cost
+            pushLeft(d.year, 'Total Maintenance Cost', null, { bold: true });
+            pushLeft('', `   Equipment Maintenance Cost :: ${fmt(d.eqMaint ?? d.maint)}`, null);
+            pushLeft('', `   Assets Maintenance Cost :: ${fmt(d.assetsMaint)}`, Number(d.maint || 0), { bold: true });
+
+            if (d.prevBalance < 0) {
+                pushLeft(d.year, 'Previous Year OP Loss', Math.abs(d.prevBalance), { bold: true });
+            }
+
+            // Left: Operating Expenses
+            pushLeft(d.year, 'Total Operating Expenses', null, { bold: true });
+            pushLeft('', '   Driver Salary', null, { bold: true });
+            pushLeft('', `      Basic Salary : ${fmt(d.basic)}`, null);
+            pushLeft('', `      Over Time : ${fmt(d.ot)}`, null);
+            pushLeft('', `      Allowance : ${fmt(d.allowance)}`, null);
+            pushLeft('', `      Gross Salary :: ${fmt(d.grossSal)}`, null, { bold: true });
+            pushLeft('', `      less:: Penalty : ${fmt(d.driverPenalty)}`, null, { color: 'FFFF0000' });
+            pushLeft('', `      Net Salary :: ${fmt(d.driverNet)}`, Number(d.driverNet || 0), {
+                bold: true,
+                fill: subTotalFill,
+            });
+
+            pushLeft('', '   Asset Rent Revenue', null, { bold: true });
+            const rentDivs = d.assetRentDivisions || [];
+            rentDivs.forEach((div, idx) => {
+                const isLast = idx === rentDivs.length - 1;
+                pushLeft('', `      ${div.type_name} : ${fmt(div.revenue)}`, isLast ? Number(d.assetRentTotal ?? d.santook ?? 0) : null, {
+                    bold: isLast,
+                });
+            });
+            if (rentDivs.length === 0) {
+                pushLeft('', `      Total Rent : ${fmt(d.santook)}`, Number(d.santook || 0), { bold: true });
+            }
+
+            const otherTotal = Number(d.insurance || 0) + Number(d.debit || 0) + Number(d.pwas || 0) + Number(d.other_exp || 0);
+            pushLeft('', '   Other Expenses', null, { bold: true });
+            pushLeft('', `      Insurance : ${fmt(d.insurance)}`, null);
+            pushLeft('', `      Debit : ${fmt(d.debit)}`, null);
+            pushLeft('', `      PWAS : ${fmt(d.pwas)}`, null);
+            pushLeft('', `      Other : ${fmt(d.other_exp)}`, null);
+            pushLeft('', `      Total Other Expenses :: ${fmt(otherTotal)}`, otherTotal, {
+                bold: true,
+                color: 'FF7C3AED',
+                fill: subTotalFill,
+            });
+
+            // Left: Commissions
+            const commTotal = Number(d.kafil || 0) + Number(d.owner || 0) + Number(d.inv || 0);
+            pushLeft(d.year, 'Total Commissions Paid', null, { bold: true });
+            pushLeft('', '   Commission Breakdown', null, { bold: true });
+            pushLeft('', `      Kafil : ${fmt(d.kafil)}`, null);
+            pushLeft('', `      Owner : ${fmt(d.owner)}`, null);
+            pushLeft('', `      Investor : ${fmt(d.inv)}`, null);
+            pushLeft('', `      Total Commissions :: ${fmt(commTotal)}`, commTotal, {
+                bold: true,
+                color: 'FFB45309',
+                fill: subTotalFill,
+            });
+
+            // Right: Operational Revenue
+            pushRight(d.year, 'Total Operational Revenue', Number(d.revenue || 0), {
+                bold: true,
+                color: 'FF166534',
+            });
+            pushRight('', `   Equipment Rental Revenue :: ${fmt(d.eqRevenue ?? d.revenue)}`, null, { bold: true });
+            pushRight('', '   Assets Revenue', null, { bold: true });
+            (d.assetRentDivisions || []).forEach((div) => {
+                pushRight('', `      ${div.type_name} : ${fmt(div.revenue)}`, null);
+            });
+            pushRight('', `   Total Assets Revenue :: ${fmt(d.assetRentTotal)}`, null, {
+                bold: true,
+                color: 'FF166534',
+                fill: subTotalFill,
+            });
+
+            if (d.prevBalance > 0) {
+                pushRight(d.year, 'Previous Year OP Profit', Number(d.prevBalance), { bold: true });
+            }
+
+            // Right (or Left) Net Loss / Profit at bottom
+            if (d.isNetLoss) {
+                const pad = Math.max(0, leftRows.length - rightRows.length - 3);
+                for (let i = 0; i < pad; i++) pushRight('', '', null);
+                pushRight(d.year, 'Net Loss ::', Number(d.netDiff || 0), { bold: true, color: 'FFFF0000' });
+                pushRight('', `   Asset Cost : ${fmt(d.totalAssetCost ?? d.purchaseCost)}`, null);
+                pushRight('', `   Operational Loss : ${fmt(d.opDiff)}`, null);
+            } else {
+                pushLeft(d.year, 'Net Profit ::', Number(d.netDiff || 0), { bold: true, color: 'FF008000' });
+                pushLeft('', `   Operational Profit : ${fmt(d.opDiff)}`, null);
+            }
+
+            const maxRows = Math.max(leftRows.length, rightRows.length);
+            for (let i = 0; i < maxRows; i++) {
+                const L = leftRows[i] || { yr: '', text: '', amt: null };
+                const R = rightRows[i] || { yr: '', text: '', amt: null };
+                const row = ws.addRow([
+                    L.yr,
+                    L.text,
+                    L.amt !== null && L.amt !== undefined ? Number(L.amt) : '',
+                    R.yr,
+                    R.text,
+                    R.amt !== null && R.amt !== undefined ? Number(R.amt) : '',
+                ]);
+                row.height = 20;
+                row.eachCell({ includeEmpty: true }, (c, colNum) => {
+                    c.border = sideBorder;
+                    const side = colNum <= 3 ? L : R;
+                    c.font = {
+                        name: 'Segoe UI',
+                        size: 10,
+                        bold: Boolean(side.bold),
+                        color: side.color ? { argb: side.color } : undefined,
+                    };
+                    if (side.fill && (colNum === 2 || colNum === 3 || colNum === 5 || colNum === 6)) {
+                        c.fill = side.fill;
+                    }
+                    if (colNum === 1 || colNum === 4) {
+                        c.alignment = { horizontal: 'center', vertical: 'middle' };
+                    } else if (colNum === 3 || colNum === 6) {
+                        c.alignment = { horizontal: 'right', vertical: 'middle' };
+                        if (typeof c.value === 'number') c.numFmt = '#,##0.00';
+                    } else {
+                        c.alignment = { horizontal: 'left', vertical: 'middle' };
+                    }
+                });
+            }
+
+            const totRowNum = ws.rowCount + 1;
+            ws.mergeCells(`A${totRowNum}:B${totRowNum}`);
+            ws.mergeCells(`D${totRowNum}:E${totRowNum}`);
+            ws.getCell(`A${totRowNum}`).value = 'Total';
+            ws.getCell(`C${totRowNum}`).value = Number(d.totalBal || 0);
+            ws.getCell(`D${totRowNum}`).value = 'Total';
+            ws.getCell(`F${totRowNum}`).value = Number(d.totalBal || 0);
+            ws.getRow(totRowNum).height = 24;
+            for (let col = 1; col <= 6; col++) {
+                const cell = ws.getCell(totRowNum, col);
+                cell.border = fullBorder;
+                cell.fill = totalFill;
+                cell.font = { name: 'Segoe UI', bold: true, size: 11 };
+                if (col === 3 || col === 6) {
+                    cell.alignment = { horizontal: 'right', vertical: 'middle' };
+                    cell.numFmt = '#,##0.00';
+                } else {
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                }
+            }
+        });
+
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', 'attachment; filename=Annual_Summary_Report.xlsx');
+        await wb.xlsx.write(res);
+        return res.end();
+    } catch (err) {
+        console.error('Export Summary Excel Error:', err);
+        res.status(500).json({ message: 'Failed to export Excel', error: err.message });
     }
 });
 
