@@ -1660,7 +1660,7 @@ function populateRevenueTable() {
           ${fullMonthNames[m - 1]} ${y}
         </td>
         <td style="padding: 0; background: #fff; width: 50%;">
-          <input type="number" id="rev_input_${m}" class="rev-input-cell" data-month="${m}" data-initial="${rev}" value="${rev}" 
+          <input type="text" inputmode="decimal" id="rev_input_${m}" class="rev-input-cell" data-month="${m}" data-initial="${rev}" value="${rev}" 
                  style="width: 100%; border: none; text-align: center; font-weight: bold; background: transparent; padding: 12px 0; outline: none; box-shadow: none;" 
                  placeholder="0" />
         </td>
@@ -1671,14 +1671,20 @@ function populateRevenueTable() {
 
   const inputs = document.querySelectorAll(".rev-input-cell");
   inputs.forEach((input, index) => {
-    // Keydown Event Listener for Arrow & Enter keys
+    input.addEventListener("blur", () => applyMathToInput(input));
+
+    // Keydown Event Listener for Arrow, Tab & Enter keys
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === "ArrowDown") {
         e.preventDefault();
+        applyMathToInput(input);
         if (inputs[index + 1]) inputs[index + 1].focus();
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        applyMathToInput(input);
         if (inputs[index - 1]) inputs[index - 1].focus();
+      } else if (e.key === "Tab") {
+        applyMathToInput(input);
       }
     });
 
@@ -1721,7 +1727,8 @@ async function postRevenueData() {
 
     if (currentVal !== initialVal) {
       const monthNum = Number(input.getAttribute("data-month"));
-      const newRev = currentVal === "" ? 0 : parseFloat(currentVal) || 0;
+      const parsedRev = evalMathExpr(currentVal);
+      const newRev = currentVal === "" ? 0 : (parsedRev !== null ? parsedRev : 0);
 
       // 1. OP Revenue update
       updates.push({
@@ -1859,31 +1866,75 @@ function copyModalPlateNo(selectId) {
     .catch(() => showToast("Failed to copy", "error"));
 }
 
+function evalMathExpr(rawVal) {
+  if (rawVal === null || rawVal === undefined) return null;
+  let expr = String(rawVal).trim().replace(/,/g, "").replace(/^=+/, "").trim();
+  if (!expr) return null;
+  if (!/^[0-9+\-*/().\s]+$/.test(expr)) return null;
+  try {
+    const result = Function(`"use strict"; return (${expr});`)();
+    if (typeof result === "number" && Number.isFinite(result)) {
+      return Math.round(result * 100) / 100;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function applyMathToInput(input, className) {
+  const raw = input.value.trim();
+  if (!raw) return;
+  if (/[+\-*/()]/.test(raw.replace(/^-/, ""))) {
+    const res = evalMathExpr(raw);
+    if (res !== null) {
+      input.value = res === 0 ? "" : String(res);
+      if (className === "sal-input") {
+        const row = parseInt(input.getAttribute("data-row"));
+        if (!isNaN(row)) calculateNetSalary(row);
+      }
+    }
+  }
+}
+
 function attachGridListeners(className) {
   const inputs = document.querySelectorAll("." + className);
   inputs.forEach((input) => {
-    // Arrow Key Navigation
+    // Evaluate +, -, *, / on blur
+    input.addEventListener("blur", () => applyMathToInput(input, className));
+
+    // Arrow Key Navigation & Live Math Evaluation
     input.addEventListener("keydown", (e) => {
       const row = parseInt(input.getAttribute("data-row"));
       const col = parseInt(input.getAttribute("data-col"));
       let nextInput;
 
       if (e.key === "ArrowDown" || e.key === "Enter") {
+        applyMathToInput(input, className);
         nextInput = document.querySelector(
           `.${className}[data-row="${row + 1}"][data-col="${col}"]`,
         );
+        if (e.key === "Enter" && !nextInput) {
+          e.preventDefault();
+          return;
+        }
       } else if (e.key === "ArrowUp") {
+        applyMathToInput(input, className);
         nextInput = document.querySelector(
           `.${className}[data-row="${row - 1}"][data-col="${col}"]`,
         );
       } else if (e.key === "ArrowRight") {
-        nextInput = document.querySelector(
-          `.${className}[data-row="${row}"][data-col="${col + 1}"]`,
-        );
+        if (!/[+\-*/]/.test(input.value)) {
+          nextInput = document.querySelector(
+            `.${className}[data-row="${row}"][data-col="${col + 1}"]`,
+          );
+        }
       } else if (e.key === "ArrowLeft") {
-        nextInput = document.querySelector(
-          `.${className}[data-row="${row}"][data-col="${col - 1}"]`,
-        );
+        if (!/[+\-*/]/.test(input.value)) {
+          nextInput = document.querySelector(
+            `.${className}[data-row="${row}"][data-col="${col - 1}"]`,
+          );
+        }
+      } else if (e.key === "Tab") {
+        applyMathToInput(input, className);
       }
 
       if (nextInput) {
@@ -1966,11 +2017,11 @@ function populateExpenseTable() {
 
     html += `<tr>
       <td style="font-weight: bold; background: #fafafa; text-align: center; white-space: nowrap;">${fullMonthNames[m - 1].slice(0, 3)}-${y}</td>
-      <td style="padding:0;"><input type="number" class="exp-input" data-month="${m}" data-field="maintenance_cost" data-initial="${maintVal}" data-row="${m}" data-col="1" id="exp_maint_${m}" value="${maintVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="exp-input" data-month="${m}" data-field="santook_rent" data-initial="${santookVal}" data-row="${m}" data-col="2" id="exp_santook_${m}" value="${santookVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="exp-input" data-month="${m}" data-field="debit" data-initial="${debitVal}" data-row="${m}" data-col="3" id="exp_debit_${m}" value="${debitVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="exp-input" data-month="${m}" data-field="pwas" data-initial="${pwasVal}" data-row="${m}" data-col="4" id="exp_pwas_${m}" value="${pwasVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="exp-input" data-month="${m}" data-field="other_expense" data-initial="${otherVal}" data-row="${m}" data-col="5" id="exp_other_${m}" value="${otherVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="exp-input" data-month="${m}" data-field="maintenance_cost" data-initial="${maintVal}" data-row="${m}" data-col="1" id="exp_maint_${m}" value="${maintVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="exp-input" data-month="${m}" data-field="santook_rent" data-initial="${santookVal}" data-row="${m}" data-col="2" id="exp_santook_${m}" value="${santookVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="exp-input" data-month="${m}" data-field="debit" data-initial="${debitVal}" data-row="${m}" data-col="3" id="exp_debit_${m}" value="${debitVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="exp-input" data-month="${m}" data-field="pwas" data-initial="${pwasVal}" data-row="${m}" data-col="4" id="exp_pwas_${m}" value="${pwasVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="exp-input" data-month="${m}" data-field="other_expense" data-initial="${otherVal}" data-row="${m}" data-col="5" id="exp_other_${m}" value="${otherVal}" placeholder="-" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
     </tr>`;
   }
   document.getElementById("expenseTableBody").innerHTML = html;
@@ -1988,12 +2039,13 @@ async function postExpenseData() {
     const initialVal = (input.dataset.initial || "").trim();
 
     if (currentVal !== initialVal) {
+      const parsedVal = evalMathExpr(currentVal);
       updates.push({
         equipment_id: eqId,
         year: y,
         month: Number(input.getAttribute("data-month")),
         field: input.getAttribute("data-field"),
-        value: currentVal === "" ? 0 : parseFloat(currentVal) || 0,
+        value: currentVal === "" ? 0 : (parsedVal !== null ? parsedVal : 0),
       });
     }
   });
@@ -2040,12 +2092,12 @@ function openSalaryModal() {
 
 function calculateNetSalary(m) {
   const basic =
-    parseFloat(document.getElementById(`sal_basic_${m}`).value) || 0;
-  const ot = parseFloat(document.getElementById(`sal_ot_${m}`).value) || 0;
+    evalMathExpr(document.getElementById(`sal_basic_${m}`).value) || 0;
+  const ot = evalMathExpr(document.getElementById(`sal_ot_${m}`).value) || 0;
   const allowance =
-    parseFloat(document.getElementById(`sal_allowance_${m}`).value) || 0;
+    evalMathExpr(document.getElementById(`sal_allowance_${m}`).value) || 0;
   const penalty =
-    parseFloat(document.getElementById(`sal_penalty_${m}`).value) || 0;
+    evalMathExpr(document.getElementById(`sal_penalty_${m}`).value) || 0;
   document.getElementById(`sal_net_${m}`).innerText = (
     basic +
     ot +
@@ -2074,10 +2126,10 @@ function populateSalaryTable() {
 
     html += `<tr>
       <td style="font-weight: bold; background: #fafafa; text-align: center; white-space: nowrap;">${fullMonthNames[m - 1].slice(0, 3)}-${y}</td>
-      <td style="padding:0;"><input type="number" class="sal-input" data-month="${m}" data-field="basic_salary" data-initial="${bVal}" data-row="${m}" data-col="1" id="sal_basic_${m}" value="${bVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="sal-input" data-month="${m}" data-field="overtime" data-initial="${otVal}" data-row="${m}" data-col="2" id="sal_ot_${m}" value="${otVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="sal-input" data-month="${m}" data-field="allowance" data-initial="${alVal}" data-row="${m}" data-col="3" id="sal_allowance_${m}" value="${alVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="sal-input" data-month="${m}" data-field="penalty" data-initial="${penVal}" data-row="${m}" data-col="4" id="sal_penalty_${m}" value="${penVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0; color:red;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="sal-input" data-month="${m}" data-field="basic_salary" data-initial="${bVal}" data-row="${m}" data-col="1" id="sal_basic_${m}" value="${bVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="sal-input" data-month="${m}" data-field="overtime" data-initial="${otVal}" data-row="${m}" data-col="2" id="sal_ot_${m}" value="${otVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="sal-input" data-month="${m}" data-field="allowance" data-initial="${alVal}" data-row="${m}" data-col="3" id="sal_allowance_${m}" value="${alVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="sal-input" data-month="${m}" data-field="penalty" data-initial="${penVal}" data-row="${m}" data-col="4" id="sal_penalty_${m}" value="${penVal}" oninput="calculateNetSalary(${m})" style="width:100%; border:none; text-align:center; padding:10px 0; color:red;"></td>
       <td style="background: #f8f9fa; text-align: center; font-weight: bold;"><span id="sal_net_${m}">${net.toFixed(2)}</span></td>
     </tr>`;
   }
@@ -2096,12 +2148,13 @@ async function postSalaryData() {
     const initialVal = (input.dataset.initial || "").trim();
 
     if (currentVal !== initialVal) {
+      const parsedSal = evalMathExpr(currentVal);
       updates.push({
         equipment_id: eqId,
         year: y,
         month: Number(input.getAttribute("data-month")),
         field: input.getAttribute("data-field"),
-        value: currentVal === "" ? 0 : parseFloat(currentVal) || 0,
+        value: currentVal === "" ? 0 : (parsedSal !== null ? parsedSal : 0),
       });
     }
   });
@@ -2158,9 +2211,9 @@ function populateCommissionTable() {
     const invVal = log.investor_comm || "";
     html += `<tr>
       <td style="font-weight: bold; background: #fafafa; text-align: center; white-space: nowrap;">${fullMonthNames[m - 1].slice(0, 3)}-${y}</td>
-      <td style="padding:0;"><input type="number" class="comm-input" data-month="${m}" data-field="kafil_comm" data-initial="${kafilVal}" data-row="${m}" data-col="1" id="comm_kafil_${m}" value="${kafilVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="comm-input" data-month="${m}" data-field="owner_comm" data-initial="${ownerVal}" data-row="${m}" data-col="2" id="comm_owner_${m}" value="${ownerVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
-      <td style="padding:0;"><input type="number" class="comm-input" data-month="${m}" data-field="investor_comm" data-initial="${invVal}" data-row="${m}" data-col="3" id="comm_investor_${m}" value="${invVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="comm-input" data-month="${m}" data-field="kafil_comm" data-initial="${kafilVal}" data-row="${m}" data-col="1" id="comm_kafil_${m}" value="${kafilVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="comm-input" data-month="${m}" data-field="owner_comm" data-initial="${ownerVal}" data-row="${m}" data-col="2" id="comm_owner_${m}" value="${ownerVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
+      <td style="padding:0;"><input type="text" inputmode="decimal" class="comm-input" data-month="${m}" data-field="investor_comm" data-initial="${invVal}" data-row="${m}" data-col="3" id="comm_investor_${m}" value="${invVal}" style="width:100%; border:none; text-align:center; padding:10px 0;"></td>
     </tr>`;
   }
   document.getElementById("commissionTableBody").innerHTML = html;
@@ -2180,7 +2233,8 @@ async function postCommissionData() {
     if (currentVal !== initialVal) {
       const monthNum = Number(input.getAttribute("data-month"));
       const fieldName = input.getAttribute("data-field");
-      const valNum = currentVal === "" ? 0 : parseFloat(currentVal) || 0;
+      const parsedComm = evalMathExpr(currentVal);
+      const valNum = currentVal === "" ? 0 : (parsedComm !== null ? parsedComm : 0);
 
       updates.push({
         equipment_id: eqId,
@@ -2253,6 +2307,8 @@ function openInsuranceModal() {
     )
     .join("");
 
+  insStartAutoFilled = false;
+  insEndAutoFilled = false;
   document.getElementById("insStartDate").value = "";
   document.getElementById("insEndDate").value = "";
   document.getElementById("insAmount").value = "";
@@ -2276,6 +2332,39 @@ function selectInsurancePlate(eqId, plateNo) {
     btn.classList.toggle("active", Number(btn.dataset.eqId) === Number(eqId));
   });
   loadInsurancePolicies();
+}
+
+let insStartAutoFilled = false;
+let insEndAutoFilled = false;
+
+function shiftIsoDate(isoStr, deltaDays) {
+  const parts = isoStr.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return "";
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + deltaDays));
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function onInsuranceDateChange(changedField) {
+  const startEl = document.getElementById("insStartDate");
+  const endEl = document.getElementById("insEndDate");
+
+  if (changedField === "start") {
+    insStartAutoFilled = false;
+    if (startEl.value && (!endEl.value || insEndAutoFilled)) {
+      endEl.value = shiftIsoDate(startEl.value, 364); // 365 days inclusive
+      insEndAutoFilled = true;
+    }
+  } else if (changedField === "end") {
+    insEndAutoFilled = false;
+    if (endEl.value && (!startEl.value || insStartAutoFilled)) {
+      startEl.value = shiftIsoDate(endEl.value, -364); // 365 days inclusive
+      insStartAutoFilled = true;
+    }
+  }
+  updateInsurancePreview();
 }
 
 function updateInsurancePreview() {
@@ -2317,11 +2406,19 @@ async function loadInsurancePolicies() {
       tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:10px; opacity:0.7;">No insurance policies added yet.</td></tr>`;
       return;
     }
+    const fmtInsDate = (iso) => {
+      if (!iso) return "";
+      const pts = String(iso).slice(0, 10).split("-");
+      if (pts.length !== 3) return iso;
+      const mIdx = parseInt(pts[1], 10) - 1;
+      return `${pts[2]} ${monthNames[mIdx] || pts[1]} ${pts[0]}`;
+    };
+
     tbody.innerHTML = data.policies
       .map(
         (p) => `<tr>
-          <td style="text-align:center; padding:6px;">${p.start_date}</td>
-          <td style="text-align:center; padding:6px;">${p.end_date}</td>
+          <td style="text-align:center; padding:6px;">${fmtInsDate(p.start_date)}</td>
+          <td style="text-align:center; padding:6px;">${fmtInsDate(p.end_date)}</td>
           <td style="text-align:center; padding:6px;">${p.days}</td>
           <td style="text-align:center; padding:6px; font-weight:600;">${Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
           <td style="text-align:center; padding:6px;">
@@ -2366,6 +2463,8 @@ async function saveInsurancePolicy() {
       showToast(data.detail || "Failed to save policy!", "error");
       return;
     }
+    insStartAutoFilled = false;
+    insEndAutoFilled = false;
     document.getElementById("insStartDate").value = "";
     document.getElementById("insEndDate").value = "";
     document.getElementById("insAmount").value = "";

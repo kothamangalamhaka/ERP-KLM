@@ -321,6 +321,18 @@ def get_aks_data():
                     else:
                         on_site_maint_map[f"{yr}_{mn}"] = on_site_maint_map.get(f"{yr}_{mn}", 0.0) + daily_cost
 
+            def _resolve_aks_ins_ym(d_curr):
+                data_start_ym = (2026, 1)
+                ym = (d_curr.year, d_curr.month)
+                if p_date and p_date >= date(2026, 1, 1):
+                    p_ym = (p_date.year, p_date.month)
+                    if ym < p_ym:
+                        prev_ym = (p_date.year - 1, 12) if p_date.month == 1 else (p_date.year, p_date.month - 1)
+                        return max(prev_ym, data_start_ym)
+                if ym < data_start_ym:
+                    return data_start_ym
+                return ym
+
             # Auto-calculate Off-Site vs On-Site Insurance day-by-day from policies
             eq_policies = insurance_policies_by_eq.get(eq_id, [])
             if eq_policies:
@@ -334,7 +346,8 @@ def get_aks_data():
                     daily_ins = amt_f / total_days
                     curr_d = st_d
                     while curr_d <= en_d:
-                        mk = f"{curr_d.year}_{curr_d.month}"
+                        t_yr, t_mn = _resolve_aks_ins_ym(curr_d)
+                        mk = f"{t_yr}_{t_mn}"
                         if _is_day_on_site(curr_d):
                             on_site_ins_map[mk] = on_site_ins_map.get(mk, 0.0) + daily_ins
                         else:

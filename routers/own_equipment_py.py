@@ -156,8 +156,26 @@ def _get_eq_db_conn():
         port=os.getenv("DB_PORT", "5432")
     )
 
+def _resolve_insurance_month(d_curr: date, p_date):
+    data_start_ym = (2026, 1)
+    ym = (d_curr.year, d_curr.month)
+
+    if p_date and p_date >= date(2026, 1, 1):
+        p_ym = (p_date.year, p_date.month)
+        if ym < p_ym:
+            prev_ym = (p_date.year - 1, 12) if p_date.month == 1 else (p_date.year, p_date.month - 1)
+            return max(prev_ym, data_start_ym)
+
+    if ym < data_start_ym:
+        return data_start_ym
+    return ym
+
 def _sync_equipment_insurance(cur, equipment_id: int):
     """Recalculate monthly day-wise prorated insurance from all policies for an equipment."""
+    cur.execute("SELECT purchase_date FROM equipments WHERE id = %s;", (equipment_id,))
+    eq_row = cur.fetchone()
+    p_date = eq_row[0] if eq_row else None
+
     cur.execute("""
         SELECT start_date, end_date, amount
         FROM equipment_insurance_policies
@@ -174,11 +192,11 @@ def _sync_equipment_insurance(cur, equipment_id: int):
         total_days = (en_d - st_d).days + 1
         daily_rate = amt_f / total_days
 
-        # Count exact days falling in each (year, month)
+        # Count exact days falling in each target (year, month)
         month_day_counts = {}
         curr = st_d
         while curr <= en_d:
-            key = (curr.year, curr.month)
+            key = _resolve_insurance_month(curr, p_date)
             month_day_counts[key] = month_day_counts.get(key, 0) + 1
             curr += timedelta(days=1)
 
