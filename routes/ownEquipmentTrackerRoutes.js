@@ -278,11 +278,32 @@ router.post('/save-log', async (req, res) => {
 // Summary Data logic covering all years
 router.get('/summary-data', async (req, res) => {
     try {
-        const eqRes = await pool.query(`SELECT id, purchase_cost, remaining_purchase_cost FROM equipments`);
-        const totalPurchaseCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.purchase_cost || 0), 0);
-        // 🟢 NEW: Calculate Total Remaining Purchase Cost
-        const totalRemainingCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.remaining_purchase_cost || 0), 0);
-        const logsRes = await pool.query(`SELECT * FROM equipment_monthly_logs ORDER BY year ASC, month ASC`);
+        const [eqRes, assetsDivRes, logsRes] = await Promise.all([
+            pool.query(`SELECT id, purchase_cost, remaining_purchase_cost FROM equipments`),
+            pool.query(`
+                SELECT
+                    COALESCE(NULLIF(TRIM(t.type_name), ''), 'Uncategorized') AS type_name,
+                    COALESCE(SUM(COALESCE(m.purchase_cost, 0)), 0) AS purchase_cost,
+                    COALESCE(SUM(COALESCE(m.remaining_purchase_price, 0)), 0) AS remaining_cost
+                FROM assets_types t
+                LEFT JOIN assets_master m ON m.asset_type_id = t.id
+                GROUP BY t.id, t.type_name
+                ORDER BY t.id ASC
+            `),
+            pool.query(`SELECT * FROM equipment_monthly_logs ORDER BY year ASC, month ASC`),
+        ]);
+
+        const eqPurchaseCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.purchase_cost || 0), 0);
+        const eqRemainingCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.remaining_purchase_cost || 0), 0);
+        const assetsDivisions = assetsDivRes.rows.map((r) => ({
+            type_name: r.type_name,
+            purchase_cost: Number(r.purchase_cost || 0),
+            remaining_cost: Number(r.remaining_cost || 0),
+        }));
+        const assetsPurchaseCost = assetsDivisions.reduce((sum, d) => sum + d.purchase_cost, 0);
+        const assetsRemainingCost = assetsDivisions.reduce((sum, d) => sum + d.remaining_cost, 0);
+        const totalPurchaseCost = eqPurchaseCost + assetsPurchaseCost;
+        const totalRemainingCost = eqRemainingCost + assetsRemainingCost;
 
         let yearsData = {};
         logsRes.rows.forEach((log) => {
@@ -368,8 +389,9 @@ router.get('/summary-data', async (req, res) => {
                     d.other_exp;
                 let currentOpProfitLoss = d.revenue - (d.maint + opCost);
 
-                let expenseSide = totalPurchaseCost + d.maint + opCost;
-                let incomeSide = d.revenue;
+                const totalAssetCost = totalPurchaseCost + totalRemainingCost;
+                let expenseSide = totalAssetCost + d.maint + opCost;
+                let incomeSide = d.revenue + totalRemainingCost;
 
                 if (prevOpBalance < 0) expenseSide += Math.abs(prevOpBalance);
                 if (prevOpBalance > 0) incomeSide += prevOpBalance;
@@ -379,9 +401,14 @@ router.get('/summary-data', async (req, res) => {
 
                 summaryList.push({
                     year: yr,
+                    eqPurchaseCost: eqPurchaseCost,
+                    eqRemainingCost: eqRemainingCost,
+                    assetsDivisions: assetsDivisions,
+                    assetsPurchaseCost: assetsPurchaseCost,
+                    assetsRemainingCost: assetsRemainingCost,
                     purchaseCost: totalPurchaseCost,
                     remainingCost: totalRemainingCost,
-                    totalAssetCost: totalPurchaseCost + totalRemainingCost,
+                    totalAssetCost: totalAssetCost,
                     maint: d.maint,
                     opCost: opCost,
                     basic: d.basic,

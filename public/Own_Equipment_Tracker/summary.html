@@ -216,6 +216,16 @@
                 `;
                     }
 
+                    const assetsDivHtml = (d.assetsDivisions || [])
+                        .map(
+                            (div) => `
+                                <tr><td colspan="2" style="padding-left: 12px; font-weight: 600;">${div.type_name}</td></tr>
+                                <tr><td style="padding-left: 24px;">Purchase</td><td class="text-right">${Number(div.purchase_cost || 0).toFixed(2)}</td></tr>
+                                <tr><td style="padding-left: 24px;">Remaining</td><td class="text-right">${Number(div.remaining_cost || 0).toFixed(2)}</td></tr>
+                            `,
+                        )
+                        .join('');
+
                     wrapper.innerHTML += `
                 <div class="summary-card">
                     <h3 style="text-align:center; margin: 5px 0 10px 0; color:#34495e;">Annual Summary - ${d.year}</h3>
@@ -224,13 +234,15 @@
                             <tr><th style="width:8%;">Date</th><th style="width:44%;">Expense</th><th style="width:10%;">Amount</th><th style="width:8%;">Date</th><th style="width:44%;">Income</th><th style="width:18%;">Amount</th></tr>
                         </thead>
                         <tbody>
-                            <!-- 🟢 1. PURCHASE COST: INNER TABLE WITH ACTUAL & REMAINING, TOTAL IN OUTER COLUMN -->
+                            <!-- 🟢 1. PURCHASE COST: EQUIPMENT + ASSETS DIVISIONS, TOTAL IN OUTER COLUMN -->
                             <tr>
                                 <td class="text-center">${d.year}</td>
                                 <td>Total Purchase Cost
                                     <table class="inner-table">
-                                        <tr><td style="padding-left: 15px;">Actual Purchase Cost Paid</td><td class="text-right">${Number(d.purchaseCost || 0).toFixed(2)}</td></tr>
-                                        <tr><td style="padding-left: 15px;">Remaining Purchase Cost</td><td class="text-right">${Number(d.remainingCost || 0).toFixed(2)}</td></tr>
+                                        <tr><td style="padding-left: 10px;"><b>Equipment Purchase Cost ::</b></td><td class="text-right"><b>${Number(d.eqPurchaseCost ?? d.purchaseCost ?? 0).toFixed(2)}</b></td></tr>
+                                        <tr><td style="padding-left: 10px;"><b>Remaining Purchase Cost ::</b></td><td class="text-right"><b>${Number(d.eqRemainingCost ?? d.remainingCost ?? 0).toFixed(2)}</b></td></tr>
+                                        <tr><td colspan="2" style="padding-top: 6px;"><b>Assets Purchase Cost</b></td></tr>
+                                        ${assetsDivHtml}
                                         <tr style="background-color: #f1f5f9;"><td style="font-weight: bold;"><br>Total Asset Value ::</td><td class="text-right" style="font-weight: bold; color: #1e40af;"><br>${Number(d.totalAssetCost || Number(d.purchaseCost || 0) + Number(d.remainingCost || 0)).toFixed(2)}</td></tr>
                                     </table>
                                 </td>
