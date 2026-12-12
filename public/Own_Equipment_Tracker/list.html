@@ -745,10 +745,18 @@
           }
           allLogs = logsArray;
 
-          // Distinct years set cheyyunnu (Default aayi ellaam selected aayirikkum)
+          // Distinct years set cheyyunnu (Insurance maathram ulla years ozhivaakkunnu)
+          const eqById = {};
+          allEquipments.forEach((eq) => {
+            eqById[eq.id] = eq;
+          });
           const distinctYears = [
             ...new Set(
               allLogs
+                .filter((l) => {
+                  const eq = eqById[l.equipment_id];
+                  return eq ? hasCoreLogData(eq, l) : false;
+                })
                 .map((l) => Number(l.year))
                 .filter((y) => !isNaN(y) && y > 0),
             ),
@@ -913,14 +921,13 @@
         };
       }
 
-      function hasLogData(eq, l) {
+      function hasCoreLogData(eq, l) {
         const c = computeEquipmentLogRow(eq, l);
         return (
           c.maint !== 0 ||
           c.basicOt !== 0 ||
           c.penalty !== 0 ||
           c.rent !== 0 ||
-          c.ins !== 0 ||
           c.kafil !== 0 ||
           c.owner !== 0 ||
           c.inv !== 0 ||
@@ -929,6 +936,11 @@
           c.other !== 0 ||
           c.rev !== 0
         );
+      }
+
+      function hasLogData(eq, l) {
+        const c = computeEquipmentLogRow(eq, l);
+        return hasCoreLogData(eq, l) || c.ins !== 0;
       }
 
       function toggleEquipmentLogs(eq) {
@@ -985,9 +997,16 @@
         }
 
         eqLogs.sort((a, b) => a.year - b.year || a.month - b.month);
-        const yearsSet = [...new Set(eqLogs.map((l) => Number(l.year)))].sort(
-          (a, b) => a - b,
-        );
+        const yearsSet = [...new Set(eqLogs.map((l) => Number(l.year)))]
+          .filter((yr) =>
+            eqLogs.some((l) => Number(l.year) === yr && hasCoreLogData(eq, l)),
+          )
+          .sort((a, b) => a - b);
+
+        if (yearsSet.length === 0) {
+          container.innerHTML = `<p style="color:#94a3b8; text-align:center; padding:16px;">No monthly records found for the selected year(s).</p>`;
+          return;
+        }
 
         const shortMonths = [
           "Jan",
@@ -1485,9 +1504,11 @@
             selectedYears.includes(Number(l.year)) &&
             hasLogData(eq, l),
         );
-        const years = [...new Set(eqLogs.map((l) => Number(l.year)))].sort(
-          (a, b) => a - b,
-        );
+        const years = [...new Set(eqLogs.map((l) => Number(l.year)))]
+          .filter((yr) =>
+            eqLogs.some((l) => Number(l.year) === yr && hasCoreLogData(eq, l)),
+          )
+          .sort((a, b) => a - b);
         if (years.length === 0) {
           showToast("No records found for this equipment.", "error");
           return;
@@ -1539,9 +1560,11 @@
               hasLogData(eq, l),
           )
           .sort((a, b) => a.year - b.year || a.month - b.month);
-        const years = [...new Set(eqLogs.map((l) => Number(l.year)))].sort(
-          (a, b) => a - b,
-        );
+        const years = [...new Set(eqLogs.map((l) => Number(l.year)))]
+          .filter((yr) =>
+            eqLogs.some((l) => Number(l.year) === yr && hasCoreLogData(eq, l)),
+          )
+          .sort((a, b) => a - b);
         if (years.length === 0) {
           showToast("No records found for this equipment.", "error");
           return;
@@ -1629,9 +1652,11 @@
               hasLogData(eq, l),
           )
           .sort((a, b) => a.year - b.year || a.month - b.month);
-        const years = [...new Set(eqLogs.map((l) => Number(l.year)))].sort(
-          (a, b) => a - b,
-        );
+        const years = [...new Set(eqLogs.map((l) => Number(l.year)))]
+          .filter((yr) =>
+            eqLogs.some((l) => Number(l.year) === yr && hasCoreLogData(eq, l)),
+          )
+          .sort((a, b) => a - b);
         if (years.length === 0) {
           showToast("No records found for this equipment.", "error");
           return;
