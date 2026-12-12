@@ -125,14 +125,15 @@ let rawLogsCache = [];
 const colTitleMap = {
   plate_no: "Plate no",
   site_name: "Site Name",
-  maint: "EQ Maintenance Cost",
+  maint: "EQ Maint. Cost",
   netSal: "Net Salary",
   rent: "Santook Rent",
+  ins: "Insurance",
   debt: "Debt",
   pwas: "PWAS",
   other: "Other",
-  totOpExp: "Total Operational Expenses",
-  opRev: "Operational revenue",
+  totOpExp: "Total Opera. Exp.",
+  opRev: "Opera. Revenue",
   netOpRev: "Net OP Revenue",
   kafil: "Kafil",
   owner: "Owner",
@@ -202,7 +203,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                     <thead>
                         <tr>
                             <th colspan="3" class="th-main">EQ</th>
-                            <th colspan="7" class="th-main">Expenditures</th>
+                            <th colspan="8" class="th-main">Expenditures</th>
                             <th colspan="2" class="th-main">Income</th>
                             <th colspan="3" class="th-main">Commissions</th>
                             <th rowspan="2" class="bg-pl pl-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('pl', event)" title="Right-click to filter">Profit or Loss${fInd("pl")}</th>
@@ -211,14 +212,15 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                             <th>SN</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('plate_no', event)" title="Right-click to filter">Plate no${fInd("plate_no")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('site_name', event)" title="Right-click to filter">Site Name${fInd("site_name")}</th>
-                            <th class="col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('maint', event)" title="Right-click to filter">EQ Maintenance Cost${fInd("maint")}</th>
+                            <th class="col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('maint', event)" title="Right-click to filter">EQ Maint. Cost${fInd("maint")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('netSal', event)" title="Right-click to filter">Net Salary${fInd("netSal")}</th>
                             <th class="col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('rent', event)" title="Right-click to filter">Santook Rent${fInd("rent")}</th>
+                            <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('ins', event)" title="Right-click to filter">Insurance${fInd("ins")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('debt', event)" title="Right-click to filter">Debt${fInd("debt")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('pwas', event)" title="Right-click to filter">PWAS${fInd("pwas")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('other', event)" title="Right-click to filter">Other${fInd("other")}</th>
-                            <th class="bg-op-exp col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('totOpExp', event)" title="Right-click to filter">Total Operational Expenses${fInd("totOpExp")}</th>
-                            <th class="bg-op-rev col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('opRev', event)" title="Right-click to filter">Operational revenue${fInd("opRev")}</th>
+                            <th class="bg-op-exp col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('totOpExp', event)" title="Right-click to filter">Total Opera. Exp.${fInd("totOpExp")}</th>
+                            <th class="bg-op-rev col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('opRev', event)" title="Right-click to filter">Opera. Revenue${fInd("opRev")}</th>
                             <th class="bg-net-op col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('netOpRev', event)" title="Right-click to filter">Net OP Revenue${fInd("netOpRev")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('kafil', event)" title="Right-click to filter">Kafil${fInd("kafil")}</th>
                             <th class="eq-width col-filter-th" oncontextmenu="handleHeaderFilterContextMenu('owner', event)" title="Right-click to filter">Owner${fInd("owner")}</th>
@@ -232,6 +234,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
       maint: 0,
       netSal: 0,
       rent: 0,
+      ins: 0,
       debt: 0,
       pwas: 0,
       other: 0,
@@ -261,6 +264,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
         penalty = Number(log.penalty || 0);
       const netSal = basic + ot - penalty;
       const rent = Number(log.santook_rent || 0),
+        ins = Number(log.insurance || 0),
         debt = Number(log.debit || 0),
         pwas = Number(log.pwas || 0),
         other = Number(log.other_expense || 0);
@@ -296,7 +300,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
         kafil = Number(log.kafil_comm || 0);
       }
 
-      const totOpExp = maint + netSal + rent + debt + pwas + other;
+      const totOpExp = maint + netSal + rent + ins + debt + pwas + other;
       const netOpRev = opRev - totOpExp;
       const owner = Number(log.owner_comm || 0),
         inv = Number(log.investor_comm || 0);
@@ -310,6 +314,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
         maint,
         netSal,
         rent,
+        ins,
         debt,
         pwas,
         other,
@@ -361,6 +366,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
       totals.maint += r.maint;
       totals.netSal += r.netSal;
       totals.rent += r.rent;
+      totals.ins += r.ins;
       totals.debt += r.debt;
       totals.pwas += r.pwas;
       totals.other += r.other;
@@ -380,6 +386,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                     <td>${fmt(r.maint)}</td>
                     <td>${fmt(r.netSal)}</td>
                     <td>${fmt(r.rent)}</td>
+                    <td>${fmt(r.ins)}</td>
                     <td>${fmt(r.debt)}</td>
                     <td>${fmt(r.pwas)}</td>
                     <td>${fmt(r.other)}</td>
@@ -400,6 +407,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.maint)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.netSal)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.rent)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.ins)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.debt)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.pwas)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.other)}</td>
@@ -408,7 +416,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
                         <td class="bg-net-op" style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.netOpRev)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.kafil)}</td>
                         <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.owner)}</td>
-                        <td style="font-weight: 700 !important; background-colosr: #fef08a !important;">${fmt(totals.inv)}</td>
+                        <td style="font-weight: 700 !important; background-color: #fef08a !important;">${fmt(totals.inv)}</td>
                         <td class="bg-pl pl-width" style="font-weight: 700 !important; background-color: #fef08a !important; color: ${totals.pl < 0 ? "red" : "black"};">${fmt(totals.pl)}</td>
                     </tr>
                 </tbody>
@@ -469,6 +477,7 @@ function openColumnFilterMenu(colKey, x, y) {
       const penalty = Number(log.penalty || 0);
       const netSal = basic + ot - penalty;
       const rent = Number(log.santook_rent || 0);
+      const ins = Number(log.insurance || 0);
       const debt = Number(log.debit || 0);
       const pwas = Number(log.pwas || 0);
       const other = Number(log.other_expense || 0);
@@ -496,7 +505,7 @@ function openColumnFilterMenu(colKey, x, y) {
         kafilPctVal > 0 && opRev > 0
           ? Number(((opRev * kafilPctVal) / 100).toFixed(1))
           : Number(log.kafil_comm || 0);
-      const totOpExp = maint + netSal + rent + debt + pwas + other;
+      const totOpExp = maint + netSal + rent + ins + debt + pwas + other;
       const netOpRev = opRev - totOpExp;
       const owner = Number(log.owner_comm || 0);
       const inv = Number(log.investor_comm || 0);
@@ -509,6 +518,7 @@ function openColumnFilterMenu(colKey, x, y) {
         maint,
         netSal,
         rent,
+        ins,
         debt,
         pwas,
         other,
