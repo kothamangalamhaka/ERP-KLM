@@ -1,16 +1,18 @@
-import os
 import io
 import json
-import psycopg2
+import os
 import re
 from datetime import datetime
+
+import openpyxl
+import psycopg2
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
-import openpyxl
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 router = APIRouter(prefix="/py/einvoice", tags=["E-Invoice Export"])
+
 
 def get_db_connection():
     return psycopg2.connect(
@@ -18,8 +20,9 @@ def get_db_connection():
         user=os.getenv("DB_USER"),
         password=os.getenv("DB_PASS"),
         host=os.getenv("DB_HOST", "127.0.0.1"),
-        port=os.getenv("DB_PORT", "5432")
+        port=os.getenv("DB_PORT", "5432"),
     )
+
 
 @router.get("/export-dashboard-excel")
 async def export_dashboard_excel():
@@ -47,21 +50,39 @@ async def export_dashboard_excel():
         ws.title = "Invoices Detailed"
 
         # Styles & Colors (ഒറ്റത്തവണ ഒബ്ജക്റ്റുകൾ ഡിക്ലെയർ ചെയ്യുന്നു)
-        header_fill = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")
+        header_fill = PatternFill(
+            start_color="0F172A", end_color="0F172A", fill_type="solid"
+        )
         header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
         data_font = Font(name="Calibri", size=10)
         grand_font = Font(name="Calibri", size=10, bold=True, color="002886")
 
-        thin_side = Side(style='thin', color='CBD5E1')
-        thin_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+        thin_side = Side(style="thin", color="CBD5E1")
+        thin_border = Border(
+            left=thin_side, right=thin_side, top=thin_side, bottom=thin_side
+        )
 
         center_align = Alignment(horizontal="center", vertical="center")
         right_align = Alignment(horizontal="right", vertical="center")
         left_align = Alignment(horizontal="left", vertical="center")
 
         headers = [
-            "SL NO", "INVOICE NO", "COMPANY NAME", "CUSTOMER NAME", "SUPPLY MONTH", "BILL DATE",
-            "SEQ NO", "ITEM / VEHICLE", "NORMAL", "RATE", "OVER TIME", "RATE", "SUBTOTAL", "VAT", "TOTAL", "GRAND TOTAL"
+            "SL NO",
+            "INVOICE NO",
+            "COMPANY NAME",
+            "CUSTOMER NAME",
+            "SUPPLY MONTH",
+            "BILL DATE",
+            "SEQ NO",
+            "ITEM / VEHICLE",
+            "NORMAL",
+            "RATE",
+            "OVER TIME",
+            "RATE",
+            "SUBTOTAL",
+            "VAT",
+            "TOTAL",
+            "GRAND TOTAL",
         ]
 
         # Write Headers
@@ -78,7 +99,9 @@ async def export_dashboard_excel():
         sl_no = 1
 
         for rec in records:
-            inv_id, inv_no, comp_name, cust_name, bill_month, inv_date, raw_payload = rec
+            inv_id, inv_no, comp_name, cust_name, bill_month, inv_date, raw_payload = (
+                rec
+            )
 
             payload = raw_payload if isinstance(raw_payload, dict) else {}
             if isinstance(raw_payload, str):
@@ -94,24 +117,47 @@ async def export_dashboard_excel():
 
             for idx, item in enumerate(manual_items):
                 vtype = str(item.get("vtype", "")).strip()
-                seq = str(item.get("seq", "")).strip() if item.get("seq") is not None and str(item.get("seq", "")).strip() != "" else str(idx + 1)
+                seq = (
+                    str(item.get("seq", "")).strip()
+                    if item.get("seq") is not None
+                    and str(item.get("seq", "")).strip() != ""
+                    else str(idx + 1)
+                )
                 qty = float(item.get("qty") or 0)
                 rate = float(item.get("rate") or 0)
-                vat_pct = float(item.get("vatPercent") if item.get("vatPercent") is not None else 15)
+                vat_pct = float(
+                    item.get("vatPercent") if item.get("vatPercent") is not None else 15
+                )
 
                 if not vtype and qty == 0:
                     continue
 
                 v_lower = vtype.lower()
-                is_ot = "overtime" in v_lower or "over time" in v_lower or re.search(r'\bot\b', v_lower) is not None
+                is_ot = (
+                    "overtime" in v_lower
+                    or "over time" in v_lower
+                    or re.search(r"\bot\b", v_lower) is not None
+                )
 
                 if is_ot:
-                    overtimes.append({"seq": seq, "qty": qty, "rate": rate, "vat_pct": vat_pct})
+                    overtimes.append(
+                        {"seq": seq, "qty": qty, "rate": rate, "vat_pct": vat_pct}
+                    )
                 else:
-                    equipments.append({"seq": seq, "vtype": vtype, "qty": qty, "rate": rate, "vat_pct": vat_pct})
+                    equipments.append(
+                        {
+                            "seq": seq,
+                            "vtype": vtype,
+                            "qty": qty,
+                            "rate": rate,
+                            "vat_pct": vat_pct,
+                        }
+                    )
 
             if not equipments and not overtimes:
-                equipments.append({"seq": "-", "vtype": "-", "qty": 0.0, "rate": 0.0, "vat_pct": 15.0})
+                equipments.append(
+                    {"seq": "-", "vtype": "-", "qty": 0.0, "rate": 0.0, "vat_pct": 15.0}
+                )
 
             # ആ ഇൻവോയ്സിന്റെ ആകെ Grand Total കണക്കുകൂട്ടുന്നു
             inv_total_sum = 0.0
@@ -134,7 +180,7 @@ async def export_dashboard_excel():
                 sub = round(ot["qty"] * ot["rate"], 2)
                 vat = round(sub * (ot.get("vat_pct", 15.0) / 100), 2)
                 inv_total_sum += round(sub + vat, 2)
-            
+
             inv_grand_total = round(inv_total_sum, 2)
             is_first_line_of_bill = True
 
@@ -158,11 +204,22 @@ async def export_dashboard_excel():
                 line_total = round(subtotal + vat_amount, 2)
 
                 row_vals = [
-                    sl_no, inv_no or "-", comp_name or "-", cust_name or "-", bill_month or "-", inv_date or "-",
-                    eq_seq, eq["vtype"],
-                    eq_qty if eq_qty > 0 else "-", eq_rate if eq_qty > 0 else "-",
-                    ot_qty if ot_qty > 0 else "-", ot_rate if ot_qty > 0 else "-",
-                    subtotal, vat_amount, line_total, inv_grand_total
+                    sl_no,
+                    inv_no or "-",
+                    comp_name or "-",
+                    cust_name or "-",
+                    bill_month or "-",
+                    inv_date or "-",
+                    eq_seq,
+                    eq["vtype"],
+                    eq_qty if eq_qty > 0 else "-",
+                    eq_rate if eq_qty > 0 else "-",
+                    ot_qty if ot_qty > 0 else "-",
+                    ot_rate if ot_qty > 0 else "-",
+                    subtotal,
+                    vat_amount,
+                    line_total,
+                    inv_grand_total,
                 ]
 
                 for col_idx, val in enumerate(row_vals, 1):
@@ -192,10 +249,22 @@ async def export_dashboard_excel():
                 line_total = round(subtotal + vat_amount, 2)
 
                 row_vals = [
-                    sl_no, inv_no or "-", comp_name or "-", cust_name or "-", bill_month or "-", inv_date or "-",
-                    ot["seq"], "Over Time", "-", "-",
-                    ot_qty if ot_qty > 0 else "-", ot_rate if ot_qty > 0 else "-",
-                    subtotal, vat_amount, line_total, inv_grand_total
+                    sl_no,
+                    inv_no or "-",
+                    comp_name or "-",
+                    cust_name or "-",
+                    bill_month or "-",
+                    inv_date or "-",
+                    ot["seq"],
+                    "Over Time",
+                    "-",
+                    "-",
+                    ot_qty if ot_qty > 0 else "-",
+                    ot_rate if ot_qty > 0 else "-",
+                    subtotal,
+                    vat_amount,
+                    line_total,
+                    inv_grand_total,
                 ]
 
                 for col_idx, val in enumerate(row_vals, 1):
@@ -232,23 +301,27 @@ async def export_dashboard_excel():
         wb.save(output)
         output.seek(0)
 
-        filename = f"E_Invoices_Master_Report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
-        
+        filename = (
+            f"E_Invoices_Master_Report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        )
+
         # Cross-Origin, Tailscale funnel ഫ്രണ്ട്‌ലി ഹെഡറുകൾ നൽകുന്നു
         headers_resp = {
             "Content-Disposition": f"attachment; filename={filename}",
             "Access-Control-Allow-Origin": "*",
-            "Access-Control-Expose-Headers": "Content-Disposition"
+            "Access-Control-Expose-Headers": "Content-Disposition",
         }
 
         return Response(
             content=output.getvalue(),
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            headers=headers_resp
+            headers=headers_resp,
         )
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
-        if cur: cur.close()
-        if conn: conn.close()
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
