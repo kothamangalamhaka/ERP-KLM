@@ -15,16 +15,25 @@
         font-family: "Segoe UI", sans-serif;
         background: #f4f7f6;
         padding: 20px;
+        margin: 0;
+      }
+      .top-bar,
+      .plate-container,
+      .details-box {
+        max-width: 1460px;
+        margin-left: auto;
+        margin-right: auto;
+        box-sizing: border-box;
       }
       .top-bar {
         display: flex;
         justify-content: space-between;
         align-items: center;
         background: white;
-        padding: 15px 20px;
-        border-radius: 8px;
+        padding: 14px 22px;
+        border-radius: 14px;
         margin-bottom: 20px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
         position: relative;
       }
       .btn {
@@ -92,12 +101,12 @@
       /* Plate Number Buttons Container */
       .plate-container {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 10px;
         background: white;
-        padding: 20px;
-        border-radius: 8px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        padding: 18px 20px;
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
         margin: 0 auto 20px auto;
         width: 100%;
         box-sizing: border-box;
@@ -106,16 +115,16 @@
         background: #27ae60;
         color: white;
         width: 100%;
-        height: 44px;
+        height: 38px;
         padding: 0 8px;
-        border: none;
-        border-radius: 6px;
-        font-size: 13px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        font-size: 12.5px;
         font-weight: 700;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.4px;
         cursor: pointer;
-        transition: all 0.2s ease;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        transition: all 0.18s ease;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -128,9 +137,11 @@
       .plate-btn:hover {
         background: #219653;
         transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.24);
       }
       .plate-btn.active {
-        background: #c0392b;
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.45);
       }
 
       /* Year Filter Context Menu Popup */
@@ -203,32 +214,35 @@
       /* Details Table Box & Year Cards */
       .details-box {
         background: white;
-        padding: 20px;
-        border-radius: 8px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        padding: 20px 24px;
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+        margin: 0 auto 28px auto;
       }
       .title-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
         border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-        padding-bottom: 10px;
-        margin-bottom: 14px;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
       }
       .details-box h3 {
         margin: 0;
+        font-size: 17px;
         color: #2c3e50;
       }
       .year-tables-container {
         display: flex;
         flex-direction: column;
-        gap: 18px;
+        gap: 20px;
       }
       .year-card-box {
-        background: rgba(15, 23, 42, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 10px;
-        padding: 14px 16px;
+        background: rgba(15, 23, 42, 0.58);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 14px;
+        padding: 16px 20px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
       }
       .year-card-header {
         display: flex;
@@ -289,8 +303,10 @@
       table {
         width: 100%;
         border-collapse: collapse;
-        margin-top: 10px;
-        font-size: 13px;
+        margin-top: 8px;
+        font-size: clamp(11px, 0.8vw, 12.5px);
+        border-radius: 10px;
+        overflow: hidden;
       }
 
       @media print {
@@ -308,17 +324,24 @@
       }
       th,
       td {
-        border: 1px solid #ccc;
-        padding: 6px 8px;
+        border: 1px solid #cbd5e1;
+        padding: 5px 6px;
         text-align: center;
       }
+      td {
+        white-space: nowrap;
+        font-weight: 500;
+      }
       th {
-        background: #d9e1f2;
-        color: #000;
+        background: #e2e8f0;
+        color: #0f172a;
+        font-weight: 700;
         white-space: normal !important;
         vertical-align: middle;
         line-height: 1.3;
-        font-size: 12px;
+        font-size: clamp(10.5px, 0.76vw, 12px);
+        padding: 13px 6px;
+        height: 46px;
       }
       .btn-pdf {
         background: #c0392b;
@@ -820,6 +843,7 @@
           Number(l.allowance || 0);
         const penalty = Number(l.penalty || 0);
         const rent = Number(l.santook_rent || 0);
+        const ins = Number(l.insurance || 0);
         const rev = Number(l.op_revenue || 0);
         const debit = Number(l.debit || 0);
         const pwas = Number(l.pwas || 0);
@@ -860,7 +884,16 @@
         const inv = Number(l.investor_comm || 0);
         const netSal = basicOt - penalty;
         const totalCost =
-          maint + netSal + rent + kafil + owner + inv + debit + pwas + other;
+          maint +
+          netSal +
+          rent +
+          ins +
+          kafil +
+          owner +
+          inv +
+          debit +
+          pwas +
+          other;
         const gl = rev - totalCost;
 
         return {
@@ -868,6 +901,7 @@
           basicOt,
           penalty,
           rent,
+          ins,
           kafil,
           owner,
           inv,
@@ -877,6 +911,24 @@
           rev,
           gl,
         };
+      }
+
+      function hasLogData(eq, l) {
+        const c = computeEquipmentLogRow(eq, l);
+        return (
+          c.maint !== 0 ||
+          c.basicOt !== 0 ||
+          c.penalty !== 0 ||
+          c.rent !== 0 ||
+          c.ins !== 0 ||
+          c.kafil !== 0 ||
+          c.owner !== 0 ||
+          c.inv !== 0 ||
+          c.debit !== 0 ||
+          c.pwas !== 0 ||
+          c.other !== 0 ||
+          c.rev !== 0
+        );
       }
 
       function toggleEquipmentLogs(eq) {
@@ -922,7 +974,9 @@
 
         const eqLogs = allLogs.filter(
           (l) =>
-            l.equipment_id === eq.id && selectedYears.includes(Number(l.year)),
+            l.equipment_id === eq.id &&
+            selectedYears.includes(Number(l.year)) &&
+            hasLogData(eq, l),
         );
 
         if (eqLogs.length === 0) {
@@ -965,6 +1019,7 @@
             yrBasicOt = 0,
             yrPenalty = 0,
             yrRent = 0,
+            yrIns = 0,
             yrKafil = 0;
           let yrOwner = 0,
             yrInv = 0,
@@ -983,6 +1038,7 @@
             yrBasicOt += c.basicOt;
             yrPenalty += c.penalty;
             yrRent += c.rent;
+            yrIns += c.ins;
             yrKafil += c.kafil;
             yrOwner += c.owner;
             yrInv += c.inv;
@@ -1000,6 +1056,7 @@
                 <td>${fmtList(c.basicOt)}</td>
                 <td style="color:red;">${fmtList(c.penalty)}</td>
                 <td>${fmtList(c.rent)}</td>
+                <td>${fmtList(c.ins)}</td>
                 <td>${fmtList(c.kafil)}</td>
                 <td>${fmtList(c.owner)}</td>
                 <td>${fmtList(c.inv)}</td>
@@ -1019,6 +1076,7 @@
               <td>${fmtList(yrBasicOt)}</td>
               <td style="color:red;">${fmtList(yrPenalty)}</td>
               <td>${fmtList(yrRent)}</td>
+              <td>${fmtList(yrIns)}</td>
               <td>${fmtList(yrKafil)}</td>
               <td>${fmtList(yrOwner)}</td>
               <td>${fmtList(yrInv)}</td>
@@ -1073,9 +1131,10 @@
                     <th>Driver (Basic + OT + Allowance)</th>
                     <th>Penalty</th>
                     <th>Santook Rent</th>
-                    <th>Kafil Commission</th>
-                    <th>Owner Commission</th>
-                    <th>Investor Commission</th>
+                    <th>Insurance</th>
+                    <th>Kafil Comm</th>
+                    <th>Owner Comm</th>
+                    <th>Inv. Comm</th>
                     <th>Debit Note</th>
                     <th>PWAS</th>
                     <th>Other Expenses</th>
@@ -1121,14 +1180,16 @@
         const eqLogs = allLogs.filter(
           (l) =>
             l.equipment_id === eq.id &&
-            (!yearsArray || yearsArray.includes(Number(l.year))),
+            (!yearsArray || yearsArray.includes(Number(l.year))) &&
+            hasLogData(eq, l),
         );
         eqLogs.sort((a, b) => a.year - b.year || a.month - b.month);
 
         let totMaint = 0,
           totBasicOt = 0,
           totPenalty = 0,
-          totRent = 0;
+          totRent = 0,
+          totIns = 0;
         let totKafil = 0,
           totOwner = 0,
           totInv = 0,
@@ -1149,6 +1210,7 @@
           totBasicOt += c.basicOt;
           totPenalty += c.penalty;
           totRent += c.rent;
+          totIns += c.ins;
           totKafil += c.kafil;
           totOwner += c.owner;
           totInv += c.inv;
@@ -1165,6 +1227,7 @@
             vClean(c.basicOt),
             vClean(c.penalty),
             vClean(c.rent),
+            vClean(c.ins),
             vClean(c.kafil),
             vClean(c.owner),
             vClean(c.inv),
@@ -1185,6 +1248,7 @@
                 vClean(totBasicOt),
                 vClean(totPenalty),
                 vClean(totRent),
+                vClean(totIns),
                 vClean(totKafil),
                 vClean(totOwner),
                 vClean(totInv),
@@ -1263,13 +1327,13 @@
           await new Promise((r) => setTimeout(r, 40));
 
           const canvas = await html2canvas(cardEl, {
-            scale: 2,
+            scale: 3,
             useCORS: true,
             backgroundColor: "#ffffff",
           });
-          const imgData = canvas.toDataURL("image/jpeg", 0.95);
-          const w = canvas.width / 2;
-          const h = canvas.height / 2;
+          const imgData = canvas.toDataURL("image/png");
+          const w = canvas.width / 3;
+          const h = canvas.height / 3;
 
           const pdf = new jsPdfClass({
             orientation: "landscape",
@@ -1292,7 +1356,7 @@
           const posX = margin + (printableWidth - renderWidth) / 2;
           pdf.addImage(
             imgData,
-            "JPEG",
+            "PNG",
             posX,
             margin,
             renderWidth,
@@ -1365,7 +1429,7 @@
           await new Promise((r) => setTimeout(r, 40));
 
           const canvas = await html2canvas(cardEl, {
-            scale: 3,
+            scale: 4,
             backgroundColor: "#ffffff",
             useCORS: true,
           });
@@ -1417,7 +1481,9 @@
 
         const eqLogs = allLogs.filter(
           (l) =>
-            l.equipment_id === eq.id && selectedYears.includes(Number(l.year)),
+            l.equipment_id === eq.id &&
+            selectedYears.includes(Number(l.year)) &&
+            hasLogData(eq, l),
         );
         const years = [...new Set(eqLogs.map((l) => Number(l.year)))].sort(
           (a, b) => a - b,
@@ -1469,7 +1535,8 @@
           .filter(
             (l) =>
               l.equipment_id === eq.id &&
-              selectedYears.includes(Number(l.year)),
+              selectedYears.includes(Number(l.year)) &&
+              hasLogData(eq, l),
           )
           .sort((a, b) => a.year - b.year || a.month - b.month);
         const years = [...new Set(eqLogs.map((l) => Number(l.year)))].sort(
@@ -1558,7 +1625,8 @@
           .filter(
             (l) =>
               l.equipment_id === eq.id &&
-              selectedYears.includes(Number(l.year)),
+              selectedYears.includes(Number(l.year)) &&
+              hasLogData(eq, l),
           )
           .sort((a, b) => a.year - b.year || a.month - b.month);
         const years = [...new Set(eqLogs.map((l) => Number(l.year)))].sort(
@@ -1589,7 +1657,7 @@
             await new Promise((r) => setTimeout(r, 40));
 
             const canvas = await html2canvas(cardEl, {
-              scale: 2,
+              scale: 4,
               useCORS: true,
               backgroundColor: "#ffffff",
             });
@@ -1867,7 +1935,7 @@
 
         const card = document.createElement("div");
         card.style.cssText =
-          "background: #ffffff; padding: 24px; border-radius: 8px; width: 1350px; box-sizing: border-box; font-family: 'Segoe UI', sans-serif;";
+          "background: #ffffff; color: #0f172a; padding: 24px; border-radius: 8px; width: 1350px; box-sizing: border-box; font-family: 'Segoe UI', sans-serif;";
 
         const titleRow = document.createElement("div");
         titleRow.style.cssText =
@@ -1877,7 +1945,7 @@
 
         const tbl = document.createElement("table");
         tbl.style.cssText =
-          "width: 100%; border-collapse: collapse; font-size: 13.5px;";
+          "width: 100%; border-collapse: collapse; font-size: 13.5px; color: #0f172a; background: #ffffff;";
         tbl.innerHTML = `
           <thead>
             <tr style="height: 48px;">
@@ -1887,6 +1955,7 @@
               <th style="background: #d9e1f2; color: #000; border: 1px solid #94a3b8; padding: 10px 6px; font-size: 13px;">Driver (Basic +<br>OT + Allowance)</th>
               <th style="background: #d9e1f2; color: #000; border: 1px solid #94a3b8; padding: 10px 6px; font-size: 13px;">Penalty</th>
               <th style="background: #d9e1f2; color: #000; border: 1px solid #94a3b8; padding: 10px 6px; font-size: 13px;">Santook<br>Rent</th>
+              <th style="background: #d9e1f2; color: #000; border: 1px solid #94a3b8; padding: 10px 6px; font-size: 13px;">Insurance</th>
               <th style="background: #d9e1f2; color: #000; border: 1px solid #94a3b8; padding: 10px 6px; font-size: 13px;">Kafil<br>Commission</th>
               <th style="background: #d9e1f2; color: #000; border: 1px solid #94a3b8; padding: 10px 6px; font-size: 13px;">Owner<br>Commission</th>
               <th style="background: #d9e1f2; color: #000; border: 1px solid #94a3b8; padding: 10px 6px; font-size: 13px;">Investor<br>Commission</th>
@@ -1919,6 +1988,7 @@
           tBasicOt = 0,
           tPenalty = 0,
           tRent = 0,
+          tIns = 0,
           tKafil = 0,
           tOwner = 0,
           tInv = 0,
@@ -1928,16 +1998,18 @@
           tRev = 0,
           tGl = 0;
 
-        if (!yrLogs || yrLogs.length === 0) {
-          tb.innerHTML = `<tr><td colspan="14" style="border: 1px solid #94a3b8; padding: 12px; text-align: center; color: gray;">No records found.</td></tr>`;
+        const cleanYrLogs = (yrLogs || []).filter((l) => hasLogData(eq, l));
+        if (cleanYrLogs.length === 0) {
+          tb.innerHTML = `<tr><td colspan="15" style="border: 1px solid #94a3b8; padding: 12px; text-align: center; color: gray;">No records found.</td></tr>`;
         } else {
-          yrLogs.forEach((l) => {
+          cleanYrLogs.forEach((l) => {
             const c = computeEquipmentLogRow(eq, l);
 
             tMaint += c.maint;
             tBasicOt += c.basicOt;
             tPenalty += c.penalty;
             tRent += c.rent;
+            tIns += c.ins;
             tKafil += c.kafil;
             tOwner += c.owner;
             tInv += c.inv;
@@ -1948,39 +2020,41 @@
             tGl += c.gl;
 
             tb.innerHTML += `
-              <tr style="height: 42px;">
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;"><b>${l.year}</b></td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;"><b>${shortM[l.month - 1] || l.month}</b></td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.maint)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.basicOt)}</td>
+              <tr style="height: 42px; color: #0f172a;">
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;"><b>${l.year}</b></td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;"><b>${shortM[l.month - 1] || l.month}</b></td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.maint)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.basicOt)}</td>
                 <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: red;">${fmtList(c.penalty)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.rent)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.kafil)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.owner)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.inv)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.debit)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.pwas)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.other)}</td>
-                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center;">${fmtList(c.rev)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.rent)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.ins)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.kafil)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.owner)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.inv)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.debit)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.pwas)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.other)}</td>
+                <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; color: #0f172a;">${fmtList(c.rev)}</td>
                 <td style="border: 1px solid #94a3b8; padding: 9px 6px; text-align: center; font-weight: bold; color: ${c.gl < 0 ? "red" : c.gl > 0 ? "green" : "#64748b"};">${c.gl.toFixed(2)}</td>
               </tr>
             `;
           });
 
           tb.innerHTML += `
-            <tr style="background-color: #eaeff8; font-weight: bold; border-top: 2px solid #1e293b; height: 46px;">
-              <td colspan="2" style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">TOTAL ${yr}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tMaint)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tBasicOt)}</td>
+            <tr style="background-color: #eaeff8; font-weight: bold; border-top: 2px solid #1e293b; height: 46px; color: #0f172a;">
+              <td colspan="2" style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">TOTAL ${yr}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tMaint)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tBasicOt)}</td>
               <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: red;">${fmtList(tPenalty)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tRent)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tKafil)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tOwner)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tInv)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tDebit)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tPwas)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tOther)}</td>
-              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center;">${fmtList(tRev)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tRent)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tIns)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tKafil)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tOwner)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tInv)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tDebit)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tPwas)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tOther)}</td>
+              <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; color: #0f172a;">${fmtList(tRev)}</td>
               <td style="border: 1px solid #94a3b8; padding: 10px 6px; text-align: center; font-weight: bold; color: ${tGl < 0 ? "red" : tGl > 0 ? "green" : "#64748b"};">${tGl.toFixed(2)}</td>
             </tr>
           `;
@@ -2034,7 +2108,7 @@
               await new Promise((r) => setTimeout(r, 40));
 
               const canvas = await html2canvas(cardEl, {
-                scale: 2,
+                scale: 3,
                 useCORS: true,
                 backgroundColor: "#ffffff",
               });
