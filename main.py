@@ -269,7 +269,9 @@ async def generate_styled_excel(data: ExportRequest):
                                 d = int(parts[0])
                                 m_str = parts[1].upper()[:3]
                                 m = month_map.get(m_str) or int(parts[1])
-                                y = int("20" + parts[2] if len(parts[2]) == 2 else parts[2])
+                                y = int(
+                                    "20" + parts[2] if len(parts[2]) == 2 else parts[2]
+                                )
                                 if 1 <= d <= 31 and 1 <= m <= 12 and 1900 <= y <= 2100:
                                     parsed_date_obj = datetime(y, m, d).date()
                                     final_val = parsed_date_obj
