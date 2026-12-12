@@ -708,6 +708,7 @@ function openColumnFilterMenu(columnKey, x, y) {
     kafil: "Kafil Comm",
     owner: "Owner Comm",
     inv: "Investor Comm",
+    ins: "Insurance",
     debit: "Debit Note",
     pwas: "PWAS",
     other: "Other Exp",

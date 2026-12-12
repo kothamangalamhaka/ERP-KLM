@@ -591,6 +591,7 @@ router.get("/export-excel", async (req, res) => {
           kafil: 0,
           owner: 0,
           inv: 0,
+          insurance: 0,
           debit: 0,
           pwas: 0,
           other_exp: 0,
@@ -603,6 +604,7 @@ router.get("/export-excel", async (req, res) => {
       y.ot += Number(log.overtime || 0);
       y.penalty += Number(log.penalty || 0);
       y.santook += Number(log.santook_rent || 0);
+      y.insurance += Number(log.insurance || 0);
       y.debit += Number(log.debit || 0);
       y.pwas += Number(log.pwas || 0);
       y.other_exp += Number(log.other_expense || 0);
@@ -630,7 +632,7 @@ router.get("/export-excel", async (req, res) => {
         let d = yearsData[yr];
         let grossSal = d.basic + d.ot;
         let netSal = grossSal - d.penalty;
-        let totalOtherExp = d.debit + d.pwas + d.other_exp;
+        let totalOtherExp = (d.insurance || 0) + d.debit + d.pwas + d.other_exp;
         let totalComm = d.kafil + d.owner + d.inv;
         let opCost = netSal + d.santook + totalOtherExp;
         let currentOpProfitLoss = d.revenue - (d.maint + opCost + totalComm);
@@ -794,6 +796,7 @@ router.get("/export-excel", async (req, res) => {
             "",
             "",
           ]);
+          addStyledRow(["", subItem("   Insurance", d.insurance || 0), "", "", "", ""]);
           addStyledRow(["", subItem("   Debit Note", d.debit), "", "", "", ""]);
           addStyledRow(["", subItem("   PWAS", d.pwas), "", "", "", ""]);
           addStyledRow([
@@ -996,8 +999,8 @@ router.get("/export-excel", async (req, res) => {
       }
 
       monthsToRender.forEach((m, idx) => {
-        let sC = 5 + idx * 19;
-        for (let i = 0; i < 19; i++)
+        let sC = 5 + idx * 20;
+        for (let i = 0; i < 20; i++)
           ws.getColumn(sC + i).width = i === 6 || i === 7 ? 14 : 12;
 
         setMergedCell(
@@ -1005,7 +1008,7 @@ router.get("/export-excel", async (req, res) => {
           1,
           sC,
           1,
-          sC + 18,
+          sC + 19,
           `${fullMonthNames[m - 1]} ${yr}`,
           colors.month,
         );
@@ -1016,22 +1019,22 @@ router.get("/export-excel", async (req, res) => {
           2,
           sC + 1,
           2,
-          sC + 13,
+          sC + 14,
           "Operating Expenses",
           colors.opc,
         );
-        setMergedCell(ws, 2, sC + 14, 4, sC + 14, "Total Cost", colors.total);
-        setMergedCell(ws, 2, sC + 15, 4, sC + 15, "OP Revenue", colors.rev);
-        setMergedCell(ws, 2, sC + 16, 4, sC + 16, "Gain / Loss", colors.gl);
-        setMergedCell(ws, 2, sC + 17, 4, sC + 17, "Prv Month", colors.sub);
-        setMergedCell(ws, 2, sC + 18, 4, sC + 18, "Net OP G/L", colors.net);
+        setMergedCell(ws, 2, sC + 15, 4, sC + 15, "Total Cost", colors.total);
+        setMergedCell(ws, 2, sC + 16, 4, sC + 16, "OP Revenue", colors.rev);
+        setMergedCell(ws, 2, sC + 17, 4, sC + 17, "Gain / Loss", colors.gl);
+        setMergedCell(ws, 2, sC + 18, 4, sC + 18, "Prv Month", colors.sub);
+        setMergedCell(ws, 2, sC + 19, 4, sC + 19, "Net OP G/L", colors.net);
 
         setMergedCell(ws, 3, sC + 1, 3, sC + 4, "For Driver", colors.opc);
         setMergedCell(ws, 3, sC + 5, 4, sC + 5, "Santook Rent", colors.opc);
         setMergedCell(ws, 3, sC + 6, 4, sC + 6, "Company", colors.opc);
         setMergedCell(ws, 3, sC + 7, 4, sC + 7, "Site Name", colors.opc);
         setMergedCell(ws, 3, sC + 8, 3, sC + 10, "Commission Paid", colors.opc);
-        setMergedCell(ws, 3, sC + 11, 3, sC + 13, "Other Expense", colors.opc);
+        setMergedCell(ws, 3, sC + 11, 3, sC + 14, "Other Expense", colors.opc);
 
         setMergedCell(ws, 4, sC + 1, 4, sC + 1, "Basic Sal", colors.opc);
         setMergedCell(ws, 4, sC + 2, 4, sC + 2, "OT", colors.opc);
@@ -1041,13 +1044,14 @@ router.get("/export-excel", async (req, res) => {
         setMergedCell(ws, 4, sC + 8, 4, sC + 8, "Kafil", colors.opc);
         setMergedCell(ws, 4, sC + 9, 4, sC + 9, "Owner", colors.opc);
         setMergedCell(ws, 4, sC + 10, 4, sC + 10, "Investor", colors.opc);
-        setMergedCell(ws, 4, sC + 11, 4, sC + 11, "Debit", colors.opc);
-        setMergedCell(ws, 4, sC + 12, 4, sC + 12, "PWAS", colors.opc);
-        setMergedCell(ws, 4, sC + 13, 4, sC + 13, "Other", colors.opc);
+        setMergedCell(ws, 4, sC + 11, 4, sC + 11, "Insurance", colors.opc);
+        setMergedCell(ws, 4, sC + 12, 4, sC + 12, "Debit", colors.opc);
+        setMergedCell(ws, 4, sC + 13, 4, sC + 13, "PWAS", colors.opc);
+        setMergedCell(ws, 4, sC + 14, 4, sC + 14, "Other", colors.opc);
       });
 
       for (let r = 1; r <= 4; r++) {
-        for (let c = 1; c <= 4 + monthsToRender.length * 19; c++) {
+        for (let c = 1; c <= 4 + monthsToRender.length * 20; c++) {
           ws.getCell(r, c).border = borderStyle;
         }
       }
@@ -1136,11 +1140,12 @@ router.get("/export-excel", async (req, res) => {
           const own = Number(l.owner_comm || 0);
           const inv = Number(l.investor_comm || 0);
 
-          const deb = Number(l.debit || 0),
+          const ins = Number(l.insurance || 0),
+            deb = Number(l.debit || 0),
             pwas = Number(l.pwas || 0),
             oth = Number(l.other_expense || 0);
           const netSal = basic + ot + allowance - pen;
-          const opc = netSal + rent + kaf + own + inv + deb + pwas + oth;
+          const opc = netSal + rent + kaf + own + inv + ins + deb + pwas + oth;
           const tc = maint + opc;
           let gl = tc > 0 || rev > 0 ? rev - tc : 0;
           let net = gl !== 0 || carryGL !== 0 ? gl + carryGL : 0;
@@ -1160,6 +1165,7 @@ router.get("/export-excel", async (req, res) => {
             v(kaf),
             v(own),
             v(inv),
+            v(ins),
             v(deb),
             v(pwas),
             v(oth),
@@ -1178,12 +1184,12 @@ router.get("/export-excel", async (req, res) => {
           rowObj.getCell(3).numFmt = "dd-mmm-yy";
         }
 
-        for (let c = 1; c <= 4 + monthsToRender.length * 19; c++) {
+        for (let c = 1; c <= 4 + monthsToRender.length * 20; c++) {
           let cell = rowObj.getCell(c);
           cell.border = borderStyle;
           if (c > 4) {
-            let colIdx = (c - 5) % 19;
-            if (colIdx >= 1 && colIdx <= 13) {
+            let colIdx = (c - 5) % 20;
+            if (colIdx >= 1 && colIdx <= 14) {
               cell.fill = {
                 type: "pattern",
                 pattern: "solid",
@@ -1199,21 +1205,21 @@ router.get("/export-excel", async (req, res) => {
               } else if (colIdx === 7) {
                 cell.font = { bold: true, color: { argb: "FF1E293B" } };
               }
-            } else if (colIdx === 14) {
+            } else if (colIdx === 15) {
               cell.fill = {
                 type: "pattern",
                 pattern: "solid",
                 fgColor: { argb: colors.total },
               };
               cell.font = { bold: true };
-            } else if (colIdx === 15) {
+            } else if (colIdx === 16) {
               cell.fill = {
                 type: "pattern",
                 pattern: "solid",
                 fgColor: { argb: colors.rev },
               };
               cell.font = { bold: true };
-            } else if (colIdx === 16) {
+            } else if (colIdx === 17) {
               cell.fill = {
                 type: "pattern",
                 pattern: "solid",
@@ -1225,7 +1231,7 @@ router.get("/export-excel", async (req, res) => {
                   argb: Number(cell.value) < 0 ? "FFFF0000" : "FF008000",
                 },
               };
-            } else if (colIdx === 18) {
+            } else if (colIdx === 19) {
               cell.fill = {
                 type: "pattern",
                 pattern: "solid",

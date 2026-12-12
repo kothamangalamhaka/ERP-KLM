@@ -70,7 +70,12 @@ const paymentClearanceRoutes = require("./routes/KSAOffice/nonvat_payment_cleare
 const { router: tsdbPart2Routes } = require("./routes/TSDB_part2");
 
 const app = express();
-app.use(compression());
+app.use(
+  compression({
+    filter: (req, res) =>
+      req.path.includes("/stream") ? false : compression.filter(req, res),
+  }),
+);
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
@@ -1152,9 +1157,10 @@ cron.schedule("* * * * *", async () => {
 });
 
 // ==========================================
-// 🚀 SERVER INITIALIZATION (HTTP & HTTPS on Same Port)
+// 🚀 SERVER INITIALIZATION (Native HTTP & HTTPS on Same Port)
 // ==========================================
-const httpolyglot = require("httpolyglot");
+const http = require("http");
+const net = require("net");
 
 const PORT = process.env.PORT || 5000;
 
@@ -1163,11 +1169,32 @@ const sslOptions = {
   cert: fs.readFileSync("./fefei.tail129892.ts.net.crt"),
 };
 
-// Handles HTTP (Tailscale proxy & local HTTP) and HTTPS (Local secure access)
-const server = httpolyglot.createServer(sslOptions, app);
+const httpServer = http.createServer(app);
+const httpsServer = https.createServer(sslOptions, app);
+
+// Prevent 5s keep-alive race conditions & ERR_TOO_MANY_RETRIES in Chrome/Edge
+httpServer.keepAliveTimeout = 65000;
+httpServer.headersTimeout = 66000;
+httpsServer.keepAliveTimeout = 65000;
+httpsServer.headersTimeout = 66000;
+
+// Native TCP multiplexer: routes TLS (0x16) to HTTPS and plain HTTP to HTTP on the same port
+const server = net.createServer((socket) => {
+  socket.setNoDelay(true);
+  socket.on("error", () => {});
+  socket.once("data", (buf) => {
+    socket.pause();
+    socket.unshift(buf);
+    if (buf[0] === 0x16) {
+      httpsServer.emit("connection", socket);
+    } else {
+      httpServer.emit("connection", socket);
+    }
+  });
+});
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(
-    `🚀 ERP Server running on Port ${PORT} (HTTP for Tailscale & Local HTTPS)`,
+    `🚀 ERP Server running on Port ${PORT} (Native HTTP for Tailscale & Local HTTPS)`,
   );
 });
