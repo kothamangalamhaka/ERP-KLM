@@ -341,6 +341,52 @@ async def add_insurance_policy(payload: InsurancePolicyRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.put("/insurance-policies/{policy_id}")
+async def update_insurance_policy(policy_id: int, payload: InsurancePolicyRequest):
+    try:
+        st_d = datetime.strptime(payload.start_date[:10], "%Y-%m-%d").date()
+        en_d = datetime.strptime(payload.end_date[:10], "%Y-%m-%d").date()
+        if en_d < st_d:
+            raise HTTPException(
+                status_code=400, detail="End Date must be on or after Start Date."
+            )
+        if payload.amount <= 0:
+            raise HTTPException(
+                status_code=400, detail="Amount must be greater than 0."
+            )
+
+        conn = _get_eq_db_conn()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            UPDATE equipment_insurance_policies
+            SET start_date = %s, end_date = %s, amount = %s
+            WHERE id = %s
+            RETURNING equipment_id;
+        """,
+            (st_d, en_d, round(float(payload.amount), 2), policy_id),
+        )
+        row = cur.fetchone()
+        if not row:
+            cur.close()
+            conn.close()
+            raise HTTPException(status_code=404, detail="Policy not found.")
+        eq_id = row[0]
+        _sync_equipment_insurance(cur, eq_id)
+        conn.commit()
+        cur.close()
+        conn.close()
+        return {
+            "success": True,
+            "id": policy_id,
+            "message": "Insurance policy updated & redistributed monthly!",
+        }
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.delete("/insurance-policies/{policy_id}")
 async def delete_insurance_policy(policy_id: int):
     try:

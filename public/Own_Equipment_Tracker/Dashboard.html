@@ -1482,6 +1482,7 @@
         </div>
 
         <input type="hidden" id="insuranceEqId" />
+        <input type="hidden" id="insEditingPolicyId" />
         <div id="insurancePlateGrid" class="ins-plate-grid"></div>
 
         <div
@@ -1535,6 +1536,17 @@
 
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px">
           <button
+            type="button"
+            id="inscanceleditbtn"
+            class="btn"
+            style="display: none; background: #64748b; color: white"
+            onclick="canceleditinsurancepolicy()"
+          >
+            cancel edit
+          </button>
+          <button
+            type="button"
+            id="inssavebtn"
             class="btn btn-primary"
             style="background: #27ae60"
             onclick="saveInsurancePolicy()"
