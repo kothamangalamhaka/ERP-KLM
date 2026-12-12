@@ -392,18 +392,20 @@ def parse_single_istimara(img_bytes: bytes, mime_type: str, existing_makers: Lis
         "Return ONLY valid JSON with exact keys: "
         '{"plate_no": string or null, "model": string or null, "make": string or null}.\n'
         '- plate_no: English plate number from رقم اللوحة with digits first then 3 letters joined without spaces (example: "4495 XRA", "5645 JAA").\n'
-        '- model: 4-digit manufacturing year from سنة الصنع converted to Western digits (example: ٢٠١٨ becomes "2018").\n'
+        '- model: 4-digit manufacturing year from سنة الصنع converted strictly from Arabic-Indic digits (٠=0, ١=1, ٢=2, ٣=3, ٤=4, ٥=5, ٦=6, ٧=7, ٨=8, ٩=9; do NOT confuse ٠ dot with ١ vertical line, e.g. ٢٠٠٦ is "2006", ٢٠١٨ is "2018").\n'
         f"- make: Short English brand/maker name only from ماركة (e.g. مرسيدس -> Mercedes, فولفو -> Volvo, ايسوزو -> Isuzu, مان -> MAN, سكانيا -> Scania). Prefer exact spelling from: [{makers_hint}]."
     )
     b64_str = base64.b64encode(img_bytes).decode("ascii")
     errors = []
+
+    retryable = False
 
     # 1. Try Groq Free Vision first (Fastest ~0.5-1s) if GROQ_API_KEY is set
     groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
     if groq_key:
         try:
             g_body = json.dumps({
-                "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+                "model": "qwen/qwen3.8-27b",
                 "messages": [{
                     "role": "user",
                     "content": [
@@ -420,7 +422,7 @@ def parse_single_istimara(img_bytes: bytes, mime_type: str, existing_makers: Lis
                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {groq_key}", "User-Agent": "Mozilla/5.0"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=15) as resp:
                 rj = json.loads(resp.read().decode("utf-8"))
             parsed = _extract_json_obj(rj["choices"][0]["message"]["content"])
             return {
@@ -428,56 +430,24 @@ def parse_single_istimara(img_bytes: bytes, mime_type: str, existing_makers: Lis
                 "plate_no": (parsed.get("plate_no") or "").strip(),
                 "model": (str(parsed.get("model") or "")).strip(),
                 "make": (parsed.get("make") or "").strip(),
+                "provider": "Groq",
             }
         except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504):
+                retryable = True
             errors.append(f"Groq HTTP {e.code}: {e.read().decode('utf-8', 'ignore')[:100]}")
         except Exception as e:
+            retryable = True
             errors.append(f"Groq: {str(e)[:100]}")
 
-    # 2. Try OpenRouter Free Qwen2.5-VL (Backup) if OPENROUTER_API_KEY is set
-    or_key = (os.getenv("OPENROUTER_API_KEY") or "").strip()
-    if or_key:
-        try:
-            or_body = json.dumps({
-                "model": "openrouter/free",
-                "messages": [{
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": prompt},
-                        {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{b64_str}"}},
-                    ],
-                }],
-                "temperature": 0.1,
-            }).encode("utf-8")
-            or_url = "https" + "://openrouter.ai/api/v1/chat/completions"
-            req = urllib.request.Request(
-                or_url,
-                data=or_body,
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {or_key}", "User-Agent": "Mozilla/5.0"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                rj = json.loads(resp.read().decode("utf-8"))
-            parsed = _extract_json_obj(rj["choices"][0]["message"]["content"])
-            return {
-                "success": True,
-                "plate_no": (parsed.get("plate_no") or "").strip(),
-                "model": (str(parsed.get("model") or "")).strip(),
-                "make": (parsed.get("make") or "").strip(),
-            }
-        except urllib.error.HTTPError as e:
-            errors.append(f"Qwen/OR HTTP {e.code}: {e.read().decode('utf-8', 'ignore')[:100]}")
-        except Exception as e:
-            errors.append(f"Qwen/OR: {str(e)[:100]}")
-
-    # 3. Try Gemini
+    # 2. Try Gemini (High-accuracy Arabic Vision backup — no flash-lite)
     gemini_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if gemini_key:
         gem_body = json.dumps({
             "contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime_type or "image/jpeg", "data": b64_str}}]}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
         }).encode("utf-8")
-        for model_name in ("gemini-3-flash-preview", "gemini-2.5-flash-lite"):
+        for model_name in ("gemini-3-flash-preview",):
             try:
                 gem_url = "https" + "://generativelanguage.googleapis.com/v1beta/models/" + model_name + ":generateContent"
                 req = urllib.request.Request(
@@ -486,7 +456,7 @@ def parse_single_istimara(img_bytes: bytes, mime_type: str, existing_makers: Lis
                     headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=10) as resp:
+                with urllib.request.urlopen(req, timeout=15) as resp:
                     rj = json.loads(resp.read().decode("utf-8"))
                 txt = (rj.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")).strip()
                 if not txt:
@@ -497,16 +467,62 @@ def parse_single_istimara(img_bytes: bytes, mime_type: str, existing_makers: Lis
                     "plate_no": (parsed.get("plate_no") or "").strip(),
                     "model": (str(parsed.get("model") or "")).strip(),
                     "make": (parsed.get("make") or "").strip(),
+                    "provider": model_name,
                 }
             except urllib.error.HTTPError as e:
+                if e.code in (429, 500, 502, 503, 504):
+                    retryable = True
                 err_txt = e.read().decode("utf-8", "ignore")[:120]
                 errors.append(f"{model_name} HTTP {e.code}: {err_txt}")
             except Exception as e:
+                retryable = True
                 errors.append(f"{model_name}: {str(e)[:100]}")
-    else:
+
+    # 3. Try OpenRouter Pinned Free Vision Models (Backup — never random openrouter/free)
+    or_key = (os.getenv("OPENROUTER_API_KEY") or "").strip()
+    if or_key:
+        or_url = "https" + "://openrouter.ai/api/v1/chat/completions"
+        for or_model in ("nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"):
+            try:
+                or_body = json.dumps({
+                    "model": or_model,
+                    "messages": [{
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{b64_str}"}},
+                        ],
+                    }],
+                    "temperature": 0.1,
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    or_url,
+                    data=or_body,
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {or_key}", "User-Agent": "Mozilla/5.0"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=18) as resp:
+                    rj = json.loads(resp.read().decode("utf-8"))
+                parsed = _extract_json_obj(rj["choices"][0]["message"]["content"])
+                return {
+                    "success": True,
+                    "plate_no": (parsed.get("plate_no") or "").strip(),
+                    "model": (str(parsed.get("model") or "")).strip(),
+                    "make": (parsed.get("make") or "").strip(),
+                    "provider": or_model.split("/")[-1].replace(":free", ""),
+                }
+            except urllib.error.HTTPError as e:
+                if e.code in (429, 500, 502, 503, 504):
+                    retryable = True
+                errors.append(f"OR/{or_model} HTTP {e.code}: {e.read().decode('utf-8', 'ignore')[:100]}")
+            except Exception as e:
+                retryable = True
+                errors.append(f"OR/{or_model}: {str(e)[:100]}")
+
+    if not groq_key and not gemini_key and not or_key:
         errors.append("No API key configured")
 
-    return {"success": False, "plate_no": "", "model": "", "make": "", "error": " | ".join(errors)}
+    return {"success": False, "plate_no": "", "model": "", "make": "", "error": " | ".join(errors), "retryable": retryable}
 
 class IstimaraImageItem(BaseModel):
     filename: str
