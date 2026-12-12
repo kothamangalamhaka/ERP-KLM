@@ -387,6 +387,8 @@ class BulkUpdateRequest(BaseModel):
 
 @app.post("/py/bulk-update-cells")
 async def py_bulk_update_cells(payload: BulkUpdateRequest):
+    conn = None
+    cur = None
     try:
         conn = psycopg2.connect(
             dbname=os.getenv("DB_NAME"),
@@ -422,8 +424,6 @@ async def py_bulk_update_cells(payload: BulkUpdateRequest):
             )
 
         conn.commit()
-        cur.close()
-        conn.close()
 
         return {
             "success": True,
@@ -431,6 +431,11 @@ async def py_bulk_update_cells(payload: BulkUpdateRequest):
         }
     except Exception as e:  # noqa: BLE001
         return {"success": False, "message": str(e)}
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
 
 
 class ImportRequest(BaseModel):
@@ -441,6 +446,8 @@ class ImportRequest(BaseModel):
 
 @app.post("/py/import-excel")
 async def py_import_excel(payload: ImportRequest):
+    conn = None
+    cur = None
     try:
         _header, encoded = (
             payload.fileBase64.split(",", 1)
@@ -491,8 +498,6 @@ async def py_import_excel(payload: ImportRequest):
                 records_inserted += 1
 
         conn.commit()
-        cur.close()
-        conn.close()
 
         return {
             "success": True,
@@ -500,3 +505,8 @@ async def py_import_excel(payload: ImportRequest):
         }
     except Exception as e:  # noqa: BLE001
         return {"success": False, "message": f"Python Import Error: {e!s}"}
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
