@@ -87,11 +87,15 @@ app.use((req, res, next) => {
             tags += '<script src="/scripts/portal_notifications.js"></script>\n';
         }
         if (!html.includes('clock_chat.js')) {
-            tags += '<script src="/scripts/clock_chat.js"></script>\n';
+            tags += '<script src="/scripts/clock_chat.js?v=20261213"></script>\n';
         }
         if (!tags) return next();
         res.type('html').send(html.replace('</body>', tags + '</body>'));
     });
+});
+app.use('/scripts/clock_chat.js', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    next();
 });
 app.use(express.static('public'));
 startEmailCron();

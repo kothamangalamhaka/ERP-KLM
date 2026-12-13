@@ -1142,7 +1142,7 @@
     );
   }
 
-  function stopAlertNow() {
+  function stopAlertNow(syncTabs = true) {
     if (activeAlertAudio) {
       try {
         activeAlertAudio.pause();
@@ -1156,33 +1156,43 @@
     }
     fab.classList.remove("has-unread");
     toastEl.style.display = "none";
+    if (syncTabs && chatBus) {
+      chatBus.postMessage({ type: "alert-stop" });
+    }
   }
 
   function playTickTick() {
     if (alertsMuted) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
-      [0, 0.12].forEach((offset, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = idx === 0 ? 920 : 1120;
-        gain.gain.setValueAtTime(0.08, ctx.currentTime + offset);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.045);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + offset);
-        osc.stop(ctx.currentTime + offset + 0.05);
-      });
-      setTimeout(() => ctx.close().catch(() => {}), 400);
+      const ctx = typeof getUnlockedAudioCtx === "function" ? getUnlockedAudioCtx() : null;
+      if (!ctx) return;
+      const runTicks = () => {
+        const now = ctx.currentTime;
+        [0, 0.13].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = idx === 0 ? 960 : 1180;
+          gain.gain.setValueAtTime(0.22, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.055);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.06);
+        });
+      };
+      if (ctx.state === "suspended") {
+        ctx.resume().then(runTicks).catch(() => {});
+      } else {
+        runTicks();
+      }
     } catch {}
   }
 
   function playAlertSound(type) {
-    stopAlertNow();
+    stopAlertNow(false);
     if (alertsMuted) return;
+    if (type !== "private" && type !== "group") return;
     const file = type === "private" ? "/alert_mp3/private.mp3" : "/alert_mp3/group.mp3";
     try {
       activeAlertAudio = new Audio(file);
@@ -1244,16 +1254,18 @@
       }
       return;
     }
+    if (ev.type !== "group" && ev.type !== "private") return;
     if (ev.id && ev.id <= lastHandledEvId) return;
     if (ev.id) lastHandledEvId = ev.id;
     if (sessionUser && ev.sender_id === sessionUser.id) return;
     window.dispatchEvent(new Event("cc-unhide-widgets"));
 
     const isPopupActive = panel.classList.contains("open") && document.visibilityState === "visible";
-    if (playSound && !alertsMuted) {
+    const anyPopupOpen = Date.now() - Number(localStorage.getItem("cc_panel_open_ts") || 0) < 8000;
+    if (!alertsMuted) {
       if (isPopupActive) {
         playTickTick();
-      } else {
+      } else if (playSound && !anyPopupOpen) {
         playAlertSound(ev.type);
       }
     }
@@ -1269,6 +1281,8 @@
     chatBus.onmessage = (m) => {
       if (m.data?.type === "chat-ev" || m.data?.type === "call-ev") {
         handleIncomingLiveEvent(m.data.ev, false);
+      } else if (m.data?.type === "alert-stop") {
+        stopAlertNow(false);
       } else if (m.data?.type === "call-sync" && m.data.action === "close") {
         if (typeof cleanupCall === "function" && callState === "incoming") {
           cleanupCall(false, false);
@@ -1323,6 +1337,9 @@
   connectLiveStream();
   setInterval(() => {
     const now = Date.now();
+    if (panel.classList.contains("open") && document.visibilityState === "visible") {
+      localStorage.setItem("cc_panel_open_ts", String(now));
+    }
     const leader = readSseLeader();
     if (!leader || now - leader.ts >= 15000 || leader.id === tabClientId) {
       localStorage.setItem("cc_sse_leader", JSON.stringify({ id: tabClientId, ts: now }));
@@ -1354,7 +1371,10 @@
     stopAlertNow();
     panel.classList.toggle("open");
     if (panel.classList.contains("open")) {
+      localStorage.setItem("cc_panel_open_ts", String(Date.now()));
       renderCurrentView();
+    } else {
+      localStorage.removeItem("cc_panel_open_ts");
     }
   };
   fab.oncontextmenu = (e) => {
@@ -1375,7 +1395,10 @@
     if (alertsMuted) stopAlertNow();
     updateMuteUI();
   };
-  document.getElementById("ccCloseBtn").onclick = () => panel.classList.remove("open");
+  document.getElementById("ccCloseBtn").onclick = () => {
+    panel.classList.remove("open");
+    localStorage.removeItem("cc_panel_open_ts");
+  };
   document.getElementById("ccRefreshBtn").onclick = () => renderCurrentView();
   document.getElementById("ccTabGroup").onclick = () => {
     currentMode = "group";
@@ -1649,6 +1672,7 @@
   let callTimerInt = null;
   let callSec = 0;
   let ringInterval = null;
+  let ringAudio = null;
   let callRingTimeout = null;
   let pendingOffer = null;
   let pendingIce = [];
@@ -1658,6 +1682,13 @@
     if (ringInterval) {
       clearInterval(ringInterval);
       ringInterval = null;
+    }
+    if (ringAudio) {
+      try {
+        ringAudio.pause();
+        ringAudio.currentTime = 0;
+      } catch {}
+      ringAudio = null;
     }
     if (callRingTimeout) {
       clearTimeout(callRingTimeout);
@@ -1685,7 +1716,7 @@
     return ccSharedAudioCtx;
   }
 
-  ["click", "keydown"].forEach((evName) => {
+  ["pointerdown", "touchstart", "click", "keydown"].forEach((evName) => {
     document.addEventListener(evName, () => {
       getUnlockedAudioCtx();
     }, { once: true, passive: true });
@@ -1713,11 +1744,19 @@
     stopRingtone();
     if (mode === "incoming") {
       callPopup.classList.add("ringing");
+      try {
+        ringAudio = new Audio("/alert_mp3/ring.mp3");
+        ringAudio.loop = true;
+        ringAudio.volume = 0.9;
+        ringAudio.play().catch(() => {});
+      } catch {}
+      return;
     }
     const playBurst = () => {
       try {
         const ctx = getUnlockedAudioCtx();
-        if (!ctx || ctx.state === "suspended") return;
+        if (!ctx) return;
+        const runTone = () => {
         const now = ctx.currentTime;
         if (mode === "outgoing") {
           [440, 480].forEach((freq) => {
@@ -1747,6 +1786,12 @@
               osc.stop(now + off + 0.23);
             });
           });
+        }
+        };
+        if (ctx.state === "suspended") {
+          ctx.resume().then(runTone).catch(() => {});
+        } else {
+          runTone();
         }
       } catch {}
     };
@@ -1869,18 +1914,33 @@
 
   function createPeerConnection(targetId) {
     const pc = new RTCPeerConnection({
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+      ],
     });
     pc.onicecandidate = (e) => {
       if (e.candidate) sendCallSignal(targetId, "ice", { candidate: e.candidate });
     };
     pc.ontrack = (e) => {
       const audioEl = document.getElementById("ccRemoteAudio");
-      if (audioEl && e.streams[0]) audioEl.srcObject = e.streams[0];
+      if (!audioEl) return;
+      audioEl.srcObject = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+      audioEl.muted = false;
+      audioEl.volume = 1.0;
+      audioEl.play().catch((err) => console.warn("[ClockChat Call] audio play blocked:", err));
+    };
+    pc.oniceconnectionstatechange = () => {
+      const subEl = document.getElementById("ccCallSub");
+      if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
+        if (subEl && callState === "active") subEl.textContent = "Connected";
+      } else if (pc.iceConnectionState === "failed") {
+        cleanupCall(false, true, "Audio connection failed");
+      }
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "failed" || pc.connectionState === "closed") {
-        cleanupCall(false);
+        cleanupCall(false, true, "Call disconnected");
       }
     };
     return pc;
@@ -1897,7 +1957,9 @@
       return;
     }
     try {
-      callStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      callStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
       callPeer = peerObj;
       callState = "outgoing";
       callMuted = false;
@@ -1930,7 +1992,9 @@
       return;
     }
     try {
-      callStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      callStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
       callPc = createPeerConnection(callPeer.id);
       callStream.getTracks().forEach((t) => callPc.addTrack(t, callStream));
       await callPc.setRemoteDescription(new RTCSessionDescription(pendingOffer));
@@ -1967,7 +2031,6 @@
       }
       callPeer = { id: ev.sender_id, username: ev.sender_name || "User" };
       pendingOffer = payload.sdp;
-      pendingIce = [];
       callState = "incoming";
       renderCallUI();
       startRingtone("incoming");
