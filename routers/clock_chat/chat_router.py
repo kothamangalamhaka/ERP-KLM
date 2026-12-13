@@ -176,7 +176,7 @@ def broadcast_chat_event(event_data: dict):
 
 
 @router.get("/stream")
-async def stream_chat_events(request: Request, token: Optional[str] = Query(None)):
+async def stream_chat_events(request: Request, token: Optional[str] = Query(None), calls: int = Query(0)):
     uid = None
     if token:
         try:
@@ -199,6 +199,8 @@ async def stream_chat_events(request: Request, token: Optional[str] = Query(None
                 mark_user_online(uid)
                 try:
                     ev = await asyncio.wait_for(q.get(), timeout=5.0)
+                    if ev.get("type") == "call_signal" and calls != 1:
+                        continue
                     if ev.get("type") in {"private", "call_signal"}:
                         if uid is None or (ev.get("recipient_id") != uid and ev.get("sender_id") != uid):
                             continue

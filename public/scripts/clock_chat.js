@@ -1302,8 +1302,8 @@
     localStorage.setItem("cc_sse_leader", JSON.stringify({ id: tabClientId, ts: now }));
 
     const url = sessionToken
-      ? `/py/clock-chat/stream?token=${encodeURIComponent(sessionToken)}`
-      : "/py/clock-chat/stream";
+      ? `/py/clock-chat/stream?token=${encodeURIComponent(sessionToken)}&calls=1`
+      : "/py/clock-chat/stream?calls=1";
 
     // Keep existing healthy EventSource instead of closing/reopening every 5s
     if (
