@@ -1,7 +1,13 @@
 import os
 import re
+import threading
+import time
 from datetime import datetime, date
 from typing import Optional
+
+_NOTIF_CACHE = {}
+_NOTIF_CACHE_LOCK = threading.Lock()
+_NOTIF_CACHE_TTL = 30.0
 
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -73,6 +79,12 @@ def fmt_expiry_badge(days_left: int) -> tuple[str, str]:
 
 @router.get("/notifications")
 def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
+    now = time.monotonic()
+    with _NOTIF_CACHE_LOCK:
+        cached = _NOTIF_CACHE.get(days)
+        if cached and (now - cached[0]) < _NOTIF_CACHE_TTL:
+            return cached[1]
+
     today = date.today()
     notifications = []
     urgent_expiries = []
@@ -587,12 +599,15 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                 pass
 
         urgent_expiries.sort(key=lambda x: x["days_left"])
-        return {
+        result = {
             "success": True,
             "notification_count": len(notifications),
             "total_items": sum(n["count"] for n in notifications),
             "urgent_expiries": urgent_expiries[:60],
             "notifications": notifications,
         }
+        with _NOTIF_CACHE_LOCK:
+            _NOTIF_CACHE[days] = (time.monotonic(), result)
+        return result
     finally:
         conn.close()

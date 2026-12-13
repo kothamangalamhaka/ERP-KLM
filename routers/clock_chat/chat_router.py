@@ -12,9 +12,10 @@ from typing import Optional
 
 import jwt
 import psycopg2
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from psycopg2.extras import RealDictCursor
+from psycopg2.pool import ThreadedConnectionPool
 from pydantic import BaseModel
 
 router = APIRouter(
@@ -30,15 +31,47 @@ PURGE_INTERVAL_SEC = 6 * 3600
 _LAST_PURGE_TS = 0.0
 
 
+_DB_POOL = None
+_DB_POOL_LOCK = threading.Lock()
+
+
+class _PooledConn:
+    def __init__(self, pool_ref, conn):
+        self._pool = pool_ref
+        self._conn = conn
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+    def close(self):
+        if self._conn is not None:
+            try:
+                self._pool.putconn(self._conn, close=bool(self._conn.closed))
+            except Exception:
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
+            self._conn = None
+
+
 def get_db():
-    return psycopg2.connect(
-        dbname=os.getenv("DB_NAME"),
-        user=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASS"),
-        host=os.getenv("DB_HOST", "127.0.0.1"),
-        port=os.getenv("DB_PORT", "5432"),
-        cursor_factory=RealDictCursor,
-    )
+    global _DB_POOL
+    if _DB_POOL is None:
+        with _DB_POOL_LOCK:
+            if _DB_POOL is None:
+                _DB_POOL = ThreadedConnectionPool(
+                    minconn=1,
+                    maxconn=15,
+                    dbname=os.getenv("DB_NAME"),
+                    user=os.getenv("DB_USER"),
+                    password=os.getenv("DB_PASS"),
+                    host=os.getenv("DB_HOST", "127.0.0.1"),
+                    port=os.getenv("DB_PORT", "5432"),
+                    connect_timeout=5,
+                    cursor_factory=RealDictCursor,
+                )
+    return _PooledConn(_DB_POOL, _DB_POOL.getconn())
 
 
 def get_jwt_secret() -> str:
@@ -105,6 +138,31 @@ def safe_unlink_media(media_path: Optional[str]):
 
 _SUB_LOCK = threading.Lock()
 _SUBSCRIBERS = set()
+_ONLINE_USERS = {}
+
+
+def mark_user_online(uid: Optional[int]):
+    if uid:
+        with _SUB_LOCK:
+            _ONLINE_USERS[int(uid)] = time.monotonic()
+
+
+def is_user_online(uid: int) -> bool:
+    with _SUB_LOCK:
+        ts = _ONLINE_USERS.get(int(uid), 0.0)
+    return (time.monotonic() - ts) < 45.0
+
+
+def _safe_enqueue(q: asyncio.Queue, event_data: dict):
+    if q.full():
+        try:
+            q.get_nowait()
+        except asyncio.QueueEmpty:
+            pass
+    try:
+        q.put_nowait(event_data)
+    except asyncio.QueueFull:
+        pass
 
 
 def broadcast_chat_event(event_data: dict):
@@ -112,13 +170,13 @@ def broadcast_chat_event(event_data: dict):
         subs = list(_SUBSCRIBERS)
     for loop, q in subs:
         try:
-            loop.call_soon_threadsafe(q.put_nowait, event_data)
+            loop.call_soon_threadsafe(_safe_enqueue, q, event_data)
         except Exception:
             pass
 
 
 @router.get("/stream")
-async def stream_chat_events(token: Optional[str] = Query(None)):
+async def stream_chat_events(request: Request, token: Optional[str] = Query(None)):
     uid = None
     if token:
         try:
@@ -133,17 +191,23 @@ async def stream_chat_events(token: Optional[str] = Query(None)):
         _SUBSCRIBERS.add(entry)
 
     async def event_gen():
+        last_keepalive = time.monotonic()
+        mark_user_online(uid)
         try:
             yield ": connected\n\n"
-            while True:
+            while not await request.is_disconnected():
+                mark_user_online(uid)
                 try:
-                    ev = await asyncio.wait_for(q.get(), timeout=25.0)
-                    if ev.get("type") == "private":
+                    ev = await asyncio.wait_for(q.get(), timeout=5.0)
+                    if ev.get("type") in {"private", "call_signal"}:
                         if uid is None or (ev.get("recipient_id") != uid and ev.get("sender_id") != uid):
                             continue
                     yield f"data: {json.dumps(ev)}\n\n"
+                    last_keepalive = time.monotonic()
                 except asyncio.TimeoutError:
-                    yield ": keepalive\n\n"
+                    if time.monotonic() - last_keepalive >= 20.0:
+                        yield ": keepalive\n\n"
+                        last_keepalive = time.monotonic()
         finally:
             with _SUB_LOCK:
                 _SUBSCRIBERS.discard(entry)
@@ -333,6 +397,8 @@ def get_private_threads(authorization: Optional[str] = Header(None)):
                 """
                 SELECT u.id, u.username, u.public_key_jwk,
                        MAX(m.created_at) AS last_at,
+                       COALESCE(MAX(m.id), 0) AS last_msg_id,
+                       COALESCE(MAX(CASE WHEN m.sender_id = u.id THEN m.id END), 0) AS last_incoming_id,
                        COUNT(m.id) AS msg_count
                 FROM clock_chat_users u
                 LEFT JOIN clock_chat_messages m
@@ -346,7 +412,10 @@ def get_private_threads(authorization: Optional[str] = Header(None)):
                 """,
                 (me["id"], me["id"], me["id"]),
             )
-            return {"threads": cur.fetchall()}
+            rows = cur.fetchall()
+            for r in rows:
+                r["online"] = is_user_online(r["id"])
+            return {"threads": rows}
     finally:
         conn.close()
 
@@ -502,3 +571,66 @@ def delete_chat_message(msg_id: int, authorization: Optional[str] = Header(None)
     except Exception as e:
         conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        conn.close()
+
+
+@router.delete("/private/{peer_id}/clear")
+def clear_private_chat(peer_id: int, authorization: Optional[str] = Header(None)):
+    me = require_chat_user(authorization)
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                DELETE FROM clock_chat_messages
+                WHERE chat_type = 'private'
+                  AND ((sender_id = %s AND recipient_id = %s)
+                    OR (sender_id = %s AND recipient_id = %s))
+                RETURNING media_path
+                """,
+                (me["id"], peer_id, peer_id, me["id"]),
+            )
+            deleted_rows = cur.fetchall()
+        conn.commit()
+        for row in deleted_rows:
+            safe_unlink_media(row.get("media_path"))
+        return {"ok": True, "deleted": len(deleted_rows)}
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        conn.close()
+
+
+class CallSignalReq(BaseModel):
+    target_id: int
+    signal_type: str
+    payload: Optional[dict] = None
+
+
+@router.post("/ping")
+def ping_online_status(authorization: Optional[str] = Header(None)):
+    me = require_chat_user(authorization)
+    mark_user_online(me["id"])
+    return {"ok": True}
+
+
+@router.post("/call-signal")
+def send_call_signal(req: CallSignalReq, authorization: Optional[str] = Header(None)):
+    me = require_chat_user(authorization)
+    mark_user_online(me["id"])
+    stype = req.signal_type.strip().lower()
+    if stype not in {"offer", "answer", "ice", "decline", "hangup", "busy"}:
+        raise HTTPException(status_code=400, detail="Invalid signal_type")
+    broadcast_chat_event(
+        {
+            "type": "call_signal",
+            "sender_id": me["id"],
+            "sender_name": me["username"],
+            "recipient_id": req.target_id,
+            "signal_type": stype,
+            "payload": req.payload or {},
+        }
+    )
+    return {"ok": True}

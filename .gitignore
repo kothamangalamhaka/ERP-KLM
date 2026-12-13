@@ -28,4 +28,4 @@ public/uploads/*
 
 # Python cache
 __pycache__/
-*.pyc
+*.pyccore.*

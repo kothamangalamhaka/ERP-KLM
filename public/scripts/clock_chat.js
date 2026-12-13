@@ -27,12 +27,22 @@
       position: absolute;
       top: 2px;
       right: 2px;
-      width: 11px;
-      height: 11px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: #ef4444;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
       border: 2px solid #0f172a;
       display: none;
+    }
+    .cc-unread-pill {
+      background: #22c55e;
+      color: #052e16;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.45);
     }
     .cc-fab.has-unread .cc-fab-dot { display: block; }
 
@@ -341,6 +351,55 @@
     .cc-ctx-menu button:hover { background: rgba(56, 189, 248, 0.2); }
     .cc-ctx-menu button.del { color: #f87171; }
     .cc-ctx-menu button.del:hover { background: rgba(239, 68, 68, 0.2); }
+    .cc-online-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 7px rgba(34, 197, 94, 0.9);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .cc-call-popup {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 10002;
+      width: 290px;
+      max-width: calc(100vw - 32px);
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 14px;
+      padding: 14px;
+      color: #f8fafc;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      font-family: "Inter", "Segoe UI", sans-serif;
+    }
+    .cc-call-popup.open { display: flex; }
+    @keyframes ccRingPulse {
+      0%, 100% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 0 0 rgba(34, 197, 94, 0.6); border-color: #22c55e; }
+      50% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 0 10px rgba(34, 197, 94, 0); border-color: #38bdf8; }
+    }
+    .cc-call-popup.ringing { animation: ccRingPulse 1.2s infinite; }
+    .cc-call-actions { display: flex; gap: 8px; }
+    .cc-call-btn {
+      flex: 1;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+    .cc-call-btn.attend { background: #16a34a; }
+    .cc-call-btn.decline { background: #dc2626; }
+    .cc-call-btn.mute { background: #334155; }
+    .cc-call-btn.mute.muted { background: #d97706; }
   `;
   document.head.appendChild(style);
 
@@ -360,6 +419,7 @@
         <button type="button" class="cc-tab" id="ccTabPrivate">Private</button>
       </div>
       <div class="cc-hdr-actions">
+        <button type="button" class="cc-icon-btn" id="ccMuteBtn" title="Mute / Unmute Public & Private Alerts">🔔</button>
         <button type="button" class="cc-icon-btn" id="ccLockBtn" title="Unlock Private Chat / Login">🔒 Login</button>
         <button type="button" class="cc-icon-btn" id="ccRefreshBtn" title="Refresh">↻</button>
         <button type="button" class="cc-icon-btn" id="ccCloseBtn" title="Close">✕</button>
@@ -368,7 +428,7 @@
     <div id="ccPeerBar" class="cc-peer-sub" style="display:none">
       <button type="button" class="cc-icon-btn" id="ccPeerBack">← Back</button>
       <span id="ccPeerTitle"></span>
-      <span style="font-size:10px;color:#34d399">🔐 E2EE</span>
+      <button type="button" class="cc-icon-btn" id="ccPeerCallBtn" title="Voice Call" style="border-color:#22c55e;color:#4ade80">📞 Call</button>
     </div>
     <div class="cc-body" id="ccBody"></div>
     <div class="cc-reply-bar" id="ccReplyBar">
@@ -430,6 +490,7 @@
   let audioChunks = [];
   let pendingMedia = null;
   const blobCache = new Map();
+  const textCache = new Map();
 
   const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
   async function maybeRefreshChatToken() {
@@ -603,6 +664,7 @@
   }
 
   async function decryptPrivateText(msg) {
+    if (textCache.has(msg.id)) return textCache.get(msg.id);
     if (!privateKeyObj || !sessionUser) return "🔒 Encrypted";
     try {
       const boxStr = msg.sender_id === sessionUser.id ? msg.cipher_sender : msg.cipher_recipient;
@@ -610,7 +672,9 @@
       const rawAes = await crypto.subtle.decrypt({ name: "RSA-OAEP" }, privateKeyObj, bufFromB64(box.k));
       const aesKey = await crypto.subtle.importKey("raw", rawAes, "AES-GCM", false, ["decrypt"]);
       const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(bufFromB64(box.i)) }, aesKey, bufFromB64(box.d));
-      return new TextDecoder().decode(plain);
+      const decoded = new TextDecoder().decode(plain);
+      textCache.set(msg.id, decoded);
+      return decoded;
     } catch {
       return "⚠️ Unable to decrypt";
     }
@@ -652,12 +716,17 @@
     sessionUser = null;
     sessionToken = "";
     privateKeyObj = null;
+    textCache.clear();
+    blobCache.forEach((u) => {
+      try { URL.revokeObjectURL(u); } catch {}
+    });
+    blobCache.clear();
     localStorage.removeItem("cc_token");
     localStorage.removeItem("cc_user");
     localStorage.removeItem("cc_priv_jwk");
     activePeer = null;
     updateLockUI();
-    if (typeof connectLiveStream === "function") connectLiveStream();
+    if (typeof connectLiveStream === "function") connectLiveStream(true);
     if (currentMode === "private") renderCurrentView();
   }
 
@@ -841,23 +910,95 @@
         body.innerHTML = `<div style="text-align:center;color:#94a3b8;font-size:12px;margin:auto">No other registered users yet.</div>`;
         return;
       }
+
+      let pinnedIds = [];
+      let readMap = {};
+      try {
+        pinnedIds = JSON.parse(localStorage.getItem("cc_pinned_peers") || "[]");
+      } catch {}
+      try {
+        readMap = JSON.parse(localStorage.getItem("cc_last_read_map") || "{}");
+      } catch {}
+
+      threads.sort((a, b) => {
+        const aPin = pinnedIds.includes(a.id) ? 1 : 0;
+        const bPin = pinnedIds.includes(b.id) ? 1 : 0;
+        if (aPin !== bPin) return bPin - aPin;
+        return 0;
+      });
+
       body.innerHTML = threads
-        .map(
-          (u) => `
+        .map((u) => {
+          const isPinned = pinnedIds.includes(u.id);
+          const lastReadId = Number(readMap[String(u.id)] || 0);
+          const hasUnread = Number(u.last_incoming_id || 0) > lastReadId;
+          return `
           <div class="cc-peer-row" data-uid="${u.id}">
             <div>
-              <div style="font-size:13px;font-weight:700">👤 ${escHtml(u.username)}</div>
-              <div style="font-size:11px;color:#94a3b8">${u.last_at ? escHtml(fmtTime(u.last_at)) : "Tap to start encrypted chat"}</div>
+              <div style="font-size:13px;font-weight:700">${isPinned ? "📌 " : ""}👤 ${escHtml(u.username)}${u.online ? `<span class="cc-online-dot" title="Online"></span>` : ""}</div>
+              <div style="font-size:11px;color:${hasUnread ? "#4ade80" : "#94a3b8"}">${u.last_at ? escHtml(fmtTime(u.last_at)) : "Tap to start encrypted chat"}</div>
             </div>
-            <span style="font-size:11px;color:#38bdf8">${u.msg_count || 0} ›</span>
+            ${
+              hasUnread
+                ? `<span class="cc-unread-pill">NEW</span>`
+                : `<span style="font-size:11px;color:#38bdf8">${u.msg_count || 0} ›</span>`
+            }
           </div>
-        `,
-        )
+        `;
+        })
         .join("");
+
       body.querySelectorAll(".cc-peer-row").forEach((row) => {
+        const peerObj = threads.find((x) => x.id === Number(row.dataset.uid));
         row.onclick = () => {
-          activePeer = threads.find((x) => x.id === Number(row.dataset.uid));
+          activePeer = peerObj;
           renderCurrentView();
+        };
+        row.oncontextmenu = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!peerObj) return;
+          const isPinned = pinnedIds.includes(peerObj.id);
+          ctxMenu.innerHTML = `
+            <button type="button" id="ccPeerPin">${isPinned ? "📌 Unpin Chat" : "📌 Pin Chat to Top"}</button>
+            <button type="button" id="ccPeerCall">📞 Make Call</button>
+            <button type="button" class="del" id="ccPeerClear">🗑 Clear Chat</button>
+          `;
+          ctxMenu.style.display = "flex";
+          const x = Math.min(e.clientX, window.innerWidth - 175);
+          const y = Math.min(e.clientY, window.innerHeight - 130);
+          ctxMenu.style.left = `${Math.max(8, x)}px`;
+          ctxMenu.style.top = `${Math.max(8, y)}px`;
+
+          document.getElementById("ccPeerPin").onclick = () => {
+            ctxMenu.style.display = "none";
+            if (isPinned) {
+              pinnedIds = pinnedIds.filter((id) => id !== peerObj.id);
+            } else {
+              pinnedIds = [peerObj.id, ...pinnedIds.filter((id) => id !== peerObj.id)];
+            }
+            localStorage.setItem("cc_pinned_peers", JSON.stringify(pinnedIds));
+            renderCurrentView();
+          };
+
+          document.getElementById("ccPeerCall").onclick = () => {
+            ctxMenu.style.display = "none";
+            if (typeof window.ccStartPeerCall === "function") {
+              window.ccStartPeerCall(peerObj);
+            } else {
+              alert(`Calling ${peerObj.username}... (Phase 2 WebRTC call setup next)`);
+            }
+          };
+
+          document.getElementById("ccPeerClear").onclick = async () => {
+            ctxMenu.style.display = "none";
+            if (!confirm(`Clear all messages with ${peerObj.username}?`)) return;
+            const clrRes = await fetch(`/py/clock-chat/private/${peerObj.id}/clear`, {
+              method: "DELETE",
+              headers: { Authorization: `Bearer ${sessionToken}` },
+            });
+            if (clrRes.ok) renderCurrentView();
+          };
         };
       });
       return;
@@ -870,7 +1011,15 @@
       headers: { Authorization: `Bearer ${sessionToken}` },
     });
     const data = await res.json();
-    await renderMessages(data.messages || [], true);
+    const msgs = data.messages || [];
+    if (msgs.length) {
+      try {
+        const readMap = JSON.parse(localStorage.getItem("cc_last_read_map") || "{}");
+        readMap[String(activePeer.id)] = msgs[msgs.length - 1].id;
+        localStorage.setItem("cc_last_read_map", JSON.stringify(readMap));
+      } catch {}
+    }
+    await renderMessages(msgs, true);
   }
 
   async function compressImage(file) {
@@ -969,6 +1118,29 @@
   let toastTimer = null;
 
   let activeAlertAudio = null;
+  let alertsMuted = localStorage.getItem("cc_alerts_muted") === "1";
+
+  function updateMuteUI() {
+    const muteBtn = document.getElementById("ccMuteBtn");
+    if (!muteBtn) return;
+    muteBtn.textContent = alertsMuted ? "🔕" : "🔔";
+    muteBtn.title = alertsMuted
+      ? "Alerts OFF (Click to turn ON)"
+      : "Alerts ON (Click to turn OFF)";
+    muteBtn.style.borderColor = alertsMuted ? "#ef4444" : "";
+    muteBtn.style.color = alertsMuted ? "#f87171" : "";
+  }
+  updateMuteUI();
+
+  function hasActiveAlert() {
+    const audioPlaying =
+      activeAlertAudio && !activeAlertAudio.paused && !activeAlertAudio.ended;
+    return (
+      Boolean(audioPlaying) ||
+      fab.classList.contains("has-unread") ||
+      toastEl.style.display === "block"
+    );
+  }
 
   function stopAlertNow() {
     if (activeAlertAudio) {
@@ -978,12 +1150,39 @@
       } catch {}
       activeAlertAudio = null;
     }
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
     fab.classList.remove("has-unread");
     toastEl.style.display = "none";
   }
 
+  function playTickTick() {
+    if (alertsMuted) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      [0, 0.12].forEach((offset, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = idx === 0 ? 920 : 1120;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.045);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.05);
+      });
+      setTimeout(() => ctx.close().catch(() => {}), 400);
+    } catch {}
+  }
+
   function playAlertSound(type) {
     stopAlertNow();
+    if (alertsMuted) return;
     const file = type === "private" ? "/alert_mp3/private.mp3" : "/alert_mp3/group.mp3";
     try {
       activeAlertAudio = new Audio(file);
@@ -993,7 +1192,7 @@
   }
 
   function showChatToast(ev) {
-    if (panel.classList.contains("open")) return;
+    if (alertsMuted || panel.classList.contains("open")) return;
     toastEl.textContent =
       ev.type === "private"
         ? `🔒 New Private Message from ${ev.sender_name || "User"}`
@@ -1018,17 +1217,49 @@
   const chatBus = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("clock_chat_bus") : null;
   const tabClientId = Math.random().toString(36).slice(2);
   let chatEventSource = null;
+  let chatEventSourceUrl = "";
   let lastHandledEvId = 0;
 
+  function readSseLeader() {
+    try {
+      return JSON.parse(localStorage.getItem("cc_sse_leader") || "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function closeLiveStream() {
+    if (chatEventSource) {
+      chatEventSource.close();
+      chatEventSource = null;
+      chatEventSourceUrl = "";
+    }
+  }
+
   function handleIncomingLiveEvent(ev, playSound) {
-    if (!ev || (ev.id && ev.id <= lastHandledEvId)) return;
+    if (!ev) return;
+    if (ev.type === "call_signal") {
+      if (sessionUser && ev.recipient_id === sessionUser.id && typeof window.ccHandleCallSignal === "function") {
+        window.ccHandleCallSignal(ev);
+      }
+      return;
+    }
+    if (ev.id && ev.id <= lastHandledEvId) return;
     if (ev.id) lastHandledEvId = ev.id;
     if (sessionUser && ev.sender_id === sessionUser.id) return;
     window.dispatchEvent(new Event("cc-unhide-widgets"));
-    if (playSound) playAlertSound(ev.type);
+
+    const isPopupActive = panel.classList.contains("open") && document.visibilityState === "visible";
+    if (playSound && !alertsMuted) {
+      if (isPopupActive) {
+        playTickTick();
+      } else {
+        playAlertSound(ev.type);
+      }
+    }
     if (panel.classList.contains("open")) {
       renderCurrentView();
-    } else {
+    } else if (!alertsMuted) {
       fab.classList.add("has-unread");
       showChatToast(ev);
     }
@@ -1036,51 +1267,90 @@
 
   if (chatBus) {
     chatBus.onmessage = (m) => {
-      if (m.data?.type === "chat-ev") {
+      if (m.data?.type === "chat-ev" || m.data?.type === "call-ev") {
         handleIncomingLiveEvent(m.data.ev, false);
+      } else if (m.data?.type === "call-sync" && m.data.action === "close") {
+        if (typeof cleanupCall === "function" && callState === "incoming") {
+          cleanupCall(false, false);
+        }
       }
     };
   }
 
-  function connectLiveStream(forceLeader = false) {
+  function connectLiveStream(forceReconnect = false) {
     const now = Date.now();
-    const leader = JSON.parse(localStorage.getItem("cc_sse_leader") || "null");
-    const isLeaderAlive = leader && now - leader.ts < 12000;
-    if (!forceLeader && isLeaderAlive && leader.id !== tabClientId) {
-      if (chatEventSource) {
-        chatEventSource.close();
-        chatEventSource = null;
-      }
+    const leader = readSseLeader();
+    const isLeaderAlive = leader && now - leader.ts < 15000;
+    if (isLeaderAlive && leader.id !== tabClientId) {
+      closeLiveStream();
       return;
     }
     localStorage.setItem("cc_sse_leader", JSON.stringify({ id: tabClientId, ts: now }));
-    if (chatEventSource) {
-      chatEventSource.close();
-      chatEventSource = null;
-    }
+
     const url = sessionToken
       ? `/py/clock-chat/stream?token=${encodeURIComponent(sessionToken)}`
       : "/py/clock-chat/stream";
+
+    // Keep existing healthy EventSource instead of closing/reopening every 5s
+    if (
+      !forceReconnect &&
+      chatEventSource &&
+      chatEventSource.readyState !== EventSource.CLOSED &&
+      chatEventSourceUrl === url
+    ) {
+      return;
+    }
+
+    closeLiveStream();
+    chatEventSourceUrl = url;
     chatEventSource = new EventSource(url);
     chatEventSource.onmessage = (e) => {
       try {
         const ev = JSON.parse(e.data);
-        if (chatBus) chatBus.postMessage({ type: "chat-ev", ev });
+        if (chatBus) {
+          chatBus.postMessage({ type: ev?.type === "call_signal" ? "call-ev" : "chat-ev", ev });
+        }
         handleIncomingLiveEvent(ev, true);
       } catch {}
+    };
+    chatEventSource.onerror = () => {
+      if (chatEventSource && chatEventSource.readyState === EventSource.CLOSED) {
+        closeLiveStream();
+      }
     };
   }
 
   connectLiveStream();
   setInterval(() => {
     const now = Date.now();
-    const leader = JSON.parse(localStorage.getItem("cc_sse_leader") || "null");
-    if (!leader || now - leader.ts >= 12000 || leader.id === tabClientId) {
-      connectLiveStream(true);
+    const leader = readSseLeader();
+    if (!leader || now - leader.ts >= 15000 || leader.id === tabClientId) {
+      localStorage.setItem("cc_sse_leader", JSON.stringify({ id: tabClientId, ts: now }));
+      connectLiveStream(false);
+    } else {
+      closeLiveStream();
     }
   }, 5000);
 
+  window.addEventListener("pagehide", () => {
+    if (typeof callState !== "undefined" && (callState === "active" || callState === "outgoing")) {
+      cleanupCall(true, false);
+    }
+    closeLiveStream();
+    const leader = readSseLeader();
+    if (leader && leader.id === tabClientId) {
+      localStorage.removeItem("cc_sse_leader");
+    }
+  });
+
   fab.onclick = () => {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+    if (hasActiveAlert()) {
+      stopAlertNow();
+      return;
+    }
     stopAlertNow();
     panel.classList.toggle("open");
     if (panel.classList.contains("open")) {
@@ -1099,6 +1369,12 @@
     }
   };
 
+  document.getElementById("ccMuteBtn").onclick = () => {
+    alertsMuted = !alertsMuted;
+    localStorage.setItem("cc_alerts_muted", alertsMuted ? "1" : "0");
+    if (alertsMuted) stopAlertNow();
+    updateMuteUI();
+  };
   document.getElementById("ccCloseBtn").onclick = () => panel.classList.remove("open");
   document.getElementById("ccRefreshBtn").onclick = () => renderCurrentView();
   document.getElementById("ccTabGroup").onclick = () => {
@@ -1112,6 +1388,15 @@
   document.getElementById("ccPeerBack").onclick = () => {
     activePeer = null;
     renderCurrentView();
+  };
+  document.getElementById("ccPeerCallBtn").onclick = () => {
+    if (!activePeer) return;
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+    if (typeof window.ccStartPeerCall === "function") {
+      window.ccStartPeerCall(activePeer);
+    }
   };
   document.getElementById("ccLockBtn").onclick = () => {
     if (sessionUser && privateKeyObj) {
@@ -1323,6 +1608,10 @@
       localStorage.setItem("cc_last_refresh", String(Date.now()));
       updateLockUI();
       if (typeof connectLiveStream === "function") connectLiveStream();
+      fetch("/py/clock-chat/ping", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${sessionToken}` },
+      }).catch(() => {});
       authModal.classList.remove("open");
       renderCurrentView();
       if (authModal.dataset.focusAfter === "1") {
@@ -1333,4 +1622,398 @@
       errEl.style.display = "block";
     }
   };
+
+  // ==========================================
+  // 📞 WEBRTC VOICE CALL + CUSTOM CALL POPUP
+  // ==========================================
+  const callPopup = document.createElement("div");
+  callPopup.className = "cc-call-popup";
+  callPopup.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div id="ccCallTitle" style="font-size:13.5px;font-weight:800">📞 Voice Call</div>
+        <div id="ccCallSub" style="font-size:11.5px;color:#94a3b8">Connecting...</div>
+      </div>
+      <span id="ccCallTimer" style="font-size:12px;font-weight:700;color:#4ade80;font-variant-numeric:tabular-nums"></span>
+    </div>
+    <div class="cc-call-actions" id="ccCallActions"></div>
+    <audio id="ccRemoteAudio" autoplay playsinline></audio>
+  `;
+  document.body.appendChild(callPopup);
+
+  let callPc = null;
+  let callStream = null;
+  let callPeer = null;
+  let callState = "idle"; // idle | outgoing | incoming | active
+  let callMuted = false;
+  let callTimerInt = null;
+  let callSec = 0;
+  let ringInterval = null;
+  let callRingTimeout = null;
+  let pendingOffer = null;
+  let pendingIce = [];
+  let callOsNotif = null;
+
+  function stopRingtone() {
+    if (ringInterval) {
+      clearInterval(ringInterval);
+      ringInterval = null;
+    }
+    if (callRingTimeout) {
+      clearTimeout(callRingTimeout);
+      callRingTimeout = null;
+    }
+    if (callOsNotif) {
+      try { callOsNotif.close(); } catch {}
+      callOsNotif = null;
+    }
+    callPopup.classList.remove("ringing");
+    stopTitleFlash();
+  }
+
+  let ccSharedAudioCtx = null;
+  let titleFlashInt = null;
+  let origDocTitle = document.title;
+
+  function getUnlockedAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!ccSharedAudioCtx) ccSharedAudioCtx = new AC();
+    if (ccSharedAudioCtx.state === "suspended") {
+      ccSharedAudioCtx.resume().catch(() => {});
+    }
+    return ccSharedAudioCtx;
+  }
+
+  ["click", "keydown"].forEach((evName) => {
+    document.addEventListener(evName, () => {
+      getUnlockedAudioCtx();
+    }, { once: true, passive: true });
+  });
+
+  function startTitleFlash(label) {
+    stopTitleFlash();
+    origDocTitle = document.title;
+    let toggle = false;
+    titleFlashInt = setInterval(() => {
+      toggle = !toggle;
+      document.title = toggle ? label : origDocTitle;
+    }, 900);
+  }
+
+  function stopTitleFlash() {
+    if (titleFlashInt) {
+      clearInterval(titleFlashInt);
+      titleFlashInt = null;
+      document.title = origDocTitle;
+    }
+  }
+
+  function startRingtone(mode = "incoming") {
+    stopRingtone();
+    if (mode === "incoming") {
+      callPopup.classList.add("ringing");
+    }
+    const playBurst = () => {
+      try {
+        const ctx = getUnlockedAudioCtx();
+        if (!ctx || ctx.state === "suspended") return;
+        const now = ctx.currentTime;
+        if (mode === "outgoing") {
+          [440, 480].forEach((freq) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            g.gain.setValueAtTime(0.07, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.82);
+          });
+        } else {
+          [0, 0.28].forEach((off) => {
+            [780, 960].forEach((freq) => {
+              const osc = ctx.createOscillator();
+              const g = ctx.createGain();
+              osc.type = "sine";
+              osc.frequency.value = freq;
+              g.gain.setValueAtTime(0.18, now + off);
+              g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.22);
+              osc.connect(g);
+              g.connect(ctx.destination);
+              osc.start(now + off);
+              osc.stop(now + off + 0.23);
+            });
+          });
+        }
+      } catch {}
+    };
+    playBurst();
+    ringInterval = setInterval(playBurst, mode === "outgoing" ? 3000 : 1800);
+  }
+
+  async function sendCallSignal(targetId, signalType, payload = {}) {
+    if (!sessionToken) return;
+    await fetch("/py/clock-chat/call-signal", {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${sessionToken}`,
+      },
+      body: JSON.stringify({ target_id: targetId, signal_type: signalType, payload }),
+    }).catch(() => {});
+  }
+
+  let callCloseHideTimer = null;
+
+  function cleanupCall(notifyPeer = false, syncTabs = true, endReason = "") {
+    const peerId = callPeer?.id;
+    const wasActive = callState !== "idle";
+    if (endReason) console.warn("[ClockChat Call]", endReason);
+    stopRingtone();
+    if (callTimerInt) {
+      clearInterval(callTimerInt);
+      callTimerInt = null;
+    }
+    if (notifyPeer && peerId) {
+      sendCallSignal(peerId, "hangup");
+    }
+    if (syncTabs && wasActive && chatBus) {
+      chatBus.postMessage({ type: "call-sync", action: "close" });
+    }
+    if (callPc) {
+      try { callPc.close(); } catch {}
+      callPc = null;
+    }
+    if (callStream) {
+      callStream.getTracks().forEach((t) => t.stop());
+      callStream = null;
+    }
+    const audioEl = document.getElementById("ccRemoteAudio");
+    if (audioEl) audioEl.srcObject = null;
+    callPeer = null;
+    callState = "idle";
+    callMuted = false;
+    callSec = 0;
+    pendingOffer = null;
+    pendingIce = [];
+    if (callCloseHideTimer) {
+      clearTimeout(callCloseHideTimer);
+      callCloseHideTimer = null;
+    }
+    if (endReason && callPopup.classList.contains("open")) {
+      const subEl = document.getElementById("ccCallSub");
+      const actsEl = document.getElementById("ccCallActions");
+      if (subEl) subEl.textContent = endReason;
+      if (actsEl) actsEl.innerHTML = "";
+      callCloseHideTimer = setTimeout(() => {
+        if (callState === "idle") callPopup.classList.remove("open");
+      }, 2200);
+    } else {
+      callPopup.classList.remove("open");
+    }
+  }
+
+  function renderCallUI() {
+    const titleEl = document.getElementById("ccCallTitle");
+    const subEl = document.getElementById("ccCallSub");
+    const timerEl = document.getElementById("ccCallTimer");
+    const actsEl = document.getElementById("ccCallActions");
+    if (!callPeer) return;
+
+    titleEl.textContent = `📞 ${callPeer.username}`;
+    if (callState === "incoming") {
+      subEl.textContent = "Incoming voice call...";
+      timerEl.textContent = "";
+      actsEl.innerHTML = `
+        <button type="button" class="cc-call-btn attend" id="ccBtnAttend">✔ Attend</button>
+        <button type="button" class="cc-call-btn decline" id="ccBtnDecline">✕ Decline</button>
+      `;
+      document.getElementById("ccBtnAttend").onclick = acceptIncomingCall;
+      document.getElementById("ccBtnDecline").onclick = () => {
+        if (callPeer) sendCallSignal(callPeer.id, "decline");
+        cleanupCall(false);
+      };
+    } else {
+      subEl.textContent = callState === "outgoing" ? "Ringing..." : "Connected";
+      actsEl.innerHTML = `
+        <button type="button" class="cc-call-btn mute ${callMuted ? "muted" : ""}" id="ccBtnCallMute">${callMuted ? "🔇 Unmute" : "🎤 Mute"}</button>
+        <button type="button" class="cc-call-btn decline" id="ccBtnCallEnd">📵 Disconnect</button>
+      `;
+      document.getElementById("ccBtnCallMute").onclick = () => {
+        callMuted = !callMuted;
+        if (callStream) {
+          callStream.getAudioTracks().forEach((t) => { t.enabled = !callMuted; });
+        }
+        renderCallUI();
+      };
+      document.getElementById("ccBtnCallEnd").onclick = () => cleanupCall(true);
+    }
+    callPopup.classList.add("open");
+  }
+
+  function startCallTimer() {
+    if (callTimerInt) clearInterval(callTimerInt);
+    callSec = 0;
+    callTimerInt = setInterval(() => {
+      callSec += 1;
+      const m = String(Math.floor(callSec / 60)).padStart(2, "0");
+      const s = String(callSec % 60).padStart(2, "0");
+      const el = document.getElementById("ccCallTimer");
+      if (el) el.textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  function createPeerConnection(targetId) {
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    });
+    pc.onicecandidate = (e) => {
+      if (e.candidate) sendCallSignal(targetId, "ice", { candidate: e.candidate });
+    };
+    pc.ontrack = (e) => {
+      const audioEl = document.getElementById("ccRemoteAudio");
+      if (audioEl && e.streams[0]) audioEl.srcObject = e.streams[0];
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        cleanupCall(false);
+      }
+    };
+    return pc;
+  }
+
+  window.ccStartPeerCall = async (peerObj) => {
+    if (!sessionUser || !sessionToken) {
+      openAuthModal(false);
+      return;
+    }
+    if (callState !== "idle") return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert("Microphone requires HTTPS (e.g. Tailscale HTTPS URL).");
+      return;
+    }
+    try {
+      callStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      callPeer = peerObj;
+      callState = "outgoing";
+      callMuted = false;
+      renderCallUI();
+      startRingtone("outgoing");
+
+      callPc = createPeerConnection(peerObj.id);
+      callStream.getTracks().forEach((t) => callPc.addTrack(t, callStream));
+      const offer = await callPc.createOffer();
+      await callPc.setLocalDescription(offer);
+      await sendCallSignal(peerObj.id, "offer", { sdp: offer });
+      callRingTimeout = setTimeout(() => {
+        if (callState === "outgoing") {
+          cleanupCall(true);
+        }
+      }, 45000);
+    } catch {
+      cleanupCall(false);
+      alert("Could not access microphone.");
+    }
+  };
+
+  async function acceptIncomingCall() {
+    if (!callPeer || !pendingOffer) return;
+    stopRingtone();
+    if (chatBus) chatBus.postMessage({ type: "call-sync", action: "close" });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert("Microphone requires HTTPS.");
+      cleanupCall(true);
+      return;
+    }
+    try {
+      callStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      callPc = createPeerConnection(callPeer.id);
+      callStream.getTracks().forEach((t) => callPc.addTrack(t, callStream));
+      await callPc.setRemoteDescription(new RTCSessionDescription(pendingOffer));
+      for (const c of pendingIce) {
+        await callPc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+      }
+      pendingIce = [];
+      const answer = await callPc.createAnswer();
+      await callPc.setLocalDescription(answer);
+      await sendCallSignal(callPeer.id, "answer", { sdp: answer });
+      callState = "active";
+      renderCallUI();
+      startCallTimer();
+    } catch {
+      cleanupCall(true);
+      alert("Failed to answer call.");
+    }
+  }
+
+  window.ccHandleCallSignal = async (ev) => {
+    const stype = ev.signal_type;
+    const payload = ev.payload || {};
+    if (stype === "offer") {
+      if (callCloseHideTimer) {
+        clearTimeout(callCloseHideTimer);
+        callCloseHideTimer = null;
+      }
+      if (callState === "incoming" && callPeer?.id === ev.sender_id) {
+        return;
+      }
+      if (callState === "active" || callState === "outgoing") {
+        sendCallSignal(ev.sender_id, "busy");
+        return;
+      }
+      callPeer = { id: ev.sender_id, username: ev.sender_name || "User" };
+      pendingOffer = payload.sdp;
+      pendingIce = [];
+      callState = "incoming";
+      renderCallUI();
+      startRingtone("incoming");
+      startTitleFlash(`📞 Call from ${callPeer.username}`);
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          callOsNotif = new Notification(`📞 Incoming Call from ${callPeer.username}`, {
+            body: "Click to open ERP and Attend / Decline",
+            tag: "cc-incoming-call",
+            renotify: true,
+            requireInteraction: true,
+          });
+          callOsNotif.onclick = () => {
+            window.focus();
+            try { callOsNotif.close(); } catch {}
+          };
+        } catch {}
+      }
+    } else if (stype === "answer" && callPc && callState === "outgoing") {
+      stopRingtone();
+      await callPc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+      for (const c of pendingIce) {
+        await callPc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+      }
+      pendingIce = [];
+      callState = "active";
+      renderCallUI();
+      startCallTimer();
+    } else if (stype === "ice" && payload.candidate) {
+      if (callPc && callPc.remoteDescription) {
+        await callPc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
+      } else {
+        pendingIce.push(payload.candidate);
+      }
+    } else if (stype === "decline" || stype === "hangup" || stype === "busy") {
+      const msg = stype === "busy" ? "User is busy" : stype === "decline" ? "Call declined" : "Call ended";
+      cleanupCall(false, true, msg);
+    }
+  };
+
+  setInterval(() => {
+    if (sessionToken && document.visibilityState === "visible") {
+      fetch("/py/clock-chat/ping", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${sessionToken}` },
+      }).catch(() => {});
+    }
+  }, 30000);
 })();
