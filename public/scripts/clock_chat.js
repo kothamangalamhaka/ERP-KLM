@@ -1260,9 +1260,13 @@
     if (sessionUser && ev.sender_id === sessionUser.id) return;
     window.dispatchEvent(new Event("cc-unhide-widgets"));
 
+    const isSilentPage = window.location.pathname.toLowerCase().includes("/office/e-invoice");
+    const onSilentPage =
+      (isSilentPage && document.visibilityState === "visible") ||
+      Date.now() - Number(localStorage.getItem("cc_silent_page_ts") || 0) < 8000;
     const isPopupActive = panel.classList.contains("open") && document.visibilityState === "visible";
     const anyPopupOpen = Date.now() - Number(localStorage.getItem("cc_panel_open_ts") || 0) < 8000;
-    if (!alertsMuted) {
+    if (!alertsMuted && !onSilentPage) {
       if (isPopupActive) {
         playTickTick();
       } else if (playSound && !anyPopupOpen) {
@@ -1335,10 +1339,25 @@
   }
 
   connectLiveStream();
+  if (window.location.pathname.toLowerCase().includes("/office/e-invoice")) {
+    if (document.visibilityState === "visible") {
+      localStorage.setItem("cc_silent_page_ts", String(Date.now()));
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        localStorage.setItem("cc_silent_page_ts", String(Date.now()));
+      } else {
+        localStorage.removeItem("cc_silent_page_ts");
+      }
+    });
+  }
   setInterval(() => {
     const now = Date.now();
     if (panel.classList.contains("open") && document.visibilityState === "visible") {
       localStorage.setItem("cc_panel_open_ts", String(now));
+    }
+    if (window.location.pathname.toLowerCase().includes("/office/e-invoice") && document.visibilityState === "visible") {
+      localStorage.setItem("cc_silent_page_ts", String(now));
     }
     const leader = readSseLeader();
     if (!leader || now - leader.ts >= 15000 || leader.id === tabClientId) {
