@@ -639,9 +639,10 @@ function buildExpiryIssues() {
         for (let dIdx = 0; dIdx < driverCount; dIdx++) {
             const driverRec =
                 driverCount === 1
-                    ? record
+                    ? { ...record, _driverIdx: 0 }
                     : {
                           ...record,
+                          _driverIdx: dIdx,
                           driver: dNames[dIdx] || dNames[0] || '',
                           driverMobile: dMobs[dIdx] || '',
                           iqamaNo: dIqamas[dIdx] || '',
@@ -1355,12 +1356,30 @@ function renderExpiryIssues(issues) {
     setCount('countCombinedExpiry', issues.combined.length);
 }
 
-function toggleExpiryTable(cardId, buttonEl) {
+function toggleExpiryTable(cardId, buttonEl, ev = window.event) {
     const card = document.querySelector(`[data-table-id="${cssEscape(cardId)}"]`);
     if (!card) return;
+    const isMulti = Boolean(ev && (ev.ctrlKey || ev.metaKey));
     const isHidden = card.style.display === 'none' || getComputedStyle(card).display === 'none';
+
+    if (!isMulti) {
+        const otherOpen = [...document.querySelectorAll('#expiryTables .table-card')].some(
+            (c) => c !== card && c.style.display !== 'none' && getComputedStyle(c).display !== 'none',
+        );
+        document.querySelectorAll('#expiryTables .table-card').forEach((c) => {
+            c.style.display = 'none';
+        });
+        document.querySelectorAll('.expiry-sub-btn').forEach((btn) => {
+            btn.classList.remove('active');
+        });
+        const shouldOpen = isHidden || otherOpen;
+        card.style.display = shouldOpen ? 'block' : 'none';
+        if (buttonEl) buttonEl.classList.toggle('active', shouldOpen);
+        return;
+    }
+
     card.style.display = isHidden ? 'block' : 'none';
-    buttonEl.classList.toggle('active', isHidden);
+    if (buttonEl) buttonEl.classList.toggle('active', isHidden);
 }
 
 function textColumn(label, key, emptyText = '-') {
@@ -1422,7 +1441,7 @@ function tableCardMarkup({ id, title, subtitle, columns, rows, rowClass = () => 
                                   } else if (id === 'no-owner-issues') {
                                       clickAttr = `data-record-id="${row.id}" oncontextmenu="openOwnerModal(event, ${row.id})" style="cursor:context-menu;" title="Right-click to Update Owner Info"`;
                                   } else if (id.includes('expiry')) {
-                                      clickAttr = `data-record-id="${row.id}" oncontextmenu="openQuickExpiryModal(event, ${row.id}, '${escapeAttribute(id)}')" style="cursor:context-menu;" title="Right-click to Update Expiry"`;
+                                      clickAttr = `data-record-id="${row.id}" oncontextmenu="openQuickExpiryModal(event, ${row.id}, '${escapeAttribute(id)}', ${row._driverIdx ?? 0})" style="cursor:context-menu;" title="Right-click to Update Expiry"`;
                                   }
                               } else if (isCopyableDocCol) {
                                   clickAttr = `oncontextmenu="copyCellText(event, this, '${escapeAttribute(column.label)}')" style="cursor:copy;" title="Right-click to copy ${escapeAttribute(column.label)}"`;
@@ -2496,30 +2515,39 @@ function toIsoDate(dStr) {
     return `${y}-${m}-${day}`;
 }
 
-function openQuickExpiryModal(event, dbId, tableId = '') {
+function openQuickExpiryModal(event, dbId, tableId = '', driverIdx = 0) {
     event.preventDefault();
     event.stopPropagation();
 
     const record = issueRecords.find((r) => r.id === dbId);
     if (!record) return;
 
-    if (
-        (tableId.includes('iqama') && String(record.iqamaExpiry || '').includes('\n')) ||
-        (tableId.includes('licence') && String(record.licenceExpiry || '').includes('\n'))
-    ) {
-        showToast('Dual driver expiry — please update safely from Master Database (Driver Management).', true);
-        return;
-    }
+    const dIdx = Number(driverIdx) || 0;
+    window._modalExpiryDriverIdx = dIdx;
+
+    const getLineAt = (val, idx) => {
+        const lines = String(val || '')
+            .split(/\r?\n/)
+            .map((s) => s.trim());
+        return lines[idx] ?? lines[0] ?? '';
+    };
 
     document.getElementById('modalExpiryDbId').value = dbId;
-    document.getElementById('modalPlateBadge').innerText = record.plate || 'N/A';
+    const isMultiDriver =
+        String(record.iqamaExpiry || '').includes('\n') || String(record.licenceExpiry || '').includes('\n');
+    const driverLabel = isMultiDriver && (tableId.includes('iqama') || tableId.includes('licence'))
+        ? ` — ${getLineAt(record.driver, dIdx) || `Driver ${dIdx + 1}`}`
+        : '';
+    document.getElementById('modalPlateBadge').innerText = `${record.plate || 'N/A'}${driverLabel}`;
 
-    document.getElementById('expInputIqama').value = toIsoDate(record.iqamaExpiry);
-    document.getElementById('expInputLicence').value = toIsoDate(record.licenceExpiry);
+    document.getElementById('expInputIqama').value = toIsoDate(getLineAt(record.iqamaExpiry, dIdx));
+    document.getElementById('expInputLicence').value = toIsoDate(getLineAt(record.licenceExpiry, dIdx));
     document.getElementById('expInputInsurance').value = toIsoDate(record.insuranceExpiry);
     document.getElementById('expInputFahs').value = toIsoDate(record.fahsExpiry);
     document.getElementById('expInputOpTuv').value = toIsoDate(record.operatorTuvExpiry);
     document.getElementById('expInputEqTuv').value = toIsoDate(record.eqTuvExpiry);
+    document.getElementById('expInputChassisNo').value = record.chassisNo || '';
+    document.getElementById('expInputSerialNo').value = record.serialNo || '';
 
     // Parent div-kal eduthu hide/show cheyyunnu
     const wrapIqama = document.getElementById('expInputIqama').closest('div');
@@ -2528,10 +2556,20 @@ function openQuickExpiryModal(event, dbId, tableId = '') {
     const wrapFahs = document.getElementById('expInputFahs').closest('div');
     const wrapOpTuv = document.getElementById('expInputOpTuv').closest('div');
     const wrapEqTuv = document.getElementById('expInputEqTuv').closest('div');
+    const wrapChassisNo = document.getElementById('expInputChassisNo').closest('div');
+    const wrapSerialNo = document.getElementById('expInputSerialNo').closest('div');
 
-    // Default aayi ellam hide cheyyunnu
-    [wrapIqama, wrapLicence, wrapInsurance, wrapFahs, wrapOpTuv, wrapEqTuv].forEach((el) => {
-        if (el) el.style.display = 'none';
+    const modalBox = document.querySelector('#expiryUpdateModal > div');
+    const modalGrid = wrapFahs ? wrapFahs.parentElement : null;
+    if (modalBox) modalBox.style.width = tableId === 'fahs-expiry' ? '620px' : '450px';
+    if (modalGrid) modalGrid.style.gridTemplateColumns = tableId === 'fahs-expiry' ? '1fr 1fr 1fr' : '1fr 1fr';
+
+    // Default aayi ellam hide & order reset cheyyunnu
+    [wrapIqama, wrapLicence, wrapInsurance, wrapFahs, wrapOpTuv, wrapEqTuv, wrapChassisNo, wrapSerialNo].forEach((el) => {
+        if (el) {
+            el.style.display = 'none';
+            el.style.order = '';
+        }
     });
 
     // Ethu table aano athinu vendath maathram show cheyyunnu
@@ -2545,7 +2583,18 @@ function openQuickExpiryModal(event, dbId, tableId = '') {
     } else if (tableId === 'insurance-expiry') {
         if (wrapInsurance) wrapInsurance.style.display = 'block';
     } else if (tableId === 'fahs-expiry') {
-        if (wrapFahs) wrapFahs.style.display = 'block';
+        if (wrapChassisNo) {
+            wrapChassisNo.style.display = 'block';
+            wrapChassisNo.style.order = '1';
+        }
+        if (wrapSerialNo) {
+            wrapSerialNo.style.display = 'block';
+            wrapSerialNo.style.order = '2';
+        }
+        if (wrapFahs) {
+            wrapFahs.style.display = 'block';
+            wrapFahs.style.order = '3';
+        }
     } else if (tableId === 'insurance-fahs-expiry') {
         if (wrapInsurance) wrapInsurance.style.display = 'block';
         if (wrapFahs) wrapFahs.style.display = 'block';
@@ -2555,7 +2604,7 @@ function openQuickExpiryModal(event, dbId, tableId = '') {
         if (wrapEqTuv) wrapEqTuv.style.display = 'block';
     } else {
         // Combined Expiry allengil mattulla tables: Ellam kaanikkum
-        [wrapIqama, wrapLicence, wrapInsurance, wrapFahs, wrapOpTuv, wrapEqTuv].forEach((el) => {
+        [wrapIqama, wrapLicence, wrapInsurance, wrapFahs, wrapOpTuv, wrapEqTuv, wrapChassisNo, wrapSerialNo].forEach((el) => {
             if (el) el.style.display = 'block';
         });
     }
@@ -2572,6 +2621,7 @@ async function submitExpiryModal() {
     const dbId = parseInt(document.getElementById('modalExpiryDbId').value, 10);
     if (!dbId) return;
 
+    const dIdx = Number(window._modalExpiryDriverIdx) || 0;
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const formatDdMmmYyyy = (val) => {
         if (!val) return '';
@@ -2582,6 +2632,17 @@ async function submitExpiryModal() {
         return val;
     };
 
+    const mergeLineAt = (originalVal, idx, newVal) => {
+        const raw = String(originalVal || '');
+        if (!raw.includes('\n') && idx === 0) return newVal;
+        const lines = raw.split(/\r?\n/);
+        while (lines.length <= idx) lines.push('');
+        lines[idx] = newVal;
+        return lines.join('\n');
+    };
+
+    const targetRec = issueRecords.find((r) => r.id === dbId);
+
     // Screen-il visible aayi nilkkunna inputs mathram DB-ilekk update cheyyunnu
     const updates = {};
     const isVisible = (id) => {
@@ -2590,10 +2651,18 @@ async function submitExpiryModal() {
     };
 
     if (isVisible('expInputIqama')) {
-        updates['IQAMA EXPIRE DATE'] = formatDdMmmYyyy(document.getElementById('expInputIqama').value);
+        updates['IQAMA EXPIRE DATE'] = mergeLineAt(
+            targetRec?.iqamaExpiry,
+            dIdx,
+            formatDdMmmYyyy(document.getElementById('expInputIqama').value),
+        );
     }
     if (isVisible('expInputLicence')) {
-        updates['LICENSE EXPIRE DATE'] = formatDdMmmYyyy(document.getElementById('expInputLicence').value);
+        updates['LICENSE EXPIRE DATE'] = mergeLineAt(
+            targetRec?.licenceExpiry,
+            dIdx,
+            formatDdMmmYyyy(document.getElementById('expInputLicence').value),
+        );
     }
     if (isVisible('expInputInsurance')) {
         updates['EQ INSURANSE EXPIRE DATE'] = formatDdMmmYyyy(document.getElementById('expInputInsurance').value);
@@ -2606,6 +2675,33 @@ async function submitExpiryModal() {
     }
     if (isVisible('expInputEqTuv')) {
         updates['EQ TUV EXPIRE DATE'] = formatDdMmmYyyy(document.getElementById('expInputEqTuv').value);
+    }
+
+    const currentRecord = issueRecords.find((r) => r.id === dbId);
+    const resolveAliasKey = (dataObj, aliases, fallback) => {
+        const keys = Object.keys(dataObj || {});
+        for (const alias of aliases) {
+            const matched = keys.find((k) => normalizeKey(k) === normalizeKey(alias));
+            if (matched) return matched;
+        }
+        return fallback;
+    };
+
+    if (isVisible('expInputChassisNo')) {
+        const newChassis = document.getElementById('expInputChassisNo').value.trim();
+        const oldChassis = String(currentRecord?.chassisNo || '').trim();
+        if (newChassis !== oldChassis) {
+            const chassisKey = resolveAliasKey(currentRecord?.data, FIELD_ALIASES.chassisNo, 'CHASSIS NUMBER');
+            updates[chassisKey] = newChassis;
+        }
+    }
+    if (isVisible('expInputSerialNo')) {
+        const newSerial = document.getElementById('expInputSerialNo').value.trim();
+        const oldSerial = String(currentRecord?.serialNo || '').trim();
+        if (newSerial !== oldSerial) {
+            const serialKey = resolveAliasKey(currentRecord?.data, FIELD_ALIASES.serialNo, 'SERIAL NUMBER');
+            updates[serialKey] = newSerial;
+        }
     }
 
     closeExpiryModal();

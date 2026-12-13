@@ -646,7 +646,10 @@
 
       let masterExpiryData = [];
       let currentRenderedRows = [];
-      let activeCategoryKey = "iqama_expiry";
+      const _urlOwnTab = new URLSearchParams(window.location.search).get("tab");
+      let activeCategoryKey = EXPIRY_CATEGORIES.some((c) => c.key === _urlOwnTab)
+        ? _urlOwnTab
+        : "iqama_expiry";
 
       function showCopyToast(msg) {
         let toast = document.getElementById("copyToastNotification");

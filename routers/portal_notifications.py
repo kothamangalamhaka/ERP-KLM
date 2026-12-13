@@ -124,20 +124,44 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                     SELECT
                         m.id, m.plate_no, m.vehicle_type, m.driver_name, m.vehicle_owner,
                         m.driver_mobile, m.site_name, m.chassis_no, m.serial_no,
-                        m.eq_insurance_exp, m.fahs_mvpi_exp, m.op_card_exp, m.isthimaara_exp,
-                        d.iqama_no, d.iqama_expiry, d.licence_expiry
+                        m.eq_insurance_exp, m.fahs_mvpi_exp, m.op_card_exp, m.isthimaara_exp
                     FROM we1_own_eq_master m
-                    LEFT JOIN LATERAL (
-                        SELECT iqama_no, iqama_expiry, licence_expiry
-                        FROM we1_driver_log
-                        WHERE UPPER(TRIM(plate_no)) = UPPER(TRIM(m.plate_no))
-                        ORDER BY COALESCE(join_date, '1970-01-01'::date) DESC, id DESC
-                        LIMIT 1
-                    ) d ON TRUE
                     ORDER BY m.id ASC
                     """
                 )
                 own_rows = cur.fetchall()
+
+                cur.execute(
+                    """
+                    SELECT
+                        UPPER(TRIM(plate_no)) AS plate_key,
+                        driver_name,
+                        work_end_date,
+                        iqama_no,
+                        iqama_expiry,
+                        licence_expiry
+                    FROM we1_driver_log
+                    WHERE plate_no IS NOT NULL AND TRIM(plate_no) <> ''
+                    ORDER BY COALESCE(join_date, '1970-01-01'::date) DESC, id DESC
+                    """
+                )
+                active_drivers_map = {}
+                latest_driver_map = {}
+                for dl_row in cur.fetchall():
+                    pk = dl_row["plate_key"]
+                    if pk not in latest_driver_map:
+                        latest_driver_map[pk] = dl_row
+                    if dl_row["work_end_date"] is None:
+                        active_drivers_map.setdefault(pk, []).append(dl_row)
+
+                own_tab_map = {
+                    "Insurance": "eq_insurance_exp",
+                    "FAHS": "fahs_mvpi_exp",
+                    "Op Card": "op_card_exp",
+                    "Isthimaara": "isthimaara_exp",
+                    "Iqama": "iqama_expiry",
+                    "Licence": "licence_expiry",
+                }
 
                 own_exp_groups = {}
                 own_missing_driver_items = []
@@ -147,16 +171,21 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                     plate = (r.get("plate_no") or "").strip()
                     if not plate:
                         continue
+                    pk = plate.upper()
+                    active_list = active_drivers_map.get(pk, [])
+                    drivers_to_check = (
+                        active_list
+                        if active_list
+                        else ([latest_driver_map[pk]] if pk in latest_driver_map else [{}])
+                    )
 
-                    exp_checks = [
+                    vehicle_exp_checks = [
                         ("Insurance", r.get("eq_insurance_exp")),
                         ("FAHS", r.get("fahs_mvpi_exp")),
                         ("Op Card", r.get("op_card_exp")),
                         ("Isthimaara", r.get("isthimaara_exp")),
-                        ("Iqama", r.get("iqama_expiry")),
-                        ("Licence", r.get("licence_expiry")),
                     ]
-                    for doc_lbl, raw_dt in exp_checks:
+                    for doc_lbl, raw_dt in vehicle_exp_checks:
                         dt = parse_flex_date(raw_dt)
                         if dt is None:
                             continue
@@ -171,7 +200,13 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                                     "badge_type": b_type,
                                 }
                             )
-                            if doc_lbl in ("Iqama", "Insurance", "FAHS", "Licence"):
+                            if doc_lbl in ("Insurance", "FAHS"):
+                                tab_key = own_tab_map.get(doc_lbl, "")
+                                own_url = (
+                                    f"/We1-own-EQ/OWN_EXP.html?tab={tab_key}"
+                                    if tab_key
+                                    else "/We1-own-EQ/OWN_EXP.html"
+                                )
                                 urgent_expiries.append(
                                     {
                                         "module": "We1 Own EQ",
@@ -180,10 +215,49 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                                         "days_left": dl,
                                         "badge": b_txt,
                                         "severity": b_type,
-                                        "url": "/We1-own-EQ/OWN_EXP.html",
+                                        "url": own_url,
                                     }
                                 )
 
+                    for drv in drivers_to_check:
+                        drv_name = (drv.get("driver_name") or r.get("driver_name") or "-").strip()
+                        for doc_lbl, raw_dt in [
+                            ("Iqama", drv.get("iqama_expiry")),
+                            ("Licence", drv.get("licence_expiry")),
+                        ]:
+                            dt = parse_flex_date(raw_dt)
+                            if dt is None:
+                                continue
+                            dl = (dt - today).days
+                            if dl <= days:
+                                b_txt, b_type = fmt_expiry_badge(dl)
+                                own_exp_groups.setdefault(doc_lbl, []).append(
+                                    {
+                                        "label": plate,
+                                        "sub": f"{drv_name} | {dt.strftime('%d-%b-%Y')}",
+                                        "badge": b_txt,
+                                        "badge_type": b_type,
+                                    }
+                                )
+                                tab_key = own_tab_map.get(doc_lbl, "")
+                                own_url = (
+                                    f"/We1-own-EQ/OWN_EXP.html?tab={tab_key}"
+                                    if tab_key
+                                    else "/We1-own-EQ/OWN_EXP.html"
+                                )
+                                urgent_expiries.append(
+                                    {
+                                        "module": "We1 Own EQ",
+                                        "doc_type": doc_lbl,
+                                        "title": f"{plate} ({doc_lbl})",
+                                        "days_left": dl,
+                                        "badge": b_txt,
+                                        "severity": b_type,
+                                        "url": own_url,
+                                    }
+                                )
+
+                    primary_drv = drivers_to_check[0] if drivers_to_check else {}
                     miss_d = []
                     if not str(r.get("site_name") or "").strip():
                         miss_d.append("Site")
@@ -193,9 +267,9 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                         miss_d.append("Owner")
                     if not str(r.get("driver_mobile") or "").strip():
                         miss_d.append("Mobile")
-                    if not str(r.get("iqama_no") or "").strip():
+                    if not str(primary_drv.get("iqama_no") or "").strip():
                         miss_d.append("Iqama No")
-                    if not r.get("iqama_expiry"):
+                    if not primary_drv.get("iqama_expiry"):
                         miss_d.append("Iqama Expiry")
                     if miss_d:
                         own_missing_driver_items.append(
@@ -226,10 +300,24 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                             }
                         )
 
+                own_tab_map = {
+                    "Insurance": "eq_insurance_exp",
+                    "FAHS": "fahs_mvpi_exp",
+                    "Op Card": "op_card_exp",
+                    "Isthimaara": "isthimaara_exp",
+                    "Iqama": "iqama_expiry",
+                    "Licence": "licence_expiry",
+                }
                 for doc_lbl, grp_items in own_exp_groups.items():
                     if grp_items:
                         has_crit = any(i["badge_type"] == "critical" for i in grp_items)
                         slug = re.sub(r"[^a-z0-9]+", "_", doc_lbl.lower()).strip("_")
+                        tab_key = own_tab_map.get(doc_lbl, "")
+                        own_url = (
+                            f"/We1-own-EQ/OWN_EXP.html?tab={tab_key}"
+                            if tab_key
+                            else "/We1-own-EQ/OWN_EXP.html"
+                        )
                         notifications.append(
                             {
                                 "id": f"we1_own_exp_{slug}",
@@ -237,7 +325,7 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                                 "summary": f"Expired or expiring soon ({doc_lbl}) in We1 Own EQ",
                                 "severity": "critical" if has_crit else "warning",
                                 "count": len(grp_items),
-                                "url": "/We1-own-EQ/OWN_EXP.html",
+                                "url": own_url,
                                 "items": grp_items,
                             }
                         )
