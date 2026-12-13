@@ -426,6 +426,42 @@ function renderAllIssues() {
   setCount("noOwnerCount", noOwnerIssues.length);
   setCount("expiryCount", getExpiryIssueCount(expiryIssues));
   setCount("noDataCount", noDataIssues.length);
+
+  applyMdbDeepLink();
+}
+
+function applyMdbDeepLink() {
+  if (window._mdbDeepLinkApplied) return;
+  window._mdbDeepLinkApplied = true;
+  const params = new URLSearchParams(window.location.search);
+  const targetPanel = params.get("panel");
+  const targetSub = params.get("sub");
+  if (!targetPanel) return;
+
+  const ribbonBtn = document.querySelector(
+    `.ribbon-button[data-panel="${cssEscape(targetPanel)}"]`,
+  );
+  if (ribbonBtn) {
+    ribbonBtn.click();
+  }
+
+  if (targetSub) {
+    const subCard = document.querySelector(
+      `[data-table-id="${cssEscape(targetSub)}"]`,
+    );
+    const subBtn = document.querySelector(
+      `.expiry-sub-btn[onclick*="'${targetSub}'"]`,
+    );
+    if (subCard && subBtn) {
+      const isHidden =
+        subCard.style.display === "none" ||
+        getComputedStyle(subCard).display === "none";
+      if (isHidden) {
+        subBtn.click();
+      }
+      subCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 }
 
 function buildWorkStartIssues() {
@@ -791,9 +827,9 @@ function buildExpiryIssues() {
 
     if (insurance && fahs)
       categories.insuranceAndFahs.push({ ...record, insurance, fahs });
-    else if (insurance)
+    if (insurance)
       categories.insuranceOnly.push({ ...record, expiry: insurance });
-    else if (fahs) categories.fahsOnly.push({ ...record, expiry: fahs });
+    if (fahs) categories.fahsOnly.push({ ...record, expiry: fahs });
 
     if (operatorTuv)
       categories.operatorTuv.push({ ...record, expiry: operatorTuv });
@@ -1421,7 +1457,7 @@ function renderExpiryIssues(issues) {
     tableCardMarkup({
       id: "insurance-expiry",
       title: "Equipment Insurance Expiry",
-      subtitle: "Insurance-only alerts for equipment.",
+      subtitle: "All Insurance alerts for equipment (including Insurance + FAHS).",
       columns: [
         ...equipmentBase,
         siteColumn,
@@ -1435,7 +1471,7 @@ function renderExpiryIssues(issues) {
     tableCardMarkup({
       id: "fahs-expiry",
       title: "FAHS / MVPI Expiry",
-      subtitle: "FAHS/MVPI-only alerts for equipment.",
+      subtitle: "All FAHS/MVPI alerts for equipment (including Insurance + FAHS).",
       columns: [
         ...equipmentBase,
         textColumn("Chassis No", "chassisNo"),

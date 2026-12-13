@@ -1871,6 +1871,197 @@ router.get('/export-excel', async (req, res) => {
             });
         });
 
+        // ==========================================
+        // 3. CREATE QC SUMMARY TAB
+        // ==========================================
+        const qcSheet = workbook.addWorksheet('QC Summary');
+        qcSheet.properties.defaultRowHeight = 26;
+        qcSheet.views = [{ state: 'frozen', xSplit: 2, ySplit: 1, zoomScale: 90 }];
+
+        const qcHeaders = [
+            'SN',
+            'Plate No',
+            'Date of Purchase',
+            'Purchase Cost',
+            'Remaining Cost',
+            'Total Cost',
+            'Revenue',
+            'Profit / Loss',
+            'Kafil Commission',
+            'QC Cost',
+            'QC Balance',
+        ];
+        const qcWidths = [6, 16, 16, 16, 16, 16, 16, 16, 18, 16, 16];
+        qcWidths.forEach((w, i) => {
+            qcSheet.getColumn(i + 1).width = w;
+        });
+
+        const qcHeadRow = qcSheet.addRow(qcHeaders);
+        qcHeadRow.height = 30;
+        qcHeadRow.eachCell((cell) => {
+            cell.fill = summaryHeadFill;
+            cell.border = borderStyle;
+            cell.font = { bold: true, size: 11 };
+            cell.alignment = centerAlign;
+        });
+
+        const vQc = (num) => (num === 0 || num === null || isNaN(num) ? '' : Number(Number(num).toFixed(2)));
+        let sumPurchase = 0,
+            sumRemaining = 0,
+            sumTotalCost = 0,
+            sumRevenue = 0,
+            sumProfitLoss = 0,
+            sumKafil = 0,
+            sumQcCost = 0,
+            sumQcBalance = 0;
+
+        filteredEquipments.forEach((eq, idx) => {
+            const cleanPlate = (eq.plate_no || '').trim().toUpperCase();
+            const purchaseCost = Number(eq.purchase_cost || 0);
+            const remainingCost = Number(eq.remaining_purchase_cost || 0);
+            const purchaseDate = eq.purchase_date ? new Date(eq.purchase_date) : null;
+            const validPurchaseDate = purchaseDate && !isNaN(purchaseDate.getTime()) ? purchaseDate : null;
+
+            let periodCost = 0;
+            let periodRev = 0;
+            let periodKafil = 0;
+
+            years.forEach((yr) => {
+                let monthsList = [];
+                if (type === 'batch') {
+                    monthsList = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+                } else if (type === 'period') {
+                    const mStart = yr === startYear ? startMonth : 1;
+                    const mEnd = yr === endYear ? endMonth : 12;
+                    for (let m = mStart; m <= mEnd; m++) monthsList.push(m);
+                } else {
+                    monthsList = visibleMonths;
+                }
+
+                monthsList.forEach((m) => {
+                    const l =
+                        logsRes.rows.find((x) => x.equipment_id === eq.id && x.year === yr && x.month === m) || {};
+                    const maint = Number(l.maintenance_cost || 0);
+                    const basic = Number(l.basic_salary || 0);
+                    const ot = Number(l.overtime || 0);
+                    const allowance = Number(l.allowance || 0);
+                    const pen = Number(l.penalty || 0);
+                    const rent = Number(l.santook_rent || 0);
+                    const rev = Number(l.op_revenue || 0);
+
+                    const mStart = new Date(yr, m - 1, 1);
+                    const mEnd = new Date(yr, m, 0);
+                    let matchedCompanies = [];
+                    siteLogs.forEach((sLog) => {
+                        if ((sLog.plate_no || '').trim().toUpperCase() === cleanPlate) {
+                            const sStart = sLog.work_start_date ? new Date(sLog.work_start_date) : null;
+                            const sEnd = sLog.work_end_date ? new Date(sLog.work_end_date) : null;
+                            if ((!sStart || sStart <= mEnd) && (!sEnd || sEnd >= mStart)) {
+                                const cName = normalizeCompanyNameForExcel(sLog.site_name);
+                                if (cName && !matchedCompanies.includes(cName)) matchedCompanies.push(cName);
+                            }
+                        }
+                    });
+                    const compDisplay = matchedCompanies.length > 0 ? matchedCompanies.join(' & ') : 'Not Work';
+
+                    let kafilPctVal = 0;
+                    if (l.kafil_pct !== null && l.kafil_pct !== undefined) {
+                        kafilPctVal = Number(l.kafil_pct);
+                    } else if (Number(l.kafil_comm || 0) > 0) {
+                        kafilPctVal = 0;
+                    } else {
+                        const isSingleNonWe1 =
+                            compDisplay !== 'Not Work' && compDisplay !== 'We1' && !compDisplay.includes('&');
+                        kafilPctVal = isSingleNonWe1 ? 3 : 0;
+                    }
+
+                    const kaf =
+                        kafilPctVal > 0 && rev > 0
+                            ? Number(((rev * kafilPctVal) / 100).toFixed(1))
+                            : Number(l.kafil_comm || 0);
+                    const own = Number(l.owner_comm || 0);
+                    const inv = Number(l.investor_comm || 0);
+                    const ins = Number(l.insurance || 0);
+                    const deb = Number(l.debit || 0);
+                    const pwas = Number(l.pwas || 0);
+                    const oth = Number(l.other_expense || 0);
+
+                    const netSal = basic + ot + allowance - pen;
+                    const opc = netSal + rent + kaf + own + inv + ins + deb + pwas + oth;
+                    const tc = maint + opc;
+
+                    periodCost += tc;
+                    periodRev += rev;
+                    periodKafil += kaf;
+                });
+            });
+
+            const profitLoss = periodRev - periodCost;
+            const qcCost = periodCost - periodKafil;
+            const qcBalance = qcCost - periodRev;
+
+            sumPurchase += purchaseCost;
+            sumRemaining += remainingCost;
+            sumTotalCost += periodCost;
+            sumRevenue += periodRev;
+            sumProfitLoss += profitLoss;
+            sumKafil += periodKafil;
+            sumQcCost += qcCost;
+            sumQcBalance += qcBalance;
+
+            const rObj = qcSheet.addRow([
+                idx + 1,
+                eq.plate_no,
+                validPurchaseDate,
+                vQc(purchaseCost),
+                vQc(remainingCost),
+                vQc(periodCost),
+                vQc(periodRev),
+                vQc(profitLoss),
+                vQc(periodKafil),
+                vQc(qcCost),
+                vQc(qcBalance),
+            ]);
+            rObj.height = 24;
+            if (validPurchaseDate) rObj.getCell(3).numFmt = 'dd-mmm-yy';
+
+            rObj.eachCell({ includeEmpty: true }, (cell, colNum) => {
+                cell.border = borderStyle;
+                cell.alignment = centerAlign;
+                if (colNum === 8) {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.gl } };
+                    cell.font = { bold: true, color: { argb: profitLoss < 0 ? 'FFFF0000' : 'FF008000' } };
+                } else if (colNum === 10) {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.total } };
+                    cell.font = { bold: true };
+                } else if (colNum === 11) {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.net } };
+                    cell.font = { bold: true, color: { argb: qcBalance > 0 ? 'FFFF0000' : 'FF008000' } };
+                }
+            });
+        });
+
+        const qcTotRow = qcSheet.addRow([
+            '',
+            'TOTAL',
+            '',
+            vQc(sumPurchase),
+            vQc(sumRemaining),
+            vQc(sumTotalCost),
+            vQc(sumRevenue),
+            vQc(sumProfitLoss),
+            vQc(sumKafil),
+            vQc(sumQcCost),
+            vQc(sumQcBalance),
+        ]);
+        qcTotRow.height = 28;
+        qcTotRow.eachCell({ includeEmpty: true }, (cell) => {
+            cell.border = borderStyle;
+            cell.fill = totalRowFill;
+            cell.font = { bold: true, size: 11 };
+            cell.alignment = centerAlign;
+        });
+
         const fileName =
             type === 'batch'
                 ? 'Batch_Equipment_Tracker.xlsx'

@@ -173,6 +173,7 @@ class InsurancePolicyRequest(BaseModel):
     start_date: str
     end_date: str
     amount: float
+    target_month: str | None = None
 
 
 def _get_eq_db_conn():
@@ -205,14 +206,15 @@ def _resolve_insurance_month(d_curr: date, p_date):
 
 
 def _sync_equipment_insurance(cur, equipment_id: int):
-    """Recalculate monthly day-wise prorated insurance from all policies for an equipment."""
+    """Post full policy amount to target_month if set, else fallback to day-wise proration."""
+    cur.execute("ALTER TABLE equipment_insurance_policies ADD COLUMN IF NOT EXISTS target_month VARCHAR(7);")
     cur.execute("SELECT purchase_date FROM equipments WHERE id = %s;", (equipment_id,))
     eq_row = cur.fetchone()
     p_date = eq_row[0] if eq_row else None
 
     cur.execute(
         """
-        SELECT start_date, end_date, amount
+        SELECT start_date, end_date, amount, target_month
         FROM equipment_insurance_policies
         WHERE equipment_id = %s
         ORDER BY start_date ASC, id ASC;
@@ -222,10 +224,16 @@ def _sync_equipment_insurance(cur, equipment_id: int):
     policies = cur.fetchall()
 
     monthly_totals = {}
-    for st_d, en_d, amt in policies:
+    for st_d, en_d, amt, target_month in policies:
         amt_f = float(amt or 0)
         if not st_d or not en_d or en_d < st_d or amt_f <= 0:
             continue
+        tm = str(target_month or "").strip()
+        if len(tm) == 7 and tm[4] == "-" and tm[:4].isdigit() and tm[5:].isdigit():
+            key = (int(tm[:4]), int(tm[5:]))
+            monthly_totals[key] = round(monthly_totals.get(key, 0.0) + amt_f, 2)
+            continue
+
         total_days = (en_d - st_d).days + 1
         daily_rate = amt_f / total_days
 
@@ -269,9 +277,11 @@ async def list_insurance_policies(equipment_id: int):
     try:
         conn = _get_eq_db_conn()
         cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("ALTER TABLE equipment_insurance_policies ADD COLUMN IF NOT EXISTS target_month VARCHAR(7);")
+        conn.commit()
         cur.execute(
             """
-            SELECT id, equipment_id, start_date, end_date, amount
+            SELECT id, equipment_id, start_date, end_date, amount, target_month
             FROM equipment_insurance_policies
             WHERE equipment_id = %s
             ORDER BY start_date DESC, id DESC;
@@ -293,6 +303,7 @@ async def list_insurance_policies(equipment_id: int):
                     "start_date": st.isoformat() if st else "",
                     "end_date": en.isoformat() if en else "",
                     "amount": float(r["amount"] or 0),
+                    "target_month": r.get("target_month") or "",
                     "days": days,
                 }
             )
@@ -317,13 +328,15 @@ async def add_insurance_policy(payload: InsurancePolicyRequest):
 
         conn = _get_eq_db_conn()
         cur = conn.cursor()
+        cur.execute("ALTER TABLE equipment_insurance_policies ADD COLUMN IF NOT EXISTS target_month VARCHAR(7);")
+        tm_val = (payload.target_month or "").strip() or None
         cur.execute(
             """
-            INSERT INTO equipment_insurance_policies (equipment_id, start_date, end_date, amount)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO equipment_insurance_policies (equipment_id, start_date, end_date, amount, target_month)
+            VALUES (%s, %s, %s, %s, %s)
             RETURNING id;
         """,
-            (payload.equipment_id, st_d, en_d, round(float(payload.amount), 2)),
+            (payload.equipment_id, st_d, en_d, round(float(payload.amount), 2), tm_val),
         )
         new_id = cur.fetchone()[0]
         _sync_equipment_insurance(cur, payload.equipment_id)
@@ -357,14 +370,16 @@ async def update_insurance_policy(policy_id: int, payload: InsurancePolicyReques
 
         conn = _get_eq_db_conn()
         cur = conn.cursor()
+        cur.execute("ALTER TABLE equipment_insurance_policies ADD COLUMN IF NOT EXISTS target_month VARCHAR(7);")
+        tm_val = (payload.target_month or "").strip() or None
         cur.execute(
             """
             UPDATE equipment_insurance_policies
-            SET start_date = %s, end_date = %s, amount = %s
+            SET start_date = %s, end_date = %s, amount = %s, target_month = %s
             WHERE id = %s
             RETURNING equipment_id;
         """,
-            (st_d, en_d, round(float(payload.amount), 2), policy_id),
+            (st_d, en_d, round(float(payload.amount), 2), tm_val, policy_id),
         )
         row = cur.fetchone()
         if not row:

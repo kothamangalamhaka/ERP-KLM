@@ -2051,6 +2051,7 @@ function openInsuranceModal() {
     } else {
         document.getElementById('insuranceEqId').value = '';
         document.getElementById('insSelectedPlateBadge').textContent = '';
+        document.getElementById('insPurchaseDateInfo').textContent = '';
         document.getElementById('insurancePolicyListBody').innerHTML = '';
     }
 }
@@ -2059,6 +2060,9 @@ function selectInsurancePlate(eqId, plateNo) {
     cancelEditInsurancePolicy();
     document.getElementById('insuranceEqId').value = eqId;
     document.getElementById('insSelectedPlateBadge').textContent = `Selected: ${plateNo}`;
+    const eq = rawEquipments.find((item) => Number(item.id) === Number(eqId));
+    const pDateText = eq && eq.purchase_date ? formatPurchaseDate(eq.purchase_date) : '-';
+    document.getElementById('insPurchaseDateInfo').textContent = `Date of Purchase: ${pDateText}`;
     document.querySelectorAll('#insurancePlateGrid .ins-plate-chip').forEach((btn) => {
         btn.classList.toggle('active', Number(btn.dataset.eqId) === Number(eqId));
     });
@@ -2103,6 +2107,7 @@ function updateInsurancePreview() {
     const st = document.getElementById('insStartDate').value;
     const en = document.getElementById('insEndDate').value;
     const amt = parseFloat(document.getElementById('insAmount').value || '0');
+    const insMonth = document.getElementById('insMonth').value;
     const el = document.getElementById('insCalcPreview');
     if (!st || !en) {
         el.textContent = '';
@@ -2115,9 +2120,12 @@ function updateInsurancePreview() {
         el.textContent = '⚠️ End Date must be on or after Start Date.';
         return;
     }
-    if (amt > 0) {
-        const perDay = (amt / diffDays).toFixed(2);
-        el.textContent = `Period: ${diffDays} days | Daily Rate: ${perDay} / day (auto-prorated by exact days per month)`;
+    if (amt > 0 && insMonth) {
+        const [yr, mn] = insMonth.split('-');
+        const mLabel = monthNames[parseInt(mn, 10) - 1] || mn;
+        el.textContent = `Period: ${diffDays} days | Full amount (${amt.toFixed(2)}) will be posted to ${mLabel} ${yr} in Dashboard (AKS uses date-wise split).`;
+    } else if (amt > 0) {
+        el.textContent = `Period: ${diffDays} days | Select Insurance Month to post full amount.`;
     } else {
         el.textContent = `Period: ${diffDays} days`;
     }
@@ -2130,13 +2138,13 @@ async function loadInsurancePolicies() {
         tbody.innerHTML = '';
         return;
     }
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:10px; opacity:0.7;">Loading...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:10px; opacity:0.7;">Loading...</td></tr>`;
     try {
         const res = await fetch(`/py/own-equipment/insurance-policies/${eqId}`);
         const data = await res.json();
         currentInsurancePolicies = data.success && Array.isArray(data.policies) ? data.policies : [];
         if (!currentInsurancePolicies.length) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:10px; opacity:0.7;">No insurance policies added yet.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:10px; opacity:0.7;">No insurance policies added yet.</td></tr>`;
             return;
         }
         const fmtInsDate = (iso) => {
@@ -2146,6 +2154,11 @@ async function loadInsurancePolicies() {
             const mIdx = parseInt(pts[1], 10) - 1;
             return `${pts[2]} ${monthNames[mIdx] || pts[1]} ${pts[0]}`;
         };
+        const fmtTargetMonth = (ym) => {
+            if (!ym || !String(ym).includes('-')) return 'Split (Old)';
+            const [y, m] = String(ym).split('-');
+            return `${monthNames[parseInt(m, 10) - 1] || m} ${y}`;
+        };
 
         tbody.innerHTML = currentInsurancePolicies
             .map(
@@ -2154,6 +2167,7 @@ async function loadInsurancePolicies() {
           <td style="text-align:center; padding:6px;">${fmtInsDate(p.end_date)}</td>
           <td style="text-align:center; padding:6px;">${p.days}</td>
           <td style="text-align:center; padding:6px; font-weight:600;">${Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td style="text-align:center; padding:6px; color:#38bdf8; font-weight:600;">${fmtTargetMonth(p.target_month)}</td>
           <td style="text-align:center; padding:6px;">
             <div style="display:flex; justify-content:center; gap:6px;">
               <button class="btn" style="background:#2980b9; color:white; padding:3px 8px; font-size:11px;" onclick="editInsurancePolicy(${p.id})">Edit</button>
@@ -2164,7 +2178,7 @@ async function loadInsurancePolicies() {
             )
             .join('');
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:10px; color:#f87171;">Failed to load policies.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:10px; color:#f87171;">Failed to load policies.</td></tr>`;
     }
 }
 
@@ -2178,6 +2192,7 @@ function editInsurancePolicy(policyId) {
     document.getElementById('insStartDate').value = String(policy.start_date || '').slice(0, 10);
     document.getElementById('insEndDate').value = String(policy.end_date || '').slice(0, 10);
     document.getElementById('insAmount').value = policy.amount;
+    document.getElementById('insMonth').value = policy.target_month || '';
     updateInsurancePreview();
 
     const saveBtn = document.getElementById('insSaveBtn');
@@ -2194,6 +2209,7 @@ function cancelEditInsurancePolicy() {
     document.getElementById('insStartDate').value = '';
     document.getElementById('insEndDate').value = '';
     document.getElementById('insAmount').value = '';
+    document.getElementById('insMonth').value = '';
     document.getElementById('insCalcPreview').textContent = '';
 
     const saveBtn = document.getElementById('insSaveBtn');
@@ -2211,9 +2227,10 @@ async function saveInsurancePolicy() {
     const startDate = document.getElementById('insStartDate').value;
     const endDate = document.getElementById('insEndDate').value;
     const amount = parseFloat(document.getElementById('insAmount').value || '0');
+    const targetMonth = document.getElementById('insMonth').value;
 
-    if (!eqId || !startDate || !endDate || amount <= 0) {
-        showToast('Please fill Plate No, Start Date, End Date & Amount!', 'error');
+    if (!eqId || !startDate || !endDate || amount <= 0 || !targetMonth) {
+        showToast('Please fill Plate No, Start Date, End Date, Amount & Insurance Month!', 'error');
         return;
     }
     if (new Date(endDate) < new Date(startDate)) {
@@ -2234,6 +2251,7 @@ async function saveInsurancePolicy() {
                 start_date: startDate,
                 end_date: endDate,
                 amount: amount,
+                target_month: targetMonth,
             }),
         });
         const data = await res.json();

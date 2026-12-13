@@ -30,6 +30,38 @@ def get_db_connection():
     )
 
 
+_MONTH_MAP = {
+    "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
+    "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
+}
+
+
+def _parse_single_date(s: str) -> Optional[date]:
+    s = s.strip()
+    if not s or s.lower() in {"-", "na", "n/a", "none", "null"}:
+        return None
+    m = re.match(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})", s)
+    if m:
+        try:
+            return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            return None
+    m = re.match(r"^(\d{1,2})[\s./-]+([A-Za-z]{3,9}|\d{1,2})[\s./-]+(\d{2,4})$", s)
+    if m:
+        day = int(m.group(1))
+        mp = m.group(2)
+        yr = int(m.group(3))
+        if yr < 100:
+            yr += 2000
+        month = int(mp) if mp.isdigit() else _MONTH_MAP.get(mp[:3].upper())
+        if month:
+            try:
+                return date(yr, month, day)
+            except ValueError:
+                return None
+    return None
+
+
 def parse_flex_date(val) -> Optional[date]:
     if not val:
         return None
@@ -37,15 +69,9 @@ def parse_flex_date(val) -> Optional[date]:
         return val.date()
     if isinstance(val, date):
         return val
-    s = str(val).strip()
-    if not s or s.lower() in {"-", "na", "n/a", "none", "null"}:
-        return None
-    for fmt in ("%Y-%m-%d", "%d-%b-%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d", "%d %b %Y"):
-        try:
-            return datetime.strptime(s[:20], fmt).date()
-        except ValueError:
-            continue
-    return None
+    dates = [_parse_single_date(line) for line in str(val).splitlines()]
+    valid = [d for d in dates if d is not None]
+    return min(valid) if valid else None
 
 
 def mask_tail(val: str) -> str:
@@ -380,6 +406,7 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                 owner_to_mobiles = {}
                 no_owner_items = []
                 no_data_items = []
+                we1_mobile_issue_items = []
                 mdb_exp_groups = {
                     "Iqama": [],
                     "Licence": [],
@@ -388,9 +415,13 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                 }
 
                 excluded_mobiles = {"0", "00", "NA", "N/A", "NONE", "-"}
+                active_statuses = {"RUNNING", "MOBILIZING", "MOBILISING"}
 
                 for row in mdb_rows:
                     d = row.get("record_data") or {}
+                    status_val = get_field_ci(d, ["STATUS"]).upper()
+                    if status_val not in active_statuses:
+                        continue
                     plate = (row.get("plate_number") or get_field_ci(d, ["PLATE NO", "PLATE NUMBER"]) or f"SN-{row.get('sn')}").strip()
                     site = (row.get("site") or get_field_ci(d, ["SITE"]) or "").strip()
                     owner = get_field_ci(d, ["OWNER NAME", "OWNER"])
@@ -409,8 +440,19 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                     else:
                         o_key = " ".join(owner.upper().split())
                         m_key = re.sub(r"\D+", "", owner_mob)
+                        is_we1_mob = m_key.endswith("553610195")
+                        if o_key.startswith("WE1") and not is_we1_mob:
+                            we1_mobile_issue_items.append(
+                                {
+                                    "label": f"{plate} — {owner}",
+                                    "sub": f"Has {mask_tail(m_key)} (Expected 553610195)" if m_key else "Owner mobile is blank (Expected 553610195)",
+                                    "badge": "Wrong Mobile" if m_key else "No Mobile",
+                                    "badge_type": "warning",
+                                }
+                            )
                         if m_key and m_key not in excluded_mobiles and o_key != "DRIVER IS THE OWNER":
-                            mobile_to_owners.setdefault(m_key, set()).add(o_key)
+                            if not is_we1_mob:
+                                mobile_to_owners.setdefault(m_key, set()).add(o_key)
                             owner_to_mobiles.setdefault(o_key, set()).add(m_key)
 
                     if not site and not owner and not driver:
@@ -425,8 +467,8 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
 
                     exp_defs = [
                         ("Iqama", ["IQAMA EXPIRE DATE", "IQAMA EXPIRE"]),
-                        ("Licence", ["LICENCE EXPIRE DATE", "LICENCE EXPIRE"]),
-                        ("Insurance", ["EQ INSURANCE EXPIRE DATE", "EQ INSURANCE"]),
+                        ("Licence", ["LICENSE EXPIRE DATE", "LICENSE EXPIRE", "LICENCE EXPIRE DATE", "LICENCE EXPIRE"]),
+                        ("Insurance", ["EQ INSURANSE EXPIRE DATE", "EQ INSURANCE EXPIRE DATE", "EQ INSURAN", "EQ INSURANCE"]),
                         ("FAHS", ["FAHS MVPI EXPIRE", "FAHS MVPI", "FAHS MVPI EXPIRE DATE"]),
                     ]
                     for doc_lbl, keys in exp_defs:
@@ -445,6 +487,18 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                                     "badge_type": b_type,
                                 }
                             )
+                            sub_map = {
+                                "Iqama": "iqama-expiry",
+                                "Licence": "licence-expiry",
+                                "Insurance": "insurance-expiry",
+                                "FAHS": "fahs-expiry",
+                            }
+                            sub_id = sub_map.get(doc_lbl, "")
+                            exp_url = (
+                                f"/Master_Data_Base/MDB_issues.html?panel=expiryPanel&sub={sub_id}"
+                                if sub_id
+                                else "/Master_Data_Base/MDB_issues.html?panel=expiryPanel"
+                            )
                             urgent_expiries.append(
                                 {
                                     "module": "Master DB",
@@ -453,7 +507,7 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                                     "days_left": dl,
                                     "badge": b_txt,
                                     "severity": b_type,
-                                    "url": "/Master_Data_Base/MDB_issues.html",
+                                    "url": exp_url,
                                 }
                             )
 
@@ -486,7 +540,7 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                             "summary": "Owner mobile number shared across multiple owner names",
                             "severity": "warning",
                             "count": len(same_mob_diff_owner),
-                            "url": "/Master_Data_Base/MDB_issues.html",
+                            "url": "/Master_Data_Base/MDB_issues.html?panel=ownerPanel",
                             "items": same_mob_diff_owner,
                         }
                     )
@@ -498,8 +552,20 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                             "summary": "Owner name has multiple different mobile numbers",
                             "severity": "warning",
                             "count": len(same_owner_diff_mob),
-                            "url": "/Master_Data_Base/MDB_issues.html",
+                            "url": "/Master_Data_Base/MDB_issues.html?panel=ownerPanel",
                             "items": same_owner_diff_mob,
+                        }
+                    )
+                if we1_mobile_issue_items:
+                    notifications.append(
+                        {
+                            "id": "mdb_we1_mobile_mismatch",
+                            "title": f"MDB: WE1 Owner Mobile Issue ({len(we1_mobile_issue_items)})",
+                            "summary": "WE1 owners missing 553610195 or using a different mobile number",
+                            "severity": "warning",
+                            "count": len(we1_mobile_issue_items),
+                            "url": "/Master_Data_Base/MDB_issues.html?panel=ownerPanel",
+                            "items": we1_mobile_issue_items[:80],
                         }
                     )
                 if no_owner_items:
@@ -510,13 +576,25 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                             "summary": "Master DB records missing Owner Name",
                             "severity": "warning",
                             "count": len(no_owner_items),
-                            "url": "/Master_Data_Base/MDB_issues.html",
+                            "url": "/Master_Data_Base/MDB_issues.html?panel=noOwnerPanel",
                             "items": no_owner_items[:80],
                         }
                     )
+                exp_sub_map = {
+                    "Iqama": "iqama-expiry",
+                    "Licence": "licence-expiry",
+                    "Insurance": "insurance-expiry",
+                    "FAHS": "fahs-expiry",
+                }
                 for doc_lbl, items_list in mdb_exp_groups.items():
                     if items_list:
                         has_crit = any(i["badge_type"] == "critical" for i in items_list)
+                        sub_id = exp_sub_map.get(doc_lbl, "")
+                        exp_url = (
+                            f"/Master_Data_Base/MDB_issues.html?panel=expiryPanel&sub={sub_id}"
+                            if sub_id
+                            else "/Master_Data_Base/MDB_issues.html?panel=expiryPanel"
+                        )
                         notifications.append(
                             {
                                 "id": f"mdb_exp_{doc_lbl.lower()}",
@@ -524,7 +602,7 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                                 "summary": f"Master DB {doc_lbl} expired or expiring within {days} days",
                                 "severity": "critical" if has_crit else "warning",
                                 "count": len(items_list),
-                                "url": "/Master_Data_Base/MDB_issues.html",
+                                "url": exp_url,
                                 "items": items_list[:80],
                             }
                         )
@@ -536,7 +614,7 @@ def get_portal_notifications(days: int = Query(30, ge=1, le=90)):
                             "summary": "Master DB records missing Site, Owner, and Driver",
                             "severity": "info",
                             "count": len(no_data_items),
-                            "url": "/Master_Data_Base/MDB_issues.html",
+                            "url": "/Master_Data_Base/MDB_issues.html?panel=noDataPanel",
                             "items": no_data_items[:80],
                         }
                     )
