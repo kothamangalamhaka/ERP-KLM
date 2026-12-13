@@ -12,7 +12,7 @@ from typing import Optional
 
 import jwt
 import psycopg2
-from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import StreamingResponse
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
@@ -636,3 +636,44 @@ def send_call_signal(req: CallSignalReq, authorization: Optional[str] = Header(N
         }
     )
     return {"ok": True}
+
+
+_AUDIO_WS_PEERS = {}
+
+
+@router.websocket("/ws-audio")
+async def ws_audio_relay(
+    websocket: WebSocket,
+    token: Optional[str] = Query(None),
+    peer_id: Optional[int] = Query(None),
+):
+    if not token or not peer_id:
+        await websocket.close(code=1008)
+        return
+    try:
+        me = require_chat_user(f"Bearer {token}")
+        uid = int(me["id"])
+        pid = int(peer_id)
+    except Exception:
+        await websocket.close(code=1008)
+        return
+
+    await websocket.accept()
+    _AUDIO_WS_PEERS[uid] = (pid, websocket)
+    try:
+        while True:
+            chunk = await websocket.receive_bytes()
+            peer_entry = _AUDIO_WS_PEERS.get(pid)
+            if peer_entry and peer_entry[0] == uid:
+                try:
+                    await peer_entry[1].send_bytes(chunk)
+                except Exception:
+                    pass
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+    finally:
+        cur = _AUDIO_WS_PEERS.get(uid)
+        if cur and cur[1] is websocket:
+            _AUDIO_WS_PEERS.pop(uid, None)

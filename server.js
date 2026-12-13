@@ -166,6 +166,12 @@ app.use(
     }),
 );
 
+const wsAudioProxy = createProxyMiddleware({
+    target: 'http://127.0.0.1:8001',
+    changeOrigin: true,
+    ws: true,
+});
+
 // ==========================================
 // 🐍 PYTHON ENGINE PROXY (Port 8001 Forwarder)
 // ==========================================
@@ -1072,6 +1078,12 @@ const sslOptions = {
 
 // Handles HTTP (Tailscale proxy & local HTTP) and HTTPS (Local secure access)
 const server = httpolyglot.createServer(sslOptions, app);
+
+server.on('upgrade', (req, socket, head) => {
+    if (req.url && req.url.startsWith('/py/clock-chat/ws-audio')) {
+        wsAudioProxy.upgrade(req, socket, head);
+    }
+});
 
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 ERP Server running on Port ${PORT} (HTTP for Tailscale & Local HTTPS)`);
