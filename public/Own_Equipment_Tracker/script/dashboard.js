@@ -1272,6 +1272,8 @@ function exportToExcel() {
 
     const curUiRadio = document.querySelector('input[name="dashExportOption"][value="current_ui"]');
     if (curUiRadio) curUiRadio.checked = true;
+    const nonKafilChk = document.getElementById('chkIncludeNonKafil');
+    if (nonKafilChk) nonKafilChk.checked = false;
     toggleDashExportPeriod(false);
 
     document.getElementById('exportModal').style.display = 'flex';
@@ -1285,10 +1287,11 @@ function toggleDashExportPeriod(show) {
 function confirmDashboardExport() {
     const type = document.querySelector('input[name="dashExportOption"]:checked')?.value || 'current_ui';
     const y = document.getElementById('filterYear').value;
+    const includeNonKafil = document.getElementById('chkIncludeNonKafil')?.checked ? '1' : '0';
 
     if (type === 'batch') {
         closeModal('exportModal');
-        window.location.href = `/api/own-equipment/tracker/export-excel?type=batch`;
+        window.location.href = `/api/own-equipment/tracker/export-excel?type=batch&include_non_kafil=${includeNonKafil}`;
         return;
     }
 
@@ -1303,7 +1306,7 @@ function confirmDashboardExport() {
             return;
         }
         closeModal('exportModal');
-        window.location.href = `/api/own-equipment/tracker/export-excel?type=period&start_year=${sy}&start_month=${sm}&end_year=${ey}&end_month=${em}`;
+        window.location.href = `/api/own-equipment/tracker/export-excel?type=period&start_year=${sy}&start_month=${sm}&end_year=${ey}&end_month=${em}&include_non_kafil=${includeNonKafil}`;
         return;
     }
 
@@ -1318,6 +1321,7 @@ function confirmDashboardExport() {
             type: 'single',
             year: y,
             months: vM.join(','),
+            include_non_kafil: includeNonKafil,
         });
         if (visiblePlates.length > 0 && visiblePlates.length < rawEquipments.length) {
             params.set('plates', visiblePlates.join(','));
@@ -1328,7 +1332,7 @@ function confirmDashboardExport() {
     }
 
     closeModal('exportModal');
-    window.location.href = `/api/own-equipment/tracker/export-excel?type=single&year=${y}&months=${vM.join(',')}`;
+    window.location.href = `/api/own-equipment/tracker/export-excel?type=single&year=${y}&months=${vM.join(',')}&include_non_kafil=${includeNonKafil}`;
 }
 
 window.onclick = (e) => {

@@ -1308,6 +1308,7 @@ function cleanSiteNameForExcel(rawSite) {
 // EXPORT EXCEL ROUTE (SINGLE, BATCH, PERIOD & CURRENT UI)
 router.get('/export-excel', async (req, res) => {
     const type = req.query.type;
+    const includeNonKafil = req.query.include_non_kafil === '1';
     const targetYear = req.query.year || new Date().getFullYear();
     const monthsParam = req.query.months || '1,2,3,4,5,6,7,8,9,10,11,12';
     const visibleMonths = monthsParam.split(',').map(Number);
@@ -1626,7 +1627,7 @@ router.get('/export-excel', async (req, res) => {
                     totCellD.alignment = { horizontal: 'center', vertical: 'center' };
 
                     let totCellF = sumSheet.getCell(`F${totRowNumber}`);
-                    totCellF.value = v(incomeSide);
+                    totCellF.value = v(isNetLoss ? incomeSide + netDiff : incomeSide);
                     totCellF.font = { name: 'Times New Roman', bold: true, size: 11 };
                     totCellF.alignment = { horizontal: 'center', vertical: 'center' };
 
@@ -1919,195 +1920,305 @@ router.get('/export-excel', async (req, res) => {
         });
 
         // ==========================================
-        // 3. CREATE QC SUMMARY TAB
+        // 4. CREATE NON-KAFIL YEAR TAB(S) WHEN CHECKED
         // ==========================================
-        const qcSheet = workbook.addWorksheet('QC Summary');
-        qcSheet.properties.defaultRowHeight = 26;
-        qcSheet.views = [{ state: 'frozen', xSplit: 2, ySplit: 1, zoomScale: 90 }];
-
-        const qcHeaders = [
-            'SN',
-            'Plate No',
-            'Date of Purchase',
-            'Purchase Cost',
-            'Remaining Cost',
-            'Total Cost',
-            'Revenue',
-            'Profit / Loss',
-            'Kafil Commission',
-            'QC Cost',
-            'QC Balance',
-        ];
-        const qcWidths = [6, 16, 16, 16, 16, 16, 16, 16, 18, 16, 16];
-        qcWidths.forEach((w, i) => {
-            qcSheet.getColumn(i + 1).width = w;
-        });
-
-        const qcHeadRow = qcSheet.addRow(qcHeaders);
-        qcHeadRow.height = 30;
-        qcHeadRow.eachCell((cell) => {
-            cell.fill = summaryHeadFill;
-            cell.border = borderStyle;
-            cell.font = { bold: true, size: 11 };
-            cell.alignment = centerAlign;
-        });
-
-        const vQc = (num) => (num === 0 || num === null || isNaN(num) ? '' : Number(Number(num).toFixed(2)));
-        let sumPurchase = 0,
-            sumRemaining = 0,
-            sumTotalCost = 0,
-            sumRevenue = 0,
-            sumProfitLoss = 0,
-            sumKafil = 0,
-            sumQcCost = 0,
-            sumQcBalance = 0;
-
-        filteredEquipments.forEach((eq, idx) => {
-            const cleanPlate = (eq.plate_no || '').trim().toUpperCase();
-            const purchaseCost = Number(eq.purchase_cost || 0);
-            const remainingCost = Number(eq.remaining_purchase_cost || 0);
-            const purchaseDate = eq.purchase_date ? new Date(eq.purchase_date) : null;
-            const validPurchaseDate = purchaseDate && !isNaN(purchaseDate.getTime()) ? purchaseDate : null;
-
-            let periodCost = 0;
-            let periodRev = 0;
-            let periodKafil = 0;
+        if (includeNonKafil) {
+            const vNk = (num) => (num === 0 || num === '0.00' || num === null || isNaN(num) ? '' : Number(num));
+            const formatPurchaseDateNk = (dateStr) => {
+                if (!dateStr) return null;
+                const date = new Date(dateStr);
+                return isNaN(date.getTime()) ? null : date;
+            };
 
             years.forEach((yr) => {
-                let monthsList = [];
+                const wsNk = workbook.addWorksheet(`${yr} - Non Kafil`);
+                wsNk.properties.defaultRowHeight = 33;
+                wsNk.views = [{ state: 'frozen', xSplit: 4, ySplit: 4, zoomScale: 80 }];
+
+                wsNk.getColumn(1).width = 5;
+                wsNk.getColumn(2).width = 15;
+                wsNk.getColumn(3).width = 15;
+                wsNk.getColumn(4).width = 15;
+
+                setMergedCell(wsNk, 1, 1, 4, 1, 'SN', colors.master);
+                setMergedCell(wsNk, 1, 2, 4, 2, 'Plate No', colors.master);
+                setMergedCell(wsNk, 1, 3, 4, 3, 'Date of Purchase', colors.master);
+                setMergedCell(wsNk, 1, 4, 4, 4, 'Purchase Cost', colors.master);
+
+                let monthsToRender = [];
                 if (type === 'batch') {
-                    monthsList = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+                    monthsToRender = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
                 } else if (type === 'period') {
                     const mStart = yr === startYear ? startMonth : 1;
                     const mEnd = yr === endYear ? endMonth : 12;
-                    for (let m = mStart; m <= mEnd; m++) monthsList.push(m);
+                    for (let m = mStart; m <= mEnd; m++) {
+                        monthsToRender.push(m);
+                    }
                 } else {
-                    monthsList = visibleMonths;
+                    monthsToRender = visibleMonths;
                 }
 
-                monthsList.forEach((m) => {
-                    const l =
-                        logsRes.rows.find((x) => x.equipment_id === eq.id && x.year === yr && x.month === m) || {};
-                    const maint = Number(l.maintenance_cost || 0);
-                    const basic = Number(l.basic_salary || 0);
-                    const ot = Number(l.overtime || 0);
-                    const allowance = Number(l.allowance || 0);
-                    const pen = Number(l.penalty || 0);
-                    const rent = Number(l.santook_rent || 0);
-                    const rev = Number(l.op_revenue || 0);
+                // 19 columns per month (Kafil column removed)
+                monthsToRender.forEach((m, idx) => {
+                    let sC = 5 + idx * 19;
+                    for (let i = 0; i < 19; i++) wsNk.getColumn(sC + i).width = i === 6 || i === 7 ? 14 : 12;
 
-                    const mStart = new Date(yr, m - 1, 1);
-                    const mEnd = new Date(yr, m, 0);
-                    let matchedCompanies = [];
-                    siteLogs.forEach((sLog) => {
-                        if ((sLog.plate_no || '').trim().toUpperCase() === cleanPlate) {
-                            const sStart = sLog.work_start_date ? new Date(sLog.work_start_date) : null;
-                            const sEnd = sLog.work_end_date ? new Date(sLog.work_end_date) : null;
-                            if ((!sStart || sStart <= mEnd) && (!sEnd || sEnd >= mStart)) {
-                                const cName = normalizeCompanyNameForExcel(sLog.site_name);
-                                if (cName && !matchedCompanies.includes(cName)) matchedCompanies.push(cName);
+                    setMergedCell(wsNk, 1, sC, 1, sC + 18, `${fullMonthNames[m - 1]} ${yr}`, colors.month);
+
+                    setMergedCell(wsNk, 2, sC, 4, sC, 'Maint. Cost', colors.sub);
+                    setMergedCell(wsNk, 2, sC + 1, 2, sC + 13, 'Operating Expenses', colors.opc);
+                    setMergedCell(wsNk, 2, sC + 14, 4, sC + 14, 'Total Cost', colors.total);
+                    setMergedCell(wsNk, 2, sC + 15, 4, sC + 15, 'OP Revenue', colors.rev);
+                    setMergedCell(wsNk, 2, sC + 16, 4, sC + 16, 'Gain / Loss', colors.gl);
+                    setMergedCell(wsNk, 2, sC + 17, 4, sC + 17, 'Prv Month', colors.sub);
+                    setMergedCell(wsNk, 2, sC + 18, 4, sC + 18, 'Net OP G/L', colors.net);
+
+                    setMergedCell(wsNk, 3, sC + 1, 3, sC + 4, 'For Driver', colors.opc);
+                    setMergedCell(wsNk, 3, sC + 5, 4, sC + 5, 'Santook Rent', colors.opc);
+                    setMergedCell(wsNk, 3, sC + 6, 4, sC + 6, 'Company', colors.opc);
+                    setMergedCell(wsNk, 3, sC + 7, 4, sC + 7, 'Site Name', colors.opc);
+                    setMergedCell(wsNk, 3, sC + 8, 3, sC + 9, 'Commission Paid', colors.opc);
+                    setMergedCell(wsNk, 3, sC + 10, 3, sC + 13, 'Other Expense', colors.opc);
+
+                    setMergedCell(wsNk, 4, sC + 1, 4, sC + 1, 'Basic Sal', colors.opc);
+                    setMergedCell(wsNk, 4, sC + 2, 4, sC + 2, 'OT', colors.opc);
+                    setMergedCell(wsNk, 4, sC + 3, 4, sC + 3, 'Penalty', colors.opc);
+                    setMergedCell(wsNk, 4, sC + 4, 4, sC + 4, 'Net Salary', colors.opc);
+
+                    setMergedCell(wsNk, 4, sC + 8, 4, sC + 8, 'Owner', colors.opc);
+                    setMergedCell(wsNk, 4, sC + 9, 4, sC + 9, 'Investor', colors.opc);
+                    setMergedCell(wsNk, 4, sC + 10, 4, sC + 10, 'Insurance', colors.opc);
+                    setMergedCell(wsNk, 4, sC + 11, 4, sC + 11, 'Debit', colors.opc);
+                    setMergedCell(wsNk, 4, sC + 12, 4, sC + 12, 'PWAS', colors.opc);
+                    setMergedCell(wsNk, 4, sC + 13, 4, sC + 13, 'Other', colors.opc);
+                });
+
+                const colLetter = (n) => {
+                    let s = '';
+                    while (n > 0) {
+                        const rem = (n - 1) % 26;
+                        s = String.fromCharCode(65 + rem) + s;
+                        n = Math.floor((n - 1) / 26);
+                    }
+                    return s;
+                };
+
+                const lastMonthCol = 4 + monthsToRender.length * 19;
+                const gapCol = lastMonthCol + 1; // 1 blank gap column (e.g. HY)
+                const sumRevColIdx = gapCol + 1; // Sheet Revenue
+                const sumCostColIdx = gapCol + 2; // Sheet Cost
+                const qdDebitColIdx = gapCol + 3; // Quick Dice Debit
+                const diffColIdx = gapCol + 4; // Difference
+
+                wsNk.getColumn(gapCol).width = 4;
+                wsNk.getColumn(sumRevColIdx).width = 15;
+                wsNk.getColumn(sumCostColIdx).width = 15;
+                wsNk.getColumn(qdDebitColIdx).width = 16;
+                wsNk.getColumn(diffColIdx).width = 15;
+
+                setMergedCell(wsNk, 1, sumRevColIdx, 4, sumRevColIdx, 'Sheet Revenue', colors.rev);
+                setMergedCell(wsNk, 1, sumCostColIdx, 4, sumCostColIdx, 'Sheet Cost', colors.total);
+                setMergedCell(wsNk, 1, qdDebitColIdx, 4, qdDebitColIdx, 'Quick Dice Debit', colors.opc);
+                setMergedCell(wsNk, 1, diffColIdx, 4, diffColIdx, 'Difference', colors.net);
+
+                for (let r = 1; r <= 4; r++) {
+                    for (let c = 1; c <= lastMonthCol; c++) {
+                        wsNk.getCell(r, c).border = borderStyle;
+                    }
+                    for (let c = sumRevColIdx; c <= diffColIdx; c++) {
+                        wsNk.getCell(r, c).border = borderStyle;
+                    }
+                }
+
+                const costColLetters = monthsToRender.map((_, i) => colLetter(5 + i * 19 + 14));
+                const revColLetters = monthsToRender.map((_, i) => colLetter(5 + i * 19 + 15));
+                const sumRevLetter = colLetter(sumRevColIdx);
+                const sumCostLetter = colLetter(sumCostColIdx);
+                const qdDebitLetter = colLetter(qdDebitColIdx);
+
+                filteredEquipments.forEach((eq, idx) => {
+                    let carryGL = 0;
+                    let rowData = [idx + 1, eq.plate_no, formatPurchaseDateNk(eq.purchase_date), vNk(eq.purchase_cost)];
+                    const cleanPlate = (eq.plate_no || '').trim().toUpperCase();
+
+                    monthsToRender.forEach((m) => {
+                        const l =
+                            logsRes.rows.find((x) => x.equipment_id === eq.id && x.year === yr && x.month === m) || {};
+                        const maint = Number(l.maintenance_cost || 0),
+                            basic = Number(l.basic_salary || 0),
+                            ot = Number(l.overtime || 0),
+                            allowance = Number(l.allowance || 0),
+                            pen = Number(l.penalty || 0),
+                            rent = Number(l.santook_rent || 0),
+                            rev = Number(l.op_revenue || 0);
+
+                        const mStart = new Date(yr, m - 1, 1);
+                        const mEnd = new Date(yr, m, 0);
+                        let matchedCompanies = [];
+                        let matchedSites = [];
+                        siteLogs.forEach((sLog) => {
+                            if ((sLog.plate_no || '').trim().toUpperCase() === cleanPlate) {
+                                const sStart = sLog.work_start_date ? new Date(sLog.work_start_date) : null;
+                                const sEnd = sLog.work_end_date ? new Date(sLog.work_end_date) : null;
+                                if ((!sStart || sStart <= mEnd) && (!sEnd || sEnd >= mStart)) {
+                                    const cName = normalizeCompanyNameForExcel(sLog.site_name);
+                                    const sClean = cleanSiteNameForExcel(sLog.site_name);
+                                    if (cName && !matchedCompanies.includes(cName)) matchedCompanies.push(cName);
+                                    if (sClean && !matchedSites.includes(sClean)) matchedSites.push(sClean);
+                                }
                             }
-                        }
-                    });
-                    const compDisplay = matchedCompanies.length > 0 ? matchedCompanies.join(' & ') : 'Not Work';
+                        });
+                        const compDisplay = matchedCompanies.length > 0 ? matchedCompanies.join(' & ') : 'Not Work';
+                        const siteDisplay = matchedSites.length > 0 ? matchedSites.join(' & ') : '';
 
-                    let kafilPctVal = 0;
-                    if (l.kafil_pct !== null && l.kafil_pct !== undefined) {
-                        kafilPctVal = Number(l.kafil_pct);
-                    } else if (Number(l.kafil_comm || 0) > 0) {
-                        kafilPctVal = 0;
-                    } else {
-                        const isSingleNonWe1 =
-                            compDisplay !== 'Not Work' && compDisplay !== 'We1' && !compDisplay.includes('&');
-                        kafilPctVal = isSingleNonWe1 ? 3 : 0;
+                        const own = Number(l.owner_comm || 0);
+                        const inv = Number(l.investor_comm || 0);
+                        const ins = Number(l.insurance || 0),
+                            deb = Number(l.debit || 0),
+                            pwas = Number(l.pwas || 0),
+                            oth = Number(l.other_expense || 0);
+
+                        const netSal = basic + ot + allowance - pen;
+                        // Kafil commission excluded from Operating Expenses & Total Cost
+                        const opc = netSal + rent + own + inv + ins + deb + pwas + oth;
+                        const tc = Number((maint + opc).toFixed(2));
+                        let gl = tc > 0 || rev > 0 ? Number((rev - tc).toFixed(2)) : 0;
+                        let net = gl !== 0 || carryGL !== 0 ? Number((gl + carryGL).toFixed(2)) : 0;
+
+                        let prvMonthDisplay = carryGL;
+                        carryGL = net;
+
+                        rowData.push(
+                            vNk(maint),
+                            vNk(basic),
+                            vNk(ot),
+                            vNk(pen),
+                            vNk(netSal),
+                            vNk(rent),
+                            compDisplay,
+                            siteDisplay,
+                            vNk(own),
+                            vNk(inv),
+                            vNk(ins),
+                            vNk(deb),
+                            vNk(pwas),
+                            vNk(oth),
+                            vNk(tc),
+                            vNk(rev),
+                            vNk(gl),
+                            vNk(prvMonthDisplay),
+                            vNk(net),
+                        );
+                    });
+
+                    let rowObj = wsNk.addRow(rowData);
+                    rowObj.height = 33;
+                    rowObj.alignment = centerAlign;
+                    if (rowData[2] instanceof Date) {
+                        rowObj.getCell(3).numFmt = 'dd-mmm-yy';
                     }
 
-                    const kaf =
-                        kafilPctVal > 0 && rev > 0
-                            ? Number(((rev * kafilPctVal) / 100).toFixed(1))
-                            : Number(l.kafil_comm || 0);
-                    const own = Number(l.owner_comm || 0);
-                    const inv = Number(l.investor_comm || 0);
-                    const ins = Number(l.insurance || 0);
-                    const deb = Number(l.debit || 0);
-                    const pwas = Number(l.pwas || 0);
-                    const oth = Number(l.other_expense || 0);
+                    for (let c = 1; c <= 4 + monthsToRender.length * 19; c++) {
+                        let cell = rowObj.getCell(c);
+                        cell.border = borderStyle;
+                        if (c > 4) {
+                            let colIdx = (c - 5) % 19;
+                            if (colIdx >= 1 && colIdx <= 13) {
+                                cell.fill = {
+                                    type: 'pattern',
+                                    pattern: 'solid',
+                                    fgColor: { argb: colors.opc },
+                                };
+                                if (colIdx === 6) {
+                                    cell.font = {
+                                        bold: true,
+                                        color: {
+                                            argb: cell.value === 'Not Work' ? 'FF94A3B8' : 'FF0F172A',
+                                        },
+                                    };
+                                } else if (colIdx === 7) {
+                                    cell.font = { bold: true, color: { argb: 'FF1E293B' } };
+                                }
+                            } else if (colIdx === 14) {
+                                cell.fill = {
+                                    type: 'pattern',
+                                    pattern: 'solid',
+                                    fgColor: { argb: colors.total },
+                                };
+                                cell.font = { bold: true };
+                            } else if (colIdx === 15) {
+                                cell.fill = {
+                                    type: 'pattern',
+                                    pattern: 'solid',
+                                    fgColor: { argb: colors.rev },
+                                };
+                                cell.font = { bold: true };
+                            } else if (colIdx === 16) {
+                                cell.fill = {
+                                    type: 'pattern',
+                                    pattern: 'solid',
+                                    fgColor: { argb: colors.gl },
+                                };
+                                cell.font = {
+                                    bold: true,
+                                    color: {
+                                        argb: Number(cell.value) < 0 ? 'FFFF0000' : 'FF008000',
+                                    },
+                                };
+                            } else if (colIdx === 18) {
+                                cell.fill = {
+                                    type: 'pattern',
+                                    pattern: 'solid',
+                                    fgColor: { argb: colors.net },
+                                };
+                                cell.font = {
+                                    bold: true,
+                                    color: {
+                                        argb: Number(cell.value) < 0 ? 'FFFF0000' : 'FF000000',
+                                    },
+                                };
+                            }
 
-                    const netSal = basic + ot + allowance - pen;
-                    const opc = netSal + rent + kaf + own + inv + ins + deb + pwas + oth;
-                    const tc = maint + opc;
+                            if (colIdx === 3 && cell.value !== '') cell.font = { color: { argb: 'FFFF0000' } };
+                        }
+                    }
 
-                    periodCost += tc;
-                    periodRev += rev;
-                    periodKafil += kaf;
+                    const rNum = rowObj.number;
+                    const revCell = rowObj.getCell(sumRevColIdx);
+                    revCell.value = { formula: `SUM(${revColLetters.map((cl) => `${cl}${rNum}`).join(',')})` };
+                    revCell.border = borderStyle;
+                    revCell.alignment = centerAlign;
+                    revCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.rev } };
+                    revCell.font = { bold: true };
+                    revCell.numFmt = '0.00';
+
+                    const costCell = rowObj.getCell(sumCostColIdx);
+                    costCell.value = { formula: `SUM(${costColLetters.map((cl) => `${cl}${rNum}`).join(',')})` };
+                    costCell.border = borderStyle;
+                    costCell.alignment = centerAlign;
+                    costCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.total } };
+                    costCell.font = { bold: true };
+                    costCell.numFmt = '0.00';
+
+                    const qdCell = rowObj.getCell(qdDebitColIdx);
+                    qdCell.value = '';
+                    qdCell.border = borderStyle;
+                    qdCell.alignment = centerAlign;
+                    qdCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.opc } };
+                    qdCell.numFmt = '0.00';
+
+                    const diffCell = rowObj.getCell(diffColIdx);
+                    diffCell.value = {
+                        formula: `IF(${qdDebitLetter}${rNum}="","",${sumCostLetter}${rNum}-${qdDebitLetter}${rNum})`,
+                    };
+                    diffCell.border = borderStyle;
+                    diffCell.alignment = centerAlign;
+                    diffCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.net } };
+                    diffCell.font = { bold: true };
+                    diffCell.numFmt = '0.00';
                 });
             });
-
-            const profitLoss = periodRev - periodCost;
-            const qcCost = periodCost - periodKafil;
-            const qcBalance = qcCost - periodRev;
-
-            sumPurchase += purchaseCost;
-            sumRemaining += remainingCost;
-            sumTotalCost += periodCost;
-            sumRevenue += periodRev;
-            sumProfitLoss += profitLoss;
-            sumKafil += periodKafil;
-            sumQcCost += qcCost;
-            sumQcBalance += qcBalance;
-
-            const rObj = qcSheet.addRow([
-                idx + 1,
-                eq.plate_no,
-                validPurchaseDate,
-                vQc(purchaseCost),
-                vQc(remainingCost),
-                vQc(periodCost),
-                vQc(periodRev),
-                vQc(profitLoss),
-                vQc(periodKafil),
-                vQc(qcCost),
-                vQc(qcBalance),
-            ]);
-            rObj.height = 24;
-            if (validPurchaseDate) rObj.getCell(3).numFmt = 'dd-mmm-yy';
-
-            rObj.eachCell({ includeEmpty: true }, (cell, colNum) => {
-                cell.border = borderStyle;
-                cell.alignment = centerAlign;
-                if (colNum === 8) {
-                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.gl } };
-                    cell.font = { bold: true, color: { argb: profitLoss < 0 ? 'FFFF0000' : 'FF008000' } };
-                } else if (colNum === 10) {
-                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.total } };
-                    cell.font = { bold: true };
-                } else if (colNum === 11) {
-                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.net } };
-                    cell.font = { bold: true, color: { argb: qcBalance > 0 ? 'FFFF0000' : 'FF008000' } };
-                }
-            });
-        });
-
-        const qcTotRow = qcSheet.addRow([
-            '',
-            'TOTAL',
-            '',
-            vQc(sumPurchase),
-            vQc(sumRemaining),
-            vQc(sumTotalCost),
-            vQc(sumRevenue),
-            vQc(sumProfitLoss),
-            vQc(sumKafil),
-            vQc(sumQcCost),
-            vQc(sumQcBalance),
-        ]);
-        qcTotRow.height = 28;
-        qcTotRow.eachCell({ includeEmpty: true }, (cell) => {
-            cell.border = borderStyle;
-            cell.fill = totalRowFill;
-            cell.font = { bold: true, size: 11 };
-            cell.alignment = centerAlign;
-        });
+        }
 
         const fileName =
             type === 'batch'
