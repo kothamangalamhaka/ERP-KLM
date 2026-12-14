@@ -1333,7 +1333,9 @@ function confirmDashboardExport() {
 
     if (type === 'current_ui') {
         const visiblePlates = Array.from(document.querySelectorAll('#tableBody tr'))
-            .map((tr) => (tr.querySelector('td:nth-child(2) b') || tr.querySelector('td:nth-child(2)'))?.innerText.trim())
+            .map((tr) =>
+                (tr.querySelector('td:nth-child(2) b') || tr.querySelector('td:nth-child(2)'))?.innerText.trim(),
+            )
             .filter(Boolean);
         const params = new URLSearchParams({
             type: 'single',
@@ -2708,7 +2710,11 @@ function renderPlateNotesList(eqId) {
             <span>👤 ${n.created_by || 'Unknown'} • 🕒 ${dtStr}</span>
             ${delBtn}
           </div>
-          <div style="font-size: 13px; color: #f8fafc; white-space: pre-wrap; line-height: 1.45;">${String(n.note_text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+          <div style="font-size: 13px; color: #f8fafc; white-space: pre-wrap; line-height: 1.45;">${String(
+              n.note_text || '',
+          )
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')}</div>
         </div>
       `;
         })

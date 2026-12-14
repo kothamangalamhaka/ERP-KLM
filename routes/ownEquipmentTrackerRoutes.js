@@ -1417,7 +1417,9 @@ router.get('/export-excel', async (req, res) => {
         const siteLogs = siteLogsRes.rows;
 
         const notesExportRes = await pool
-            .query(`SELECT equipment_id, note_text, created_by, created_at FROM equipment_notes ORDER BY created_at DESC, id DESC`)
+            .query(
+                `SELECT equipment_id, note_text, created_by, created_at FROM equipment_notes ORDER BY created_at DESC, id DESC`,
+            )
             .catch(() => ({ rows: [] }));
         const notesByEqId = {};
         notesExportRes.rows.forEach((n) => {
@@ -1855,7 +1857,15 @@ router.get('/export-excel', async (req, res) => {
             setMergedCell(ws, 1, sumRevColIdxYr, 4, sumRevColIdxYr, 'Sheet Revenue', colors.rev);
             setMergedCell(ws, 1, sumCostColIdxYr, 4, sumCostColIdxYr, 'Sheet Cost', colors.total);
             setMergedCell(ws, 1, gainLossColIdxYr, 4, gainLossColIdxYr, 'Gain or Loss', colors.gl);
-            setMergedCell(ws, 1, costNoKafColIdxYr, 4, costNoKafColIdxYr, 'Sheet Cost Without Kafil Comm', colors.total);
+            setMergedCell(
+                ws,
+                1,
+                costNoKafColIdxYr,
+                4,
+                costNoKafColIdxYr,
+                'Sheet Cost Without Kafil Comm',
+                colors.total,
+            );
             setMergedCell(ws, 1, qdDebitColIdxYr, 4, qdDebitColIdxYr, 'Quick Dice Debit', colors.opc);
             setMergedCell(ws, 1, diffColIdxYr, 4, diffColIdxYr, 'Difference', colors.net);
             setMergedCell(ws, 1, kafilCommColIdxYr, 4, kafilCommColIdxYr, 'Kafil Commission', colors.opc);
