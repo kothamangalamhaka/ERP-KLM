@@ -65,7 +65,7 @@ router.get('/data', async (req, res) => {
         ];
         const fullMonths = monthNamesFull.map((m) => `${m} ${year}`);
 
-        const [equipmentsRes, logsRes, ownerLogsRes, invoiceRes] = await Promise.all([
+        const [equipmentsRes, logsRes, ownerLogsRes, invoiceRes, notesRes] = await Promise.all([
             pool.query(
                 `SELECT id, plate_no, purchase_date, purchase_cost, remaining_purchase_cost FROM equipments ORDER BY id ASC`,
             ),
@@ -92,7 +92,18 @@ router.get('/data', async (req, res) => {
       `,
                 [fullMonths],
             ),
+            pool
+                .query(
+                    `SELECT id, equipment_id, note_text, created_by, created_at FROM equipment_notes ORDER BY created_at DESC, id DESC`,
+                )
+                .catch(() => ({ rows: [] })),
         ]);
+
+        const notesMap = {};
+        notesRes.rows.forEach((n) => {
+            if (!notesMap[n.equipment_id]) notesMap[n.equipment_id] = [];
+            notesMap[n.equipment_id].push(n);
+        });
 
         const isWe1Owner = (name) => {
             const s = (name || '').trim().toLowerCase();
@@ -185,10 +196,63 @@ router.get('/data', async (req, res) => {
             equipments: equipmentsRes.rows,
             logs: finalLogs,
             reportRevenueMap,
+            notesMap,
         });
     } catch (err) {
         console.error('Own EQ Data Error:', err);
         res.status(500).json({ message: 'Error' });
+    }
+});
+
+router.post('/add-note', async (req, res) => {
+    const { equipment_id, note_text, created_by } = req.body;
+    if (!equipment_id || !note_text || !String(note_text).trim()) {
+        return res.status(400).json({ success: false, message: 'Note text is required' });
+    }
+    try {
+        const result = await pool.query(
+            `INSERT INTO equipment_notes (equipment_id, note_text, created_by)
+             VALUES ($1, $2, $3)
+             RETURNING id, equipment_id, note_text, created_by, created_at`,
+            [Number(equipment_id), String(note_text).trim(), String(created_by || 'Unknown').trim()],
+        );
+        res.json({ success: true, note: result.rows[0] });
+    } catch (err) {
+        console.error('Add Note Error:', err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+router.put('/update-note/:id', async (req, res) => {
+    const { note_text } = req.body;
+    if (!note_text || !String(note_text).trim()) {
+        return res.status(400).json({ success: false, message: 'Note text is required' });
+    }
+    try {
+        const result = await pool.query(
+            `UPDATE equipment_notes
+             SET note_text = $1
+             WHERE id = $2
+             RETURNING id, equipment_id, note_text, created_by, created_at`,
+            [String(note_text).trim(), Number(req.params.id)],
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Note not found' });
+        }
+        res.json({ success: true, note: result.rows[0] });
+    } catch (err) {
+        console.error('Update Note Error:', err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+router.delete('/delete-note/:id', async (req, res) => {
+    try {
+        await pool.query(`DELETE FROM equipment_notes WHERE id = $1`, [Number(req.params.id)]);
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Delete Note Error:', err);
+        res.status(500).json({ success: false, message: err.message });
     }
 });
 
@@ -1352,6 +1416,21 @@ router.get('/export-excel', async (req, res) => {
         );
         const siteLogs = siteLogsRes.rows;
 
+        const notesExportRes = await pool
+            .query(`SELECT equipment_id, note_text, created_by, created_at FROM equipment_notes ORDER BY created_at DESC, id DESC`)
+            .catch(() => ({ rows: [] }));
+        const notesByEqId = {};
+        notesExportRes.rows.forEach((n) => {
+            if (!notesByEqId[n.equipment_id]) notesByEqId[n.equipment_id] = [];
+            const dt = n.created_at ? new Date(n.created_at) : null;
+            const dtStr =
+                dt && !isNaN(dt.getTime())
+                    ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : '';
+            const userStr = n.created_by ? ` | ${n.created_by}` : '';
+            notesByEqId[n.equipment_id].push(`[${dtStr}${userStr}]\n${n.note_text}`);
+        });
+
         const filteredEquipments = plateFilterSet
             ? eqRes.rows.filter((eq) => plateFilterSet.has((eq.plate_no || '').trim().toUpperCase()))
             : eqRes.rows;
@@ -1740,11 +1819,65 @@ router.get('/export-excel', async (req, res) => {
                 setMergedCell(ws, 4, sC + 14, 4, sC + 14, 'Other', colors.opc);
             });
 
+            const colLetterYr = (n) => {
+                let s = '';
+                while (n > 0) {
+                    const rem = (n - 1) % 26;
+                    s = String.fromCharCode(65 + rem) + s;
+                    n = Math.floor((n - 1) / 26);
+                }
+                return s;
+            };
+
+            const lastMonthColYr = 4 + monthsToRender.length * 20;
+            const gapColYr = lastMonthColYr + 1;
+            const sumRevColIdxYr = gapColYr + 1;
+            const sumCostColIdxYr = gapColYr + 2;
+            const gainLossColIdxYr = gapColYr + 3;
+            const gapCol2Yr = gapColYr + 4; // 1 blank column after Gain or Loss
+            const costNoKafColIdxYr = gapColYr + 5;
+            const qdDebitColIdxYr = gapColYr + 6;
+            const diffColIdxYr = gapColYr + 7;
+            const gapCol3Yr = gapColYr + 8; // 1 blank column before Kafil Commission
+            const kafilCommColIdxYr = gapColYr + 9;
+
+            ws.getColumn(gapColYr).width = 4;
+            ws.getColumn(sumRevColIdxYr).width = 15;
+            ws.getColumn(sumCostColIdxYr).width = 15;
+            ws.getColumn(gainLossColIdxYr).width = 15;
+            ws.getColumn(gapCol2Yr).width = 4;
+            ws.getColumn(costNoKafColIdxYr).width = 20;
+            ws.getColumn(qdDebitColIdxYr).width = 16;
+            ws.getColumn(diffColIdxYr).width = 15;
+            ws.getColumn(gapCol3Yr).width = 4;
+            ws.getColumn(kafilCommColIdxYr).width = 16;
+
+            setMergedCell(ws, 1, sumRevColIdxYr, 4, sumRevColIdxYr, 'Sheet Revenue', colors.rev);
+            setMergedCell(ws, 1, sumCostColIdxYr, 4, sumCostColIdxYr, 'Sheet Cost', colors.total);
+            setMergedCell(ws, 1, gainLossColIdxYr, 4, gainLossColIdxYr, 'Gain or Loss', colors.gl);
+            setMergedCell(ws, 1, costNoKafColIdxYr, 4, costNoKafColIdxYr, 'Sheet Cost Without Kafil Comm', colors.total);
+            setMergedCell(ws, 1, qdDebitColIdxYr, 4, qdDebitColIdxYr, 'Quick Dice Debit', colors.opc);
+            setMergedCell(ws, 1, diffColIdxYr, 4, diffColIdxYr, 'Difference', colors.net);
+            setMergedCell(ws, 1, kafilCommColIdxYr, 4, kafilCommColIdxYr, 'Kafil Commission', colors.opc);
+
             for (let r = 1; r <= 4; r++) {
-                for (let c = 1; c <= 4 + monthsToRender.length * 20; c++) {
+                for (let c = 1; c <= lastMonthColYr; c++) {
                     ws.getCell(r, c).border = borderStyle;
                 }
+                for (let c = sumRevColIdxYr; c <= gainLossColIdxYr; c++) {
+                    ws.getCell(r, c).border = borderStyle;
+                }
+                for (let c = costNoKafColIdxYr; c <= diffColIdxYr; c++) {
+                    ws.getCell(r, c).border = borderStyle;
+                }
+                ws.getCell(r, kafilCommColIdxYr).border = borderStyle;
             }
+
+            const kafilColLettersYr = monthsToRender.map((_, i) => colLetterYr(5 + i * 20 + 8));
+            const costColLettersYr = monthsToRender.map((_, i) => colLetterYr(5 + i * 20 + 15));
+            const revColLettersYr = monthsToRender.map((_, i) => colLetterYr(5 + i * 20 + 16));
+            const sumRevLetterYr = colLetterYr(sumRevColIdxYr);
+            const sumCostLetterYr = colLetterYr(sumCostColIdxYr);
 
             const v = (num) => (num === 0 || num === '0.00' || num === null || isNaN(num) ? '' : Number(num));
             const formatPurchaseDate = (dateStr) => {
@@ -1756,6 +1889,11 @@ router.get('/export-excel', async (req, res) => {
             // 🟢 FIXED: carryGL IS NOW INSIDE THE EQUIPMENT LOOP - PREVENTS ACCUMULATION ACROSS VEHICLES
             filteredEquipments.forEach((eq, idx) => {
                 let carryGL = 0; // Reset to 0 for each vehicle!
+                let totalRevYr = 0;
+                let totalCostWithKafilYr = 0;
+                let totalKafilCommYr = 0;
+                let totalQcCostYr = 0;
+                let totalCostNoKafilYr = 0;
                 let rowData = [idx + 1, eq.plate_no, formatPurchaseDate(eq.purchase_date), v(eq.purchase_cost)];
                 const cleanPlate = (eq.plate_no || '').trim().toUpperCase();
 
@@ -1805,6 +1943,7 @@ router.get('/export-excel', async (req, res) => {
                         kafilPctVal > 0 && rev > 0
                             ? Number(((rev * kafilPctVal) / 100).toFixed(1))
                             : Number(l.kafil_comm || 0);
+                    totalKafilCommYr += kaf;
                     const own = Number(l.owner_comm || 0);
                     const inv = Number(l.investor_comm || 0);
 
@@ -1812,9 +1951,13 @@ router.get('/export-excel', async (req, res) => {
                         deb = Number(l.debit || 0),
                         pwas = Number(l.pwas || 0),
                         oth = Number(l.other_expense || 0);
+                    totalQcCostYr += Number(l.qc_cost || 0);
                     const netSal = basic + ot + allowance - pen;
                     const opc = netSal + rent + kaf + own + inv + ins + deb + pwas + oth;
                     const tc = maint + opc;
+                    totalRevYr += rev;
+                    totalCostWithKafilYr += tc;
+                    totalCostNoKafilYr += tc - kaf;
                     let gl = tc > 0 || rev > 0 ? rev - tc : 0;
                     let net = gl !== 0 || carryGL !== 0 ? gl + carryGL : 0;
 
@@ -1846,6 +1989,9 @@ router.get('/export-excel', async (req, res) => {
                 });
 
                 let rowObj = ws.addRow(rowData);
+                if (notesByEqId[eq.id] && notesByEqId[eq.id].length > 0) {
+                    rowObj.getCell(2).note = notesByEqId[eq.id].join('\n\n----------------\n\n');
+                }
                 rowObj.height = 33;
                 rowObj.alignment = centerAlign;
                 if (rowData[2] instanceof Date) {
@@ -1916,6 +2062,72 @@ router.get('/export-excel', async (req, res) => {
                         if (colIdx === 3 && cell.value !== '') cell.font = { color: { argb: 'FFFF0000' } };
                     }
                 }
+
+                const rNumYr = rowObj.number;
+                const revCellYr = rowObj.getCell(sumRevColIdxYr);
+                revCellYr.value = { formula: `SUM(${revColLettersYr.map((cl) => `${cl}${rNumYr}`).join(',')})` };
+                revCellYr.border = borderStyle;
+                revCellYr.alignment = centerAlign;
+                revCellYr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.rev } };
+                revCellYr.font = { bold: true };
+                revCellYr.numFmt = '0.00';
+
+                const costCellYr = rowObj.getCell(sumCostColIdxYr);
+                costCellYr.value = {
+                    formula: `SUM(${costColLettersYr.map((cl) => `${cl}${rNumYr}`).join(',')})`,
+                };
+                costCellYr.border = borderStyle;
+                costCellYr.alignment = centerAlign;
+                costCellYr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.total } };
+                costCellYr.font = { bold: true };
+                costCellYr.numFmt = '0.00';
+
+                const glValYr = Number((totalRevYr - totalCostWithKafilYr).toFixed(2));
+                const glCellYr = rowObj.getCell(gainLossColIdxYr);
+                glCellYr.value = {
+                    formula: `IF(AND(${sumRevLetterYr}${rNumYr}="",${sumCostLetterYr}${rNumYr}=""),"",${sumRevLetterYr}${rNumYr}-${sumCostLetterYr}${rNumYr})`,
+                };
+                glCellYr.border = borderStyle;
+                glCellYr.alignment = centerAlign;
+                glCellYr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.gl } };
+                glCellYr.font = { bold: true, color: { argb: glValYr < 0 ? 'FFFF0000' : 'FF008000' } };
+                glCellYr.numFmt = '0.00';
+
+                const costNoKafCellYr = rowObj.getCell(costNoKafColIdxYr);
+                costNoKafCellYr.value = {
+                    formula: `SUM(${costColLettersYr.map((cl) => `${cl}${rNumYr}`).join(',')})-SUM(${kafilColLettersYr.map((cl) => `${cl}${rNumYr}`).join(',')})`,
+                };
+                costNoKafCellYr.border = borderStyle;
+                costNoKafCellYr.alignment = centerAlign;
+                costNoKafCellYr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.total } };
+                costNoKafCellYr.font = { bold: true };
+                costNoKafCellYr.numFmt = '0.00';
+
+                const qdCellYr = rowObj.getCell(qdDebitColIdxYr);
+                qdCellYr.value = v(Number(totalQcCostYr.toFixed(2)));
+                qdCellYr.border = borderStyle;
+                qdCellYr.alignment = centerAlign;
+                qdCellYr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.opc } };
+                qdCellYr.font = { bold: true };
+                qdCellYr.numFmt = '0.00';
+
+                const qdRoundedYr = Number(totalQcCostYr.toFixed(2));
+                const diffValYr = Number((totalCostNoKafilYr - qdRoundedYr).toFixed(2));
+                const diffCellYr = rowObj.getCell(diffColIdxYr);
+                diffCellYr.value = qdRoundedYr === 0 || diffValYr === 0 ? '' : diffValYr;
+                diffCellYr.border = borderStyle;
+                diffCellYr.alignment = centerAlign;
+                diffCellYr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.net } };
+                diffCellYr.font = { bold: true };
+                diffCellYr.numFmt = '0.00';
+
+                const kafCellYr = rowObj.getCell(kafilCommColIdxYr);
+                kafCellYr.value = v(Number(totalKafilCommYr.toFixed(2)));
+                kafCellYr.border = borderStyle;
+                kafCellYr.alignment = centerAlign;
+                kafCellYr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.opc } };
+                kafCellYr.font = { bold: true };
+                kafCellYr.numFmt = '0.00';
             });
         });
 
@@ -2009,13 +2221,15 @@ router.get('/export-excel', async (req, res) => {
                 const sumCostColIdx = gapCol + 2; // Sheet Cost
                 const qdDebitColIdx = gapCol + 3; // Quick Dice Debit
                 const diffColIdx = gapCol + 4; // Difference
-                const kafilCommColIdx = gapCol + 5; // Kafil Commission
+                const gapCol2 = gapCol + 5; // 1 blank gap column before Kafil Commission
+                const kafilCommColIdx = gapCol + 6; // Kafil Commission
 
                 wsNk.getColumn(gapCol).width = 4;
                 wsNk.getColumn(sumRevColIdx).width = 15;
                 wsNk.getColumn(sumCostColIdx).width = 15;
                 wsNk.getColumn(qdDebitColIdx).width = 16;
                 wsNk.getColumn(diffColIdx).width = 15;
+                wsNk.getColumn(gapCol2).width = 4;
                 wsNk.getColumn(kafilCommColIdx).width = 16;
 
                 setMergedCell(wsNk, 1, sumRevColIdx, 4, sumRevColIdx, 'Sheet Revenue', colors.rev);
@@ -2028,9 +2242,10 @@ router.get('/export-excel', async (req, res) => {
                     for (let c = 1; c <= lastMonthCol; c++) {
                         wsNk.getCell(r, c).border = borderStyle;
                     }
-                    for (let c = sumRevColIdx; c <= kafilCommColIdx; c++) {
+                    for (let c = sumRevColIdx; c <= diffColIdx; c++) {
                         wsNk.getCell(r, c).border = borderStyle;
                     }
+                    wsNk.getCell(r, kafilCommColIdx).border = borderStyle;
                 }
 
                 const costColLetters = monthsToRender.map((_, i) => colLetter(5 + i * 19 + 14));
@@ -2042,6 +2257,8 @@ router.get('/export-excel', async (req, res) => {
                 filteredEquipments.forEach((eq, idx) => {
                     let carryGL = 0;
                     let totalKafilComm = 0;
+                    let totalQcCost = 0;
+                    let totalCostNk = 0;
                     let rowData = [idx + 1, eq.plate_no, formatPurchaseDateNk(eq.purchase_date), vNk(eq.purchase_cost)];
                     const cleanPlate = (eq.plate_no || '').trim().toUpperCase();
 
@@ -2097,11 +2314,13 @@ router.get('/export-excel', async (req, res) => {
                             deb = Number(l.debit || 0),
                             pwas = Number(l.pwas || 0),
                             oth = Number(l.other_expense || 0);
+                        totalQcCost += Number(l.qc_cost || 0);
 
                         const netSal = basic + ot + allowance - pen;
                         // Kafil commission excluded from Operating Expenses & Total Cost
                         const opc = netSal + rent + own + inv + ins + deb + pwas + oth;
                         const tc = Number((maint + opc).toFixed(2));
+                        totalCostNk += tc;
                         let gl = tc > 0 || rev > 0 ? Number((rev - tc).toFixed(2)) : 0;
                         let net = gl !== 0 || carryGL !== 0 ? Number((gl + carryGL).toFixed(2)) : 0;
 
@@ -2132,6 +2351,9 @@ router.get('/export-excel', async (req, res) => {
                     });
 
                     let rowObj = wsNk.addRow(rowData);
+                    if (notesByEqId[eq.id] && notesByEqId[eq.id].length > 0) {
+                        rowObj.getCell(2).note = notesByEqId[eq.id].join('\n\n----------------\n\n');
+                    }
                     rowObj.height = 33;
                     rowObj.alignment = centerAlign;
                     if (rowData[2] instanceof Date) {
@@ -2221,16 +2443,17 @@ router.get('/export-excel', async (req, res) => {
                     costCell.numFmt = '0.00';
 
                     const qdCell = rowObj.getCell(qdDebitColIdx);
-                    qdCell.value = '';
+                    qdCell.value = vNk(Number(totalQcCost.toFixed(2)));
                     qdCell.border = borderStyle;
                     qdCell.alignment = centerAlign;
                     qdCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.opc } };
+                    qdCell.font = { bold: true };
                     qdCell.numFmt = '0.00';
 
+                    const qdRoundedNk = Number(totalQcCost.toFixed(2));
+                    const diffValNk = Number((totalCostNk - qdRoundedNk).toFixed(2));
                     const diffCell = rowObj.getCell(diffColIdx);
-                    diffCell.value = {
-                        formula: `IF(${qdDebitLetter}${rNum}="","",IF(ROUND(${sumCostLetter}${rNum}-${qdDebitLetter}${rNum},2)=0,"",${sumCostLetter}${rNum}-${qdDebitLetter}${rNum}))`,
-                    };
+                    diffCell.value = qdRoundedNk === 0 || diffValNk === 0 ? '' : diffValNk;
                     diffCell.border = borderStyle;
                     diffCell.alignment = centerAlign;
                     diffCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.net } };

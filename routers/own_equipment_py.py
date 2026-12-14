@@ -66,6 +66,7 @@ ALLOWED_COLUMNS = {
     "pwas",
     "other_expense",
     "op_revenue",
+    "qc_cost",
 }
 
 

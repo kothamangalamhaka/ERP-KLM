@@ -1,7 +1,8 @@
 let rawEquipments = [],
     rawMonthlyLogs = [],
     companyMappingData = {}, // 🟢 Company Map ഡാറ്റ സൂക്ഷിക്കുന്നു
-    reportRevenueMap = {};
+    reportRevenueMap = {},
+    equipmentNotesMap = {};
 let activeColumnFilters = {
     plate_no: null,
     purchase_date: null,
@@ -179,6 +180,7 @@ async function loadDashboardData() {
         rawEquipments = resData.equipments || [];
         rawMonthlyLogs = resData.logs || [];
         reportRevenueMap = resData.reportRevenueMap || {};
+        equipmentNotesMap = resData.notesMap || {};
         companyMappingData = resComp.companies || {};
 
         populateEquipmentDropdown();
@@ -256,10 +258,12 @@ function renderTable() {
         r4 = `<tr>`;
 
     vM.forEach((m) => {
-        r1 += `<th colspan="22" class="month-head">${fullMonthNames[m - 1]} ${y}</th>`;
+        r1 += `<th colspan="24" class="month-head">${fullMonthNames[m - 1]} ${y}</th>`;
         r2 += `<th rowspan="3" class="sub-head col-filter-th" data-col="maint_${m}" style="cursor:context-menu;" title="Right-click to filter">Equipment <br> Maintanance <br> Cost${fInd(`maint_${m}`)}</th>
            <th colspan="16" class="sub-head bg-opc">Operating Expenses</th>
            <th rowspan="3" class="sub-head bg-total-cost col-filter-th" data-col="tcost_${m}" style="cursor:context-menu;" title="Right-click to filter">Total Cost${fInd(`tcost_${m}`)}</th>
+           <th rowspan="3" class="sub-head bg-opc col-filter-th" data-col="qccost_${m}" style="cursor:context-menu;" title="Right-click to filter">QC Cost${fInd(`qccost_${m}`)}</th>
+           <th rowspan="3" class="sub-head bg-net col-filter-th" data-col="qcdiff_${m}" style="cursor:context-menu;" title="Right-click to filter">Difference${fInd(`qcdiff_${m}`)}</th>
            <th rowspan="3" class="sub-head bg-revenue col-filter-th" data-col="rev_${m}" style="cursor:context-menu;" title="Right-click to filter">OPerational <br> Revenue${fInd(`rev_${m}`)}</th>
            <th rowspan="3" class="sub-head bg-gl col-filter-th" data-col="gl_${m}" style="cursor:context-menu;" title="Right-click to filter"> This Month <br> Gain / Loss${fInd(`gl_${m}`)}</th>
            <th rowspan="3" class="sub-head col-filter-th" data-col="prv_${m}" style="cursor:context-menu;" title="Right-click to filter">Prv Month <br> Balance${fInd(`prv_${m}`)}</th>
@@ -345,9 +349,14 @@ function renderTable() {
     });
 
     filteredEquipments.forEach((eq, idx) => {
+        const eqNotes = equipmentNotesMap[eq.id] || [];
+        const noteBadge =
+            eqNotes.length > 0
+                ? ` <span title="${eqNotes.length} Note(s) — Right-click to view/add" style="font-size:12px;">📝</span>`
+                : '';
         let tr = `<tr>
       <td><b>${idx + 1}</b></td>
-      <td><b>${eq.plate_no}</b></td>
+      <td oncontextmenu="openPlateNotesModal(event, ${eq.id}, '${(eq.plate_no || '').replace(/'/g, "\\'")}')" style="cursor:context-menu;" title="Right-click to view or add notes"><b>${eq.plate_no}</b>${noteBadge}</td>
       <td>${formatPurchaseDate(eq.purchase_date)}</td>
       <td>${fmt(eq.purchase_cost)}</td>
       <td style="color: #b91c1c; font-weight: bold;">${fmt(eq.remaining_purchase_cost)}</td>`;
@@ -364,7 +373,8 @@ function renderTable() {
                 ins = Number(l.insurance || 0),
                 debit = Number(l.debit || 0),
                 pwas = Number(l.pwas || 0),
-                other_exp = Number(l.other_expense || 0);
+                other_exp = Number(l.other_expense || 0),
+                qcCost = Number(l.qc_cost || 0);
             const netSal = basic + ot + allowance - penalty;
 
             // 🟢 1. Company Name & Site Name കണ്ടെത്തുന്നു
@@ -395,6 +405,7 @@ function renderTable() {
                 inv = Number(l.investor_comm || 0);
             const opc = netSal + santook + kafil + owner + inv + ins + debit + pwas + other_exp;
             const tCost = maint + opc;
+            const qcDiff = qcCost !== 0 ? tCost - qcCost : 0;
             let gl = 0;
             if (tCost > 0 || rev > 0) gl = rev - tCost;
             let net = 0;
@@ -408,7 +419,7 @@ function renderTable() {
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="overtime">${fmt(ot)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="allowance">${fmt(allowance)}</td>
           <td class="bg-opc editable-cell" style="color:red;" data-eq="${eq.id}" data-month="${m}" data-field="penalty">${fmt(penalty)}</td>
-          <td class="bg-opc"><b>${fmt(netSal)}</b></td>
+          <td class="bg-opc">${fmt(netSal)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="santook_rent">${fmt(santook)}</td>
           <td class="bg-opc" style="font-weight: 600; color: ${compColor}; text-align: center; white-space: nowrap; min-width: 50px;">${compName}</td>
           <td class="bg-opc" style="font-weight: 600; color: #1e293b; text-align: center; white-space: nowrap; min-width: 50px;">${siteName}</td>
@@ -420,13 +431,15 @@ function renderTable() {
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="debit">${fmt(debit)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="pwas">${fmt(pwas)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="other_expense">${fmt(other_exp)}</td>
-          <td class="bg-total-cost"><b>${fmt(tCost, 1)}</b></td>
+          <td class="bg-total-cost">${fmt(tCost, 1)}</td>
+          <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="qc_cost">${fmt(qcCost)}</td>
+          <td class="bg-net" style="${Math.abs(qcDiff) >= 0.01 ? 'background-color: #fee2e2 !important; color: #991b1b;' : `color:${qcDiff < 0 ? 'red' : 'black'};`}">${fmt(qcDiff, 1)}</td>
           <td class="bg-revenue editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="op_revenue"${
               reportRevenueMap[eq.id]?.[m] !== undefined && rev > 0 && Math.abs(rev - reportRevenueMap[eq.id][m]) > 0.01
                   ? ` style="background-color: #fee2e2 !important; color: #991b1b;" title="Mismatch! User: ${fmt(rev, 1)} | Report Net Inv Amt: ${fmt(reportRevenueMap[eq.id][m], 1)}"`
                   : ''
           }><b>${fmt(rev, 1)}</b></td>
-          <td class="bg-gl" style="color:${gl < 0 ? 'red' : 'green'};"><b>${fmt(gl, 1)}</b></td>
+          <td class="bg-gl" style="color:${gl < 0 ? 'red' : 'green'};">${fmt(gl, 1)}</td>
           <td>${fmt(carryGL, 1)}</td>
           <td class="bg-net" style="color:${net < 0 ? 'red' : 'black'};">${fmt(net, 1)}</td>`;
             }
@@ -556,6 +569,8 @@ function getEquipmentColumnValue(eq, colKey) {
                 pwas: pwas,
                 other: other_exp,
                 tcost: Number(tCost.toFixed(2)),
+                qccost: Number(l.qc_cost || 0),
+                qcdiff: Number(l.qc_cost || 0) !== 0 ? Number((tCost - Number(l.qc_cost || 0)).toFixed(2)) : 0,
                 rev: rev,
                 gl: Number(gl.toFixed(2)),
                 prv: Number(prv.toFixed(2)),
@@ -613,6 +628,8 @@ function openColumnFilterMenu(columnKey, x, y) {
         pwas: 'PWAS',
         other: 'Other Exp',
         tcost: 'Total Cost',
+        qccost: 'QC Cost',
+        qcdiff: 'Difference',
         rev: 'OP Revenue',
         gl: 'Gain / Loss',
         prv: 'Prv Month',
@@ -778,9 +795,9 @@ function copyVisiblePlates() {
     const plates = [];
 
     rows.forEach((tr) => {
-        const td = tr.querySelector('td:nth-child(2)');
-        if (td) {
-            const val = td.innerText.trim();
+        const el = tr.querySelector('td:nth-child(2) b') || tr.querySelector('td:nth-child(2)');
+        if (el) {
+            const val = el.innerText.trim();
             if (val) plates.push(val);
         }
     });
@@ -1315,7 +1332,7 @@ function confirmDashboardExport() {
 
     if (type === 'current_ui') {
         const visiblePlates = Array.from(document.querySelectorAll('#tableBody tr'))
-            .map((tr) => tr.querySelector('td:nth-child(2)')?.innerText.trim())
+            .map((tr) => (tr.querySelector('td:nth-child(2) b') || tr.querySelector('td:nth-child(2)'))?.innerText.trim())
             .filter(Boolean);
         const params = new URLSearchParams({
             type: 'single',
@@ -1430,74 +1447,64 @@ function showActiveUsersModal() {
 }
 
 // ==========================================
-// 💰 REVENUE MODAL LOGIC
+// 💰 REVENUE & QC COST MODAL LOGIC (PLATE GRID + 4x3 MONTH GRID)
 // ==========================================
 
-function openRevenueModal() {
-    const select = document.getElementById('revenueEqId');
-    select.innerHTML = rawEquipments.map((e) => `<option value="${e.id}">${e.plate_no}</option>`).join('');
-    populateRevenueTable();
-    document.getElementById('revenueModal').style.display = 'flex';
+function getSortedEquipmentsForGrid() {
+    return [...rawEquipments].sort((a, b) =>
+        (a.plate_no || '')
+            .toString()
+            .trim()
+            .localeCompare((b.plate_no || '').toString().trim(), undefined, {
+                numeric: true,
+                sensitivity: 'base',
+            }),
+    );
 }
 
-function populateRevenueTable() {
-    const eqId = Number(document.getElementById('revenueEqId').value);
-    const y = Number(document.getElementById('filterYear').value);
-    const tbody = document.getElementById('revenueTableBody');
-
-    let html = '';
-    for (let m = 1; m <= 12; m++) {
-        const log = rawMonthlyLogs.find((x) => x.equipment_id === eqId && x.year === y && x.month === m);
-        const rev = log && Number(log.op_revenue) !== 0 ? log.op_revenue : '';
-
-        html += `
-      <tr>
-        <td style="font-weight: bold; background: #fafafa; text-align: center; width: 50%;">
-          ${fullMonthNames[m - 1]} ${y}
-        </td>
-        <td style="padding: 0; background: #fff; width: 50%;">
-          <input type="text" inputmode="decimal" id="rev_input_${m}" class="rev-input-cell" data-month="${m}" data-initial="${rev}" value="${rev}" 
-                 style="width: 100%; border: none; text-align: center; font-weight: bold; background: transparent; padding: 12px 0; outline: none; box-shadow: none;" 
-                 placeholder="0" />
-        </td>
-      </tr>
-    `;
-    }
-    tbody.innerHTML = html;
-
-    const inputs = document.querySelectorAll('.rev-input-cell');
+function attachMonthGridListeners(inputs) {
     inputs.forEach((input, index) => {
         input.addEventListener('blur', () => applyMathToInput(input));
 
-        // Keydown Event Listener for Arrow, Tab & Enter keys
         input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === 'ArrowDown') {
+            if (e.key === 'Enter') {
                 e.preventDefault();
                 applyMathToInput(input);
                 if (inputs[index + 1]) inputs[index + 1].focus();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                applyMathToInput(input);
+                if (inputs[index + 4]) inputs[index + 4].focus();
             } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 applyMathToInput(input);
-                if (inputs[index - 1]) inputs[index - 1].focus();
+                if (inputs[index - 4]) inputs[index - 4].focus();
+            } else if (e.key === 'ArrowRight' && !/[+\-*/]/.test(input.value)) {
+                if (inputs[index + 1]) {
+                    e.preventDefault();
+                    applyMathToInput(input);
+                    inputs[index + 1].focus();
+                }
+            } else if (e.key === 'ArrowLeft' && !/[+\-*/]/.test(input.value)) {
+                if (inputs[index - 1]) {
+                    e.preventDefault();
+                    applyMathToInput(input);
+                    inputs[index - 1].focus();
+                }
             } else if (e.key === 'Tab') {
                 applyMathToInput(input);
             }
         });
 
-        // Paste Event Listener for Excel bulk copy-paste
         input.addEventListener('paste', (e) => {
             e.preventDefault();
             const pasteData = (e.clipboardData || window.clipboardData).getData('text');
-
-            // Split pasted text by newline characters
-            const rows = pasteData.split(/\r?\n/);
+            const rows = pasteData.split(/\r?\n|\t/);
             let currentIndex = index;
 
             rows.forEach((row) => {
                 if (currentIndex < inputs.length) {
-                    // Remove non-numeric characters (like commas) but keep decimals
                     let cleanVal = row.replace(/[^0-9.-]+/g, '');
-
                     if (cleanVal !== '' || row.trim() !== '') {
                         inputs[currentIndex].value = cleanVal;
                     }
@@ -1508,7 +1515,79 @@ function populateRevenueTable() {
     });
 }
 
-// Helper Function for Saving Data
+function openRevenueModal() {
+    const sortedEq = getSortedEquipmentsForGrid();
+    const grid = document.getElementById('revenuePlateGrid');
+    grid.innerHTML = sortedEq
+        .map(
+            (e) =>
+                `<button type="button" class="ins-plate-chip" data-eq-id="${e.id}" onclick="selectRevenuePlate(${e.id}, '${(e.plate_no || '').replace(/'/g, "\\'")}')">${e.plate_no || ''}</button>`,
+        )
+        .join('');
+
+    document.getElementById('revenueModal').style.display = 'flex';
+    if (sortedEq.length > 0) {
+        selectRevenuePlate(sortedEq[0].id, sortedEq[0].plate_no || '');
+    } else {
+        document.getElementById('revenueEqId').value = '';
+        document.getElementById('revSelectedPlateBadge').textContent = '';
+        document.getElementById('revenueTableBody').innerHTML = '';
+    }
+}
+
+function selectRevenuePlate(eqId, plateNo) {
+    document.getElementById('revenueEqId').value = eqId;
+    document.getElementById('revSelectedPlateBadge').textContent = `Selected: ${plateNo}`;
+    document.querySelectorAll('#revenuePlateGrid .ins-plate-chip').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.eqId) === Number(eqId));
+    });
+    populateRevenueTable();
+}
+
+function isMonthBeforePurchase(eqId, year, month) {
+    const eq = rawEquipments.find((e) => Number(e.id) === Number(eqId));
+    if (!eq || !eq.purchase_date) return false;
+    const dStr = String(eq.purchase_date).slice(0, 10);
+    const parts = dStr.split('-').map(Number);
+    let pYear, pMonth;
+    if (parts.length === 3 && !parts.some(isNaN)) {
+        pYear = parts[0];
+        pMonth = parts[1];
+    } else {
+        const d = new Date(eq.purchase_date);
+        if (isNaN(d.getTime())) return false;
+        pYear = d.getFullYear();
+        pMonth = d.getMonth() + 1;
+    }
+    return year * 100 + month < pYear * 100 + pMonth;
+}
+
+function populateRevenueTable() {
+    const eqId = Number(document.getElementById('revenueEqId').value);
+    const y = Number(document.getElementById('filterYear').value);
+    const container = document.getElementById('revenueTableBody');
+
+    let html = '';
+    for (let m = 1; m <= 12; m++) {
+        const log = rawMonthlyLogs.find((x) => x.equipment_id === eqId && x.year === y && x.month === m);
+        const rev = log && Number(log.op_revenue) !== 0 ? log.op_revenue : '';
+        const isPrePurchase = isMonthBeforePurchase(eqId, y, m);
+
+        html += `
+      <div style="background: ${isPrePurchase ? 'rgba(30, 41, 59, 0.32)' : 'rgba(15, 23, 42, 0.55)'}; border: 1px solid ${isPrePurchase ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.25)'}; border-radius: 10px; padding: 10px; ${isPrePurchase ? 'opacity: 0.42; filter: grayscale(0.8);' : ''}">
+        <label style="display: block; font-size: 12px; font-weight: 700; color: ${isPrePurchase ? '#94a3b8' : '#86efac'}; margin-bottom: 6px; text-align: center;">
+          ${fullMonthNames[m - 1]} ${y}
+        </label>
+        <input type="text" inputmode="decimal" id="rev_input_${m}" class="rev-input-cell" data-month="${m}" data-initial="${rev}" value="${rev}" ${isPrePurchase ? 'disabled tabindex="-1"' : ''}
+               style="width: 100%; border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 6px; text-align: center; font-weight: bold; font-size: 14px; background: rgba(2, 6, 23, 0.45); color: ${isPrePurchase ? '#94a3b8' : '#f8fafc'}; padding: 8px; outline: none; ${isPrePurchase ? 'cursor: not-allowed;' : ''}" 
+               placeholder="${isPrePurchase ? '-' : '0'}" />
+      </div>
+    `;
+    }
+    container.innerHTML = html;
+    attachMonthGridListeners(document.querySelectorAll('.rev-input-cell'));
+}
+
 async function postRevenueData() {
     const eqId = Number(document.getElementById('revenueEqId').value);
     const y = Number(document.getElementById('filterYear').value);
@@ -1524,7 +1603,6 @@ async function postRevenueData() {
             const parsedRev = evalMathExpr(currentVal);
             const newRev = currentVal === '' ? 0 : parsedRev !== null ? parsedRev : 0;
 
-            // 1. OP Revenue update
             updates.push({
                 equipment_id: eqId,
                 year: y,
@@ -1533,8 +1611,6 @@ async function postRevenueData() {
                 value: newRev,
             });
 
-            // 2. Kafil Commission Auto-Recalculate:
-            // Current month-le kafil_pct check cheyyunnu
             const log =
                 rawMonthlyLogs.find((x) => x.equipment_id === eqId && x.year === y && x.month === monthNum) || {};
             const eqPlateClean = (rawEquipments.find((e) => e.id === eqId)?.plate_no || '').trim().toUpperCase();
@@ -1546,13 +1622,12 @@ async function postRevenueData() {
             if (log.kafil_pct !== null && log.kafil_pct !== undefined) {
                 kafilPctVal = Number(log.kafil_pct);
             } else if (Number(log.kafil_comm || 0) > 0) {
-                kafilPctVal = 0; // Direct amount feed cheythathaaneenkil athu maattilla
+                kafilPctVal = 0;
             } else {
                 const isSingleNonWe1 = compName !== 'Not Work' && compName !== 'We1' && !compName.includes('&');
                 kafilPctVal = isSingleNonWe1 ? 3 : 0;
             }
 
-            // Percentage undenkil athu vechu puthiya Kafil Commission calculate cheythu save list-il idunnu
             if (kafilPctVal > 0) {
                 const calculatedComm = newRev > 0 ? Number(((newRev * kafilPctVal) / 100).toFixed(2)) : 0;
                 updates.push({
@@ -1582,7 +1657,6 @@ async function postRevenueData() {
     }
 }
 
-// Triggered by 'Save & Close'
 async function saveRevenueData() {
     if (await postRevenueData()) {
         closeModal('revenueModal');
@@ -1593,41 +1667,183 @@ async function saveRevenueData() {
     }
 }
 
-// Triggered by 'Save & Next'
 async function saveAndNextRevenue() {
     if (await postRevenueData()) {
-        const select = document.getElementById('revenueEqId');
+        const sortedEq = getSortedEquipmentsForGrid();
+        const currId = Number(document.getElementById('revenueEqId').value);
+        const currIdx = sortedEq.findIndex((e) => Number(e.id) === currId);
 
-        if (select.selectedIndex < select.options.length - 1) {
-            select.selectedIndex += 1; // Move to next equipment
+        await loadDashboardData();
+
+        if (currIdx !== -1 && currIdx < sortedEq.length - 1) {
+            const nextEq = sortedEq[currIdx + 1];
+            selectRevenuePlate(nextEq.id, nextEq.plate_no || '');
             showToast('Saved! Moving to next equipment.', 'success');
-            copyRevenuePlateNo(); // Automatically copy the new plate number
+            copyRevenuePlateNo();
         } else {
+            populateRevenueTable();
             showToast('Saved! This is the last equipment.', 'success');
         }
-
-        await loadDashboardData(); // Refresh background data
-        populateRevenueTable(); // Load the new equipment into the modal
     } else {
         showToast('Failed to save revenue.', 'error');
     }
 }
 
-// Function to copy the selected plate number in Revenue Modal
 function copyRevenuePlateNo() {
-    const select = document.getElementById('revenueEqId');
-    if (select.selectedIndex === -1) return;
-
-    const plateNo = select.options[select.selectedIndex].text;
+    const eqId = Number(document.getElementById('revenueEqId').value);
+    const eq = rawEquipments.find((e) => Number(e.id) === eqId);
+    if (!eq || !eq.plate_no) return;
 
     navigator.clipboard
-        .writeText(plateNo)
+        .writeText(eq.plate_no)
         .then(() => {
-            showToast(`Copied: ${plateNo}`, 'success');
+            showToast(`Copied: ${eq.plate_no}`, 'success');
         })
-        .catch((err) => {
-            console.error('Failed to copy text: ', err);
-            showToast('Failed to copy Plate No.', 'error');
+        .catch(() => {
+            showToast('Failed to copy Plate No', 'error');
+        });
+}
+
+function openQcCostModal() {
+    const sortedEq = getSortedEquipmentsForGrid();
+    const grid = document.getElementById('qcCostPlateGrid');
+    grid.innerHTML = sortedEq
+        .map(
+            (e) =>
+                `<button type="button" class="ins-plate-chip" data-eq-id="${e.id}" onclick="selectQcCostPlate(${e.id}, '${(e.plate_no || '').replace(/'/g, "\\'")}')">${e.plate_no || ''}</button>`,
+        )
+        .join('');
+
+    document.getElementById('qcCostModal').style.display = 'flex';
+    if (sortedEq.length > 0) {
+        selectQcCostPlate(sortedEq[0].id, sortedEq[0].plate_no || '');
+    } else {
+        document.getElementById('qcCostEqId').value = '';
+        document.getElementById('qcSelectedPlateBadge').textContent = '';
+        document.getElementById('qcCostTableBody').innerHTML = '';
+    }
+}
+
+function selectQcCostPlate(eqId, plateNo) {
+    document.getElementById('qcCostEqId').value = eqId;
+    document.getElementById('qcSelectedPlateBadge').textContent = `Selected: ${plateNo}`;
+    document.querySelectorAll('#qcCostPlateGrid .ins-plate-chip').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.eqId) === Number(eqId));
+    });
+    populateQcCostTable();
+}
+
+function populateQcCostTable() {
+    const eqId = Number(document.getElementById('qcCostEqId').value);
+    const y = Number(document.getElementById('filterYear').value);
+    const container = document.getElementById('qcCostTableBody');
+
+    let html = '';
+    for (let m = 1; m <= 12; m++) {
+        const log = rawMonthlyLogs.find((x) => x.equipment_id === eqId && x.year === y && x.month === m);
+        const qcVal = log && Number(log.qc_cost) !== 0 ? log.qc_cost : '';
+        const isPrePurchase = isMonthBeforePurchase(eqId, y, m);
+
+        html += `
+      <div style="background: ${isPrePurchase ? 'rgba(30, 41, 59, 0.32)' : 'rgba(15, 23, 42, 0.55)'}; border: 1px solid ${isPrePurchase ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.25)'}; border-radius: 10px; padding: 10px; ${isPrePurchase ? 'opacity: 0.42; filter: grayscale(0.8);' : ''}">
+        <label style="display: block; font-size: 12px; font-weight: 700; color: ${isPrePurchase ? '#94a3b8' : '#fbbf24'}; margin-bottom: 6px; text-align: center;">
+          ${fullMonthNames[m - 1]} ${y}
+        </label>
+        <input type="text" inputmode="decimal" id="qccost_input_${m}" class="qccost-input-cell" data-month="${m}" data-initial="${qcVal}" value="${qcVal}" ${isPrePurchase ? 'disabled tabindex="-1"' : ''}
+               style="width: 100%; border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 6px; text-align: center; font-weight: bold; font-size: 14px; background: rgba(2, 6, 23, 0.45); color: ${isPrePurchase ? '#94a3b8' : '#f8fafc'}; padding: 8px; outline: none; ${isPrePurchase ? 'cursor: not-allowed;' : ''}" 
+               placeholder="${isPrePurchase ? '-' : '0'}" />
+      </div>
+    `;
+    }
+    container.innerHTML = html;
+    attachMonthGridListeners(document.querySelectorAll('.qccost-input-cell'));
+}
+
+async function postQcCostData() {
+    const eqId = Number(document.getElementById('qcCostEqId').value);
+    const y = Number(document.getElementById('filterYear').value);
+    const inputs = document.querySelectorAll('.qccost-input-cell');
+    let updates = [];
+
+    inputs.forEach((input) => {
+        const currentVal = input.value.trim();
+        const initialVal = (input.dataset.initial || '').trim();
+
+        if (currentVal !== initialVal) {
+            const monthNum = Number(input.getAttribute('data-month'));
+            const parsedVal = evalMathExpr(currentVal);
+            const newVal = currentVal === '' ? 0 : parsedVal !== null ? parsedVal : 0;
+
+            updates.push({
+                equipment_id: eqId,
+                year: y,
+                month: monthNum,
+                field: 'qc_cost',
+                value: newVal,
+            });
+        }
+    });
+
+    if (updates.length === 0) return true;
+
+    try {
+        const res = await fetch('/py/own-equipment/cell-level-save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updates }),
+        });
+        const result = await res.json();
+        return res.ok && result.success;
+    } catch (err) {
+        console.error('QC Cost Save Error:', err);
+        return false;
+    }
+}
+
+async function saveQcCostData() {
+    if (await postQcCostData()) {
+        closeModal('qcCostModal');
+        await loadDashboardData();
+        showToast('QC Cost updated successfully!', 'success');
+    } else {
+        showToast('Failed to save QC Cost.', 'error');
+    }
+}
+
+async function saveAndNextQcCost() {
+    if (await postQcCostData()) {
+        const sortedEq = getSortedEquipmentsForGrid();
+        const currId = Number(document.getElementById('qcCostEqId').value);
+        const currIdx = sortedEq.findIndex((e) => Number(e.id) === currId);
+
+        await loadDashboardData();
+
+        if (currIdx !== -1 && currIdx < sortedEq.length - 1) {
+            const nextEq = sortedEq[currIdx + 1];
+            selectQcCostPlate(nextEq.id, nextEq.plate_no || '');
+            showToast('Saved! Moving to next equipment.', 'success');
+            copyQcCostPlateNo();
+        } else {
+            populateQcCostTable();
+            showToast('Saved! This is the last equipment.', 'success');
+        }
+    } else {
+        showToast('Failed to save QC Cost.', 'error');
+    }
+}
+
+function copyQcCostPlateNo() {
+    const eqId = Number(document.getElementById('qcCostEqId').value);
+    const eq = rawEquipments.find((e) => Number(e.id) === eqId);
+    if (!eq || !eq.plate_no) return;
+
+    navigator.clipboard
+        .writeText(eq.plate_no)
+        .then(() => {
+            showToast(`Copied: ${eq.plate_no}`, 'success');
+        })
+        .catch(() => {
+            showToast('Failed to copy Plate No', 'error');
         });
 }
 
@@ -1636,11 +1852,20 @@ function copyRevenuePlateNo() {
 // ==========================================
 
 function copyModalPlateNo(selectId) {
-    const select = document.getElementById(selectId);
-    if (select.selectedIndex === -1) return;
+    const el = document.getElementById(selectId);
+    if (!el) return;
+    let plateText = '';
+    if (el.tagName === 'SELECT') {
+        if (el.selectedIndex === -1) return;
+        plateText = el.options[el.selectedIndex].text;
+    } else {
+        const eq = rawEquipments.find((e) => Number(e.id) === Number(el.value));
+        if (!eq || !eq.plate_no) return;
+        plateText = eq.plate_no;
+    }
     navigator.clipboard
-        .writeText(select.options[select.selectedIndex].text)
-        .then(() => showToast(`Copied Plate No!`, 'success'))
+        .writeText(plateText)
+        .then(() => showToast(`Copied: ${plateText}`, 'success'))
         .catch(() => showToast('Failed to copy', 'error'));
 }
 
@@ -1754,11 +1979,54 @@ function getBaseLog(eqId, y, m) {
 // ==========================================
 // 🧾 EXPENSE MODAL
 // ==========================================
-function openExpenseModal() {
-    const select = document.getElementById('expenseEqId');
-    select.innerHTML = rawEquipments.map((e) => `<option value="${e.id}">${e.plate_no}</option>`).join('');
+function toggleExpensePlateGrid(event) {
+    if (event) event.stopPropagation();
+    const panel = document.getElementById('expensePlateDropdownPanel');
+    if (!panel) return;
+    panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+}
+
+function selectExpensePlate(eqId, plateNo) {
+    document.getElementById('expenseEqId').value = eqId;
+    const lbl = document.getElementById('expensePlateDropdownLabel');
+    if (lbl) lbl.textContent = plateNo;
+    document.querySelectorAll('#expensePlateGrid .ins-plate-chip').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.eqId) === Number(eqId));
+    });
+    const panel = document.getElementById('expensePlateDropdownPanel');
+    if (panel) panel.style.display = 'none';
     populateExpenseTable();
+}
+
+document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('expensePlateDropdownWrap');
+    const panel = document.getElementById('expensePlateDropdownPanel');
+    if (panel && panel.style.display === 'block' && wrap && !wrap.contains(e.target)) {
+        panel.style.display = 'none';
+    }
+});
+
+function openExpenseModal() {
+    const sortedEq = getSortedEquipmentsForGrid();
+    const grid = document.getElementById('expensePlateGrid');
+    grid.innerHTML = sortedEq
+        .map(
+            (e) =>
+                `<button type="button" class="ins-plate-chip" data-eq-id="${e.id}" onclick="selectExpensePlate(${e.id}, '${(e.plate_no || '').replace(/'/g, "\\'")}')">${e.plate_no || ''}</button>`,
+        )
+        .join('');
+
+    const panel = document.getElementById('expensePlateDropdownPanel');
+    if (panel) panel.style.display = 'none';
+
     document.getElementById('expenseModal').style.display = 'flex';
+    if (sortedEq.length > 0) {
+        selectExpensePlate(sortedEq[0].id, sortedEq[0].plate_no || '');
+    } else {
+        document.getElementById('expenseEqId').value = '';
+        document.getElementById('expensePlateDropdownLabel').textContent = 'No Equipments';
+        document.getElementById('expenseTableBody').innerHTML = '';
+    }
 }
 
 function populateExpenseTable() {
@@ -1829,14 +2097,21 @@ async function saveExpenseData() {
 }
 async function saveAndNextExpense() {
     if ((await postExpenseData()).success) {
-        const s = document.getElementById('expenseEqId');
-        if (s.selectedIndex < s.options.length - 1) {
-            s.selectedIndex++;
-            copyModalPlateNo('expenseEqId');
-        }
+        const sortedEq = getSortedEquipmentsForGrid();
+        const currId = Number(document.getElementById('expenseEqId').value);
+        const currIdx = sortedEq.findIndex((e) => Number(e.id) === currId);
+
         await loadDashboardData();
-        populateExpenseTable();
-        showToast('Saved & Moved Next!', 'success');
+
+        if (currIdx !== -1 && currIdx < sortedEq.length - 1) {
+            const nextEq = sortedEq[currIdx + 1];
+            selectExpensePlate(nextEq.id, nextEq.plate_no || '');
+            copyModalPlateNo('expenseEqId');
+            showToast('Saved & Moved Next!', 'success');
+        } else {
+            populateExpenseTable();
+            showToast('Saved! This is the last equipment.', 'success');
+        }
     }
 }
 
@@ -2304,5 +2579,220 @@ async function deleteInsurancePolicy(policyId) {
         showToast('Policy deleted & monthly values updated!', 'success');
     } catch (e) {
         showToast('Error deleting policy!', 'error');
+    }
+}
+
+// ==========================================
+// 📝 EQUIPMENT NOTES MODAL (RIGHT-CLICK ON PLATE NO)
+// ==========================================
+function getCurrentEqUsername() {
+    const userStr = localStorage.getItem('eq_user');
+    if (!userStr) return 'Unknown User';
+    try {
+        const u = JSON.parse(userStr);
+        return u.name || u.username || userStr;
+    } catch (e) {
+        return userStr;
+    }
+}
+
+let isNoteEditMode = false;
+let contextMenuNoteId = null;
+
+function openPlateNotesModal(event, eqId, plateNo) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    closeNoteContextMenu();
+    document.getElementById('plateNoteEqId').value = eqId;
+    document.getElementById('plateNotesModalTitle').innerText = `📝 Notes — ${plateNo}`;
+    document.getElementById('plateNoteInput').value = '';
+    togglePlateNoteEditor(false);
+    document.getElementById('plateNotesModal').style.display = 'flex';
+}
+
+function togglePlateNoteEditor(forceState) {
+    isNoteEditMode = typeof forceState === 'boolean' ? forceState : !isNoteEditMode;
+    const wrap = document.getElementById('plateNoteEditorWrap');
+    const btn = document.getElementById('btnToggleNoteEdit');
+    const saveBtn = document.getElementById('btnSavePlateNote');
+    if (wrap) wrap.style.display = isNoteEditMode ? 'block' : 'none';
+    if (!isNoteEditMode) {
+        const edEl = document.getElementById('editingNoteId');
+        if (edEl) edEl.value = '';
+        const inp = document.getElementById('plateNoteInput');
+        if (inp) inp.value = '';
+        if (saveBtn) saveBtn.innerText = '💾 Add Note';
+    }
+    if (btn) {
+        btn.style.background = isNoteEditMode ? 'rgba(251, 191, 36, 0.2)' : 'rgba(56, 189, 248, 0.16)';
+        btn.style.borderColor = isNoteEditMode ? 'rgba(251, 191, 36, 0.5)' : 'rgba(56, 189, 248, 0.45)';
+        btn.style.color = isNoteEditMode ? '#fbbf24' : '#38bdf8';
+    }
+    const eqId = Number(document.getElementById('plateNoteEqId').value);
+    if (eqId) renderPlateNotesList(eqId);
+    if (isNoteEditMode) {
+        const inp = document.getElementById('plateNoteInput');
+        if (inp) inp.focus();
+    }
+}
+
+function openNoteContextMenu(event, noteId) {
+    event.preventDefault();
+    event.stopPropagation();
+    contextMenuNoteId = noteId;
+    const menu = document.getElementById('plateNoteContextMenu');
+    if (!menu) return;
+    menu.style.display = 'block';
+    const menuW = 150;
+    const menuH = 90;
+    const posX = event.clientX + menuW > window.innerWidth ? window.innerWidth - menuW - 8 : event.clientX;
+    const posY = event.clientY + menuH > window.innerHeight ? window.innerHeight - menuH - 8 : event.clientY;
+    menu.style.left = `${posX}px`;
+    menu.style.top = `${posY}px`;
+}
+
+function closeNoteContextMenu() {
+    const menu = document.getElementById('plateNoteContextMenu');
+    if (menu) menu.style.display = 'none';
+}
+
+document.addEventListener('click', closeNoteContextMenu);
+
+function editNoteFromContextMenu() {
+    const eqId = Number(document.getElementById('plateNoteEqId').value);
+    const note = (equipmentNotesMap[eqId] || []).find((n) => Number(n.id) === Number(contextMenuNoteId));
+    closeNoteContextMenu();
+    if (!note) return;
+    document.getElementById('editingNoteId').value = note.id;
+    document.getElementById('plateNoteInput').value = note.note_text || '';
+    const saveBtn = document.getElementById('btnSavePlateNote');
+    if (saveBtn) saveBtn.innerText = '💾 Update Note';
+    togglePlateNoteEditor(true);
+}
+
+function deleteNoteFromContextMenu() {
+    const noteId = contextMenuNoteId;
+    closeNoteContextMenu();
+    if (noteId) deletePlateNote(noteId);
+}
+
+function renderPlateNotesList(eqId) {
+    const listEl = document.getElementById('plateNotesList');
+    const notes = equipmentNotesMap[eqId] || [];
+    if (notes.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; padding:16px; color:#94a3b8; font-size:13px;">No notes added yet.</div>`;
+        return;
+    }
+    listEl.innerHTML = notes
+        .map((n) => {
+            const dt = n.created_at ? new Date(n.created_at) : null;
+            const dtStr =
+                dt && !isNaN(dt.getTime())
+                    ? dt.toLocaleString('en-GB', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                      })
+                    : '';
+            const delBtn = isNoteEditMode
+                ? `<button type="button" onclick="deletePlateNote(${n.id})" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 12px; font-weight: 700;" title="Delete Note">✖</button>`
+                : '';
+            return `
+        <div oncontextmenu="openNoteContextMenu(event, ${n.id})" title="Right-click to Edit or Delete" style="background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; padding: 10px 12px; text-align: left; cursor: context-menu;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11.5px; color: #38bdf8; font-weight: 600;">
+            <span>👤 ${n.created_by || 'Unknown'} • 🕒 ${dtStr}</span>
+            ${delBtn}
+          </div>
+          <div style="font-size: 13px; color: #f8fafc; white-space: pre-wrap; line-height: 1.45;">${String(n.note_text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+        </div>
+      `;
+        })
+        .join('');
+}
+
+async function savePlateNote() {
+    const eqId = Number(document.getElementById('plateNoteEqId').value);
+    const editingId = document.getElementById('editingNoteId').value;
+    const noteText = document.getElementById('plateNoteInput').value.trim();
+    if (!noteText) {
+        showToast('Please enter a note!', 'error');
+        return;
+    }
+    try {
+        if (editingId) {
+            const res = await fetch(`/api/own-equipment/tracker/update-note/${editingId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ note_text: noteText }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                equipmentNotesMap[eqId] = (equipmentNotesMap[eqId] || []).map((n) =>
+                    Number(n.id) === Number(editingId) ? data.note : n,
+                );
+                togglePlateNoteEditor(false);
+                renderTable();
+                showToast('Note updated!', 'success');
+            } else {
+                showToast(data.message || 'Failed to update note.', 'error');
+            }
+        } else {
+            const res = await fetch('/api/own-equipment/tracker/add-note', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    equipment_id: eqId,
+                    note_text: noteText,
+                    created_by: getCurrentEqUsername(),
+                }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                if (!equipmentNotesMap[eqId]) equipmentNotesMap[eqId] = [];
+                equipmentNotesMap[eqId].unshift(data.note);
+                togglePlateNoteEditor(false);
+                renderTable();
+                showToast('Note added!', 'success');
+            } else {
+                showToast(data.message || 'Failed to add note.', 'error');
+            }
+        }
+    } catch (err) {
+        console.error('Save Note Error:', err);
+        showToast('Error saving note.', 'error');
+    }
+}
+
+let pendingDeleteNoteId = null;
+
+function deletePlateNote(noteId) {
+    pendingDeleteNoteId = noteId;
+    document.getElementById('deleteNoteConfirmModal').style.display = 'flex';
+}
+
+async function confirmDeletePlateNote() {
+    const noteId = pendingDeleteNoteId;
+    pendingDeleteNoteId = null;
+    closeModal('deleteNoteConfirmModal');
+    if (!noteId) return;
+
+    const eqId = Number(document.getElementById('plateNoteEqId').value);
+    try {
+        const res = await fetch(`/api/own-equipment/tracker/delete-note/${noteId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            equipmentNotesMap[eqId] = (equipmentNotesMap[eqId] || []).filter((n) => Number(n.id) !== Number(noteId));
+            renderPlateNotesList(eqId);
+            renderTable();
+            showToast('Note deleted!', 'success');
+        } else {
+            showToast('Failed to delete note.', 'error');
+        }
+    } catch (err) {
+        showToast('Error deleting note.', 'error');
     }
 }

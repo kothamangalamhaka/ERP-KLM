@@ -230,26 +230,6 @@
                 background: #0f172a;
                 color: #7dd3fc;
             }
-            th.sub-head.bg-opc {
-                background: #273549;
-                color: #cbd5e1;
-            }
-            th.sub-head.bg-total-cost {
-                background: #1e293b;
-                color: #f8fafc;
-            }
-            th.sub-head.bg-revenue {
-                background: #1e293b;
-                color: #86efac;
-            }
-            th.sub-head.bg-gl {
-                background: #1e293b;
-                color: #e2e8f0;
-            }
-            th.sub-head.bg-net {
-                background: #0f172a;
-                color: #7dd3fc;
-            }
             /* ==========================================
          ❄️ FREEZE SN & PLATE NO COLUMNS (Top + Left Sticky)
          ========================================== */
@@ -306,7 +286,6 @@
             }
             .bg-total-cost {
                 background: #f1f5f9;
-                font-weight: 600;
             }
             .bg-revenue {
                 background: #f0fdf4;
@@ -316,7 +295,6 @@
             }
             .bg-net {
                 background: #eff6ff;
-                font-weight: 700;
             }
             .modal {
                 display: none;
@@ -417,6 +395,23 @@
             .dropdown-btn-group.active .dropdown-content-menu,
             .dropdown-btn-group:hover .dropdown-content-menu {
                 display: block;
+            }
+            .dropdown-btn-group.active .dropdown-content-menu.dropdown-grid-menu,
+            .dropdown-btn-group:hover .dropdown-content-menu.dropdown-grid-menu {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(130px, 1fr));
+                gap: 6px;
+                padding: 8px;
+                min-width: 420px;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+            .dropdown-content-menu.dropdown-grid-menu button {
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                border-radius: 6px;
+                padding: 10px 8px;
+                text-align: center;
+                white-space: nowrap;
             }
 
             /* ==========================================
@@ -957,10 +952,11 @@
                         >
                             📅 Yearly Data ▼
                         </button>
-                        <div class="dropdown-content-menu">
+                        <div class="dropdown-content-menu dropdown-grid-menu">
                             <button onclick="openRevenueModal()">💰 Revenue</button>
                             <button onclick="openExpenseModal()">🧾 Expense</button>
                             <button onclick="openInsuranceModal()">🛡️ Insurance</button>
+                            <button onclick="openQcCostModal()">🧾 QC Cost</button>
                             <button onclick="openSalaryModal()">💵 Driver Salary</button>
                             <button onclick="openCommissionModal()">🤝 Commission's</button>
                         </div>
@@ -1168,72 +1164,44 @@
 
         <!-- Revenue Input Modal -->
         <div id="revenueModal" class="modal">
-            <div class="modal-content" style="width: 400px; padding: 20px">
-                <h3 style="margin-bottom: 15px">Update Operational Revenue</h3>
-                <div class="form-group" style="display: flex; align-items: center; gap: 10px">
-                    <label style="margin: 0; white-space: nowrap">Plate No:</label>
-                    <select id="revenueEqId" onchange="populateRevenueTable()" style="flex: 1; margin: 0"></select>
-                    <button
-                        type="button"
-                        class="btn"
-                        style="
-                            padding: 7px 12px;
-                            background: #f2f2f2;
-                            border: 1px solid #ccc;
-                            font-size: 14px;
-                            color: #333;
-                        "
-                        onclick="copyRevenuePlateNo()"
-                        title="Copy Plate No"
-                    >
-                        📋
-                    </button>
+            <div class="modal-content" style="width: 96vw; max-width: 1180px; max-height: 92vh; overflow-y: auto; padding: 20px">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px">
+                    <h3 style="margin: 0">💰 Update Operational Revenue</h3>
+                    <div style="display: flex; align-items: center; gap: 8px">
+                        <span
+                            id="revSelectedPlateBadge"
+                            style="
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: #38bdf8;
+                                background: rgba(56, 189, 248, 0.14);
+                                border: 1px solid rgba(56, 189, 248, 0.35);
+                                padding: 4px 12px;
+                                border-radius: 999px;
+                            "
+                        ></span>
+                        <button
+                            type="button"
+                            class="btn"
+                            style="padding: 5px 10px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(148, 163, 184, 0.35); color: #e2e8f0"
+                            onclick="copyRevenuePlateNo()"
+                            title="Copy Plate No"
+                        >
+                            📋 Copy
+                        </button>
+                    </div>
                 </div>
+                <input type="hidden" id="revenueEqId" />
+                <div id="revenuePlateGrid" class="ins-plate-grid"></div>
+
                 <div
-                    class="table-container"
-                    style="
-                        max-height: 340px;
-                        margin-top: 10px;
-                        border: 1px solid #ccc;
-                        box-shadow: none;
-                        overflow-y: auto;
-                    "
+                    id="revenueTableBody"
+                    style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px"
                 >
-                    <table style="width: 100%; table-layout: fixed">
-                        <thead>
-                            <tr>
-                                <th
-                                    style="
-                                        background: #f2f2f2;
-                                        color: #000;
-                                        width: 50%;
-                                        position: sticky;
-                                        top: 0;
-                                        z-index: 5;
-                                    "
-                                >
-                                    Month
-                                </th>
-                                <th
-                                    style="
-                                        background: #e2efda;
-                                        color: #000;
-                                        width: 50%;
-                                        position: sticky;
-                                        top: 0;
-                                        z-index: 5;
-                                    "
-                                >
-                                    Operational Revenue
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody id="revenueTableBody">
-                            <!-- Rows injected by JavaScript -->
-                        </tbody>
-                    </table>
+                    <!-- 12 Month cards injected by JavaScript -->
                 </div>
-                <div class="modal-actions" style="margin-top: 15px">
+
+                <div class="modal-actions" style="margin-top: 16px">
                     <button class="btn" onclick="closeModal('revenueModal')">Cancel</button>
                     <button class="btn btn-primary" style="background: #27ae60" onclick="saveRevenueData()">
                         Save & Close
@@ -1243,13 +1211,112 @@
             </div>
         </div>
 
+        <!-- QC Cost Input Modal -->
+        <div id="qcCostModal" class="modal">
+            <div class="modal-content" style="width: 96vw; max-width: 1180px; max-height: 92vh; overflow-y: auto; padding: 20px">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px">
+                    <h3 style="margin: 0">🧾 Update QC Cost</h3>
+                    <div style="display: flex; align-items: center; gap: 8px">
+                        <span
+                            id="qcSelectedPlateBadge"
+                            style="
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: #fbbf24;
+                                background: rgba(251, 191, 36, 0.14);
+                                border: 1px solid rgba(251, 191, 36, 0.35);
+                                padding: 4px 12px;
+                                border-radius: 999px;
+                            "
+                        ></span>
+                        <button
+                            type="button"
+                            class="btn"
+                            style="padding: 5px 10px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(148, 163, 184, 0.35); color: #e2e8f0"
+                            onclick="copyQcCostPlateNo()"
+                            title="Copy Plate No"
+                        >
+                            📋 Copy
+                        </button>
+                    </div>
+                </div>
+                <input type="hidden" id="qcCostEqId" />
+                <div id="qcCostPlateGrid" class="ins-plate-grid"></div>
+
+                <div
+                    id="qcCostTableBody"
+                    style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px"
+                >
+                    <!-- 12 Month cards injected by JavaScript -->
+                </div>
+
+                <div class="modal-actions" style="margin-top: 16px">
+                    <button class="btn" onclick="closeModal('qcCostModal')">Cancel</button>
+                    <button class="btn btn-primary" style="background: #27ae60" onclick="saveQcCostData()">
+                        Save & Close
+                    </button>
+                    <button class="btn btn-blue" onclick="saveAndNextQcCost()">Save & Next</button>
+                </div>
+            </div>
+        </div>
+
         <!-- ================= EXPENSE MODAL ================= -->
         <div id="expenseModal" class="modal">
-            <div class="modal-content" style="width: 800px; padding: 20px">
+            <div
+                class="modal-content"
+                style="width: 900px; max-width: 95vw; max-height: 92vh; padding: 20px; overflow: visible; display: flex; flex-direction: column"
+            >
                 <h3 style="margin-bottom: 15px">Update Expenses</h3>
                 <div class="form-group" style="display: flex; align-items: center; gap: 10px">
                     <label style="margin: 0; white-space: nowrap">Plate No:</label>
-                    <select id="expenseEqId" onchange="populateExpenseTable()" style="flex: 1; margin: 0"></select>
+                    <input type="hidden" id="expenseEqId" />
+                    <div id="expensePlateDropdownWrap" style="position: relative; flex: 1">
+                        <button
+                            type="button"
+                            id="expensePlateDropdownBtn"
+                            onclick="toggleExpensePlateGrid(event)"
+                            style="
+                                width: 100%;
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                padding: 8px 12px;
+                                border-radius: 6px;
+                                border: 1px solid rgba(148, 163, 184, 0.35);
+                                background: rgba(15, 23, 42, 0.65);
+                                color: #f8fafc;
+                                font-size: 13.5px;
+                                font-weight: 700;
+                                cursor: pointer;
+                            "
+                        >
+                            <span id="expensePlateDropdownLabel">Select Plate No</span>
+                            <span>▼</span>
+                        </button>
+                        <div
+                            id="expensePlateDropdownPanel"
+                            onclick="event.stopPropagation()"
+                            style="
+                                display: none;
+                                position: absolute;
+                                top: calc(100% + 6px);
+                                left: 0;
+                                right: 0;
+                                z-index: 3000;
+                                background: #0f172a;
+                                border: 1px solid rgba(56, 189, 248, 0.45);
+                                border-radius: 10px;
+                                padding: 8px;
+                                box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+                            "
+                        >
+                            <div
+                                id="expensePlateGrid"
+                                class="ins-plate-grid"
+                                style="margin-bottom: 0; max-height: 70vh; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr))"
+                            ></div>
+                        </div>
+                    </div>
                     <button
                         type="button"
                         class="btn"
@@ -1263,7 +1330,7 @@
                 <div
                     class="table-container"
                     style="
-                        max-height: 400px;
+                        max-height: calc(90vh - 175px);
                         margin-top: 10px;
                         border: 1px solid #ccc;
                         box-shadow: none;
@@ -1365,16 +1432,16 @@
                 <div style="display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px">
                     <button
                         type="button"
-                        id="inscanceleditbtn"
+                        id="insCancelEditBtn"
                         class="btn"
                         style="display: none; background: #64748b; color: white"
-                        onclick="canceleditinsurancepolicy()"
+                        onclick="cancelEditInsurancePolicy()"
                     >
-                        cancel edit
+                        Cancel Edit
                     </button>
                     <button
                         type="button"
-                        id="inssavebtn"
+                        id="insSaveBtn"
                         class="btn btn-primary"
                         style="background: #27ae60"
                         onclick="saveInsurancePolicy()"
@@ -1948,6 +2015,93 @@
                             <p>End session and return to authentication screen.</p>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plate Notes Modal -->
+        <div id="plateNotesModal" class="modal">
+            <div class="modal-content" style="width: 560px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(148, 163, 184, 0.22); padding-bottom: 10px; margin-bottom: 12px">
+                    <h3 id="plateNotesModalTitle" style="margin: 0; border: none; padding: 0">📝 Equipment Notes</h3>
+                    <button
+                        type="button"
+                        id="btnToggleNoteEdit"
+                        class="btn"
+                        style="background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.45); color: #38bdf8; padding: 5px 10px; font-size: 13px"
+                        onclick="togglePlateNoteEditor()"
+                        title="Add / Edit Note"
+                    >
+                        ✏️
+                    </button>
+                </div>
+                <input type="hidden" id="plateNoteEqId" />
+                <input type="hidden" id="editingNoteId" />
+                <div id="plateNoteEditorWrap" style="display: none; margin-bottom: 12px">
+                    <div class="form-group" style="margin-bottom: 8px">
+                        <textarea
+                            id="plateNoteInput"
+                            rows="3"
+                            placeholder="Write a note for this equipment..."
+                            style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(15, 23, 42, 0.6); color: #f8fafc; font-family: inherit; font-size: 13px; resize: vertical"
+                        ></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px">
+                        <button type="button" class="btn" onclick="togglePlateNoteEditor(false)">Cancel</button>
+                        <button type="button" id="btnSavePlateNote" class="btn btn-primary" onclick="savePlateNote()">💾 Add Note</button>
+                    </div>
+                </div>
+                <div
+                    id="plateNotesList"
+                    style="flex: 1; overflow-y: auto; max-height: 55vh; display: flex; flex-direction: column; gap: 8px"
+                ></div>
+                <div class="modal-actions" style="margin-top: 12px">
+                    <button type="button" class="btn" onclick="closeModal('plateNotesModal')">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Note Right-Click Context Menu -->
+        <div
+            id="plateNoteContextMenu"
+            onclick="event.stopPropagation()"
+            style="display: none; position: fixed; z-index: 10001; background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65); min-width: 140px; padding: 4px; overflow: hidden"
+        >
+            <button
+                type="button"
+                onclick="editNoteFromContextMenu()"
+                style="width: 100%; text-align: left; background: none; border: none; color: #f8fafc; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 5px; display: flex; align-items: center; gap: 8px"
+                onmouseover="this.style.background='rgba(56,189,248,0.18)'"
+                onmouseout="this.style.background='none'"
+            >
+                ✏️ Edit
+            </button>
+            <button
+                type="button"
+                onclick="deleteNoteFromContextMenu()"
+                style="width: 100%; text-align: left; background: none; border: none; color: #f87171; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 5px; display: flex; align-items: center; gap: 8px"
+                onmouseover="this.style.background='rgba(239,68,68,0.18)'"
+                onmouseout="this.style.background='none'"
+            >
+                🗑️ Delete
+            </button>
+        </div>
+
+        <!-- Custom Delete Note Confirmation Modal -->
+        <div id="deleteNoteConfirmModal" class="modal" style="z-index: 10002">
+            <div class="modal-content" style="width: 360px; max-width: 92vw; text-align: center; padding: 22px">
+                <h3 style="margin: 0 0 10px; border: none; padding: 0; color: #f87171">🗑️ Delete Note?</h3>
+                <p style="margin: 0 0 18px; font-size: 13.5px; color: #cbd5e1">Are you sure you want to delete this note?</p>
+                <div class="modal-actions" style="justify-content: center; gap: 10px; margin-top: 0">
+                    <button type="button" class="btn" onclick="closeModal('deleteNoteConfirmModal')">Cancel</button>
+                    <button
+                        type="button"
+                        class="btn"
+                        style="background: #ef4444; color: white"
+                        onclick="confirmDeletePlateNote()"
+                    >
+                        Delete
+                    </button>
                 </div>
             </div>
         </div>
