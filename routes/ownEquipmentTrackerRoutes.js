@@ -2009,23 +2009,26 @@ router.get('/export-excel', async (req, res) => {
                 const sumCostColIdx = gapCol + 2; // Sheet Cost
                 const qdDebitColIdx = gapCol + 3; // Quick Dice Debit
                 const diffColIdx = gapCol + 4; // Difference
+                const kafilCommColIdx = gapCol + 5; // Kafil Commission
 
                 wsNk.getColumn(gapCol).width = 4;
                 wsNk.getColumn(sumRevColIdx).width = 15;
                 wsNk.getColumn(sumCostColIdx).width = 15;
                 wsNk.getColumn(qdDebitColIdx).width = 16;
                 wsNk.getColumn(diffColIdx).width = 15;
+                wsNk.getColumn(kafilCommColIdx).width = 16;
 
                 setMergedCell(wsNk, 1, sumRevColIdx, 4, sumRevColIdx, 'Sheet Revenue', colors.rev);
                 setMergedCell(wsNk, 1, sumCostColIdx, 4, sumCostColIdx, 'Sheet Cost', colors.total);
                 setMergedCell(wsNk, 1, qdDebitColIdx, 4, qdDebitColIdx, 'Quick Dice Debit', colors.opc);
                 setMergedCell(wsNk, 1, diffColIdx, 4, diffColIdx, 'Difference', colors.net);
+                setMergedCell(wsNk, 1, kafilCommColIdx, 4, kafilCommColIdx, 'Kafil Commission', colors.opc);
 
                 for (let r = 1; r <= 4; r++) {
                     for (let c = 1; c <= lastMonthCol; c++) {
                         wsNk.getCell(r, c).border = borderStyle;
                     }
-                    for (let c = sumRevColIdx; c <= diffColIdx; c++) {
+                    for (let c = sumRevColIdx; c <= kafilCommColIdx; c++) {
                         wsNk.getCell(r, c).border = borderStyle;
                     }
                 }
@@ -2038,6 +2041,7 @@ router.get('/export-excel', async (req, res) => {
 
                 filteredEquipments.forEach((eq, idx) => {
                     let carryGL = 0;
+                    let totalKafilComm = 0;
                     let rowData = [idx + 1, eq.plate_no, formatPurchaseDateNk(eq.purchase_date), vNk(eq.purchase_cost)];
                     const cleanPlate = (eq.plate_no || '').trim().toUpperCase();
 
@@ -2070,6 +2074,22 @@ router.get('/export-excel', async (req, res) => {
                         });
                         const compDisplay = matchedCompanies.length > 0 ? matchedCompanies.join(' & ') : 'Not Work';
                         const siteDisplay = matchedSites.length > 0 ? matchedSites.join(' & ') : '';
+
+                        let kafilPctVal = 0;
+                        if (l.kafil_pct !== null && l.kafil_pct !== undefined) {
+                            kafilPctVal = Number(l.kafil_pct);
+                        } else if (Number(l.kafil_comm || 0) > 0) {
+                            kafilPctVal = 0;
+                        } else {
+                            const isSingleNonWe1 =
+                                compDisplay !== 'Not Work' && compDisplay !== 'We1' && !compDisplay.includes('&');
+                            kafilPctVal = isSingleNonWe1 ? 3 : 0;
+                        }
+                        const kaf =
+                            kafilPctVal > 0 && rev > 0
+                                ? Number(((rev * kafilPctVal) / 100).toFixed(2))
+                                : Number(l.kafil_comm || 0);
+                        totalKafilComm += kaf;
 
                         const own = Number(l.owner_comm || 0);
                         const inv = Number(l.investor_comm || 0);
@@ -2216,6 +2236,14 @@ router.get('/export-excel', async (req, res) => {
                     diffCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.net } };
                     diffCell.font = { bold: true };
                     diffCell.numFmt = '0.00';
+
+                    const kafCell = rowObj.getCell(kafilCommColIdx);
+                    kafCell.value = vNk(Number(totalKafilComm.toFixed(2)));
+                    kafCell.border = borderStyle;
+                    kafCell.alignment = centerAlign;
+                    kafCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.opc } };
+                    kafCell.font = { bold: true };
+                    kafCell.numFmt = '0.00';
                 });
             });
         }
