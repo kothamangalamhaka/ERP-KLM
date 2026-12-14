@@ -350,13 +350,14 @@ function renderTable() {
 
     filteredEquipments.forEach((eq, idx) => {
         const eqNotes = equipmentNotesMap[eq.id] || [];
-        const noteBadge =
+        const noteClass = eqNotes.length > 0 ? 'has-note-triangle' : '';
+        const noteTitle =
             eqNotes.length > 0
-                ? ` <span title="${eqNotes.length} Note(s) — Right-click to view/add" style="font-size:12px;">📝</span>`
-                : '';
+                ? `${eqNotes.length} Note(s) — Right-click to view/add`
+                : 'Right-click to view or add notes';
         let tr = `<tr>
       <td><b>${idx + 1}</b></td>
-      <td oncontextmenu="openPlateNotesModal(event, ${eq.id}, '${(eq.plate_no || '').replace(/'/g, "\\'")}')" style="cursor:context-menu;" title="Right-click to view or add notes"><b>${eq.plate_no}</b>${noteBadge}</td>
+      <td class="${noteClass}" oncontextmenu="openPlateNotesModal(event, ${eq.id}, '${(eq.plate_no || '').replace(/'/g, "\\'")}')" style="cursor:context-menu;" title="${noteTitle}"><b>${eq.plate_no}</b></td>
       <td>${formatPurchaseDate(eq.purchase_date)}</td>
       <td>${fmt(eq.purchase_cost)}</td>
       <td style="color: #b91c1c; font-weight: bold;">${fmt(eq.remaining_purchase_cost)}</td>`;

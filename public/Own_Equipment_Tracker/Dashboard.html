@@ -280,6 +280,18 @@
             tbody tr:nth-child(even) td:nth-child(2) {
                 background: #f8fafc;
             }
+            td.has-note-triangle::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                right: 0;
+                width: 0;
+                height: 0;
+                border-style: solid;
+                border-width: 0 9px 9px 0;
+                border-color: transparent #2563eb transparent transparent;
+                pointer-events: none;
+            }
             /* Clean Corporate Neutral & Subtle Tints */
             .bg-opc {
                 background: #fafaf9;

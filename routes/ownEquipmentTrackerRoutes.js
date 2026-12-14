@@ -1453,7 +1453,7 @@ router.get('/export-excel', async (req, res) => {
         // ==========================================
         const sumSheet = workbook.addWorksheet('Summary');
         sumSheet.properties.defaultRowHeight = 24;
-        sumSheet.views = [{ zoomScale: 85 }];
+        sumSheet.views = [{ zoomScale: 80 }];
 
         sumSheet.getColumn(1).width = 10; // Date
         sumSheet.getColumn(2).width = 38; // Expense
@@ -2129,6 +2129,11 @@ router.get('/export-excel', async (req, res) => {
                 kafCellYr.font = { bold: true };
                 kafCellYr.numFmt = '0.00';
             });
+
+            ws.autoFilter = {
+                from: { row: 4, column: 1 },
+                to: { row: 4 + filteredEquipments.length, column: kafilCommColIdxYr },
+            };
         });
 
         // ==========================================
@@ -2468,6 +2473,11 @@ router.get('/export-excel', async (req, res) => {
                     kafCell.font = { bold: true };
                     kafCell.numFmt = '0.00';
                 });
+
+                wsNk.autoFilter = {
+                    from: { row: 4, column: 1 },
+                    to: { row: 4 + filteredEquipments.length, column: kafilCommColIdx },
+                };
             });
         }
 
