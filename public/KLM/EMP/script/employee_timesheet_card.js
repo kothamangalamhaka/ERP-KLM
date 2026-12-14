@@ -181,6 +181,26 @@ function syncMonthToDates(autoFetch = false) {
     }
 }
 
+function shiftEmployee(delta) {
+    const select = document.getElementById('empSelect');
+    if (!select || select.options.length <= 1) return;
+
+    const curIdx = select.selectedIndex;
+    let nextIdx;
+    if (curIdx <= 0) {
+        nextIdx = delta > 0 ? 1 : select.options.length - 1;
+    } else {
+        nextIdx = curIdx + delta;
+        if (nextIdx < 1) nextIdx = 1;
+        if (nextIdx >= select.options.length) nextIdx = select.options.length - 1;
+    }
+
+    if (nextIdx !== curIdx && select.options[nextIdx]) {
+        select.selectedIndex = nextIdx;
+        select.dispatchEvent(new Event('change'));
+    }
+}
+
 function shiftCardMonth(delta) {
     const mSel = document.getElementById('cardMonthSel');
     const yInp = document.getElementById('cardYearInp');

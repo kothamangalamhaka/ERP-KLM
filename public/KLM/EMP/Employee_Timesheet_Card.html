@@ -92,9 +92,33 @@
 
     <div class="controls-wrapper">
       <div class="controls" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        <select id="empSelect">
-          <option value="">Select Employee</option>
-        </select>
+        <div
+          id="empPickerGroup"
+          style="display: inline-flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff;"
+        >
+          <button
+            type="button"
+            onclick="shiftEmployee(-1)"
+            style="background: #f8fafc; color: #475569; border: none; border-right: 1px solid #e2e8f0; padding: 7px 9px; cursor: pointer; font-weight: 700;"
+            title="Previous Employee"
+          >
+            ◀
+          </button>
+          <select
+            id="empSelect"
+            style="border: none; border-right: 1px solid #e2e8f0; border-radius: 0; background: transparent;"
+          >
+            <option value="">Select Employee</option>
+          </select>
+          <button
+            type="button"
+            onclick="shiftEmployee(1)"
+            style="background: #f8fafc; color: #475569; border: none; padding: 7px 9px; cursor: pointer; font-weight: 700;"
+            title="Next Employee"
+          >
+            ▶
+          </button>
+        </div>
 
         <!-- Monthly / Custom Date Mode Toggle -->
         <button
