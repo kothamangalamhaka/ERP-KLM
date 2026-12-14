@@ -2535,9 +2535,10 @@ function openQuickExpiryModal(event, dbId, tableId = '', driverIdx = 0) {
     document.getElementById('modalExpiryDbId').value = dbId;
     const isMultiDriver =
         String(record.iqamaExpiry || '').includes('\n') || String(record.licenceExpiry || '').includes('\n');
-    const driverLabel = isMultiDriver && (tableId.includes('iqama') || tableId.includes('licence'))
-        ? ` — ${getLineAt(record.driver, dIdx) || `Driver ${dIdx + 1}`}`
-        : '';
+    const driverLabel =
+        isMultiDriver && (tableId.includes('iqama') || tableId.includes('licence'))
+            ? ` — ${getLineAt(record.driver, dIdx) || `Driver ${dIdx + 1}`}`
+            : '';
     document.getElementById('modalPlateBadge').innerText = `${record.plate || 'N/A'}${driverLabel}`;
 
     document.getElementById('expInputIqama').value = toIsoDate(getLineAt(record.iqamaExpiry, dIdx));
@@ -2565,12 +2566,14 @@ function openQuickExpiryModal(event, dbId, tableId = '', driverIdx = 0) {
     if (modalGrid) modalGrid.style.gridTemplateColumns = tableId === 'fahs-expiry' ? '1fr 1fr 1fr' : '1fr 1fr';
 
     // Default aayi ellam hide & order reset cheyyunnu
-    [wrapIqama, wrapLicence, wrapInsurance, wrapFahs, wrapOpTuv, wrapEqTuv, wrapChassisNo, wrapSerialNo].forEach((el) => {
-        if (el) {
-            el.style.display = 'none';
-            el.style.order = '';
-        }
-    });
+    [wrapIqama, wrapLicence, wrapInsurance, wrapFahs, wrapOpTuv, wrapEqTuv, wrapChassisNo, wrapSerialNo].forEach(
+        (el) => {
+            if (el) {
+                el.style.display = 'none';
+                el.style.order = '';
+            }
+        },
+    );
 
     // Ethu table aano athinu vendath maathram show cheyyunnu
     if (tableId === 'iqama-expiry') {
@@ -2604,9 +2607,11 @@ function openQuickExpiryModal(event, dbId, tableId = '', driverIdx = 0) {
         if (wrapEqTuv) wrapEqTuv.style.display = 'block';
     } else {
         // Combined Expiry allengil mattulla tables: Ellam kaanikkum
-        [wrapIqama, wrapLicence, wrapInsurance, wrapFahs, wrapOpTuv, wrapEqTuv, wrapChassisNo, wrapSerialNo].forEach((el) => {
-            if (el) el.style.display = 'block';
-        });
+        [wrapIqama, wrapLicence, wrapInsurance, wrapFahs, wrapOpTuv, wrapEqTuv, wrapChassisNo, wrapSerialNo].forEach(
+            (el) => {
+                if (el) el.style.display = 'block';
+            },
+        );
     }
 
     const modal = document.getElementById('expiryUpdateModal');

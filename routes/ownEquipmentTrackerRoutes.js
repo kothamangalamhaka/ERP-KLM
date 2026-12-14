@@ -275,10 +275,17 @@ router.post('/save-log', async (req, res) => {
     }
 });
 
-const normPlateKey = (p) => String(p || '').trim().toUpperCase().replace(/\s+/g, '');
+const normPlateKey = (p) =>
+    String(p || '')
+        .trim()
+        .toUpperCase()
+        .replace(/\s+/g, '');
 
 const normAssetTypeKey = (t) => {
-    const s = String(t || '').trim().toLowerCase().replace(/[\s\-_]+/g, '');
+    const s = String(t || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s\-_]+/g, '');
     if (s === 'santhook' || s === 'santook') return 'santhook';
     if (s === 'watertank' || s === 'wt') return 'watertank';
     if (s === 'flatbed' || s === 'ft') return 'flatbed';
@@ -286,12 +293,17 @@ const normAssetTypeKey = (t) => {
 };
 
 const normAssetCodeKey = (c) => {
-    const s = String(c || '').trim().toUpperCase();
+    const s = String(c || '')
+        .trim()
+        .toUpperCase();
     return /^\d+$/.test(s) ? String(Number(s)) : s;
 };
 
 const parseSanthookAssetKey = (val) => {
-    const m = String(val || '').trim().toUpperCase().match(/^(WT|FT|R)\s*[-_]?\s*(\d+)$/i);
+    const m = String(val || '')
+        .trim()
+        .toUpperCase()
+        .match(/^(WT|FT|R)\s*[-_]?\s*(\d+)$/i);
     if (!m) return null;
     const prefix = m[1].toUpperCase();
     const typeKey = prefix === 'R' ? 'santhook' : prefix === 'WT' ? 'watertank' : prefix === 'FT' ? 'flatbed' : null;
@@ -306,19 +318,19 @@ const toYmTuple = (val) => {
 };
 
 async function buildSummaryData() {
-        const [
-            eqRes,
-            assetsDivRes,
-            assetsMaintRes,
-            logsRes,
-            assetsMasterRes,
-            assetRecordsRes,
-            santhookLogsRes,
-            we1MasterRes,
-            santookRentRes,
-        ] = await Promise.all([
-            pool.query(`SELECT id, plate_no, purchase_cost, remaining_purchase_cost FROM equipments`),
-            pool.query(`
+    const [
+        eqRes,
+        assetsDivRes,
+        assetsMaintRes,
+        logsRes,
+        assetsMasterRes,
+        assetRecordsRes,
+        santhookLogsRes,
+        we1MasterRes,
+        santookRentRes,
+    ] = await Promise.all([
+        pool.query(`SELECT id, plate_no, purchase_cost, remaining_purchase_cost FROM equipments`),
+        pool.query(`
                 SELECT
                     COALESCE(NULLIF(TRIM(t.type_name), ''), 'Uncategorized') AS type_name,
                     COALESCE(SUM(COALESCE(m.purchase_cost, 0)), 0) AS purchase_cost,
@@ -328,275 +340,287 @@ async function buildSummaryData() {
                 GROUP BY t.id, t.type_name
                 ORDER BY t.id ASC
             `),
-            pool.query(`
+        pool.query(`
                 SELECT
                     year,
                     COALESCE(SUM(COALESCE(off_site_exp, 0) + COALESCE(on_site_exp, 0)), 0) AS assets_maint
                 FROM asset_monthly_records
                 GROUP BY year
             `),
-            pool.query(`SELECT * FROM equipment_monthly_logs ORDER BY year ASC, month ASC`),
-            pool.query(`
+        pool.query(`SELECT * FROM equipment_monthly_logs ORDER BY year ASC, month ASC`),
+        pool.query(`
                 SELECT m.id, m.asset_code, m.purchase_date,
                        COALESCE(NULLIF(TRIM(t.type_name), ''), 'Uncategorized') AS type_name
                 FROM assets_master m
                 LEFT JOIN assets_types t ON m.asset_type_id = t.id
                 ORDER BY t.id ASC, m.id ASC
             `),
-            pool.query(`SELECT asset_id, year, month, COALESCE(plate_no, '') AS plate_no, COALESCE(revenue, 0) AS revenue FROM asset_monthly_records`),
-            pool.query(`
+        pool.query(
+            `SELECT asset_id, year, month, COALESCE(plate_no, '') AS plate_no, COALESCE(revenue, 0) AS revenue FROM asset_monthly_records`,
+        ),
+        pool
+            .query(
+                `
                 SELECT id, plate_no, santhook_name, start_date, end_date
                 FROM we1_santhook_log
                 WHERE NULLIF(TRIM(santhook_name), '') IS NOT NULL
                   AND NULLIF(TRIM(plate_no), '') IS NOT NULL
                 ORDER BY COALESCE(start_date, '1970-01-01'::date) ASC, id ASC
-            `).catch(() => ({ rows: [] })),
-            pool.query(`
+            `,
+            )
+            .catch(() => ({ rows: [] })),
+        pool
+            .query(
+                `
                 SELECT plate_no, santhook, mob_date
                 FROM we1_own_eq_master
                 WHERE NULLIF(TRIM(santhook), '') IS NOT NULL
                   AND NULLIF(TRIM(plate_no), '') IS NOT NULL
-            `).catch(() => ({ rows: [] })),
-            pool.query(`
+            `,
+            )
+            .catch(() => ({ rows: [] })),
+        pool.query(`
                 SELECT e.plate_no, l.year, l.month, COALESCE(l.santook_rent, 0) AS santook_rent
                 FROM equipment_monthly_logs l
                 JOIN equipments e ON l.equipment_id = e.id
                 WHERE COALESCE(l.santook_rent, 0) > 0
             `),
-        ]);
+    ]);
 
-        const assetsMaintByYear = {};
-        assetsMaintRes.rows.forEach((r) => {
-            assetsMaintByYear[String(r.year)] = Number(r.assets_maint || 0);
-        });
+    const assetsMaintByYear = {};
+    assetsMaintRes.rows.forEach((r) => {
+        assetsMaintByYear[String(r.year)] = Number(r.assets_maint || 0);
+    });
 
-        const santookLogsMap = {};
-        santhookLogsRes.rows.forEach((row) => {
-            const k = parseSanthookAssetKey(row.santhook_name);
-            if (!k) return;
-            if (!santookLogsMap[k]) santookLogsMap[k] = [];
-            santookLogsMap[k].push({
-                plate_no: String(row.plate_no).trim(),
-                start_date: row.start_date,
-                end_date: row.end_date,
-            });
+    const santookLogsMap = {};
+    santhookLogsRes.rows.forEach((row) => {
+        const k = parseSanthookAssetKey(row.santhook_name);
+        if (!k) return;
+        if (!santookLogsMap[k]) santookLogsMap[k] = [];
+        santookLogsMap[k].push({
+            plate_no: String(row.plate_no).trim(),
+            start_date: row.start_date,
+            end_date: row.end_date,
         });
-        we1MasterRes.rows.forEach((row) => {
-            const k = parseSanthookAssetKey(row.santhook);
-            if (!k || santookLogsMap[k]) return;
-            santookLogsMap[k] = [{
+    });
+    we1MasterRes.rows.forEach((row) => {
+        const k = parseSanthookAssetKey(row.santhook);
+        if (!k || santookLogsMap[k]) return;
+        santookLogsMap[k] = [
+            {
                 plate_no: String(row.plate_no).trim(),
                 start_date: row.mob_date,
                 end_date: null,
-            }];
-        });
+            },
+        ];
+    });
 
-        const santookRentMap = {};
-        santookRentRes.rows.forEach((r) => {
-            const pKey = normPlateKey(r.plate_no);
-            if (!pKey) return;
-            const k = `${pKey}_${r.year}_${r.month}`;
-            santookRentMap[k] = (santookRentMap[k] || 0) + Number(r.santook_rent || 0);
-        });
+    const santookRentMap = {};
+    santookRentRes.rows.forEach((r) => {
+        const pKey = normPlateKey(r.plate_no);
+        if (!pKey) return;
+        const k = `${pKey}_${r.year}_${r.month}`;
+        santookRentMap[k] = (santookRentMap[k] || 0) + Number(r.santook_rent || 0);
+    });
 
-        const assetRecMap = {};
-        assetRecordsRes.rows.forEach((r) => {
-            assetRecMap[`${r.asset_id}_${r.year}_${r.month}`] = r;
-        });
+    const assetRecMap = {};
+    assetRecordsRes.rows.forEach((r) => {
+        assetRecMap[`${r.asset_id}_${r.year}_${r.month}`] = r;
+    });
 
-        const todayNow = new Date();
-        const todayYm = todayNow.getFullYear() * 100 + (todayNow.getMonth() + 1);
-        const divisionOrder = assetsDivRes.rows.map((r) => r.type_name);
+    const todayNow = new Date();
+    const todayYm = todayNow.getFullYear() * 100 + (todayNow.getMonth() + 1);
+    const divisionOrder = assetsDivRes.rows.map((r) => r.type_name);
 
-        const eqPurchaseCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.purchase_cost || 0), 0);
-        const eqRemainingCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.remaining_purchase_cost || 0), 0);
-        const assetsDivisions = assetsDivRes.rows.map((r) => ({
-            type_name: r.type_name,
-            purchase_cost: Number(r.purchase_cost || 0),
-            remaining_cost: Number(r.remaining_cost || 0),
-        }));
-        const assetsPurchaseCost = assetsDivisions.reduce((sum, d) => sum + d.purchase_cost, 0);
-        const assetsRemainingCost = assetsDivisions.reduce((sum, d) => sum + d.remaining_cost, 0);
-        const totalPurchaseCost = eqPurchaseCost + assetsPurchaseCost;
-        const totalRemainingCost = eqRemainingCost + assetsRemainingCost;
+    const eqPurchaseCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.purchase_cost || 0), 0);
+    const eqRemainingCost = eqRes.rows.reduce((sum, eq) => sum + Number(eq.remaining_purchase_cost || 0), 0);
+    const assetsDivisions = assetsDivRes.rows.map((r) => ({
+        type_name: r.type_name,
+        purchase_cost: Number(r.purchase_cost || 0),
+        remaining_cost: Number(r.remaining_cost || 0),
+    }));
+    const assetsPurchaseCost = assetsDivisions.reduce((sum, d) => sum + d.purchase_cost, 0);
+    const assetsRemainingCost = assetsDivisions.reduce((sum, d) => sum + d.remaining_cost, 0);
+    const totalPurchaseCost = eqPurchaseCost + assetsPurchaseCost;
+    const totalRemainingCost = eqRemainingCost + assetsRemainingCost;
 
-        let yearsData = {};
-        logsRes.rows.forEach((log) => {
-            if (!yearsData[log.year]) {
-                yearsData[log.year] = {
-                    year: log.year,
-                    maint: 0,
-                    basic: 0,
-                    ot: 0,
-                    allowance: 0,
-                    penalty: 0,
-                    santook: 0,
-                    kafil: 0,
-                    owner: 0,
-                    inv: 0,
-                    insurance: 0,
-                    debit: 0,
-                    pwas: 0,
-                    other_exp: 0,
-                    revenue: 0,
-                };
+    let yearsData = {};
+    logsRes.rows.forEach((log) => {
+        if (!yearsData[log.year]) {
+            yearsData[log.year] = {
+                year: log.year,
+                maint: 0,
+                basic: 0,
+                ot: 0,
+                allowance: 0,
+                penalty: 0,
+                santook: 0,
+                kafil: 0,
+                owner: 0,
+                inv: 0,
+                insurance: 0,
+                debit: 0,
+                pwas: 0,
+                other_exp: 0,
+                revenue: 0,
+            };
+        }
+        let y = yearsData[log.year];
+        y.maint += Number(log.maintenance_cost || 0);
+        y.basic += Number(log.basic_salary || 0);
+        y.ot += Number(log.overtime || 0);
+        y.allowance += Number(log.allowance || 0);
+        y.penalty += Number(log.penalty || 0);
+        y.santook += Number(log.santook_rent || 0);
+        y.insurance += Number(log.insurance || 0);
+        y.debit += Number(log.debit || 0);
+        y.pwas = (y.pwas || 0) + Number(log.pwas || 0);
+        y.other_exp += Number(log.other_expense || 0);
+        const rev = Number(log.op_revenue || 0);
+        y.revenue += rev;
+        // 🟢 Kafil: Revenue ഉണ്ടെങ്കിൽ Percentage പ്രകാരമുള്ള തുക, അല്ലെങ്കിൽ നേരിട്ട് നൽകിയ direct kafil_comm തുക
+        const pct = log.kafil_pct !== null && log.kafil_pct !== undefined ? Number(log.kafil_pct) : 0;
+        const kafilAmt = pct > 0 && rev > 0 ? rev * (pct / 100) : Number(log.kafil_comm || 0);
+        y.kafil += kafilAmt;
+        y.owner += Number(log.owner_comm || 0);
+        y.inv += Number(log.investor_comm || 0);
+    });
+
+    let summaryList = [];
+    let prevOpBalance = 0; // Negative = Loss, Positive = Profit
+    const currentCalYear = new Date().getFullYear();
+
+    Object.keys(yearsData)
+        .sort()
+        .forEach((yr) => {
+            let d = yearsData[yr];
+            const hasCoreActivity =
+                d.maint !== 0 ||
+                d.basic !== 0 ||
+                d.ot !== 0 ||
+                d.allowance !== 0 ||
+                d.penalty !== 0 ||
+                d.santook !== 0 ||
+                d.kafil !== 0 ||
+                d.owner !== 0 ||
+                d.inv !== 0 ||
+                d.debit !== 0 ||
+                (d.pwas || 0) !== 0 ||
+                d.other_exp !== 0 ||
+                d.revenue !== 0;
+
+            // Data illatha empty years-um, future years-um (2027+ with no operational data) skip cheyyunnu
+            if (!hasCoreActivity && (Number(yr) > currentCalYear || (d.insurance || 0) === 0)) {
+                return;
             }
-            let y = yearsData[log.year];
-            y.maint += Number(log.maintenance_cost || 0);
-            y.basic += Number(log.basic_salary || 0);
-            y.ot += Number(log.overtime || 0);
-            y.allowance += Number(log.allowance || 0);
-            y.penalty += Number(log.penalty || 0);
-            y.santook += Number(log.santook_rent || 0);
-            y.insurance += Number(log.insurance || 0);
-            y.debit += Number(log.debit || 0);
-            y.pwas = (y.pwas || 0) + Number(log.pwas || 0);
-            y.other_exp += Number(log.other_expense || 0);
-            const rev = Number(log.op_revenue || 0);
-            y.revenue += rev;
-            // 🟢 Kafil: Revenue ഉണ്ടെങ്കിൽ Percentage പ്രകാരമുള്ള തുക, അല്ലെങ്കിൽ നേരിട്ട് നൽകിയ direct kafil_comm തുക
-            const pct = log.kafil_pct !== null && log.kafil_pct !== undefined ? Number(log.kafil_pct) : 0;
-            const kafilAmt = pct > 0 && rev > 0 ? rev * (pct / 100) : Number(log.kafil_comm || 0);
-            y.kafil += kafilAmt;
-            y.owner += Number(log.owner_comm || 0);
-            y.inv += Number(log.investor_comm || 0);
+
+            const eqMaint = d.maint;
+            const assetsMaint = assetsMaintByYear[String(yr)] || 0;
+            const totalMaint = eqMaint + assetsMaint;
+
+            const yrNum = Number(yr);
+            const divRevTotals = {};
+            divisionOrder.forEach((tName) => {
+                divRevTotals[tName] = 0;
+            });
+            assetsMasterRes.rows.forEach((asset) => {
+                const aKey = `${normAssetTypeKey(asset.type_name)}|${normAssetCodeKey(asset.asset_code)}`;
+                const entries = santookLogsMap[aKey] || [];
+                const pYm = toYmTuple(asset.purchase_date);
+                for (let m = 1; m <= 12; m++) {
+                    const ym = yrNum * 100 + m;
+                    if (ym > todayYm) continue;
+                    const rec = assetRecMap[`${asset.id}_${yrNum}_${m}`];
+                    let plateVal = (rec?.plate_no || '').trim();
+                    if (!plateVal && entries.length > 0) {
+                        entries.forEach((e) => {
+                            const sYm = toYmTuple(e.start_date) || pYm || 190001;
+                            const eYm = toYmTuple(e.end_date) || todayYm;
+                            if (sYm <= ym && ym <= eYm) {
+                                plateVal = e.plate_no;
+                            }
+                        });
+                    }
+                    const dashRent = plateVal ? santookRentMap[`${normPlateKey(plateVal)}_${yrNum}_${m}`] || 0 : 0;
+                    const revVal = dashRent > 0 ? dashRent : Number(rec?.revenue || 0);
+                    divRevTotals[asset.type_name] = (divRevTotals[asset.type_name] || 0) + revVal;
+                }
+            });
+            const assetRentDivisions = Object.keys(divRevTotals).map((tName) => ({
+                type_name: tName,
+                revenue: divRevTotals[tName],
+            }));
+            const assetRentTotal = assetRentDivisions.reduce((s, x) => s + x.revenue, 0);
+
+            let grossSal = d.basic + d.ot + d.allowance;
+            let netSal = grossSal - d.penalty;
+            let opCost =
+                netSal +
+                assetRentTotal +
+                d.kafil +
+                d.owner +
+                d.inv +
+                (d.insurance || 0) +
+                d.debit +
+                (d.pwas || 0) +
+                d.other_exp;
+            const eqRevenue = d.revenue;
+            const totalRevenue = eqRevenue + assetRentTotal;
+            let currentOpProfitLoss = totalRevenue - (totalMaint + opCost);
+
+            const totalAssetCost = totalPurchaseCost + totalRemainingCost;
+            let expenseSide = totalAssetCost + totalMaint + opCost;
+            let incomeSide = totalRevenue;
+
+            if (prevOpBalance < 0) expenseSide += Math.abs(prevOpBalance);
+            if (prevOpBalance > 0) incomeSide += prevOpBalance;
+
+            let netDiff = Math.abs(incomeSide - expenseSide);
+            let isNetLoss = expenseSide > incomeSide;
+
+            summaryList.push({
+                year: yr,
+                eqPurchaseCost: eqPurchaseCost,
+                eqRemainingCost: eqRemainingCost,
+                assetsDivisions: assetsDivisions,
+                assetsPurchaseCost: assetsPurchaseCost,
+                assetsRemainingCost: assetsRemainingCost,
+                purchaseCost: totalPurchaseCost,
+                remainingCost: totalRemainingCost,
+                totalAssetCost: totalAssetCost,
+                eqMaint: eqMaint,
+                assetsMaint: assetsMaint,
+                maint: totalMaint,
+                opCost: opCost,
+                basic: d.basic,
+                ot: d.ot,
+                allowance: d.allowance,
+                grossSal: grossSal,
+                driverNet: netSal,
+                driverPenalty: d.penalty,
+                santook: d.santook,
+                assetRentDivisions: assetRentDivisions,
+                assetRentTotal: assetRentTotal,
+                kafil: d.kafil,
+                owner: d.owner,
+                inv: d.inv,
+                insurance: d.insurance || 0,
+                debit: d.debit,
+                pwas: d.pwas || 0,
+                other_exp: d.other_exp,
+                eqRevenue: eqRevenue,
+                revenue: totalRevenue,
+                prevBalance: prevOpBalance,
+                isNetLoss: isNetLoss,
+                netDiff: netDiff,
+                opDiff: Math.abs(currentOpProfitLoss),
+                isOpLoss: currentOpProfitLoss < 0,
+                totalBal: Math.max(expenseSide, incomeSide),
+            });
+            prevOpBalance = currentOpProfitLoss;
         });
 
-        let summaryList = [];
-        let prevOpBalance = 0; // Negative = Loss, Positive = Profit
-        const currentCalYear = new Date().getFullYear();
-
-        Object.keys(yearsData)
-            .sort()
-            .forEach((yr) => {
-                let d = yearsData[yr];
-                const hasCoreActivity =
-                    d.maint !== 0 ||
-                    d.basic !== 0 ||
-                    d.ot !== 0 ||
-                    d.allowance !== 0 ||
-                    d.penalty !== 0 ||
-                    d.santook !== 0 ||
-                    d.kafil !== 0 ||
-                    d.owner !== 0 ||
-                    d.inv !== 0 ||
-                    d.debit !== 0 ||
-                    (d.pwas || 0) !== 0 ||
-                    d.other_exp !== 0 ||
-                    d.revenue !== 0;
-
-                // Data illatha empty years-um, future years-um (2027+ with no operational data) skip cheyyunnu
-                if (!hasCoreActivity && (Number(yr) > currentCalYear || (d.insurance || 0) === 0)) {
-                    return;
-                }
-
-                const eqMaint = d.maint;
-                const assetsMaint = assetsMaintByYear[String(yr)] || 0;
-                const totalMaint = eqMaint + assetsMaint;
-
-                const yrNum = Number(yr);
-                const divRevTotals = {};
-                divisionOrder.forEach((tName) => {
-                    divRevTotals[tName] = 0;
-                });
-                assetsMasterRes.rows.forEach((asset) => {
-                    const aKey = `${normAssetTypeKey(asset.type_name)}|${normAssetCodeKey(asset.asset_code)}`;
-                    const entries = santookLogsMap[aKey] || [];
-                    const pYm = toYmTuple(asset.purchase_date);
-                    for (let m = 1; m <= 12; m++) {
-                        const ym = yrNum * 100 + m;
-                        if (ym > todayYm) continue;
-                        const rec = assetRecMap[`${asset.id}_${yrNum}_${m}`];
-                        let plateVal = (rec?.plate_no || '').trim();
-                        if (!plateVal && entries.length > 0) {
-                            entries.forEach((e) => {
-                                const sYm = toYmTuple(e.start_date) || pYm || 190001;
-                                const eYm = toYmTuple(e.end_date) || todayYm;
-                                if (sYm <= ym && ym <= eYm) {
-                                    plateVal = e.plate_no;
-                                }
-                            });
-                        }
-                        const dashRent = plateVal ? (santookRentMap[`${normPlateKey(plateVal)}_${yrNum}_${m}`] || 0) : 0;
-                        const revVal = dashRent > 0 ? dashRent : Number(rec?.revenue || 0);
-                        divRevTotals[asset.type_name] = (divRevTotals[asset.type_name] || 0) + revVal;
-                    }
-                });
-                const assetRentDivisions = Object.keys(divRevTotals).map((tName) => ({
-                    type_name: tName,
-                    revenue: divRevTotals[tName],
-                }));
-                const assetRentTotal = assetRentDivisions.reduce((s, x) => s + x.revenue, 0);
-
-                let grossSal = d.basic + d.ot + d.allowance;
-                let netSal = grossSal - d.penalty;
-                let opCost =
-                    netSal +
-                    assetRentTotal +
-                    d.kafil +
-                    d.owner +
-                    d.inv +
-                    (d.insurance || 0) +
-                    d.debit +
-                    (d.pwas || 0) +
-                    d.other_exp;
-                const eqRevenue = d.revenue;
-                const totalRevenue = eqRevenue + assetRentTotal;
-                let currentOpProfitLoss = totalRevenue - (totalMaint + opCost);
-
-                const totalAssetCost = totalPurchaseCost + totalRemainingCost;
-                let expenseSide = totalAssetCost + totalMaint + opCost;
-                let incomeSide = totalRevenue;
-
-                if (prevOpBalance < 0) expenseSide += Math.abs(prevOpBalance);
-                if (prevOpBalance > 0) incomeSide += prevOpBalance;
-
-                let netDiff = Math.abs(incomeSide - expenseSide);
-                let isNetLoss = expenseSide > incomeSide;
-
-                summaryList.push({
-                    year: yr,
-                    eqPurchaseCost: eqPurchaseCost,
-                    eqRemainingCost: eqRemainingCost,
-                    assetsDivisions: assetsDivisions,
-                    assetsPurchaseCost: assetsPurchaseCost,
-                    assetsRemainingCost: assetsRemainingCost,
-                    purchaseCost: totalPurchaseCost,
-                    remainingCost: totalRemainingCost,
-                    totalAssetCost: totalAssetCost,
-                    eqMaint: eqMaint,
-                    assetsMaint: assetsMaint,
-                    maint: totalMaint,
-                    opCost: opCost,
-                    basic: d.basic,
-                    ot: d.ot,
-                    allowance: d.allowance,
-                    grossSal: grossSal,
-                    driverNet: netSal,
-                    driverPenalty: d.penalty,
-                    santook: d.santook,
-                    assetRentDivisions: assetRentDivisions,
-                    assetRentTotal: assetRentTotal,
-                    kafil: d.kafil,
-                    owner: d.owner,
-                    inv: d.inv,
-                    insurance: d.insurance || 0,
-                    debit: d.debit,
-                    pwas: d.pwas || 0,
-                    other_exp: d.other_exp,
-                    eqRevenue: eqRevenue,
-                    revenue: totalRevenue,
-                    prevBalance: prevOpBalance,
-                    isNetLoss: isNetLoss,
-                    netDiff: netDiff,
-                    opDiff: Math.abs(currentOpProfitLoss),
-                    isOpLoss: currentOpProfitLoss < 0,
-                    totalBal: Math.max(expenseSide, incomeSide),
-                });
-                prevOpBalance = currentOpProfitLoss;
-            });
-
-        return summaryList;
+    return summaryList;
 }
 
 // Summary Data logic covering all years
@@ -724,7 +748,12 @@ async function generateAISummaryPoints(rows) {
                 const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                 const lines = raw
                     .split('\n')
-                    .map((l) => l.replace(/^[-*•\d.)\s]+/, '').replace(/\*\*/g, '').trim())
+                    .map((l) =>
+                        l
+                            .replace(/^[-*•\d.)\s]+/, '')
+                            .replace(/\*\*/g, '')
+                            .trim(),
+                    )
                     .filter(Boolean)
                     .slice(0, 5);
                 if (lines.length >= 2) {
@@ -755,7 +784,12 @@ async function generateAISummaryPoints(rows) {
                 const raw = json?.choices?.[0]?.message?.content || '';
                 const lines = raw
                     .split('\n')
-                    .map((l) => l.replace(/^[-*•\d.)\s]+/, '').replace(/\*\*/g, '').trim())
+                    .map((l) =>
+                        l
+                            .replace(/^[-*•\d.)\s]+/, '')
+                            .replace(/\*\*/g, '')
+                            .trim(),
+                    )
                     .filter(Boolean)
                     .slice(0, 5);
                 if (lines.length >= 2) {
@@ -798,11 +832,14 @@ router.get('/export-summary-excel', async (req, res) => {
         const allSummary = await buildSummaryData();
         const yearsParam = String(req.query.years || '').trim();
         const yearFilter = yearsParam
-            ? new Set(yearsParam.split(',').map((y) => y.trim()).filter(Boolean))
+            ? new Set(
+                  yearsParam
+                      .split(',')
+                      .map((y) => y.trim())
+                      .filter(Boolean),
+              )
             : null;
-        const list = yearFilter
-            ? allSummary.filter((d) => yearFilter.has(String(d.year)))
-            : allSummary;
+        const list = yearFilter ? allSummary.filter((d) => yearFilter.has(String(d.year))) : allSummary;
 
         const wb = new excelJS.Workbook();
         const sideBorder = {
@@ -1047,8 +1084,12 @@ router.get('/export-summary-excel', async (req, res) => {
 
             // Left: Purchase Cost
             pushLeft(d.year, 'Total Purchase Cost', null, { bold: true });
-            pushLeft('', `   Equipment Purchase Cost :: ${fmt(d.eqPurchaseCost ?? d.purchaseCost)}`, null, { bold: true });
-            pushLeft('', `   Remaining Purchase Cost :: ${fmt(d.eqRemainingCost ?? d.remainingCost)}`, null, { bold: true });
+            pushLeft('', `   Equipment Purchase Cost :: ${fmt(d.eqPurchaseCost ?? d.purchaseCost)}`, null, {
+                bold: true,
+            });
+            pushLeft('', `   Remaining Purchase Cost :: ${fmt(d.eqRemainingCost ?? d.remainingCost)}`, null, {
+                bold: true,
+            });
             pushLeft('', '   Assets Purchase Cost', null, { bold: true });
             (d.assetsDivisions || []).forEach((div) => {
                 pushLeft('', `      ${div.type_name}`, null, { bold: true });
@@ -1087,15 +1128,21 @@ router.get('/export-summary-excel', async (req, res) => {
             const rentDivs = d.assetRentDivisions || [];
             rentDivs.forEach((div, idx) => {
                 const isLast = idx === rentDivs.length - 1;
-                pushLeft('', `      ${div.type_name} : ${fmt(div.revenue)}`, isLast ? Number(d.assetRentTotal ?? d.santook ?? 0) : null, {
-                    bold: isLast,
-                });
+                pushLeft(
+                    '',
+                    `      ${div.type_name} : ${fmt(div.revenue)}`,
+                    isLast ? Number(d.assetRentTotal ?? d.santook ?? 0) : null,
+                    {
+                        bold: isLast,
+                    },
+                );
             });
             if (rentDivs.length === 0) {
                 pushLeft('', `      Total Rent : ${fmt(d.santook)}`, Number(d.santook || 0), { bold: true });
             }
 
-            const otherTotal = Number(d.insurance || 0) + Number(d.debit || 0) + Number(d.pwas || 0) + Number(d.other_exp || 0);
+            const otherTotal =
+                Number(d.insurance || 0) + Number(d.debit || 0) + Number(d.pwas || 0) + Number(d.other_exp || 0);
             pushLeft('', '   Other Expenses', null, { bold: true });
             pushLeft('', `      Insurance : ${fmt(d.insurance)}`, null);
             pushLeft('', `      Debit : ${fmt(d.debit)}`, null);

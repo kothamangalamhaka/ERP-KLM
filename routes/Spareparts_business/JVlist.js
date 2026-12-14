@@ -1,32 +1,29 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
-const jwt = require("jsonwebtoken");
-const pool = require("../../config/db");
+const jwt = require('jsonwebtoken');
+const pool = require('../../config/db');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
 function verifySpUser(req, res, next) {
-  const authHeader = req.headers["authorization"];
-  const token = authHeader && authHeader.split(" ")[1];
-  if (!token)
-    return res.status(401).json({ success: false, message: "Login required." });
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    if (!token) return res.status(401).json({ success: false, message: 'Login required.' });
 
-  jwt.verify(token, JWT_SECRET, (err, decoded) => {
-    if (err || decoded.module !== "spare_parts") {
-      return res
-        .status(403)
-        .json({ success: false, message: "Invalid session." });
-    }
-    req.spUser = decoded;
-    next();
-  });
+    jwt.verify(token, JWT_SECRET, (err, decoded) => {
+        if (err || decoded.module !== 'spare_parts') {
+            return res.status(403).json({ success: false, message: 'Invalid session.' });
+        }
+        req.spUser = decoded;
+        next();
+    });
 }
 
 // Unified Ledger & Stock Transactions List
-router.get("/transactions", verifySpUser, async (req, res) => {
-  try {
-    // 1. Journal Vouchers (Sales Revenue & Cost Ledgers)
-    const jvRes = await pool.query(`
+router.get('/transactions', verifySpUser, async (req, res) => {
+    try {
+        // 1. Journal Vouchers (Sales Revenue & Cost Ledgers)
+        const jvRes = await pool.query(`
       SELECT
         j.id,
         TO_CHAR(j.voucher_date, 'YYYY-MM-DD') AS voucher_date,
@@ -57,8 +54,8 @@ router.get("/transactions", verifySpUser, async (req, res) => {
       LEFT JOIN spare_parts_users u ON u.username = j.created_by
     `);
 
-    // 2. New EQ Registrations (Initial Purchase Cost)
-    const eqRes = await pool.query(`
+        // 2. New EQ Registrations (Initial Purchase Cost)
+        const eqRes = await pool.query(`
       SELECT
         v.id,
         TO_CHAR(v.created_at, 'YYYY-MM-DD') AS voucher_date,
@@ -80,8 +77,8 @@ router.get("/transactions", verifySpUser, async (req, res) => {
       LEFT JOIN spare_parts_users u ON u.username = v.created_by
     `);
 
-    // 3. Stock Additions
-    const stockRes = await pool.query(`
+        // 3. Stock Additions
+        const stockRes = await pool.query(`
       SELECT
         l.id,
         TO_CHAR(l.added_date, 'YYYY-MM-DD') AS voucher_date,
@@ -102,19 +99,15 @@ router.get("/transactions", verifySpUser, async (req, res) => {
       LEFT JOIN spare_parts_users u ON u.username = l.created_by
     `);
 
-    const allTx = [...jvRes.rows, ...eqRes.rows, ...stockRes.rows].sort(
-      (a, b) =>
-        b.voucher_date.localeCompare(a.voucher_date) ||
-        new Date(b.created_at) - new Date(a.created_at),
-    );
+        const allTx = [...jvRes.rows, ...eqRes.rows, ...stockRes.rows].sort(
+            (a, b) => b.voucher_date.localeCompare(a.voucher_date) || new Date(b.created_at) - new Date(a.created_at),
+        );
 
-    res.json({ success: true, transactions: allTx });
-  } catch (err) {
-    console.error("SpareParts JVList Error:", err.message);
-    res
-      .status(500)
-      .json({ success: false, message: "Failed to load transactions." });
-  }
+        res.json({ success: true, transactions: allTx });
+    } catch (err) {
+        console.error('SpareParts JVList Error:', err.message);
+        res.status(500).json({ success: false, message: 'Failed to load transactions.' });
+    }
 });
 
 module.exports = router;

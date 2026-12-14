@@ -1,6 +1,6 @@
 (() => {
-  const style = document.createElement("style");
-  style.textContent = `
+    const style = document.createElement('style');
+    style.textContent = `
     .pn-bell-wrap {
       position: fixed;
       top: 16px;
@@ -257,32 +257,32 @@
     }
     .pn-open-link:hover { text-decoration: underline; }
   `;
-  document.head.appendChild(style);
+    document.head.appendChild(style);
 
-  const urgentToggle = document.createElement("button");
-  urgentToggle.type = "button";
-  urgentToggle.className = "pn-urgent-toggle";
-  urgentToggle.id = "pnUrgentToggle";
-  urgentToggle.title = "Show / Hide Upcoming Expiries (Next 10 Days)";
-  urgentToggle.innerHTML = `🚨<span class="pn-badge" id="pnUrgentBadge">0</span>`;
+    const urgentToggle = document.createElement('button');
+    urgentToggle.type = 'button';
+    urgentToggle.className = 'pn-urgent-toggle';
+    urgentToggle.id = 'pnUrgentToggle';
+    urgentToggle.title = 'Show / Hide Upcoming Expiries (Next 10 Days)';
+    urgentToggle.innerHTML = `🚨<span class="pn-badge" id="pnUrgentBadge">0</span>`;
 
-  const urgentBar = document.createElement("div");
-  urgentBar.className = "pn-urgent-bar";
-  urgentBar.id = "pnUrgentBar";
+    const urgentBar = document.createElement('div');
+    urgentBar.className = 'pn-urgent-bar';
+    urgentBar.id = 'pnUrgentBar';
 
-  const bellWrap = document.createElement("div");
-  bellWrap.className = "pn-bell-wrap";
-  bellWrap.innerHTML = `
+    const bellWrap = document.createElement('div');
+    bellWrap.className = 'pn-bell-wrap';
+    bellWrap.innerHTML = `
     <button type="button" class="pn-bell-btn" id="pnBellBtn" title="Portal Notifications">
       🔔
       <span class="pn-badge" id="pnBadge">0</span>
     </button>
   `;
 
-  const drawer = document.createElement("div");
-  drawer.className = "pn-drawer";
-  drawer.id = "pnDrawer";
-  drawer.innerHTML = `
+    const drawer = document.createElement('div');
+    drawer.className = 'pn-drawer';
+    drawer.id = 'pnDrawer';
+    drawer.innerHTML = `
     <div class="pn-drawer-hdr">
       <span>🔔 Notifications &amp; Alerts</span>
       <div class="pn-drawer-actions">
@@ -295,127 +295,127 @@
     </div>
   `;
 
-  document.body.appendChild(urgentToggle);
-  document.body.appendChild(urgentBar);
-  document.body.appendChild(bellWrap);
-  document.body.appendChild(drawer);
+    document.body.appendChild(urgentToggle);
+    document.body.appendChild(urgentBar);
+    document.body.appendChild(bellWrap);
+    document.body.appendChild(drawer);
 
-  function updateUrgentBarVisibility(hasItems) {
-    if (!hasItems) {
-      urgentToggle.style.display = "none";
-      urgentBar.style.display = "none";
-      return;
+    function updateUrgentBarVisibility(hasItems) {
+        if (!hasItems) {
+            urgentToggle.style.display = 'none';
+            urgentBar.style.display = 'none';
+            return;
+        }
+        urgentToggle.style.display = 'flex';
+        const isHidden = localStorage.getItem('pnUrgentBarHidden') === '1';
+        urgentBar.style.display = isHidden ? 'none' : 'flex';
+        urgentToggle.firstChild.textContent = isHidden ? '🚨' : '✕';
     }
-    urgentToggle.style.display = "flex";
-    const isHidden = localStorage.getItem("pnUrgentBarHidden") === "1";
-    urgentBar.style.display = isHidden ? "none" : "flex";
-    urgentToggle.firstChild.textContent = isHidden ? "🚨" : "✕";
-  }
 
-  urgentToggle.addEventListener("click", () => {
-    const nextHidden = localStorage.getItem("pnUrgentBarHidden") !== "1";
-    localStorage.setItem("pnUrgentBarHidden", nextHidden ? "1" : "0");
-    updateUrgentBarVisibility(true);
-  });
-
-  function esc(s) {
-    return String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  let pnTempHidden = false;
-  let pnLastCount = null;
-
-  function setWidgetsHidden(hide) {
-    pnTempHidden = hide;
-    bellWrap.style.display = hide ? "none" : "flex";
-    const clockFab = document.querySelector(".cc-fab");
-    if (clockFab) clockFab.style.display = hide ? "none" : "flex";
-    if (hide) {
-      drawer.classList.remove("open");
-      urgentToggle.style.display = "none";
-      urgentBar.style.display = "none";
-      const clockPanel = document.querySelector(".cc-panel");
-      if (clockPanel) clockPanel.classList.remove("open");
-    } else {
-      updateUrgentBarVisibility(urgentBar.innerHTML.trim().length > 0);
-    }
-  }
-
-  window.addEventListener("cc-unhide-widgets", () => {
-    if (pnTempHidden) setWidgetsHidden(false);
-  });
-
-  const bellEl = document.getElementById("pnBellBtn");
-  bellEl.title = "Left-click: Alerts | Right-click: Hide Bell & Clock temporarily";
-  bellEl.addEventListener("click", () => {
-    drawer.classList.toggle("open");
-  });
-  bellEl.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
-    setWidgetsHidden(true);
-  });
-  document.getElementById("pnCloseBtn").addEventListener("click", () => {
-    drawer.classList.remove("open");
-  });
-  document.getElementById("pnRefreshBtn").addEventListener("click", loadPortalAlerts);
-
-  async function loadPortalAlerts() {
-    try {
-      const res = await fetch("/py/portal/notifications?days=30");
-      if (!res.ok) return;
-      const data = await res.json();
-      const notifs = data.notifications || [];
-      if (pnTempHidden && pnLastCount !== null && notifs.length > pnLastCount) {
-        setWidgetsHidden(false);
-      }
-      pnLastCount = notifs.length;
-      const urgent = (data.urgent_expiries || []).filter(
-        (u) => typeof u.days_left === "number" && u.days_left >= 0 && u.days_left <= 10,
-      );
-
-      const badge = document.getElementById("pnBadge");
-      const bellBtn = document.getElementById("pnBellBtn");
-      badge.textContent = notifs.length;
-      badge.style.display = notifs.length > 0 ? "flex" : "none";
-      bellBtn.classList.toggle(
-        "has-critical",
-        notifs.some((n) => n.severity === "critical"),
-      );
-
-      const urgentBadge = document.getElementById("pnUrgentBadge");
-      urgentBadge.textContent = urgent.length;
-      urgentBadge.style.display = urgent.length > 0 ? "flex" : "none";
-
-      if (urgent.length) {
-        urgentBar.innerHTML =
-          `<span class="pn-urgent-label">🚨 Next 10 Days Expiries:</span>` +
-          urgent
-            .slice(0, 18)
-            .map(
-              (u) => `<a class="pn-urgent-pill" href="${esc(u.url)}" title="${esc(u.module)}">
-                <span>${esc(u.title)}</span>
-                <span class="${u.severity === "critical" ? "tag-crit" : "tag-warn"}">${esc(u.badge)}</span>
-              </a>`,
-            )
-            .join("");
+    urgentToggle.addEventListener('click', () => {
+        const nextHidden = localStorage.getItem('pnUrgentBarHidden') !== '1';
+        localStorage.setItem('pnUrgentBarHidden', nextHidden ? '1' : '0');
         updateUrgentBarVisibility(true);
-      } else {
-        updateUrgentBarVisibility(false);
-      }
+    });
 
-      const listEl = document.getElementById("pnList");
-      if (!notifs.length) {
-        listEl.innerHTML = `<div style="padding:20px;text-align:center;color:#34d399;font-size:12.5px">✅ All clear! No pending alerts.</div>`;
-        return;
-      }
+    function esc(s) {
+        return String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
 
-      listEl.innerHTML = notifs
-        .map(
-          (n) => `<div class="pn-card sev-${esc(n.severity)}" id="pnc-${esc(n.id)}">
+    let pnTempHidden = false;
+    let pnLastCount = null;
+
+    function setWidgetsHidden(hide) {
+        pnTempHidden = hide;
+        bellWrap.style.display = hide ? 'none' : 'flex';
+        const clockFab = document.querySelector('.cc-fab');
+        if (clockFab) clockFab.style.display = hide ? 'none' : 'flex';
+        if (hide) {
+            drawer.classList.remove('open');
+            urgentToggle.style.display = 'none';
+            urgentBar.style.display = 'none';
+            const clockPanel = document.querySelector('.cc-panel');
+            if (clockPanel) clockPanel.classList.remove('open');
+        } else {
+            updateUrgentBarVisibility(urgentBar.innerHTML.trim().length > 0);
+        }
+    }
+
+    window.addEventListener('cc-unhide-widgets', () => {
+        if (pnTempHidden) setWidgetsHidden(false);
+    });
+
+    const bellEl = document.getElementById('pnBellBtn');
+    bellEl.title = 'Left-click: Alerts | Right-click: Hide Bell & Clock temporarily';
+    bellEl.addEventListener('click', () => {
+        drawer.classList.toggle('open');
+    });
+    bellEl.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        setWidgetsHidden(true);
+    });
+    document.getElementById('pnCloseBtn').addEventListener('click', () => {
+        drawer.classList.remove('open');
+    });
+    document.getElementById('pnRefreshBtn').addEventListener('click', loadPortalAlerts);
+
+    async function loadPortalAlerts() {
+        try {
+            const res = await fetch('/py/portal/notifications?days=30');
+            if (!res.ok) return;
+            const data = await res.json();
+            const notifs = data.notifications || [];
+            if (pnTempHidden && pnLastCount !== null && notifs.length > pnLastCount) {
+                setWidgetsHidden(false);
+            }
+            pnLastCount = notifs.length;
+            const urgent = (data.urgent_expiries || []).filter(
+                (u) => typeof u.days_left === 'number' && u.days_left >= 0 && u.days_left <= 10,
+            );
+
+            const badge = document.getElementById('pnBadge');
+            const bellBtn = document.getElementById('pnBellBtn');
+            badge.textContent = notifs.length;
+            badge.style.display = notifs.length > 0 ? 'flex' : 'none';
+            bellBtn.classList.toggle(
+                'has-critical',
+                notifs.some((n) => n.severity === 'critical'),
+            );
+
+            const urgentBadge = document.getElementById('pnUrgentBadge');
+            urgentBadge.textContent = urgent.length;
+            urgentBadge.style.display = urgent.length > 0 ? 'flex' : 'none';
+
+            if (urgent.length) {
+                urgentBar.innerHTML =
+                    `<span class="pn-urgent-label">🚨 Next 10 Days Expiries:</span>` +
+                    urgent
+                        .slice(0, 18)
+                        .map(
+                            (u) => `<a class="pn-urgent-pill" href="${esc(u.url)}" title="${esc(u.module)}">
+                <span>${esc(u.title)}</span>
+                <span class="${u.severity === 'critical' ? 'tag-crit' : 'tag-warn'}">${esc(u.badge)}</span>
+              </a>`,
+                        )
+                        .join('');
+                updateUrgentBarVisibility(true);
+            } else {
+                updateUrgentBarVisibility(false);
+            }
+
+            const listEl = document.getElementById('pnList');
+            if (!notifs.length) {
+                listEl.innerHTML = `<div style="padding:20px;text-align:center;color:#34d399;font-size:12.5px">✅ All clear! No pending alerts.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = notifs
+                .map(
+                    (n) => `<div class="pn-card sev-${esc(n.severity)}" id="pnc-${esc(n.id)}">
             <div class="pn-row-head" onclick="document.getElementById('pnc-${esc(n.id)}').classList.toggle('expanded')">
               <div>
                 <div class="pn-row-title">${esc(n.title)}</div>
@@ -425,28 +425,28 @@
             </div>
             <div class="pn-details">
               ${(n.items || [])
-                .map(
-                  (it) => `<div class="pn-item">
+                  .map(
+                      (it) => `<div class="pn-item">
                     <div>
                       <div><strong>${esc(it.label)}</strong></div>
                       <div class="pn-item-sub">${esc(it.sub)}</div>
                     </div>
                     <span class="pn-item-badge ${esc(it.badge_type)}">${esc(it.badge)}</span>
                   </div>`,
-                )
-                .join("")}
+                  )
+                  .join('')}
               <a class="pn-open-link" href="${esc(n.url)}">Open Screen →</a>
             </div>
           </div>`,
-        )
-        .join("");
-    } catch (e) {
-      console.error("Portal notifications error:", e);
+                )
+                .join('');
+        } catch (e) {
+            console.error('Portal notifications error:', e);
+        }
     }
-  }
 
-  loadPortalAlerts();
-  setInterval(() => {
-    if (document.visibilityState === "visible") loadPortalAlerts();
-  }, 60000);
+    loadPortalAlerts();
+    setInterval(() => {
+        if (document.visibilityState === 'visible') loadPortalAlerts();
+    }, 60000);
 })();

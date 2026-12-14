@@ -276,7 +276,7 @@ function renderTables(equipments, logs, year, currentSelectedMonth) {
 
             let kafil = 0;
             if (kafilPctVal > 0 && opRev > 0) {
-                kafil = Number(((opRev * kafilPctVal) / 100).toFixed(1));
+                kafil = Number(((opRev * kafilPctVal) / 100).toFixed(2));
             } else {
                 kafil = Number(log.kafil_comm || 0);
             }
@@ -465,7 +465,7 @@ function openColumnFilterMenu(colKey, x, y) {
                         : 0;
             let kafil =
                 kafilPctVal > 0 && opRev > 0
-                    ? Number(((opRev * kafilPctVal) / 100).toFixed(1))
+                    ? Number(((opRev * kafilPctVal) / 100).toFixed(2))
                     : Number(log.kafil_comm || 0);
             const totOpExp = maint + netSal + rent + ins + debt + pwas + other;
             const netOpRev = opRev - totOpExp;

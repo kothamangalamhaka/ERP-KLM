@@ -1,1299 +1,1114 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Timesheet - Secure Login</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <style>
-      :root {
-        --gold: #d4af37;
-        --gold-soft: rgba(212, 175, 55, 0.14);
-        --card-border: rgba(212, 175, 55, 0.28);
-        --input-bg: rgba(7, 11, 20, 0.72);
-        --input-border: rgba(148, 163, 184, 0.22);
-        --text: #f8fafc;
-        --muted: #94a3b8;
-        --divider: rgba(212, 175, 55, 0.22);
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        font-family: "Inter", system-ui, sans-serif;
-        background:
-          radial-gradient(
-            circle at 18% 18%,
-            rgba(212, 175, 55, 0.12) 0%,
-            transparent 42%
-          ),
-          radial-gradient(
-            circle at 82% 85%,
-            rgba(30, 58, 138, 0.28) 0%,
-            transparent 48%
-          ),
-          linear-gradient(145deg, #050811 0%, #0b1220 55%, #070b14 100%);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 100vh;
-        margin: 0;
-        padding: 20px;
-        color: var(--text);
-      }
-      .container {
-        position: relative;
-        background: rgba(15, 23, 42, 0.78);
-        padding: 28px 30px 26px;
-        border-radius: 20px;
-        border: 1px solid var(--card-border);
-        box-shadow:
-          0 28px 70px rgba(0, 0, 0, 0.62),
-          inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        width: 100%;
-        max-width: 420px;
-        backdrop-filter: blur(22px);
-        -webkit-backdrop-filter: blur(22px);
-        transition: all 0.3s ease-in-out;
-        overflow: hidden;
-      }
-      .container::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: linear-gradient(
-          90deg,
-          transparent 0%,
-          var(--gold) 50%,
-          transparent 100%
-        );
-      }
-      .brand-header {
-        text-align: center;
-        margin-bottom: 16px;
-      }
-      .brand-crest {
-        width: 48px;
-        height: 48px;
-        margin: 0 auto 12px;
-        border-radius: 14px;
-        background: var(--gold-soft);
-        border: 1px solid var(--card-border);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--gold);
-        box-shadow: 0 8px 20px rgba(212, 175, 55, 0.12);
-      }
-      h2 {
-        text-align: center;
-        color: var(--text);
-        margin: 0 0 4px;
-        font-family: "Cormorant Garamond", Georgia, serif;
-        font-size: 27px;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        line-height: 1.15;
-      }
-      .sub-title {
-        text-align: center;
-        margin: 0;
-        font-size: 12.5px;
-        color: var(--muted);
-        letter-spacing: 0.02em;
-      }
-      .divider-line {
-        height: 1px;
-        background: linear-gradient(
-          90deg,
-          transparent 0%,
-          var(--divider) 50%,
-          transparent 100%
-        );
-        margin: 16px 0 20px;
-      }
-      .input-group {
-        margin-bottom: 14px;
-      }
-      input {
-        width: 100%;
-        padding: 11px 14px;
-        border: 1px solid var(--input-border);
-        border-radius: 10px;
-        background: var(--input-bg);
-        color: var(--text);
-        font-size: 13.5px;
-        font-family: "Inter", sans-serif;
-        transition:
-          border-color 0.2s ease,
-          box-shadow 0.2s ease;
-      }
-      input::placeholder {
-        color: #64748b;
-      }
-      input:focus {
-        outline: none;
-        border-color: var(--gold);
-        box-shadow: 0 0 0 3px var(--gold-soft);
-      }
-      button {
-        width: 100%;
-        padding: 12px;
-        background: linear-gradient(135deg, #e5c158 0%, #c6972b 100%);
-        color: #0b1120;
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-        font-size: 13.5px;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        margin-top: 10px;
-        box-shadow: 0 10px 24px rgba(212, 175, 55, 0.22);
-        transition:
-          transform 0.15s ease,
-          box-shadow 0.2s ease,
-          filter 0.2s ease;
-      }
-      button:hover {
-        filter: brightness(1.06);
-        transform: translateY(-1px);
-        box-shadow: 0 14px 28px rgba(212, 175, 55, 0.3);
-      }
-      button:active {
-        transform: translateY(0);
-      }
-      .bio-btn {
-        width: auto;
-        padding: 11px 13px;
-        margin-top: 0;
-        font-size: 17px;
-        background: rgba(15, 23, 42, 0.9);
-        color: var(--gold);
-        border: 1px solid var(--card-border);
-        box-shadow: none;
-        text-transform: none;
-        letter-spacing: 0;
-      }
-      .bio-btn:hover {
-        background: var(--gold-soft);
-        border-color: var(--gold);
-        box-shadow: 0 6px 16px rgba(212, 175, 55, 0.18);
-      }
-      .toggle-link {
-        text-align: center;
-        margin-top: 14px;
-        color: var(--gold);
-        cursor: pointer;
-        font-size: 12.5px;
-        font-weight: 500;
-        transition: opacity 0.2s ease;
-      }
-      .toggle-link:hover {
-        opacity: 0.85;
-        text-decoration: underline;
-      }
-      .card-footer {
-        margin-top: 18px;
-        padding-top: 12px;
-        border-top: 1px solid var(--divider);
-        text-align: center;
-        font-size: 11px;
-        color: var(--muted);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      .section {
-        display: none;
-        opacity: 0;
-        transition: opacity 0.4s ease-in-out;
-      }
-      .active-section {
-        display: block;
-        opacity: 1;
-      }
-      .message {
-        text-align: center;
-        margin-top: 14px;
-        font-size: 13px;
-        font-weight: 500;
-        min-height: 20px;
-      }
-      .loader {
-        display: none;
-        border: 3px solid rgba(255, 255, 255, 0.12);
-        border-top: 3px solid var(--gold);
-        border-radius: 50%;
-        width: 20px;
-        height: 20px;
-        animation: spin 1s linear infinite;
-        margin: 0 auto;
-      }
-      @keyframes spin {
-        0% {
-          transform: rotate(0deg);
-        }
-        100% {
-          transform: rotate(360deg);
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <div id="loginSection" class="section active-section">
-        <div class="brand-header">
-          <div class="brand-crest">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <polyline points="12 7 12 12 15.5 14" />
-            </svg>
-          </div>
-          <h2>Timesheet Portal</h2>
-          <p class="sub-title">Sign in to manage Timesheet records</p>
-        </div>
-        <div class="divider-line"></div>
-        <div class="input-group">
-          <input
-            type="text"
-            id="logUsername"
-            placeholder="Username"
-            autocomplete="username"
-          />
-        </div>
-        <div class="input-group">
-          <input
-            type="password"
-            id="logPassword"
-            placeholder="Password"
-            autocomplete="current-password"
-          />
-        </div>
-        <div
-          style="display: flex; gap: 8px; align-items: center; margin-top: 10px"
-        >
-          <button onclick="login()" style="flex: 1; margin-top: 0">
-            Sign In
-          </button>
-          <button
-            type="button"
-            class="bio-btn"
-            onclick="loginWithWindowsHello()"
-            title="Windows Hello / Face ID / Fingerprint"
-          >
-            🛡️
-          </button>
-          <button
-            type="button"
-            class="bio-btn"
-            onclick="startTsFaceAuth('login')"
-            title="Camera Face Login (Works on Local HTTP too)"
-          >
-            📸
-          </button>
-        </div>
-        <div class="toggle-link" onclick="switchSection('registerSection')">
-          Need an account? Register
-        </div>
-        <div class="toggle-link" onclick="switchSection('forgotSection')">
-          Forgot Password / Biometric Setup?
-        </div>
-        <div id="logLoader" class="loader" style="margin-top: 15px"></div>
-        <div id="logMessage" class="message"></div>
-      </div>
-
-      <div id="registerSection" class="section">
-        <h2>Register Account</h2>
-        <div class="input-group">
-          <input
-            type="text"
-            id="regUsername"
-            placeholder="Username"
-            autocomplete="off"
-          />
-        </div>
-        <div class="input-group">
-          <input
-            type="email"
-            id="regEmail"
-            placeholder="Email Address"
-            autocomplete="off"
-          />
-        </div>
-        <div class="input-group">
-          <input
-            type="password"
-            id="regPassword"
-            placeholder="Password"
-            autocomplete="off"
-          />
-        </div>
-        <div style="margin-bottom: 12px">
-          <button
-            type="button"
-            id="regFaceBtn"
-            onclick="startTsFaceAuth('register')"
-            style="
-              background-color: #4b5563;
-              font-size: 14px;
-              padding: 10px;
-              margin-top: 0;
-            "
-          >
-            📸 Scan Camera Face ID (Optional)
-          </button>
-          <div
-            id="regFaceStatus"
-            style="
-              font-size: 12px;
-              color: #10b981;
-              margin-top: 5px;
-              text-align: center;
-              display: none;
-            "
-          >
-            ✓ Face captured successfully
-          </div>
-        </div>
-        <button onclick="register()">Create Account</button>
-        <div class="toggle-link" onclick="switchSection('loginSection')">
-          Back to Login
-        </div>
-        <div id="regLoader" class="loader" style="margin-top: 15px"></div>
-        <div id="regMessage" class="message"></div>
-      </div>
-
-      <div id="forgotSection" class="section">
-        <h2>Account & Biometrics</h2>
-        <div class="input-group">
-          <input
-            type="email"
-            id="forgotEmail"
-            placeholder="Enter Registered Email"
-          />
-        </div>
-        <button onclick="requestOTP()" id="otpBtn">Request Password OTP</button>
-
-        <div id="otpFields" style="display: none; margin-top: 15px">
-          <div class="input-group">
-            <input type="text" id="forgotOtp" placeholder="Enter OTP" />
-          </div>
-          <div class="input-group">
-            <input
-              type="password"
-              id="forgotNewPassword"
-              placeholder="New Password"
-            />
-          </div>
-          <button onclick="resetPassword()">Confirm New Password</button>
-        </div>
-
-        <div
-          class="toggle-link"
-          onclick="openBiometricSetupModal('webauthn')"
-          style="color: #0284c7; margin-top: 18px; font-weight: 600"
-        >
-          🛡️ Register Windows Hello / Device Face ID
-        </div>
-        <div
-          class="toggle-link"
-          onclick="openBiometricSetupModal('camera')"
-          style="color: #10b981; margin-top: 10px"
-        >
-          📸 Reset / Update Camera Face Data
-        </div>
-        <div class="toggle-link" onclick="switchSection('loginSection')">
-          Back to Login
-        </div>
-        <div id="forgotLoader" class="loader" style="margin-top: 15px"></div>
-        <div id="forgotMessage" class="message"></div>
-      </div>
-      <div class="card-footer">Authorized Personnel Only</div>
-    </div>
-
-    <!-- Credentials Modal for Biometric Setup / Reset -->
-    <div
-      id="resetFaceVerifyModal"
-      style="
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.85);
-        z-index: 10001;
-        justify-content: center;
-        align-items: center;
-        backdrop-filter: blur(5px);
-      "
-    >
-      <div
-        style="
-          background: rgba(15, 23, 42, 0.95);
-          border: 1px solid rgba(212, 175, 55, 0.35);
-          padding: 26px;
-          border-radius: 18px;
-          width: 90%;
-          max-width: 370px;
-          box-sizing: border-box;
-          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-        "
-      >
-        <h3
-          id="bioSetupTitle"
-          style="
-            margin-top: 0;
-            text-align: center;
-            color: #f8fafc;
-            font-family: 'Cormorant Garamond', Georgia, serif;
-            font-size: 24px;
-          "
-        >
-          Verify Credentials
-        </h3>
-        <p
-          id="bioSetupDesc"
-          style="
-            font-size: 12.5px;
-            color: #94a3b8;
-            text-align: center;
-            margin-bottom: 16px;
-          "
-        >
-          Enter your username and password to continue.
-        </p>
-        <div class="input-group">
-          <input
-            type="text"
-            id="rfUsername"
-            placeholder="Username"
-            autocomplete="off"
-          />
-        </div>
-        <div class="input-group">
-          <input
-            type="password"
-            id="rfPassword"
-            placeholder="Password"
-            autocomplete="off"
-          />
-        </div>
-        <button
-          type="button"
-          onclick="verifyAndStartBiometricSetup()"
-          style="background-color: #0284c7"
-        >
-          Continue
-        </button>
-        <button
-          type="button"
-          onclick="closeResetFaceModal()"
-          style="background-color: #64748b; margin-top: 8px"
-        >
-          Cancel
-        </button>
-        <div id="rfMessage" class="message"></div>
-      </div>
-    </div>
-
-    <!-- Camera Verification Modal (Single Stream - No MediaPipe) -->
-    <div
-      id="tsUniversalFaceModal"
-      style="
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.85);
-        z-index: 10002;
-        justify-content: center;
-        align-items: center;
-      "
-    >
-      <div
-        style="
-          background: white;
-          padding: 20px;
-          border-radius: 12px;
-          text-align: center;
-          width: 90%;
-          max-width: 360px;
-          box-sizing: border-box;
-        "
-      >
-        <h3 id="tsFaceModalTitle" style="margin-top: 0; color: #0f172a">
-          Face Verification
-        </h3>
-        <h4
-          id="tsUniversalInstruction"
-          style="
-            margin-top: 5px;
-            margin-bottom: 15px;
-            font-weight: bold;
-            color: #0284c7;
-            min-height: 20px;
-          "
-        >
-          Initializing Camera...
-        </h4>
-        <video
-          id="tsUniversalVideo"
-          width="320"
-          height="240"
-          autoplay
-          muted
-          playsinline
-          style="
-            border-radius: 8px;
-            transform: scaleX(-1);
-            max-width: 100%;
-            background: #000;
-          "
-        ></video>
-        <canvas
-          id="tsUniversalCanvas"
-          width="320"
-          height="240"
-          style="display: none"
-        ></canvas>
-        <div style="margin-top: 15px">
-          <button
-            type="button"
-            onclick="closeUniversalFace()"
-            style="
-              background: #dc2626;
-              color: white;
-              padding: 8px 16px;
-              width: auto;
-              margin-top: 0;
-            "
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <script>
-      // 🟢 Base64URL Helpers for WebAuthn (Windows Hello / Mobile Face ID)
-      function base64urlToBuffer(base64url) {
-        const padding = "=".repeat((4 - (base64url.length % 4)) % 4);
-        const base64 = (base64url + padding)
-          .replace(/-/g, "+")
-          .replace(/_/g, "/");
-        const rawData = atob(base64);
-        const outputArray = new Uint8Array(rawData.length);
-        for (let i = 0; i < rawData.length; ++i) {
-          outputArray[i] = rawData.charCodeAt(i);
-        }
-        return outputArray.buffer;
-      }
-
-      function bufferToBase64url(buffer) {
-        const bytes = new Uint8Array(buffer);
-        let binary = "";
-        for (let i = 0; i < bytes.byteLength; i++) {
-          binary += String.fromCharCode(bytes[i]);
-        }
-        return btoa(binary)
-          .replace(/\+/g, "-")
-          .replace(/\//g, "_")
-          .replace(/=+$/, "");
-      }
-
-      // 🟢 GET INTENDED REDIRECT URL
-      const urlParams = new URLSearchParams(window.location.search);
-      let redirectUrl = urlParams.get("redirect");
-      if (
-        !redirectUrl &&
-        document.referrer &&
-        !document.referrer.includes("index.html")
-      ) {
-        redirectUrl = document.referrer;
-      }
-      if (!redirectUrl) {
-        redirectUrl = "Timesheet.html";
-      }
-
-      function checkAuthAndRedirect() {
-        if (
-          localStorage.getItem("timesheetToken") &&
-          localStorage.getItem("timesheetUser")
-        ) {
-          window.location.replace(redirectUrl);
-        }
-      }
-
-      window.addEventListener("pageshow", checkAuthAndRedirect);
-      window.addEventListener("DOMContentLoaded", () => {
-        checkAuthAndRedirect();
-        const handleEnter = (e) => {
-          if (e.key === "Enter") login();
-        };
-        document
-          .getElementById("logUsername")
-          .addEventListener("keydown", handleEnter);
-        document
-          .getElementById("logPassword")
-          .addEventListener("keydown", handleEnter);
-      });
-
-      function switchSection(id) {
-        document.querySelectorAll(".section").forEach((sec) => {
-          sec.classList.remove("active-section");
-        });
-        setTimeout(() => {
-          document.getElementById(id).classList.add("active-section");
-        }, 50);
-        document
-          .querySelectorAll(".message")
-          .forEach((msg) => (msg.innerText = ""));
-        document
-          .querySelectorAll(".loader")
-          .forEach((ldr) => (ldr.style.display = "none"));
-      }
-
-      // ==========================================
-      // 🛡️ WINDOWS HELLO / DEVICE FACE ID LOGIN
-      // ==========================================
-      async function loginWithWindowsHello() {
-        const msgDiv = document.getElementById("logMessage");
-        const loader = document.getElementById("logLoader");
-
-        if (!window.PublicKeyCredential || !window.isSecureContext) {
-          msgDiv.innerText =
-            "Windows Hello requires HTTPS (e.g. https://fefei.tail129892.ts.net). Use Camera 📸 or Password on HTTP.";
-          msgDiv.style.color = "#dc3545";
-          return;
-        }
-
-        const username = document.getElementById("logUsername").value.trim();
-        msgDiv.innerText = "Waiting for Windows Hello / Device Biometric...";
-        msgDiv.style.color = "#0284c7";
-        loader.style.display = "block";
-
-        try {
-          const optRes = await fetch("/timesheet/webauthn/login-options", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username }),
-          });
-          const optData = await optRes.json();
-          if (!optData.success) {
-            loader.style.display = "none";
-            msgDiv.innerText =
-              optData.message || "Failed to initialize biometric.";
-            msgDiv.style.color = "#dc3545";
-            return;
-          }
-
-          const options = optData.options;
-          const originalChallenge = options.challenge;
-          options.challenge = base64urlToBuffer(options.challenge);
-          if (Array.isArray(options.allowCredentials)) {
-            options.allowCredentials = options.allowCredentials.map((c) => ({
-              ...c,
-              id: base64urlToBuffer(c.id),
-            }));
-          }
-
-          const assertion = await navigator.credentials.get({
-            publicKey: options,
-          });
-
-          const credentialPayload = {
-            id: assertion.id,
-            rawId: bufferToBase64url(assertion.rawId),
-            type: assertion.type,
-            response: {
-              authenticatorData: bufferToBase64url(
-                assertion.response.authenticatorData,
-              ),
-              clientDataJSON: bufferToBase64url(
-                assertion.response.clientDataJSON,
-              ),
-              signature: bufferToBase64url(assertion.response.signature),
-              userHandle: assertion.response.userHandle
-                ? bufferToBase64url(assertion.response.userHandle)
-                : null,
-            },
-          };
-
-          const verRes = await fetch("/timesheet/webauthn/login-verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              credential: credentialPayload,
-              challenge: originalChallenge,
-            }),
-          });
-          const verData = await verRes.json();
-          loader.style.display = "none";
-
-          if (verData.success) {
-            localStorage.setItem("timesheetToken", verData.token);
-            localStorage.setItem("timesheetUser", JSON.stringify(verData.user));
-            window.location.replace(redirectUrl);
-          } else {
-            msgDiv.innerText = verData.message || "Biometric login failed.";
-            msgDiv.style.color = "#dc3545";
-          }
-        } catch (err) {
-          loader.style.display = "none";
-          msgDiv.innerText =
-            err.name === "NotAllowedError"
-              ? "Biometric prompt cancelled or timed out."
-              : "Windows Hello Error: " + err.message;
-          msgDiv.style.color = "#dc3545";
-        }
-      }
-
-      // ==========================================
-      // 📸 DIRECT CAMERA FACE CAPTURE (NO MEDIAPIPE)
-      // ==========================================
-      let registeredFaceDescriptor = null;
-      let activeFaceAction = null;
-      let bioSetupMode = "webauthn"; // 'webauthn' | 'camera'
-      let rfTempCreds = null;
-      let tsCamStream = null;
-      let tsCaptureTimer = null;
-      let tsLivenessPassed = false;
-      let isTsProcessing = false;
-
-      function openBiometricSetupModal(mode) {
-        bioSetupMode = mode;
-        document.getElementById("rfUsername").value = "";
-        document.getElementById("rfPassword").value = "";
-        document.getElementById("rfMessage").innerText = "";
-        document.getElementById("bioSetupTitle").innerText =
-          mode === "webauthn"
-            ? "Setup Windows Hello / Face ID"
-            : "Reset Camera Face ID";
-        document.getElementById("bioSetupDesc").innerText =
-          mode === "webauthn"
-            ? "Verify your password to link this device's Windows Hello / Face ID."
-            : "Verify your password to re-register Camera Face ID.";
-        document.getElementById("resetFaceVerifyModal").style.display = "flex";
-      }
-
-      function closeResetFaceModal() {
-        document.getElementById("resetFaceVerifyModal").style.display = "none";
-        rfTempCreds = null;
-      }
-
-      async function verifyAndStartBiometricSetup() {
-        const u = document.getElementById("rfUsername").value.trim();
-        const p = document.getElementById("rfPassword").value;
-        const msg = document.getElementById("rfMessage");
-        if (!u || !p) {
-          msg.innerText = "Enter both username and password.";
-          msg.style.color = "#dc3545";
-          return;
-        }
-
-        if (bioSetupMode === "webauthn") {
-          if (!window.PublicKeyCredential || !window.isSecureContext) {
-            msg.innerText =
-              "Open via HTTPS (fefei.tail129892.ts.net) to register Windows Hello.";
-            msg.style.color = "#dc3545";
-            return;
-          }
-          msg.innerText = "Starting Windows Hello...";
-          msg.style.color = "#0284c7";
-          try {
-            const optRes = await fetch("/timesheet/webauthn/register-options", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ username: u, password: p }),
-            });
-            const optData = await optRes.json();
-            if (!optData.success) {
-              msg.innerText = optData.message || "Invalid credentials.";
-              msg.style.color = "#dc3545";
-              return;
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Timesheet - Secure Login</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                --gold: #d4af37;
+                --gold-soft: rgba(212, 175, 55, 0.14);
+                --card-border: rgba(212, 175, 55, 0.28);
+                --input-bg: rgba(7, 11, 20, 0.72);
+                --input-border: rgba(148, 163, 184, 0.22);
+                --text: #f8fafc;
+                --muted: #94a3b8;
+                --divider: rgba(212, 175, 55, 0.22);
             }
-
-            const options = optData.options;
-            options.challenge = base64urlToBuffer(options.challenge);
-            options.user.id = base64urlToBuffer(options.user.id);
-            if (Array.isArray(options.excludeCredentials)) {
-              options.excludeCredentials = options.excludeCredentials.map(
-                (c) => ({
-                  ...c,
-                  id: base64urlToBuffer(c.id),
-                }),
-              );
+            * {
+                box-sizing: border-box;
             }
-
-            const cred = await navigator.credentials.create({
-              publicKey: options,
-            });
-
-            const credentialPayload = {
-              id: cred.id,
-              rawId: bufferToBase64url(cred.rawId),
-              type: cred.type,
-              response: {
-                attestationObject: bufferToBase64url(
-                  cred.response.attestationObject,
-                ),
-                clientDataJSON: bufferToBase64url(cred.response.clientDataJSON),
-                transports: cred.response.getTransports
-                  ? cred.response.getTransports()
-                  : ["internal"],
-              },
-            };
-
-            const verRes = await fetch("/timesheet/webauthn/register-verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                userId: optData.userId,
-                credential: credentialPayload,
-              }),
-            });
-            const verData = await verRes.json();
-            if (verData.success) {
-              closeResetFaceModal();
-              switchSection("loginSection");
-              const logMsg = document.getElementById("logMessage");
-              logMsg.innerText =
-                "✓ Windows Hello registered! Click 🛡️ to login.";
-              logMsg.style.color = "#10b981";
-            } else {
-              msg.innerText = verData.message || "Failed to save biometric.";
-              msg.style.color = "#dc3545";
+            body {
+                font-family: 'Inter', system-ui, sans-serif;
+                background:
+                    radial-gradient(circle at 18% 18%, rgba(212, 175, 55, 0.12) 0%, transparent 42%),
+                    radial-gradient(circle at 82% 85%, rgba(30, 58, 138, 0.28) 0%, transparent 48%),
+                    linear-gradient(145deg, #050811 0%, #0b1220 55%, #070b14 100%);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                min-height: 100vh;
+                margin: 0;
+                padding: 20px;
+                color: var(--text);
             }
-          } catch (err) {
-            msg.innerText =
-              err.name === "NotAllowedError"
-                ? "Windows Hello setup cancelled."
-                : "Error: " + err.message;
-            msg.style.color = "#dc3545";
-          }
-          return;
-        }
-
-        // Camera Face Reset Flow
-        msg.innerText = "Verifying...";
-        msg.style.color = "#0284c7";
-        try {
-          const res = await fetch("/timesheet/verify-credentials", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: u, password: p }),
-          });
-          const data = await res.json();
-
-          if (data.success) {
-            rfTempCreds = { username: u, password: p };
-            document.getElementById("resetFaceVerifyModal").style.display =
-              "none";
-            startTsFaceAuth("reset");
-          } else {
-            msg.innerText = data.message || "Invalid credentials.";
-            msg.style.color = "#dc3545";
-          }
-        } catch (e) {
-          msg.innerText = "Error connecting to server.";
-          msg.style.color = "#dc3545";
-        }
-      }
-
-      async function startTsFaceAuth(action) {
-        activeFaceAction = action;
-        const modal = document.getElementById("tsUniversalFaceModal");
-        const video = document.getElementById("tsUniversalVideo");
-        const instruction = document.getElementById("tsUniversalInstruction");
-        const title = document.getElementById("tsFaceModalTitle");
-
-        title.innerText =
-          action === "login"
-            ? "Face Login"
-            : action === "register"
-              ? "Register Face ID"
-              : "Reset Face ID";
-        modal.style.display = "flex";
-        tsLivenessPassed = false;
-        isTsProcessing = false;
-        instruction.innerText = "Opening Camera...";
-        instruction.style.color = "#0284c7";
-
-        try {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            throw new Error(
-              "Camera API blocked on insecure HTTP. Use HTTPS or enable insecure origin flag.",
-            );
-          }
-
-          if (tsCamStream) {
-            tsCamStream.getTracks().forEach((t) => t.stop());
-            tsCamStream = null;
-          }
-
-          tsCamStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              width: { ideal: 320 },
-              height: { ideal: 240 },
-              facingMode: "user",
-            },
-            audio: false,
-          });
-          video.srcObject = tsCamStream;
-          await video.play();
-
-          instruction.innerText =
-            "Scanning face... Look straight at the camera";
-          instruction.style.color = "#10b981";
-
-          if (tsCaptureTimer) clearTimeout(tsCaptureTimer);
-          tsCaptureTimer = setTimeout(async () => {
-            if (!tsCamStream || tsLivenessPassed || isTsProcessing) return;
-            tsLivenessPassed = true;
-            instruction.innerText = "Face Captured! Verifying...";
-            await handleTsFaceCapture(video);
-          }, 700);
-        } catch (err) {
-          closeUniversalFace();
-          const msgDiv = document.getElementById("logMessage");
-          msgDiv.innerText =
-            "Camera Error: " + (err.message || "Access denied or busy.");
-          msgDiv.style.color = "#dc3545";
-        }
-      }
-
-      async function handleTsFaceCapture(frame) {
-        isTsProcessing = true;
-        const canvas = document.getElementById("tsUniversalCanvas");
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
-        const imageData = canvas.toDataURL("image/jpeg");
-
-        if (activeFaceAction === "login") {
-          try {
-            const res = await fetch("/py/timesheet-face-login", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                image: imageData,
-                face_trust_token: localStorage.getItem(
-                  "timesheet_face_trust_token",
-                ),
-              }),
-            });
-            const data = await res.json();
-            closeUniversalFace();
-            if (data.success) {
-              localStorage.setItem("timesheetToken", data.token);
-              localStorage.setItem("timesheetUser", JSON.stringify(data.user));
-              window.location.replace(redirectUrl);
-            } else {
-              const msgDiv = document.getElementById("logMessage");
-              msgDiv.innerText = data.message || "Face recognition failed.";
-              msgDiv.style.color = "#dc3545";
+            .container {
+                position: relative;
+                background: rgba(15, 23, 42, 0.78);
+                padding: 28px 30px 26px;
+                border-radius: 20px;
+                border: 1px solid var(--card-border);
+                box-shadow:
+                    0 28px 70px rgba(0, 0, 0, 0.62),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+                width: 100%;
+                max-width: 420px;
+                backdrop-filter: blur(22px);
+                -webkit-backdrop-filter: blur(22px);
+                transition: all 0.3s ease-in-out;
+                overflow: hidden;
             }
-          } catch (e) {
-            closeUniversalFace();
-            const msgDiv = document.getElementById("logMessage");
-            msgDiv.innerText = "Error connecting to server.";
-            msgDiv.style.color = "#dc3545";
-          }
-        } else if (
-          activeFaceAction === "register" ||
-          activeFaceAction === "reset"
-        ) {
-          try {
-            const res = await fetch("/py/face-encode", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ image: imageData }),
-            });
-            const data = await res.json();
-            closeUniversalFace();
-
-            if (!data.success || !data.descriptor) {
-              alert(data.message || "Failed to encode face. Please retry.");
-              return;
+            .container::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, transparent 0%, var(--gold) 50%, transparent 100%);
             }
-
-            if (activeFaceAction === "register") {
-              registeredFaceDescriptor = data.descriptor;
-              document.getElementById("regFaceBtn").style.backgroundColor =
-                "#10b981";
-              document.getElementById("regFaceBtn").innerText =
-                "✓ Face ID Captured";
-              document.getElementById("regFaceStatus").style.display = "block";
-            } else if (activeFaceAction === "reset") {
-              const resetRes = await fetch("/timesheet/reset-face-data", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  username: rfTempCreds.username,
-                  password: rfTempCreds.password,
-                  faceDescriptor: data.descriptor,
-                }),
-              });
-              const resetData = await resetRes.json();
-              alert(resetData.message);
-              if (resetData.success) {
-                if (resetData.faceTrustToken) {
-                  localStorage.setItem(
-                    "timesheet_face_trust_token",
-                    resetData.faceTrustToken,
-                  );
-                  const tsFaceBtn = document.querySelector(
-                    "button[onclick=\"startTsFaceAuth('login')\"]",
-                  );
-                  if (tsFaceBtn) tsFaceBtn.style.display = "inline-block";
+            .brand-header {
+                text-align: center;
+                margin-bottom: 16px;
+            }
+            .brand-crest {
+                width: 48px;
+                height: 48px;
+                margin: 0 auto 12px;
+                border-radius: 14px;
+                background: var(--gold-soft);
+                border: 1px solid var(--card-border);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: var(--gold);
+                box-shadow: 0 8px 20px rgba(212, 175, 55, 0.12);
+            }
+            h2 {
+                text-align: center;
+                color: var(--text);
+                margin: 0 0 4px;
+                font-family: 'Cormorant Garamond', Georgia, serif;
+                font-size: 27px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                line-height: 1.15;
+            }
+            .sub-title {
+                text-align: center;
+                margin: 0;
+                font-size: 12.5px;
+                color: var(--muted);
+                letter-spacing: 0.02em;
+            }
+            .divider-line {
+                height: 1px;
+                background: linear-gradient(90deg, transparent 0%, var(--divider) 50%, transparent 100%);
+                margin: 16px 0 20px;
+            }
+            .input-group {
+                margin-bottom: 14px;
+            }
+            input {
+                width: 100%;
+                padding: 11px 14px;
+                border: 1px solid var(--input-border);
+                border-radius: 10px;
+                background: var(--input-bg);
+                color: var(--text);
+                font-size: 13.5px;
+                font-family: 'Inter', sans-serif;
+                transition:
+                    border-color 0.2s ease,
+                    box-shadow 0.2s ease;
+            }
+            input::placeholder {
+                color: #64748b;
+            }
+            input:focus {
+                outline: none;
+                border-color: var(--gold);
+                box-shadow: 0 0 0 3px var(--gold-soft);
+            }
+            button {
+                width: 100%;
+                padding: 12px;
+                background: linear-gradient(135deg, #e5c158 0%, #c6972b 100%);
+                color: #0b1120;
+                border: none;
+                border-radius: 10px;
+                cursor: pointer;
+                font-size: 13.5px;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                margin-top: 10px;
+                box-shadow: 0 10px 24px rgba(212, 175, 55, 0.22);
+                transition:
+                    transform 0.15s ease,
+                    box-shadow 0.2s ease,
+                    filter 0.2s ease;
+            }
+            button:hover {
+                filter: brightness(1.06);
+                transform: translateY(-1px);
+                box-shadow: 0 14px 28px rgba(212, 175, 55, 0.3);
+            }
+            button:active {
+                transform: translateY(0);
+            }
+            .bio-btn {
+                width: auto;
+                padding: 11px 13px;
+                margin-top: 0;
+                font-size: 17px;
+                background: rgba(15, 23, 42, 0.9);
+                color: var(--gold);
+                border: 1px solid var(--card-border);
+                box-shadow: none;
+                text-transform: none;
+                letter-spacing: 0;
+            }
+            .bio-btn:hover {
+                background: var(--gold-soft);
+                border-color: var(--gold);
+                box-shadow: 0 6px 16px rgba(212, 175, 55, 0.18);
+            }
+            .toggle-link {
+                text-align: center;
+                margin-top: 14px;
+                color: var(--gold);
+                cursor: pointer;
+                font-size: 12.5px;
+                font-weight: 500;
+                transition: opacity 0.2s ease;
+            }
+            .toggle-link:hover {
+                opacity: 0.85;
+                text-decoration: underline;
+            }
+            .card-footer {
+                margin-top: 18px;
+                padding-top: 12px;
+                border-top: 1px solid var(--divider);
+                text-align: center;
+                font-size: 11px;
+                color: var(--muted);
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+            .section {
+                display: none;
+                opacity: 0;
+                transition: opacity 0.4s ease-in-out;
+            }
+            .active-section {
+                display: block;
+                opacity: 1;
+            }
+            .message {
+                text-align: center;
+                margin-top: 14px;
+                font-size: 13px;
+                font-weight: 500;
+                min-height: 20px;
+            }
+            .loader {
+                display: none;
+                border: 3px solid rgba(255, 255, 255, 0.12);
+                border-top: 3px solid var(--gold);
+                border-radius: 50%;
+                width: 20px;
+                height: 20px;
+                animation: spin 1s linear infinite;
+                margin: 0 auto;
+            }
+            @keyframes spin {
+                0% {
+                    transform: rotate(0deg);
                 }
-                switchSection("loginSection");
-              }
+                100% {
+                    transform: rotate(360deg);
+                }
             }
-          } catch (e) {
-            closeUniversalFace();
-            alert("Error processing face descriptor.");
-          }
-        }
-      }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div id="loginSection" class="section active-section">
+                <div class="brand-header">
+                    <div class="brand-crest">
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <circle cx="12" cy="12" r="9" />
+                            <polyline points="12 7 12 12 15.5 14" />
+                        </svg>
+                    </div>
+                    <h2>Timesheet Portal</h2>
+                    <p class="sub-title">Sign in to manage Timesheet records</p>
+                </div>
+                <div class="divider-line"></div>
+                <div class="input-group">
+                    <input type="text" id="logUsername" placeholder="Username" autocomplete="username" />
+                </div>
+                <div class="input-group">
+                    <input type="password" id="logPassword" placeholder="Password" autocomplete="current-password" />
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px">
+                    <button onclick="login()" style="flex: 1; margin-top: 0">Sign In</button>
+                    <button
+                        type="button"
+                        class="bio-btn"
+                        onclick="loginWithWindowsHello()"
+                        title="Windows Hello / Face ID / Fingerprint"
+                    >
+                        🛡️
+                    </button>
+                    <button
+                        type="button"
+                        class="bio-btn"
+                        onclick="startTsFaceAuth('login')"
+                        title="Camera Face Login (Works on Local HTTP too)"
+                    >
+                        📸
+                    </button>
+                </div>
+                <div class="toggle-link" onclick="switchSection('registerSection')">Need an account? Register</div>
+                <div class="toggle-link" onclick="switchSection('forgotSection')">
+                    Forgot Password / Biometric Setup?
+                </div>
+                <div id="logLoader" class="loader" style="margin-top: 15px"></div>
+                <div id="logMessage" class="message"></div>
+            </div>
 
-      function closeUniversalFace() {
-        document.getElementById("tsUniversalFaceModal").style.display = "none";
-        isTsProcessing = false;
-        tsLivenessPassed = false;
-        if (tsCaptureTimer) {
-          clearTimeout(tsCaptureTimer);
-          tsCaptureTimer = null;
-        }
-        if (tsCamStream) {
-          tsCamStream.getTracks().forEach((t) => t.stop());
-          tsCamStream = null;
-        }
-      }
+            <div id="registerSection" class="section">
+                <h2>Register Account</h2>
+                <div class="input-group">
+                    <input type="text" id="regUsername" placeholder="Username" autocomplete="off" />
+                </div>
+                <div class="input-group">
+                    <input type="email" id="regEmail" placeholder="Email Address" autocomplete="off" />
+                </div>
+                <div class="input-group">
+                    <input type="password" id="regPassword" placeholder="Password" autocomplete="off" />
+                </div>
+                <div style="margin-bottom: 12px">
+                    <button
+                        type="button"
+                        id="regFaceBtn"
+                        onclick="startTsFaceAuth('register')"
+                        style="background-color: #4b5563; font-size: 14px; padding: 10px; margin-top: 0"
+                    >
+                        📸 Scan Camera Face ID (Optional)
+                    </button>
+                    <div
+                        id="regFaceStatus"
+                        style="font-size: 12px; color: #10b981; margin-top: 5px; text-align: center; display: none"
+                    >
+                        ✓ Face captured successfully
+                    </div>
+                </div>
+                <button onclick="register()">Create Account</button>
+                <div class="toggle-link" onclick="switchSection('loginSection')">Back to Login</div>
+                <div id="regLoader" class="loader" style="margin-top: 15px"></div>
+                <div id="regMessage" class="message"></div>
+            </div>
 
-      let loginAttempts = 0;
-      let lockoutTime = 0;
+            <div id="forgotSection" class="section">
+                <h2>Account & Biometrics</h2>
+                <div class="input-group">
+                    <input type="email" id="forgotEmail" placeholder="Enter Registered Email" />
+                </div>
+                <button onclick="requestOTP()" id="otpBtn">Request Password OTP</button>
 
-      async function login() {
-        const msgDiv = document.getElementById("logMessage");
-        if (Date.now() < lockoutTime) {
-          const remaining = Math.ceil((lockoutTime - Date.now()) / 1000);
-          msgDiv.innerText = `Too many failed attempts. Please wait ${remaining} seconds.`;
-          msgDiv.style.color = "#dc3545";
-          return;
-        }
+                <div id="otpFields" style="display: none; margin-top: 15px">
+                    <div class="input-group">
+                        <input type="text" id="forgotOtp" placeholder="Enter OTP" />
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="forgotNewPassword" placeholder="New Password" />
+                    </div>
+                    <button onclick="resetPassword()">Confirm New Password</button>
+                </div>
 
-        const u = document.getElementById("logUsername").value;
-        const p = document.getElementById("logPassword").value;
-        const loader = document.getElementById("logLoader");
+                <div
+                    class="toggle-link"
+                    onclick="openBiometricSetupModal('webauthn')"
+                    style="color: #0284c7; margin-top: 18px; font-weight: 600"
+                >
+                    🛡️ Register Windows Hello / Device Face ID
+                </div>
+                <div
+                    class="toggle-link"
+                    onclick="openBiometricSetupModal('camera')"
+                    style="color: #10b981; margin-top: 10px"
+                >
+                    📸 Reset / Update Camera Face Data
+                </div>
+                <div class="toggle-link" onclick="switchSection('loginSection')">Back to Login</div>
+                <div id="forgotLoader" class="loader" style="margin-top: 15px"></div>
+                <div id="forgotMessage" class="message"></div>
+            </div>
+            <div class="card-footer">Authorized Personnel Only</div>
+        </div>
 
-        if (!u || !p) {
-          msgDiv.innerText = "Please enter both username and password.";
-          msgDiv.style.color = "#dc3545";
-          return;
-        }
+        <!-- Credentials Modal for Biometric Setup / Reset -->
+        <div
+            id="resetFaceVerifyModal"
+            style="
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.85);
+                z-index: 10001;
+                justify-content: center;
+                align-items: center;
+                backdrop-filter: blur(5px);
+            "
+        >
+            <div
+                style="
+                    background: rgba(15, 23, 42, 0.95);
+                    border: 1px solid rgba(212, 175, 55, 0.35);
+                    padding: 26px;
+                    border-radius: 18px;
+                    width: 90%;
+                    max-width: 370px;
+                    box-sizing: border-box;
+                    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+                "
+            >
+                <h3
+                    id="bioSetupTitle"
+                    style="
+                        margin-top: 0;
+                        text-align: center;
+                        color: #f8fafc;
+                        font-family: 'Cormorant Garamond', Georgia, serif;
+                        font-size: 24px;
+                    "
+                >
+                    Verify Credentials
+                </h3>
+                <p id="bioSetupDesc" style="font-size: 12.5px; color: #94a3b8; text-align: center; margin-bottom: 16px">
+                    Enter your username and password to continue.
+                </p>
+                <div class="input-group">
+                    <input type="text" id="rfUsername" placeholder="Username" autocomplete="off" />
+                </div>
+                <div class="input-group">
+                    <input type="password" id="rfPassword" placeholder="Password" autocomplete="off" />
+                </div>
+                <button type="button" onclick="verifyAndStartBiometricSetup()" style="background-color: #0284c7">
+                    Continue
+                </button>
+                <button
+                    type="button"
+                    onclick="closeResetFaceModal()"
+                    style="background-color: #64748b; margin-top: 8px"
+                >
+                    Cancel
+                </button>
+                <div id="rfMessage" class="message"></div>
+            </div>
+        </div>
 
-        msgDiv.innerText = "";
-        loader.style.display = "block";
+        <!-- Camera Verification Modal (Single Stream - No MediaPipe) -->
+        <div
+            id="tsUniversalFaceModal"
+            style="
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.85);
+                z-index: 10002;
+                justify-content: center;
+                align-items: center;
+            "
+        >
+            <div
+                style="
+                    background: white;
+                    padding: 20px;
+                    border-radius: 12px;
+                    text-align: center;
+                    width: 90%;
+                    max-width: 360px;
+                    box-sizing: border-box;
+                "
+            >
+                <h3 id="tsFaceModalTitle" style="margin-top: 0; color: #0f172a">Face Verification</h3>
+                <h4
+                    id="tsUniversalInstruction"
+                    style="margin-top: 5px; margin-bottom: 15px; font-weight: bold; color: #0284c7; min-height: 20px"
+                >
+                    Initializing Camera...
+                </h4>
+                <video
+                    id="tsUniversalVideo"
+                    width="320"
+                    height="240"
+                    autoplay
+                    muted
+                    playsinline
+                    style="border-radius: 8px; transform: scaleX(-1); max-width: 100%; background: #000"
+                ></video>
+                <canvas id="tsUniversalCanvas" width="320" height="240" style="display: none"></canvas>
+                <div style="margin-top: 15px">
+                    <button
+                        type="button"
+                        onclick="closeUniversalFace()"
+                        style="background: #dc2626; color: white; padding: 8px 16px; width: auto; margin-top: 0"
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
 
-        try {
-          const res = await fetch("/timesheet/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: u, password: p }),
-          });
-          const data = await res.json();
-          loader.style.display = "none";
-
-          if (data.success) {
-            loginAttempts = 0;
-            localStorage.setItem("timesheetToken", data.token);
-            localStorage.setItem("timesheetUser", JSON.stringify(data.user));
-            window.location.replace(redirectUrl);
-          } else {
-            loginAttempts++;
-            if (loginAttempts >= 5) {
-              lockoutTime = Date.now() + 30000;
-              msgDiv.innerText =
-                "Security Alert: Too many failed attempts. Locked for 30 seconds.";
-            } else {
-              msgDiv.innerText = data.message;
+        <script>
+            // 🟢 Base64URL Helpers for WebAuthn (Windows Hello / Mobile Face ID)
+            function base64urlToBuffer(base64url) {
+                const padding = '='.repeat((4 - (base64url.length % 4)) % 4);
+                const base64 = (base64url + padding).replace(/-/g, '+').replace(/_/g, '/');
+                const rawData = atob(base64);
+                const outputArray = new Uint8Array(rawData.length);
+                for (let i = 0; i < rawData.length; ++i) {
+                    outputArray[i] = rawData.charCodeAt(i);
+                }
+                return outputArray.buffer;
             }
-            msgDiv.style.color = "#dc3545";
-          }
-        } catch (e) {
-          loader.style.display = "none";
-          msgDiv.innerText = "Error connecting to server.";
-          msgDiv.style.color = "#dc3545";
-        }
-      }
 
-      async function register() {
-        const u = document.getElementById("regUsername").value;
-        const e = document.getElementById("regEmail").value;
-        const p = document.getElementById("regPassword").value;
-        const msgDiv = document.getElementById("regMessage");
-        const loader = document.getElementById("regLoader");
+            function bufferToBase64url(buffer) {
+                const bytes = new Uint8Array(buffer);
+                let binary = '';
+                for (let i = 0; i < bytes.byteLength; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
 
-        if (!u || !e || !p) {
-          msgDiv.innerText = "All fields are required.";
-          msgDiv.style.color = "#dc3545";
-          return;
-        }
+            // 🟢 GET INTENDED REDIRECT URL
+            const urlParams = new URLSearchParams(window.location.search);
+            let redirectUrl = urlParams.get('redirect');
+            if (!redirectUrl && document.referrer && !document.referrer.includes('index.html')) {
+                redirectUrl = document.referrer;
+            }
+            if (!redirectUrl) {
+                redirectUrl = 'Timesheet.html';
+            }
 
-        msgDiv.innerText = "";
-        loader.style.display = "block";
+            function checkAuthAndRedirect() {
+                if (localStorage.getItem('timesheetToken') && localStorage.getItem('timesheetUser')) {
+                    window.location.replace(redirectUrl);
+                }
+            }
 
-        try {
-          const res = await fetch("/timesheet/register", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              username: u,
-              email: e,
-              password: p,
-              faceDescriptor: registeredFaceDescriptor,
-            }),
-          });
-          const data = await res.json();
-          loader.style.display = "none";
+            window.addEventListener('pageshow', checkAuthAndRedirect);
+            window.addEventListener('DOMContentLoaded', () => {
+                checkAuthAndRedirect();
+                const handleEnter = (e) => {
+                    if (e.key === 'Enter') login();
+                };
+                document.getElementById('logUsername').addEventListener('keydown', handleEnter);
+                document.getElementById('logPassword').addEventListener('keydown', handleEnter);
+            });
 
-          msgDiv.innerText = data.message;
-          msgDiv.style.color = data.success ? "#28a745" : "#dc3545";
-          if (data.success) {
-            registeredFaceDescriptor = null;
-            setTimeout(() => switchSection("loginSection"), 3000);
-          }
-        } catch (err) {
-          loader.style.display = "none";
-          msgDiv.innerText = "Error connecting to server.";
-          msgDiv.style.color = "#dc3545";
-        }
-      }
+            function switchSection(id) {
+                document.querySelectorAll('.section').forEach((sec) => {
+                    sec.classList.remove('active-section');
+                });
+                setTimeout(() => {
+                    document.getElementById(id).classList.add('active-section');
+                }, 50);
+                document.querySelectorAll('.message').forEach((msg) => (msg.innerText = ''));
+                document.querySelectorAll('.loader').forEach((ldr) => (ldr.style.display = 'none'));
+            }
 
-      async function requestOTP() {
-        const e = document.getElementById("forgotEmail").value;
-        const msgDiv = document.getElementById("forgotMessage");
-        const loader = document.getElementById("forgotLoader");
+            // ==========================================
+            // 🛡️ WINDOWS HELLO / DEVICE FACE ID LOGIN
+            // ==========================================
+            async function loginWithWindowsHello() {
+                const msgDiv = document.getElementById('logMessage');
+                const loader = document.getElementById('logLoader');
 
-        if (!e) {
-          msgDiv.innerText = "Please enter your email.";
-          msgDiv.style.color = "#dc3545";
-          return;
-        }
+                if (!window.PublicKeyCredential || !window.isSecureContext) {
+                    msgDiv.innerText =
+                        'Windows Hello requires HTTPS (e.g. https://fefei.tail129892.ts.net). Use Camera 📸 or Password on HTTP.';
+                    msgDiv.style.color = '#dc3545';
+                    return;
+                }
 
-        msgDiv.innerText = "";
-        loader.style.display = "block";
+                const username = document.getElementById('logUsername').value.trim();
+                msgDiv.innerText = 'Waiting for Windows Hello / Device Biometric...';
+                msgDiv.style.color = '#0284c7';
+                loader.style.display = 'block';
 
-        try {
-          const res = await fetch("/timesheet/forgot-password/request", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: e }),
-          });
-          const data = await res.json();
-          loader.style.display = "none";
+                try {
+                    const optRes = await fetch('/timesheet/webauthn/login-options', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username }),
+                    });
+                    const optData = await optRes.json();
+                    if (!optData.success) {
+                        loader.style.display = 'none';
+                        msgDiv.innerText = optData.message || 'Failed to initialize biometric.';
+                        msgDiv.style.color = '#dc3545';
+                        return;
+                    }
 
-          msgDiv.innerText = data.message;
-          if (data.success) {
-            msgDiv.style.color = "#28a745";
-            document.getElementById("otpFields").style.display = "block";
-            document.getElementById("otpBtn").style.display = "none";
-          } else {
-            msgDiv.style.color = "#dc3545";
-          }
-        } catch (err) {
-          loader.style.display = "none";
-          msgDiv.innerText = "Error connecting to server.";
-          msgDiv.style.color = "#dc3545";
-        }
-      }
+                    const options = optData.options;
+                    const originalChallenge = options.challenge;
+                    options.challenge = base64urlToBuffer(options.challenge);
+                    if (Array.isArray(options.allowCredentials)) {
+                        options.allowCredentials = options.allowCredentials.map((c) => ({
+                            ...c,
+                            id: base64urlToBuffer(c.id),
+                        }));
+                    }
 
-      async function resetPassword() {
-        const e = document.getElementById("forgotEmail").value;
-        const o = document.getElementById("forgotOtp").value;
-        const p = document.getElementById("forgotNewPassword").value;
-        const msgDiv = document.getElementById("forgotMessage");
-        const loader = document.getElementById("forgotLoader");
+                    const assertion = await navigator.credentials.get({
+                        publicKey: options,
+                    });
 
-        if (!o || !p) {
-          msgDiv.innerText = "Please fill all fields.";
-          msgDiv.style.color = "#dc3545";
-          return;
-        }
+                    const credentialPayload = {
+                        id: assertion.id,
+                        rawId: bufferToBase64url(assertion.rawId),
+                        type: assertion.type,
+                        response: {
+                            authenticatorData: bufferToBase64url(assertion.response.authenticatorData),
+                            clientDataJSON: bufferToBase64url(assertion.response.clientDataJSON),
+                            signature: bufferToBase64url(assertion.response.signature),
+                            userHandle: assertion.response.userHandle
+                                ? bufferToBase64url(assertion.response.userHandle)
+                                : null,
+                        },
+                    };
 
-        msgDiv.innerText = "";
-        loader.style.display = "block";
+                    const verRes = await fetch('/timesheet/webauthn/login-verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            credential: credentialPayload,
+                            challenge: originalChallenge,
+                        }),
+                    });
+                    const verData = await verRes.json();
+                    loader.style.display = 'none';
 
-        try {
-          const res = await fetch("/timesheet/forgot-password/reset", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: e, otp: o, newPassword: p }),
-          });
-          const data = await res.json();
-          loader.style.display = "none";
+                    if (verData.success) {
+                        localStorage.setItem('timesheetToken', verData.token);
+                        localStorage.setItem('timesheetUser', JSON.stringify(verData.user));
+                        window.location.replace(redirectUrl);
+                    } else {
+                        msgDiv.innerText = verData.message || 'Biometric login failed.';
+                        msgDiv.style.color = '#dc3545';
+                    }
+                } catch (err) {
+                    loader.style.display = 'none';
+                    msgDiv.innerText =
+                        err.name === 'NotAllowedError'
+                            ? 'Biometric prompt cancelled or timed out.'
+                            : 'Windows Hello Error: ' + err.message;
+                    msgDiv.style.color = '#dc3545';
+                }
+            }
 
-          msgDiv.innerText = data.message;
-          msgDiv.style.color = data.success ? "#28a745" : "#dc3545";
-          if (data.success) {
-            setTimeout(() => switchSection("loginSection"), 2000);
-          }
-        } catch (err) {
-          loader.style.display = "none";
-          msgDiv.innerText = "Error connecting to server.";
-          msgDiv.style.color = "#dc3545";
-        }
-      }
+            // ==========================================
+            // 📸 DIRECT CAMERA FACE CAPTURE (NO MEDIAPIPE)
+            // ==========================================
+            let registeredFaceDescriptor = null;
+            let activeFaceAction = null;
+            let bioSetupMode = 'webauthn'; // 'webauthn' | 'camera'
+            let rfTempCreds = null;
+            let tsCamStream = null;
+            let tsCaptureTimer = null;
+            let tsLivenessPassed = false;
+            let isTsProcessing = false;
 
-      const tsFaceBtn = document.querySelector(
-        "button[onclick=\"startTsFaceAuth('login')\"]",
-      );
-      if (tsFaceBtn) {
-        tsFaceBtn.style.display = localStorage.getItem(
-          "timesheet_face_trust_token",
-        )
-          ? "inline-block"
-          : "none";
-      }
+            function openBiometricSetupModal(mode) {
+                bioSetupMode = mode;
+                document.getElementById('rfUsername').value = '';
+                document.getElementById('rfPassword').value = '';
+                document.getElementById('rfMessage').innerText = '';
+                document.getElementById('bioSetupTitle').innerText =
+                    mode === 'webauthn' ? 'Setup Windows Hello / Face ID' : 'Reset Camera Face ID';
+                document.getElementById('bioSetupDesc').innerText =
+                    mode === 'webauthn'
+                        ? "Verify your password to link this device's Windows Hello / Face ID."
+                        : 'Verify your password to re-register Camera Face ID.';
+                document.getElementById('resetFaceVerifyModal').style.display = 'flex';
+            }
 
-      (() => {
-        const hostname = window.location.hostname;
-        const isLocalNetwork =
-          hostname === "localhost" ||
-          hostname === "127.0.0.1" ||
-          hostname.startsWith("192.168.") ||
-          hostname.startsWith("10.") ||
-          /^172\.(1[6-9]|2\d|3[01])\./.test(hostname) ||
-          hostname.endsWith(".local");
+            function closeResetFaceModal() {
+                document.getElementById('resetFaceVerifyModal').style.display = 'none';
+                rfTempCreds = null;
+            }
 
-        if (
-          isLocalNetwork ||
-          !window.PublicKeyCredential ||
-          !window.isSecureContext
-        ) {
-          const helloLoginBtn = document.querySelector(
-            'button[onclick="loginWithWindowsHello()"]',
-          );
-          if (helloLoginBtn) helloLoginBtn.style.display = "none";
+            async function verifyAndStartBiometricSetup() {
+                const u = document.getElementById('rfUsername').value.trim();
+                const p = document.getElementById('rfPassword').value;
+                const msg = document.getElementById('rfMessage');
+                if (!u || !p) {
+                    msg.innerText = 'Enter both username and password.';
+                    msg.style.color = '#dc3545';
+                    return;
+                }
 
-          const helloSetupLink = document.querySelector(
-            "div[onclick=\"openBiometricSetupModal('webauthn')\"]",
-          );
-          if (helloSetupLink) helloSetupLink.style.display = "none";
-        }
-      })();
-    </script>
-  </body>
+                if (bioSetupMode === 'webauthn') {
+                    if (!window.PublicKeyCredential || !window.isSecureContext) {
+                        msg.innerText = 'Open via HTTPS (fefei.tail129892.ts.net) to register Windows Hello.';
+                        msg.style.color = '#dc3545';
+                        return;
+                    }
+                    msg.innerText = 'Starting Windows Hello...';
+                    msg.style.color = '#0284c7';
+                    try {
+                        const optRes = await fetch('/timesheet/webauthn/register-options', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ username: u, password: p }),
+                        });
+                        const optData = await optRes.json();
+                        if (!optData.success) {
+                            msg.innerText = optData.message || 'Invalid credentials.';
+                            msg.style.color = '#dc3545';
+                            return;
+                        }
+
+                        const options = optData.options;
+                        options.challenge = base64urlToBuffer(options.challenge);
+                        options.user.id = base64urlToBuffer(options.user.id);
+                        if (Array.isArray(options.excludeCredentials)) {
+                            options.excludeCredentials = options.excludeCredentials.map((c) => ({
+                                ...c,
+                                id: base64urlToBuffer(c.id),
+                            }));
+                        }
+
+                        const cred = await navigator.credentials.create({
+                            publicKey: options,
+                        });
+
+                        const credentialPayload = {
+                            id: cred.id,
+                            rawId: bufferToBase64url(cred.rawId),
+                            type: cred.type,
+                            response: {
+                                attestationObject: bufferToBase64url(cred.response.attestationObject),
+                                clientDataJSON: bufferToBase64url(cred.response.clientDataJSON),
+                                transports: cred.response.getTransports ? cred.response.getTransports() : ['internal'],
+                            },
+                        };
+
+                        const verRes = await fetch('/timesheet/webauthn/register-verify', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                userId: optData.userId,
+                                credential: credentialPayload,
+                            }),
+                        });
+                        const verData = await verRes.json();
+                        if (verData.success) {
+                            closeResetFaceModal();
+                            switchSection('loginSection');
+                            const logMsg = document.getElementById('logMessage');
+                            logMsg.innerText = '✓ Windows Hello registered! Click 🛡️ to login.';
+                            logMsg.style.color = '#10b981';
+                        } else {
+                            msg.innerText = verData.message || 'Failed to save biometric.';
+                            msg.style.color = '#dc3545';
+                        }
+                    } catch (err) {
+                        msg.innerText =
+                            err.name === 'NotAllowedError' ? 'Windows Hello setup cancelled.' : 'Error: ' + err.message;
+                        msg.style.color = '#dc3545';
+                    }
+                    return;
+                }
+
+                // Camera Face Reset Flow
+                msg.innerText = 'Verifying...';
+                msg.style.color = '#0284c7';
+                try {
+                    const res = await fetch('/timesheet/verify-credentials', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: u, password: p }),
+                    });
+                    const data = await res.json();
+
+                    if (data.success) {
+                        rfTempCreds = { username: u, password: p };
+                        document.getElementById('resetFaceVerifyModal').style.display = 'none';
+                        startTsFaceAuth('reset');
+                    } else {
+                        msg.innerText = data.message || 'Invalid credentials.';
+                        msg.style.color = '#dc3545';
+                    }
+                } catch (e) {
+                    msg.innerText = 'Error connecting to server.';
+                    msg.style.color = '#dc3545';
+                }
+            }
+
+            async function startTsFaceAuth(action) {
+                activeFaceAction = action;
+                const modal = document.getElementById('tsUniversalFaceModal');
+                const video = document.getElementById('tsUniversalVideo');
+                const instruction = document.getElementById('tsUniversalInstruction');
+                const title = document.getElementById('tsFaceModalTitle');
+
+                title.innerText =
+                    action === 'login' ? 'Face Login' : action === 'register' ? 'Register Face ID' : 'Reset Face ID';
+                modal.style.display = 'flex';
+                tsLivenessPassed = false;
+                isTsProcessing = false;
+                instruction.innerText = 'Opening Camera...';
+                instruction.style.color = '#0284c7';
+
+                try {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        throw new Error(
+                            'Camera API blocked on insecure HTTP. Use HTTPS or enable insecure origin flag.',
+                        );
+                    }
+
+                    if (tsCamStream) {
+                        tsCamStream.getTracks().forEach((t) => t.stop());
+                        tsCamStream = null;
+                    }
+
+                    tsCamStream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            width: { ideal: 320 },
+                            height: { ideal: 240 },
+                            facingMode: 'user',
+                        },
+                        audio: false,
+                    });
+                    video.srcObject = tsCamStream;
+                    await video.play();
+
+                    instruction.innerText = 'Scanning face... Look straight at the camera';
+                    instruction.style.color = '#10b981';
+
+                    if (tsCaptureTimer) clearTimeout(tsCaptureTimer);
+                    tsCaptureTimer = setTimeout(async () => {
+                        if (!tsCamStream || tsLivenessPassed || isTsProcessing) return;
+                        tsLivenessPassed = true;
+                        instruction.innerText = 'Face Captured! Verifying...';
+                        await handleTsFaceCapture(video);
+                    }, 700);
+                } catch (err) {
+                    closeUniversalFace();
+                    const msgDiv = document.getElementById('logMessage');
+                    msgDiv.innerText = 'Camera Error: ' + (err.message || 'Access denied or busy.');
+                    msgDiv.style.color = '#dc3545';
+                }
+            }
+
+            async function handleTsFaceCapture(frame) {
+                isTsProcessing = true;
+                const canvas = document.getElementById('tsUniversalCanvas');
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+                const imageData = canvas.toDataURL('image/jpeg');
+
+                if (activeFaceAction === 'login') {
+                    try {
+                        const res = await fetch('/py/timesheet-face-login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                image: imageData,
+                                face_trust_token: localStorage.getItem('timesheet_face_trust_token'),
+                            }),
+                        });
+                        const data = await res.json();
+                        closeUniversalFace();
+                        if (data.success) {
+                            localStorage.setItem('timesheetToken', data.token);
+                            localStorage.setItem('timesheetUser', JSON.stringify(data.user));
+                            window.location.replace(redirectUrl);
+                        } else {
+                            const msgDiv = document.getElementById('logMessage');
+                            msgDiv.innerText = data.message || 'Face recognition failed.';
+                            msgDiv.style.color = '#dc3545';
+                        }
+                    } catch (e) {
+                        closeUniversalFace();
+                        const msgDiv = document.getElementById('logMessage');
+                        msgDiv.innerText = 'Error connecting to server.';
+                        msgDiv.style.color = '#dc3545';
+                    }
+                } else if (activeFaceAction === 'register' || activeFaceAction === 'reset') {
+                    try {
+                        const res = await fetch('/py/face-encode', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ image: imageData }),
+                        });
+                        const data = await res.json();
+                        closeUniversalFace();
+
+                        if (!data.success || !data.descriptor) {
+                            alert(data.message || 'Failed to encode face. Please retry.');
+                            return;
+                        }
+
+                        if (activeFaceAction === 'register') {
+                            registeredFaceDescriptor = data.descriptor;
+                            document.getElementById('regFaceBtn').style.backgroundColor = '#10b981';
+                            document.getElementById('regFaceBtn').innerText = '✓ Face ID Captured';
+                            document.getElementById('regFaceStatus').style.display = 'block';
+                        } else if (activeFaceAction === 'reset') {
+                            const resetRes = await fetch('/timesheet/reset-face-data', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    username: rfTempCreds.username,
+                                    password: rfTempCreds.password,
+                                    faceDescriptor: data.descriptor,
+                                }),
+                            });
+                            const resetData = await resetRes.json();
+                            alert(resetData.message);
+                            if (resetData.success) {
+                                if (resetData.faceTrustToken) {
+                                    localStorage.setItem('timesheet_face_trust_token', resetData.faceTrustToken);
+                                    const tsFaceBtn = document.querySelector(
+                                        'button[onclick="startTsFaceAuth(\'login\')"]',
+                                    );
+                                    if (tsFaceBtn) tsFaceBtn.style.display = 'inline-block';
+                                }
+                                switchSection('loginSection');
+                            }
+                        }
+                    } catch (e) {
+                        closeUniversalFace();
+                        alert('Error processing face descriptor.');
+                    }
+                }
+            }
+
+            function closeUniversalFace() {
+                document.getElementById('tsUniversalFaceModal').style.display = 'none';
+                isTsProcessing = false;
+                tsLivenessPassed = false;
+                if (tsCaptureTimer) {
+                    clearTimeout(tsCaptureTimer);
+                    tsCaptureTimer = null;
+                }
+                if (tsCamStream) {
+                    tsCamStream.getTracks().forEach((t) => t.stop());
+                    tsCamStream = null;
+                }
+            }
+
+            let loginAttempts = 0;
+            let lockoutTime = 0;
+
+            async function login() {
+                const msgDiv = document.getElementById('logMessage');
+                if (Date.now() < lockoutTime) {
+                    const remaining = Math.ceil((lockoutTime - Date.now()) / 1000);
+                    msgDiv.innerText = `Too many failed attempts. Please wait ${remaining} seconds.`;
+                    msgDiv.style.color = '#dc3545';
+                    return;
+                }
+
+                const u = document.getElementById('logUsername').value;
+                const p = document.getElementById('logPassword').value;
+                const loader = document.getElementById('logLoader');
+
+                if (!u || !p) {
+                    msgDiv.innerText = 'Please enter both username and password.';
+                    msgDiv.style.color = '#dc3545';
+                    return;
+                }
+
+                msgDiv.innerText = '';
+                loader.style.display = 'block';
+
+                try {
+                    const res = await fetch('/timesheet/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: u, password: p }),
+                    });
+                    const data = await res.json();
+                    loader.style.display = 'none';
+
+                    if (data.success) {
+                        loginAttempts = 0;
+                        localStorage.setItem('timesheetToken', data.token);
+                        localStorage.setItem('timesheetUser', JSON.stringify(data.user));
+                        window.location.replace(redirectUrl);
+                    } else {
+                        loginAttempts++;
+                        if (loginAttempts >= 5) {
+                            lockoutTime = Date.now() + 30000;
+                            msgDiv.innerText = 'Security Alert: Too many failed attempts. Locked for 30 seconds.';
+                        } else {
+                            msgDiv.innerText = data.message;
+                        }
+                        msgDiv.style.color = '#dc3545';
+                    }
+                } catch (e) {
+                    loader.style.display = 'none';
+                    msgDiv.innerText = 'Error connecting to server.';
+                    msgDiv.style.color = '#dc3545';
+                }
+            }
+
+            async function register() {
+                const u = document.getElementById('regUsername').value;
+                const e = document.getElementById('regEmail').value;
+                const p = document.getElementById('regPassword').value;
+                const msgDiv = document.getElementById('regMessage');
+                const loader = document.getElementById('regLoader');
+
+                if (!u || !e || !p) {
+                    msgDiv.innerText = 'All fields are required.';
+                    msgDiv.style.color = '#dc3545';
+                    return;
+                }
+
+                msgDiv.innerText = '';
+                loader.style.display = 'block';
+
+                try {
+                    const res = await fetch('/timesheet/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: u,
+                            email: e,
+                            password: p,
+                            faceDescriptor: registeredFaceDescriptor,
+                        }),
+                    });
+                    const data = await res.json();
+                    loader.style.display = 'none';
+
+                    msgDiv.innerText = data.message;
+                    msgDiv.style.color = data.success ? '#28a745' : '#dc3545';
+                    if (data.success) {
+                        registeredFaceDescriptor = null;
+                        setTimeout(() => switchSection('loginSection'), 3000);
+                    }
+                } catch (err) {
+                    loader.style.display = 'none';
+                    msgDiv.innerText = 'Error connecting to server.';
+                    msgDiv.style.color = '#dc3545';
+                }
+            }
+
+            async function requestOTP() {
+                const e = document.getElementById('forgotEmail').value;
+                const msgDiv = document.getElementById('forgotMessage');
+                const loader = document.getElementById('forgotLoader');
+
+                if (!e) {
+                    msgDiv.innerText = 'Please enter your email.';
+                    msgDiv.style.color = '#dc3545';
+                    return;
+                }
+
+                msgDiv.innerText = '';
+                loader.style.display = 'block';
+
+                try {
+                    const res = await fetch('/timesheet/forgot-password/request', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: e }),
+                    });
+                    const data = await res.json();
+                    loader.style.display = 'none';
+
+                    msgDiv.innerText = data.message;
+                    if (data.success) {
+                        msgDiv.style.color = '#28a745';
+                        document.getElementById('otpFields').style.display = 'block';
+                        document.getElementById('otpBtn').style.display = 'none';
+                    } else {
+                        msgDiv.style.color = '#dc3545';
+                    }
+                } catch (err) {
+                    loader.style.display = 'none';
+                    msgDiv.innerText = 'Error connecting to server.';
+                    msgDiv.style.color = '#dc3545';
+                }
+            }
+
+            async function resetPassword() {
+                const e = document.getElementById('forgotEmail').value;
+                const o = document.getElementById('forgotOtp').value;
+                const p = document.getElementById('forgotNewPassword').value;
+                const msgDiv = document.getElementById('forgotMessage');
+                const loader = document.getElementById('forgotLoader');
+
+                if (!o || !p) {
+                    msgDiv.innerText = 'Please fill all fields.';
+                    msgDiv.style.color = '#dc3545';
+                    return;
+                }
+
+                msgDiv.innerText = '';
+                loader.style.display = 'block';
+
+                try {
+                    const res = await fetch('/timesheet/forgot-password/reset', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: e, otp: o, newPassword: p }),
+                    });
+                    const data = await res.json();
+                    loader.style.display = 'none';
+
+                    msgDiv.innerText = data.message;
+                    msgDiv.style.color = data.success ? '#28a745' : '#dc3545';
+                    if (data.success) {
+                        setTimeout(() => switchSection('loginSection'), 2000);
+                    }
+                } catch (err) {
+                    loader.style.display = 'none';
+                    msgDiv.innerText = 'Error connecting to server.';
+                    msgDiv.style.color = '#dc3545';
+                }
+            }
+
+            const tsFaceBtn = document.querySelector('button[onclick="startTsFaceAuth(\'login\')"]');
+            if (tsFaceBtn) {
+                tsFaceBtn.style.display = localStorage.getItem('timesheet_face_trust_token') ? 'inline-block' : 'none';
+            }
+
+            (() => {
+                const hostname = window.location.hostname;
+                const isLocalNetwork =
+                    hostname === 'localhost' ||
+                    hostname === '127.0.0.1' ||
+                    hostname.startsWith('192.168.') ||
+                    hostname.startsWith('10.') ||
+                    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname) ||
+                    hostname.endsWith('.local');
+
+                if (isLocalNetwork || !window.PublicKeyCredential || !window.isSecureContext) {
+                    const helloLoginBtn = document.querySelector('button[onclick="loginWithWindowsHello()"]');
+                    if (helloLoginBtn) helloLoginBtn.style.display = 'none';
+
+                    const helloSetupLink = document.querySelector(
+                        'div[onclick="openBiometricSetupModal(\'webauthn\')"]',
+                    );
+                    if (helloSetupLink) helloSetupLink.style.display = 'none';
+                }
+            })();
+        </script>
+    </body>
 </html>

@@ -1,428 +1,385 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Haka Rentals (P) Ltd - MNC</title>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Haka Rentals (P) Ltd - MNC</title>
 
-    <meta name="theme-color" content="#1e293b" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-    <style>
-      @font-face {
-        font-family: "Inter";
-        font-weight: 400;
-        font-style: normal;
-        font-display: swap;
-        src: url("/webfonts/Inter-Regular.woff2") format("woff2");
-      }
-      @font-face {
-        font-family: "Inter";
-        font-weight: 600;
-        font-style: normal;
-        font-display: swap;
-        src: url("/webfonts/Inter-SemiBold.woff2") format("woff2");
-      }
-      @font-face {
-        font-family: "Montserrat";
-        font-weight: 700;
-        font-style: normal;
-        font-display: swap;
-        src: url("/webfonts/Montserrat-Bold.woff2") format("woff2");
-      }
-
-      /* 🟢 Professional Enterprise Header Styling */
-      .pro-brand-header {
-        text-align: center;
-        padding: 28px 16px 14px;
-        margin-bottom: 6px;
-        position: relative;
-      }
-      .pro-brand-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 14px;
-        border-radius: 999px;
-        background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(56, 189, 248, 0.35);
-        color: #7dd3fc;
-        font-family: "Inter", sans-serif;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 1.8px;
-        text-transform: uppercase;
-        margin-bottom: 10px;
-      }
-      .pro-brand-badge .pulse-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #38bdf8;
-        box-shadow: 0 0 8px #38bdf8;
-      }
-      .pro-brand-header h1.pro-title {
-        margin: 0;
-        font-family: "Montserrat", sans-serif;
-        font-size: clamp(30px, 5vw, 44px);
-        font-weight: 700;
-        letter-spacing: 0.6px;
-        background: linear-gradient(180deg, #ffffff 30%, #cbd5e1 100%);
-        background-clip: text;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
-      }
-      .pro-brand-subtitle {
-        margin: 6px 0 0;
-        font-family: "Inter", sans-serif;
-        font-size: 13.5px;
-        font-weight: 400;
-        color: #94a3b8;
-        letter-spacing: 0.4px;
-      }
-      .pro-brand-divider {
-        width: 90px;
-        height: 3px;
-        margin: 14px auto 0;
-        border-radius: 99px;
-        background: linear-gradient(90deg, transparent, #38bdf8, transparent);
-      }
-    </style>
-    <link rel="stylesheet" href="style/main.css" />
-  </head>
-
-  <body>
-    <header class="pro-brand-header animate animate-title">
-      <h1 class="pro-title">Haka Rentals (P) Ltd</h1>
-      <p class="pro-brand-subtitle">
-        Equipment Fleet, Operations &amp; Financial Management Portal
-      </p>
-      <div class="pro-brand-divider"></div>
-    </header>
-
-    <main>
-      <div class="connect-wrapper"></div>
-
-      <div class="action-grid-box animate animate-actions">
-        <a href="./Master_Data_Base/index.html" class="action-card">
-          <div class="card-icon">📁</div>
-          <div class="card-content">
-            <h3>Master Data Base</h3>
-            <p>Access &amp; Manage Core Company Records.</p>
-          </div>
-        </a>
-
-        <a href="./Timesheet/db.html" class="action-card">
-          <div class="card-icon">⏱️</div>
-          <div class="card-content">
-            <h3>Timesheet D B</h3>
-            <p>View &amp; Manage Timesheet Database Records.</p>
-          </div>
-        </a>
-
-        <a href="./Timesheet/Dashboard.html" class="action-card">
-          <div class="card-icon">📅</div>
-          <div class="card-content">
-            <h3>Monthly Timesheet</h3>
-            <p>Review Consolidated Monthly Timesheet Data.</p>
-          </div>
-        </a>
-
-        <a href="./Timesheet/blank.html" class="action-card">
-          <div class="card-icon">⏳</div>
-          <div class="card-content">
-            <h3>Pending Logsheets</h3>
-            <p>Track Logsheets Awaiting Entry or Completion.</p>
-          </div>
-        </a>
-
-        <a href="./Timesheet/entry.html" class="action-card">
-          <div class="card-icon">⚡</div>
-          <div class="card-content">
-            <h3>Live Grid Entry</h3>
-            <p>Enter &amp; Update Daily Timesheet Records.</p>
-          </div>
-        </a>
-
-        <a href="./Timesheet/Timesheet.html" class="action-card">
-          <div class="card-icon">🪟</div>
-          <div class="card-content">
-            <h3>Timesheet Menu</h3>
-            <p>Access All Timesheet Tools &amp; Settings.</p>
-          </div>
-        </a>
-
-        <a href="./Timesheet/view.html" class="action-card">
-          <div class="card-icon">📋</div>
-          <div class="card-content">
-            <h3>T S Card Viewer</h3>
-            <p>Generate &amp; Print Individual or Bulk TS Cards.</p>
-          </div>
-        </a>
-
-        <a href="We1-Site-Coordinators/" class="action-card">
-          <div class="card-icon">👷‍♂️</div>
-          <div class="card-content">
-            <h3>Site Co-ordinators</h3>
-            <p>Manage Site Coordinator Activity &amp; Records.</p>
-          </div>
-        </a>
-
-        <a href="./invoice_data/report.html" class="action-card">
-          <div class="card-icon">📊</div>
-          <div class="card-content">
-            <h3>Invoice Reports</h3>
-            <p>Review Detailed Invoicing &amp; Billing Reports.</p>
-          </div>
-        </a>
-
-        <a href="./Billing/index.html" class="action-card">
-          <div class="card-icon">🤝</div>
-          <div class="card-content">
-            <h3>Vendor T S</h3>
-            <p>Process &amp; Manage Vendor Timesheet Billing.</p>
-          </div>
-        </a>
-
-        <a
-          href="./Master_Data_Base/manpower_database/index.html"
-          class="action-card"
-        >
-          <div class="card-icon">🧑‍🔧</div>
-          <div class="card-content">
-            <h3>Manpower DB</h3>
-            <p>Manage Manpower Records, Expiries &amp; Exports.</p>
-          </div>
-        </a>
-
-        <a href="Office_staff_directory/index.html" class="action-card">
-          <div class="card-icon">👥</div>
-          <div class="card-content">
-            <h3>Own Staff Directory</h3>
-            <p>Manage Employee Profiles, Logs &amp; Records.</p>
-          </div>
-        </a>
-
-        <a href="own_eq/index.html" class="action-card">
-          <div class="card-icon">🚜</div>
-          <div class="card-content">
-            <h3>Own Equipment</h3>
-            <p>Manage Fleet Tracker, Database &amp; Payroll.</p>
-          </div>
-        </a>
-
-        <a href="./Debit_Notes/" class="action-card">
-          <div class="card-icon">📉</div>
-          <div class="card-content">
-            <h3>Debit Notes Tracker</h3>
-            <p>Record &amp; Track Supplier Debit Notes.</p>
-          </div>
-        </a>
-
-        <a href="./vat_tracking/QC_Entry.html" class="action-card">
-          <div class="card-icon">📑</div>
-          <div class="card-content">
-            <h3>VAT Bills Tracker</h3>
-            <p>Record &amp; Monitor VAT Bills &amp; Amounts.</p>
-          </div>
-        </a>
-
-        <a href="Office/index.html" class="action-card">
-          <div class="card-icon">🏢</div>
-          <div class="card-content">
-            <h3>KSA Office Helper</h3>
-            <p>Manage KSA Office Fatoora, PO &amp; RFQ.</p>
-          </div>
-        </a>
-
-        <a href="./KLM/" class="action-card">
-          <div class="card-icon">🏢</div>
-          <div class="card-content">
-            <h3>KLM Office Operations</h3>
-            <p>Manage KLM Branch Operations &amp; Expenses.</p>
-          </div>
-        </a>
-
-        <a href="./Office/Tools/" class="action-card">
-          <div class="card-icon">🛠️</div>
-          <div class="card-content">
-            <h3>Office Utility Tools</h3>
-            <p>Excel Merge Tools, PDF Merge, Extractor &amp; Stamping.</p>
-          </div>
-        </a>
-
-        <a
-          href="javascript:void(0);"
-          onclick="openBackupModal()"
-          class="action-card"
-          style="cursor: pointer"
-        >
-          <div class="card-icon">💾</div>
-          <div class="card-content">
-            <h3>SQL Backup</h3>
-            <p>Create, Manage &amp; Restore Database Backups.</p>
-          </div>
-        </a>
-
-        <a
-          href="https://web.whatsapp.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="action-card"
-        >
-          <div class="card-icon" style="background: #25d366">
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              fill="#ffffff"
-              aria-hidden="true"
-            >
-              <path
-                d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.02.9 2.17.07.15.12.32.02.51-.1.19-.15.32-.29.49-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.15.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.65-.14.27.1 1.7.8 1.99.95.29.15.49.22.56.34.07.12.07.7-.17 1.38z"
-              />
-            </svg>
-          </div>
-          <div class="card-content">
-            <h3>Whats App</h3>
-            <p>Open WhatsApp Web directly in a new tab.</p>
-          </div>
-        </a>
-      </div>
-    </main>
-
-    <!-- Unregister Existing Service Workers -->
-    <script>
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker
-          .getRegistrations()
-          .then(function (registrations) {
-            for (let registration of registrations) {
-              registration.unregister();
-              console.log("Old Service Worker Unregistered successfully.");
+        <meta name="theme-color" content="#1e293b" />
+        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+        <style>
+            @font-face {
+                font-family: 'Inter';
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Inter-Regular.woff2') format('woff2');
             }
-          });
-      }
+            @font-face {
+                font-family: 'Inter';
+                font-weight: 600;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Inter-SemiBold.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Montserrat';
+                font-weight: 700;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Montserrat-Bold.woff2') format('woff2');
+            }
 
-      // Automatically switch Connect URL based on current network access
-      (function () {
-        const hostname = window.location.hostname;
-        const connectBtn = document.getElementById("connectBtn");
+            /* 🟢 Professional Enterprise Header Styling */
+            .pro-brand-header {
+                text-align: center;
+                padding: 28px 16px 14px;
+                margin-bottom: 6px;
+                position: relative;
+            }
+            .pro-brand-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 14px;
+                border-radius: 999px;
+                background: rgba(56, 189, 248, 0.12);
+                border: 1px solid rgba(56, 189, 248, 0.35);
+                color: #7dd3fc;
+                font-family: 'Inter', sans-serif;
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 1.8px;
+                text-transform: uppercase;
+                margin-bottom: 10px;
+            }
+            .pro-brand-badge .pulse-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: #38bdf8;
+                box-shadow: 0 0 8px #38bdf8;
+            }
+            .pro-brand-header h1.pro-title {
+                margin: 0;
+                font-family: 'Montserrat', sans-serif;
+                font-size: clamp(30px, 5vw, 44px);
+                font-weight: 700;
+                letter-spacing: 0.6px;
+                background: linear-gradient(180deg, #ffffff 30%, #cbd5e1 100%);
+                background-clip: text;
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+            }
+            .pro-brand-subtitle {
+                margin: 6px 0 0;
+                font-family: 'Inter', sans-serif;
+                font-size: 13.5px;
+                font-weight: 400;
+                color: #94a3b8;
+                letter-spacing: 0.4px;
+            }
+            .pro-brand-divider {
+                width: 90px;
+                height: 3px;
+                margin: 14px auto 0;
+                border-radius: 99px;
+                background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+            }
+        </style>
+        <link rel="stylesheet" href="style/main.css" />
+    </head>
 
-        if (connectBtn) {
-          // Check if accessed locally via LAN IP or localhost
-          const isLocal =
-            hostname.startsWith("192.168.") ||
-            hostname === "localhost" ||
-            hostname === "127.0.0.1";
+    <body>
+        <header class="pro-brand-header animate animate-title">
+            <h1 class="pro-title">Haka Rentals (P) Ltd</h1>
+            <p class="pro-brand-subtitle">Equipment Fleet, Operations &amp; Financial Management Portal</p>
+            <div class="pro-brand-divider"></div>
+        </header>
 
-          if (isLocal) {
-            connectBtn.href = "https://192.168.1.15:8443";
-          } else {
-            connectBtn.href = "https://fefei.tail129892.ts.net:10000";
-          }
-        }
-      })();
+        <main>
+            <div class="connect-wrapper"></div>
 
-      function openBackupModal() {
-        const modal = document.getElementById("passcodeModal");
-        const passInput = document.getElementById("passcodeInput");
-        const statusMsg = document.getElementById("modalStatusMsg");
-        if (modal) modal.classList.add("active");
-        if (passInput) {
-          passInput.value = "";
-          setTimeout(() => passInput.focus(), 100);
-        }
-        if (statusMsg) statusMsg.style.display = "none";
-      }
+            <div class="action-grid-box animate animate-actions">
+                <a href="./Master_Data_Base/index.html" class="action-card">
+                    <div class="card-icon">📁</div>
+                    <div class="card-content">
+                        <h3>Master Data Base</h3>
+                        <p>Access &amp; Manage Core Company Records.</p>
+                    </div>
+                </a>
 
-      function closeBackupModal() {
-        const modal = document.getElementById("passcodeModal");
-        if (modal) modal.classList.remove("active");
-      }
+                <a href="./Timesheet/db.html" class="action-card">
+                    <div class="card-icon">⏱️</div>
+                    <div class="card-content">
+                        <h3>Timesheet D B</h3>
+                        <p>View &amp; Manage Timesheet Database Records.</p>
+                    </div>
+                </a>
 
-      async function triggerBackup() {
-        const passcodeInput = document.getElementById("passcodeInput");
-        const confirmBtn = document.getElementById("confirmBackupBtn");
-        const cancelBtn = document.getElementById("cancelBackupBtn");
-        const statusMsg = document.getElementById("modalStatusMsg");
-        const passcode = passcodeInput ? passcodeInput.value.trim() : "";
+                <a href="./Timesheet/Dashboard.html" class="action-card">
+                    <div class="card-icon">📅</div>
+                    <div class="card-content">
+                        <h3>Monthly Timesheet</h3>
+                        <p>Review Consolidated Monthly Timesheet Data.</p>
+                    </div>
+                </a>
 
-        if (!passcode) {
-          statusMsg.className = "status-msg status-error";
-          statusMsg.innerText = "⚠️ Please enter the passcode.";
-          statusMsg.style.display = "block";
-          return;
-        }
+                <a href="./Timesheet/blank.html" class="action-card">
+                    <div class="card-icon">⏳</div>
+                    <div class="card-content">
+                        <h3>Pending Logsheets</h3>
+                        <p>Track Logsheets Awaiting Entry or Completion.</p>
+                    </div>
+                </a>
 
-        confirmBtn.disabled = true;
-        cancelBtn.disabled = true;
-        statusMsg.className = "status-msg status-loading";
-        statusMsg.innerText = "Verifying credentials & starting backup...";
-        statusMsg.style.display = "block";
+                <a href="./Timesheet/entry.html" class="action-card">
+                    <div class="card-icon">⚡</div>
+                    <div class="card-content">
+                        <h3>Live Grid Entry</h3>
+                        <p>Enter &amp; Update Daily Timesheet Records.</p>
+                    </div>
+                </a>
 
-        try {
-          const res = await fetch("/api/backup/run-backup", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ passcode: passcode }),
-          });
-          const data = await res.json();
-          if (res.ok && data.success) {
-            statusMsg.className = "status-msg status-success";
-            statusMsg.innerText = "🎉 " + data.message;
-            setTimeout(() => closeBackupModal(), 2500);
-          } else {
-            statusMsg.className = "status-msg status-error";
-            statusMsg.innerText =
-              "❌ Access Denied: " + (data.message || "Invalid Passcode.");
-          }
-        } catch (err) {
-          statusMsg.className = "status-msg status-error";
-          statusMsg.innerText =
-            "❌ Communication Failure: Backend server not reachable.";
-        } finally {
-          confirmBtn.disabled = false;
-          cancelBtn.disabled = false;
-        }
-      }
-    </script>
+                <a href="./Timesheet/Timesheet.html" class="action-card">
+                    <div class="card-icon">🪟</div>
+                    <div class="card-content">
+                        <h3>Timesheet Menu</h3>
+                        <p>Access All Timesheet Tools &amp; Settings.</p>
+                    </div>
+                </a>
 
-    <!-- In-Page SQL Backup Modal -->
-    <div
-      id="passcodeModal"
-      class="modal-overlay"
-      onclick="if (event.target === this) closeBackupModal();"
-    >
-      <div class="modal-content">
-        <h3>🔒 Admin Authorization</h3>
-        <input
-          type="password"
-          id="passcodeInput"
-          placeholder="Enter Master Passcode"
-          autocomplete="off"
-          onkeydown="if (event.key === 'Enter') triggerBackup();"
-        />
-        <div class="modal-actions">
-          <button
-            id="cancelBackupBtn"
-            class="btn-cancel"
-            onclick="closeBackupModal()"
-          >
-            Cancel
-          </button>
-          <button
-            id="confirmBackupBtn"
-            class="btn-confirm"
-            onclick="triggerBackup()"
-          >
-            Verify & Run
-          </button>
+                <a href="./Timesheet/view.html" class="action-card">
+                    <div class="card-icon">📋</div>
+                    <div class="card-content">
+                        <h3>T S Card Viewer</h3>
+                        <p>Generate &amp; Print Individual or Bulk TS Cards.</p>
+                    </div>
+                </a>
+
+                <a href="We1-Site-Coordinators/" class="action-card">
+                    <div class="card-icon">👷‍♂️</div>
+                    <div class="card-content">
+                        <h3>Site Co-ordinators</h3>
+                        <p>Manage Site Coordinator Activity &amp; Records.</p>
+                    </div>
+                </a>
+
+                <a href="./invoice_data/report.html" class="action-card">
+                    <div class="card-icon">📊</div>
+                    <div class="card-content">
+                        <h3>Invoice Reports</h3>
+                        <p>Review Detailed Invoicing &amp; Billing Reports.</p>
+                    </div>
+                </a>
+
+                <a href="./Billing/index.html" class="action-card">
+                    <div class="card-icon">🤝</div>
+                    <div class="card-content">
+                        <h3>Vendor T S</h3>
+                        <p>Process &amp; Manage Vendor Timesheet Billing.</p>
+                    </div>
+                </a>
+
+                <a href="./Master_Data_Base/manpower_database/index.html" class="action-card">
+                    <div class="card-icon">🧑‍🔧</div>
+                    <div class="card-content">
+                        <h3>Manpower DB</h3>
+                        <p>Manage Manpower Records, Expiries &amp; Exports.</p>
+                    </div>
+                </a>
+
+                <a href="Office_staff_directory/index.html" class="action-card">
+                    <div class="card-icon">👥</div>
+                    <div class="card-content">
+                        <h3>Own Staff Directory</h3>
+                        <p>Manage Employee Profiles, Logs &amp; Records.</p>
+                    </div>
+                </a>
+
+                <a href="own_eq/index.html" class="action-card">
+                    <div class="card-icon">🚜</div>
+                    <div class="card-content">
+                        <h3>Own Equipment</h3>
+                        <p>Manage Fleet Tracker, Database &amp; Payroll.</p>
+                    </div>
+                </a>
+
+                <a href="./Debit_Notes/" class="action-card">
+                    <div class="card-icon">📉</div>
+                    <div class="card-content">
+                        <h3>Debit Notes Tracker</h3>
+                        <p>Record &amp; Track Supplier Debit Notes.</p>
+                    </div>
+                </a>
+
+                <a href="./vat_tracking/QC_Entry.html" class="action-card">
+                    <div class="card-icon">📑</div>
+                    <div class="card-content">
+                        <h3>VAT Bills Tracker</h3>
+                        <p>Record &amp; Monitor VAT Bills &amp; Amounts.</p>
+                    </div>
+                </a>
+
+                <a href="Office/index.html" class="action-card">
+                    <div class="card-icon">🏢</div>
+                    <div class="card-content">
+                        <h3>KSA Office Helper</h3>
+                        <p>Manage KSA Office Fatoora, PO &amp; RFQ.</p>
+                    </div>
+                </a>
+
+                <a href="./KLM/" class="action-card">
+                    <div class="card-icon">🏢</div>
+                    <div class="card-content">
+                        <h3>KLM Office Operations</h3>
+                        <p>Manage KLM Branch Operations &amp; Expenses.</p>
+                    </div>
+                </a>
+
+                <a href="./Office/Tools/" class="action-card">
+                    <div class="card-icon">🛠️</div>
+                    <div class="card-content">
+                        <h3>Office Utility Tools</h3>
+                        <p>Excel Merge Tools, PDF Merge, Extractor &amp; Stamping.</p>
+                    </div>
+                </a>
+
+                <a href="javascript:void(0);" onclick="openBackupModal()" class="action-card" style="cursor: pointer">
+                    <div class="card-icon">💾</div>
+                    <div class="card-content">
+                        <h3>SQL Backup</h3>
+                        <p>Create, Manage &amp; Restore Database Backups.</p>
+                    </div>
+                </a>
+
+                <a href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer" class="action-card">
+                    <div class="card-icon" style="background: #25d366">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+                            <path
+                                d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.02.9 2.17.07.15.12.32.02.51-.1.19-.15.32-.29.49-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.15.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.65-.14.27.1 1.7.8 1.99.95.29.15.49.22.56.34.07.12.07.7-.17 1.38z"
+                            />
+                        </svg>
+                    </div>
+                    <div class="card-content">
+                        <h3>Whats App</h3>
+                        <p>Open WhatsApp Web directly in a new tab.</p>
+                    </div>
+                </a>
+            </div>
+        </main>
+
+        <!-- Unregister Existing Service Workers -->
+        <script>
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                    for (let registration of registrations) {
+                        registration.unregister();
+                        console.log('Old Service Worker Unregistered successfully.');
+                    }
+                });
+            }
+
+            // Automatically switch Connect URL based on current network access
+            (function () {
+                const hostname = window.location.hostname;
+                const connectBtn = document.getElementById('connectBtn');
+
+                if (connectBtn) {
+                    // Check if accessed locally via LAN IP or localhost
+                    const isLocal =
+                        hostname.startsWith('192.168.') || hostname === 'localhost' || hostname === '127.0.0.1';
+
+                    if (isLocal) {
+                        connectBtn.href = 'https://192.168.1.15:8443';
+                    } else {
+                        connectBtn.href = 'https://fefei.tail129892.ts.net:10000';
+                    }
+                }
+            })();
+
+            function openBackupModal() {
+                const modal = document.getElementById('passcodeModal');
+                const passInput = document.getElementById('passcodeInput');
+                const statusMsg = document.getElementById('modalStatusMsg');
+                if (modal) modal.classList.add('active');
+                if (passInput) {
+                    passInput.value = '';
+                    setTimeout(() => passInput.focus(), 100);
+                }
+                if (statusMsg) statusMsg.style.display = 'none';
+            }
+
+            function closeBackupModal() {
+                const modal = document.getElementById('passcodeModal');
+                if (modal) modal.classList.remove('active');
+            }
+
+            async function triggerBackup() {
+                const passcodeInput = document.getElementById('passcodeInput');
+                const confirmBtn = document.getElementById('confirmBackupBtn');
+                const cancelBtn = document.getElementById('cancelBackupBtn');
+                const statusMsg = document.getElementById('modalStatusMsg');
+                const passcode = passcodeInput ? passcodeInput.value.trim() : '';
+
+                if (!passcode) {
+                    statusMsg.className = 'status-msg status-error';
+                    statusMsg.innerText = '⚠️ Please enter the passcode.';
+                    statusMsg.style.display = 'block';
+                    return;
+                }
+
+                confirmBtn.disabled = true;
+                cancelBtn.disabled = true;
+                statusMsg.className = 'status-msg status-loading';
+                statusMsg.innerText = 'Verifying credentials & starting backup...';
+                statusMsg.style.display = 'block';
+
+                try {
+                    const res = await fetch('/api/backup/run-backup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ passcode: passcode }),
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        statusMsg.className = 'status-msg status-success';
+                        statusMsg.innerText = '🎉 ' + data.message;
+                        setTimeout(() => closeBackupModal(), 2500);
+                    } else {
+                        statusMsg.className = 'status-msg status-error';
+                        statusMsg.innerText = '❌ Access Denied: ' + (data.message || 'Invalid Passcode.');
+                    }
+                } catch (err) {
+                    statusMsg.className = 'status-msg status-error';
+                    statusMsg.innerText = '❌ Communication Failure: Backend server not reachable.';
+                } finally {
+                    confirmBtn.disabled = false;
+                    cancelBtn.disabled = false;
+                }
+            }
+        </script>
+
+        <!-- In-Page SQL Backup Modal -->
+        <div id="passcodeModal" class="modal-overlay" onclick="if (event.target === this) closeBackupModal();">
+            <div class="modal-content">
+                <h3>🔒 Admin Authorization</h3>
+                <input
+                    type="password"
+                    id="passcodeInput"
+                    placeholder="Enter Master Passcode"
+                    autocomplete="off"
+                    onkeydown="if (event.key === 'Enter') triggerBackup();"
+                />
+                <div class="modal-actions">
+                    <button id="cancelBackupBtn" class="btn-cancel" onclick="closeBackupModal()">Cancel</button>
+                    <button id="confirmBackupBtn" class="btn-confirm" onclick="triggerBackup()">Verify & Run</button>
+                </div>
+                <div id="modalStatusMsg" class="status-msg"></div>
+            </div>
         </div>
-        <div id="modalStatusMsg" class="status-msg"></div>
-      </div>
-    </div>
-    <script src="./scripts/portal_notifications.js"></script>
-    <script src="./scripts/clock_chat.js?v=20261213"></script>
-  </body>
+        <script src="./scripts/portal_notifications.js"></script>
+        <script src="./scripts/clock_chat.js?v=20261213"></script>
+    </body>
 </html>

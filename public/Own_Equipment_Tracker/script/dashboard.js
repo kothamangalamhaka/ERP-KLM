@@ -65,7 +65,7 @@ function fmt(val, isDec = false) {
     const num = Number(val);
     if (num === 0 || isNaN(num)) return '';
     if (num % 1 === 0) return String(num);
-    return isDec ? Number(num.toFixed(2)) : Number(num.toFixed(1));
+    return num.toFixed(2);
 }
 function initYearMonthDropdowns() {
     const yearSelect = document.getElementById('filterYear'),
@@ -110,6 +110,16 @@ function uncheckAll(src) {
         document.getElementById('chkAllMonths').checked = allChecked;
     }
     updateMonthSelectorLabel();
+}
+
+function navigateYear(direction) {
+    const yearSelect = document.getElementById('filterYear');
+    const targetYear = parseInt(yearSelect.value, 10) + direction;
+    const hasOption = Array.from(yearSelect.options).some((opt) => parseInt(opt.value, 10) === targetYear);
+    if (hasOption) {
+        yearSelect.value = String(targetYear);
+        loadDashboardData();
+    }
 }
 
 async function navigateMonth(direction) {
@@ -538,18 +548,18 @@ function getEquipmentColumnValue(eq, colKey) {
                 netSal: netSal,
                 santook: santook,
                 kafilpct: pctVal,
-                kafil: Number(kafil.toFixed(1)),
-                owner: Number(owner.toFixed(1)),
-                inv: Number(inv.toFixed(1)),
+                kafil: Number(kafil.toFixed(2)),
+                owner: Number(owner.toFixed(2)),
+                inv: Number(inv.toFixed(2)),
                 ins: ins,
                 debit: debit,
                 pwas: pwas,
                 other: other_exp,
-                tcost: Number(tCost.toFixed(1)),
+                tcost: Number(tCost.toFixed(2)),
                 rev: rev,
-                gl: Number(gl.toFixed(1)),
-                prv: Number(prv.toFixed(1)),
-                net: Number(net.toFixed(1)),
+                gl: Number(gl.toFixed(2)),
+                prv: Number(prv.toFixed(2)),
+                net: Number(net.toFixed(2)),
             };
             const numVal = vMap[field];
             return numVal === 0 || numVal === undefined ? '' : String(numVal);
@@ -868,9 +878,9 @@ function applyInlineEditStateToRenderedCells() {
                         );
                         const commCell = document.getElementById(`cell_kafil_${eqId}_${month}`);
                         const cRev = revCell ? parseFloat(revCell.textContent.trim()) || 0 : 0;
-                        const calculatedComm = cRev > 0 ? Number(((cRev * pctVal) / 100).toFixed(1)) : 0;
+                        const calculatedComm = cRev > 0 ? Number(((cRev * pctVal) / 100).toFixed(2)) : 0;
 
-                        if (commCell) commCell.textContent = calculatedComm > 0 ? calculatedComm : '';
+                        if (commCell) commCell.textContent = calculatedComm > 0 ? calculatedComm.toFixed(2) : '';
                         const commKey = `${eqId}_${month}_kafil_comm`;
                         unsavedInlineChanges[commKey] = {
                             equipment_id: Number(eqId),
@@ -890,8 +900,8 @@ function applyInlineEditStateToRenderedCells() {
                     const cRev = parseFloat(currentText) || 0;
 
                     if (cPct > 0) {
-                        const calculatedComm = cRev > 0 ? Number(((cRev * cPct) / 100).toFixed(1)) : 0;
-                        if (commCell) commCell.textContent = calculatedComm > 0 ? calculatedComm : '';
+                        const calculatedComm = cRev > 0 ? Number(((cRev * cPct) / 100).toFixed(2)) : 0;
+                        if (commCell) commCell.textContent = calculatedComm > 0 ? calculatedComm.toFixed(2) : '';
                         const commKey = `${eqId}_${month}_kafil_comm`;
                         unsavedInlineChanges[commKey] = {
                             equipment_id: Number(eqId),
@@ -1173,7 +1183,7 @@ async function postLogData() {
 
         finalKafilPct = kafilPctVal;
         if (kafilPctVal > 0 && rev > 0) {
-            finalKafilComm = Number(((rev * kafilPctVal) / 100).toFixed(1));
+            finalKafilComm = Number(((rev * kafilPctVal) / 100).toFixed(2));
         } else {
             finalKafilComm = 0;
         }
@@ -1540,7 +1550,7 @@ async function postRevenueData() {
 
             // Percentage undenkil athu vechu puthiya Kafil Commission calculate cheythu save list-il idunnu
             if (kafilPctVal > 0) {
-                const calculatedComm = newRev > 0 ? Number(((newRev * kafilPctVal) / 100).toFixed(1)) : 0;
+                const calculatedComm = newRev > 0 ? Number(((newRev * kafilPctVal) / 100).toFixed(2)) : 0;
                 updates.push({
                     equipment_id: eqId,
                     year: y,
