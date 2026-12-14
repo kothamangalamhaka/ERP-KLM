@@ -1771,8 +1771,12 @@
             const supData = consolidatedSuppliers[selectedSupplierKey];
             if (supData && supData.sites) {
               supData.sites.forEach((st) => {
+                const cleanLf =
+                  currentYear >= 2027 && st.ledger_folio
+                    ? st.ledger_folio.trim()
+                    : "";
                 for (let m = 0; m < 12; m++) {
-                  const cacheKey = `${selectedSupplierKey}_${st.site_name}_${currentYear}_${m}`;
+                  const cacheKey = `${selectedSupplierKey}_${st.site_name}_${cleanLf}_${currentYear}_${m}`;
                   delete tsDetailsCache[cacheKey];
                 }
               });
@@ -1816,7 +1820,7 @@
 
           const site = supData.sites.find((s) => {
             const sMatch = s.site_name === siteName;
-            if (currentYear >= 2027 && inputLf) {
+            if (currentYear >= 2027) {
               return (
                 sMatch &&
                 (s.ledger_folio || "").trim().toLowerCase() === inputLf
@@ -1839,7 +1843,12 @@
             const origGroup = rawData.find(
               (g) =>
                 g.supplier === supData.supplier &&
-                g.sites.some((s) => s.site_name === siteName),
+                g.sites.some(
+                  (s) =>
+                    s.site_name === siteName &&
+                    (currentYear < 2027 ||
+                      (s.ledger_folio || "").trim().toLowerCase() === inputLf),
+                ),
             );
             const companyName = origGroup ? origGroup.company : supData.company;
 
@@ -1967,7 +1976,7 @@
         const inputLf = (inputEl?.dataset?.lf || "").trim().toLowerCase();
         const site = supData.sites.find((s) => {
           const sMatch = s.site_name === siteName;
-          if (currentYear >= 2027 && inputLf) {
+          if (currentYear >= 2027) {
             return sMatch && (s.ledger_folio || "").trim().toLowerCase() === inputLf;
           }
           return sMatch;
@@ -1991,7 +2000,7 @@
         const inputLf = (inputEl.dataset.lf || "").trim().toLowerCase();
         const site = supData.sites.find((s) => {
           const sMatch = s.site_name === siteName;
-          if (currentYear >= 2027 && inputLf) {
+          if (currentYear >= 2027) {
             return (
               sMatch && (s.ledger_folio || "").trim().toLowerCase() === inputLf
             );
@@ -2778,7 +2787,7 @@
                 const sMatch =
                   s.site_name.trim().toLowerCase() ===
                   data.site_name.trim().toLowerCase();
-                if (currentYear >= 2027 && incomingLf) {
+                if (currentYear >= 2027) {
                   return sMatch && (s.ledger_folio || "").trim().toLowerCase() === incomingLf;
                 }
                 return sMatch;

@@ -183,8 +183,8 @@ router.get("/data", verifyAccessCode, async (req, res) => {
       fallbackVat,
       fallbackLf = "",
     ) => {
-      const mStart = new Date(currentYear, mIdx, 1);
-      const mEnd = new Date(currentYear, mIdx + 1, 0);
+      const mStart = new Date(currentYear, mIdx, 1, 0, 0, 0, 0);
+      const mEnd = new Date(currentYear, mIdx + 1, 0, 23, 59, 59, 999);
 
       const matchedLogs = ownerLogs.filter((l) => {
         if (
@@ -536,7 +536,7 @@ router.get("/vendor-breakdown", verifyAccessCode, async (req, res) => {
     try {
       const [oRes, sRes] = await Promise.all([
         pool.query(
-          `SELECT plate_no, owner_name, vat, COALESCE(ledger_folio, '') as ledger_folio, work_start_date, work_end_date FROM vehicle_owner_log WHERE plate_no = ANY($1)`,
+          `SELECT plate_no, owner_name, vat, COALESCE(ledger_folio, '') as ledger_folio, work_start_date, work_end_date FROM vehicle_owner_log WHERE plate_no = ANY($1) ORDER BY COALESCE(work_start_date, '2000-01-01') ASC`,
           [allPlates],
         ),
         pool.query(
@@ -681,7 +681,7 @@ router.get("/vendor-breakdown", verifyAccessCode, async (req, res) => {
         // 🟢 VAT ഉള്ള വാഹനം ആണെങ്കിൽ Non-VAT ബ്രേക്ക്ഡൗണിൽ ഉൾപ്പെടുത്തില്ല
         if (["yes", "true", "15"].includes(curVat)) return;
 
-        if (cleanReqLf !== "" && curLf !== "" && curLf !== cleanReqLf) return;
+        if (curLf !== cleanReqLf) return;
 
         const displayPlate = getPlateForMonth(
           p,

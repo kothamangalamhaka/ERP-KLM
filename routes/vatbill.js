@@ -452,9 +452,15 @@ router.get("/data", verifyVatCode, async (req, res) => {
 
           const targetSiteClean = cleanSiteName(siteObj.site_name);
 
-          // 🟢 2027 muthal Owner Name maariyaalum data miss aavathe LF + Site vechu match cheyyunnu
+          // 🟢 Company + Site + Month + (2027+: LF / 2026-: Supplier) exact match
           const bill = billingData.find((b) => {
             if (b.company === "NON_VAT") return false;
+            if (
+              (b.company || "").trim().toLowerCase() !==
+              (group.company || "").trim().toLowerCase()
+            ) {
+              return false;
+            }
             const billSiteClean = cleanSiteName(b.site_name);
             const isSiteMatch =
               b.site_name === siteObj.site_name ||
@@ -463,9 +469,16 @@ router.get("/data", verifyVatCode, async (req, res) => {
             if (!isSiteMatch || b.month_index !== i) {
               return false;
             }
-            if (currentYear >= 2027 && siteLf) {
-              // 2027+: Ledger Folio match aayal mathi (owner name maariyaalum data varum)
-              return (b.ledger_folio || "").trim().toLowerCase() === siteLf;
+            if (currentYear >= 2027) {
+              const billLf = (b.ledger_folio || "").trim().toLowerCase();
+              if (siteLf) {
+                return billLf === siteLf;
+              }
+              return (
+                billLf === "" &&
+                (b.supplier || "").trim().toLowerCase() ===
+                  (group.supplier || "").trim().toLowerCase()
+              );
             }
             // 2026 & older: Standard supplier matching (case-insensitive & trimmed)
             return (
@@ -506,7 +519,11 @@ router.get("/data", verifyVatCode, async (req, res) => {
             const isOwnerMatch =
               e.norm_owner === normSupplier || e.clean_owner === cleanSupplier;
 
-            if (isMonthMatch && isSiteMatch && isOwnerMatch) {
+            if (
+              isMonthMatch &&
+              isSiteMatch &&
+              (isOwnerMatch || (currentYear >= 2027 && siteLf !== ""))
+            ) {
               const rawPKey = (e.plate_no || "").trim().toUpperCase();
               const candidatePlates = rawPKey.includes("➔")
                 ? rawPKey.split("➔").map((p) => p.trim())
@@ -659,8 +676,8 @@ router.post("/update-cell", verifyVatCode, async (req, res) => {
 
     let checkQuery = `
             SELECT id FROM vat_billing_records 
-            WHERE year = $1 AND company != 'NON_VAT'
-              AND LOWER(TRIM(supplier)) = LOWER(TRIM($2))
+            WHERE year = $1
+              AND LOWER(TRIM(company)) = LOWER(TRIM($2))
               AND (
                 LOWER(TRIM(site_name)) = LOWER(TRIM($3))
                 OR LOWER(REGEXP_REPLACE(REGEXP_REPLACE(site_name, 're[\\s\\-_]*running|running', '', 'gi'), '[\\s\\-_]', '', 'g')) = $4
@@ -669,17 +686,23 @@ router.post("/update-cell", verifyVatCode, async (req, res) => {
         `;
     const checkParams = [
       currentYearNum,
-      cleanSup,
+      (company || "").trim(),
       cleanSite,
       normCleanSite,
       parseInt(month_index),
     ];
 
     if (currentYearNum >= 2027) {
-      checkQuery += ` AND LOWER(TRIM(COALESCE(ledger_folio, ''))) = LOWER(TRIM($6)) LIMIT 1`;
-      checkParams.push(cleanLf);
+      if (cleanLf !== "") {
+        checkQuery += ` AND LOWER(TRIM(COALESCE(ledger_folio, ''))) = LOWER(TRIM($6)) LIMIT 1`;
+        checkParams.push(cleanLf);
+      } else {
+        checkQuery += ` AND LOWER(TRIM(COALESCE(ledger_folio, ''))) = '' AND LOWER(TRIM(supplier)) = LOWER(TRIM($6)) LIMIT 1`;
+        checkParams.push(cleanSup);
+      }
     } else {
-      checkQuery += ` LIMIT 1`;
+      checkQuery += ` AND LOWER(TRIM(supplier)) = LOWER(TRIM($6)) LIMIT 1`;
+      checkParams.push(cleanSup);
     }
 
     const existingCheck = await pool.query(checkQuery, checkParams);
@@ -775,8 +798,8 @@ router.post("/update-bulk", verifyVatCode, async (req, res) => {
 
         let checkQuery = `
                     SELECT id FROM vat_billing_records 
-                    WHERE year = $1 AND company != 'NON_VAT'
-                      AND LOWER(TRIM(supplier)) = LOWER(TRIM($2))
+                    WHERE year = $1
+                      AND LOWER(TRIM(company)) = LOWER(TRIM($2))
                       AND (
                         LOWER(TRIM(site_name)) = LOWER(TRIM($3))
                         OR LOWER(REGEXP_REPLACE(REGEXP_REPLACE(site_name, 're[\\s\\-_]*running|running', '', 'gi'), '[\\s\\-_]', '', 'g')) = $4
@@ -785,17 +808,23 @@ router.post("/update-bulk", verifyVatCode, async (req, res) => {
                 `;
         const checkParams = [
           cleanYear,
-          cleanSup,
+          (company || "").trim(),
           cleanSite,
           normCleanSite,
           month_index,
         ];
 
         if (cleanYear >= 2027) {
-          checkQuery += ` AND LOWER(TRIM(COALESCE(ledger_folio, ''))) = LOWER(TRIM($6)) LIMIT 1`;
-          checkParams.push(cleanLf);
+          if (cleanLf !== "") {
+            checkQuery += ` AND LOWER(TRIM(COALESCE(ledger_folio, ''))) = LOWER(TRIM($6)) LIMIT 1`;
+            checkParams.push(cleanLf);
+          } else {
+            checkQuery += ` AND LOWER(TRIM(COALESCE(ledger_folio, ''))) = '' AND LOWER(TRIM(supplier)) = LOWER(TRIM($6)) LIMIT 1`;
+            checkParams.push(cleanSup);
+          }
         } else {
-          checkQuery += ` LIMIT 1`;
+          checkQuery += ` AND LOWER(TRIM(supplier)) = LOWER(TRIM($6)) LIMIT 1`;
+          checkParams.push(cleanSup);
         }
 
         const existingRecord = await client.query(checkQuery, checkParams);
