@@ -2229,7 +2229,7 @@ router.get('/export-excel', async (req, res) => {
 
                     const diffCell = rowObj.getCell(diffColIdx);
                     diffCell.value = {
-                        formula: `IF(${qdDebitLetter}${rNum}="","",${sumCostLetter}${rNum}-${qdDebitLetter}${rNum})`,
+                        formula: `IF(${qdDebitLetter}${rNum}="","",IF(ROUND(${sumCostLetter}${rNum}-${qdDebitLetter}${rNum},2)=0,"",${sumCostLetter}${rNum}-${qdDebitLetter}${rNum}))`,
                     };
                     diffCell.border = borderStyle;
                     diffCell.alignment = centerAlign;
