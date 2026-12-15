@@ -194,6 +194,7 @@
                 left: 18px;
                 display: flex;
                 align-items: center;
+                gap: 6px;
             }
 
             .date-emoji-btn {
@@ -221,7 +222,8 @@
                 background: var(--icon-bg);
             }
 
-            #hiddenDatePicker {
+            #hiddenDatePicker,
+            #fromTimeInput {
                 position: absolute;
                 opacity: 0;
                 width: 0;
@@ -256,7 +258,7 @@
                 margin-top: 18px;
             }
 
-            button {
+            .action-cards button {
                 border: none;
                 padding: 16px 10px;
                 min-height: 82px;
@@ -274,7 +276,7 @@
                 color: white;
             }
 
-            button:disabled {
+            .action-cards button:disabled {
                 background-color: var(--disabled-btn) !important;
                 color: #94a3b8 !important;
                 box-shadow: none !important;
@@ -389,7 +391,7 @@
                     grid-template-columns: 1fr 1fr;
                 }
 
-                button {
+                .action-cards button {
                     min-height: 65px;
                 }
             }
@@ -410,6 +412,22 @@
                     <span id="dateCornerLabel" style="font-size: 11px; display: none"></span>
                 </button>
                 <input type="date" id="hiddenDatePicker" onchange="onCornerDatePicked()" />
+
+                <button
+                    type="button"
+                    id="timeCornerBtn"
+                    class="date-emoji-btn"
+                    onclick="openCornerTime()"
+                    oncontextmenu="
+                        clearFromTime();
+                        return false;
+                    "
+                    title="From Time (Click to pick, Right-click to clear)"
+                >
+                    <span>🕒</span>
+                    <span id="timeCornerLabel" style="font-size: 11px; display: none"></span>
+                </button>
+                <input type="time" id="fromTimeInput" onchange="onCornerTimePicked()" />
             </div>
 
             <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()">🌙 Dark</button>
@@ -521,8 +539,11 @@
          ============================================================ */
             const vendorSelect = document.getElementById('vendorSelect');
             const hiddenDatePicker = document.getElementById('hiddenDatePicker');
+            const fromTimeInput = document.getElementById('fromTimeInput');
             const dateCornerBtn = document.getElementById('dateCornerBtn');
             const dateCornerLabel = document.getElementById('dateCornerLabel');
+            const timeCornerBtn = document.getElementById('timeCornerBtn');
+            const timeCornerLabel = document.getElementById('timeCornerLabel');
             const btnCheck = document.getElementById('btnCheck');
             const btnZip = document.getElementById('btnZip');
             const btnIndiv = document.getElementById('btnIndiv');
@@ -562,13 +583,41 @@
                 }
             }
 
+            function openCornerTime() {
+                if (typeof fromTimeInput.showPicker === 'function') {
+                    fromTimeInput.showPicker();
+                } else {
+                    fromTimeInput.click();
+                }
+            }
+
+            function onCornerTimePicked() {
+                const val = fromTimeInput ? fromTimeInput.value.trim() : '';
+                if (!val) {
+                    timeCornerBtn.classList.remove('has-custom-date');
+                    timeCornerLabel.style.display = 'none';
+                    timeCornerLabel.textContent = '';
+                } else {
+                    timeCornerBtn.classList.add('has-custom-date');
+                    timeCornerLabel.textContent = val;
+                    timeCornerLabel.style.display = 'inline';
+                }
+            }
+
+            function clearFromTime() {
+                if (fromTimeInput) fromTimeInput.value = '';
+                onCornerTimePicked();
+            }
+
             function getDateFilterParams() {
                 const val = hiddenDatePicker ? hiddenDatePicker.value : '';
+                const fromTime = fromTimeInput ? fromTimeInput.value.trim() : '';
                 const today = getLocalTodayIso();
+                const timeSuffix = fromTime ? ` (after ${fromTime})` : '';
                 if (!val || val === today) {
-                    return { dateMode: 'today', customDate: '', label: "today's" };
+                    return { dateMode: 'today', customDate: '', fromTime, label: `today's${timeSuffix}` };
                 }
-                return { dateMode: 'custom', customDate: val, label: val };
+                return { dateMode: 'custom', customDate: val, fromTime, label: `${val}${timeSuffix}` };
             }
 
             /* ============================================================
@@ -692,6 +741,7 @@
                             countOnly: true,
                             dateMode: dateParams.dateMode,
                             customDate: dateParams.customDate,
+                            fromTime: dateParams.fromTime,
                         }),
                     });
 
@@ -816,6 +866,7 @@
                             vendorKey: vendor.vendorKey,
                             dateMode: dateParams.dateMode,
                             customDate: dateParams.customDate,
+                            fromTime: dateParams.fromTime,
                         }),
                     });
 
@@ -877,6 +928,7 @@
                             vendorKey: vendor.vendorKey,
                             dateMode: dateParams.dateMode,
                             customDate: dateParams.customDate,
+                            fromTime: dateParams.fromTime,
                         }),
                     });
 

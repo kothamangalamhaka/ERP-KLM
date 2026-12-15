@@ -210,7 +210,7 @@ function isMatchingInvoice(attachment, vendor) {
  * ============================================================
  */
 
-function resolveDateFilter(dateMode, customDate) {
+function resolveDateFilter(dateMode, customDate, fromTime = null) {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
 
@@ -234,6 +234,13 @@ function resolveDateFilter(dateMode, customDate) {
             const d = parseInt(parts[2], 10);
             start.setFullYear(y, m, d);
             end.setFullYear(y, m, d);
+        }
+    }
+
+    if (fromTime && /^\d{2}:\d{2}$/.test(String(fromTime).trim())) {
+        const [hh, mm] = String(fromTime).trim().split(':').map(Number);
+        if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+            start.setHours(hh, mm, 0, 0);
         }
     }
 
@@ -311,8 +318,9 @@ function fetchInvoicesFromMailbox(
     countOnly = false,
     dateMode = 'today',
     customDate = null,
+    fromTime = null,
 ) {
-    const dateFilter = resolveDateFilter(dateMode, customDate);
+    const dateFilter = resolveDateFilter(dateMode, customDate, fromTime);
 
     return new Promise((resolve, reject) => {
         let settled = false;
@@ -571,12 +579,20 @@ router.post('/invoice-download', async (req, res) => {
         const countOnly = Boolean(req.body && req.body.countOnly);
         const dateMode = (req.body && req.body.dateMode) || 'today';
         const customDate = (req.body && req.body.customDate) || null;
+        const fromTime = (req.body && req.body.fromTime) || null;
 
         console.log(
-            `[Invoice] Searching invoices for ${vendor.label} (mode=${dateMode}, custom=${customDate}, countOnly=${countOnly})`,
+            `[Invoice] Searching invoices for ${vendor.label} (mode=${dateMode}, custom=${customDate}, fromTime=${fromTime}, countOnly=${countOnly})`,
         );
 
-        const files = await fetchInvoicesFromMailbox(vendor, countOnly ? true : false, countOnly, dateMode, customDate);
+        const files = await fetchInvoicesFromMailbox(
+            vendor,
+            countOnly ? true : false,
+            countOnly,
+            dateMode,
+            customDate,
+            fromTime,
+        );
 
         const billMatchedCount = files.filter((f) => f.billMatched).length;
 
@@ -610,10 +626,13 @@ router.post('/invoice-bill-download', async (req, res) => {
 
         const dateMode = (req.body && req.body.dateMode) || 'today';
         const customDate = (req.body && req.body.customDate) || null;
+        const fromTime = (req.body && req.body.fromTime) || null;
 
-        console.log(`[Bill] Searching bills for ${vendor.label} (mode=${dateMode}, custom=${customDate})`);
+        console.log(
+            `[Bill] Searching bills for ${vendor.label} (mode=${dateMode}, custom=${customDate}, fromTime=${fromTime})`,
+        );
 
-        const files = await fetchInvoicesFromMailbox(vendor, true, false, dateMode, customDate);
+        const files = await fetchInvoicesFromMailbox(vendor, true, false, dateMode, customDate, fromTime);
 
         console.log(`[Bill] Found ${files.length} bill file(s)`);
 
