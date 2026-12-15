@@ -54,6 +54,9 @@
 
             /* Compact Ribbon */
             .ribbon {
+                position: sticky;
+                top: 0.75rem;
+                z-index: 50;
                 background: var(--surface);
                 border: 1px solid var(--border);
                 border-radius: 10px;
@@ -63,6 +66,7 @@
                 justify-content: space-between;
                 align-items: center;
                 gap: 0.75rem;
+                box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.35);
             }
             .ribbon-left,
             .ribbon-right {
