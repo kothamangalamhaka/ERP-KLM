@@ -1382,10 +1382,18 @@ function pushLockTransferEvent(ownerUsername, payload) {
     if (!subs) return;
     const line = `data: ${JSON.stringify(payload)}\n\n`;
     for (const clientRes of subs) {
+        if (clientRes.writableEnded || clientRes.destroyed) {
+            subs.delete(clientRes);
+            continue;
+        }
         try {
             clientRes.write(line);
-        } catch {}
+            clientRes.flush?.();
+        } catch {
+            subs.delete(clientRes);
+        }
     }
+    if (subs.size === 0) recordLockStreams.delete(key);
 }
 
 router.get('/api/record-lock/stream', (req, res) => {
@@ -1402,31 +1410,49 @@ router.get('/api/record-lock/stream', (req, res) => {
         .toLowerCase();
     if (!userKey) return res.status(401).end();
 
+    req.setTimeout?.(0);
+    res.setTimeout?.(0);
+    req.socket?.setKeepAlive?.(true);
+    req.socket?.setNoDelay?.(true);
+
     res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
     res.write(': connected\n\n');
+    res.flush?.();
 
     if (!recordLockStreams.has(userKey)) {
         recordLockStreams.set(userKey, new Set());
     }
     recordLockStreams.get(userKey).add(res);
 
-    const keepAlive = setInterval(() => {
-        try {
-            res.write(': keepalive\n\n');
-        } catch {}
-    }, 25000);
-
-    req.on('close', () => {
+    const cleanup = () => {
         clearInterval(keepAlive);
         const set = recordLockStreams.get(userKey);
         if (set) {
             set.delete(res);
             if (set.size === 0) recordLockStreams.delete(userKey);
         }
-    });
+    };
+
+    const keepAlive = setInterval(() => {
+        if (res.writableEnded || res.destroyed) {
+            cleanup();
+            return;
+        }
+        try {
+            res.write(': keepalive\n\n');
+            res.flush?.();
+        } catch {
+            cleanup();
+        }
+    }, 25000);
+
+    req.on('close', cleanup);
+    res.on('close', cleanup);
+    res.on('error', cleanup);
 });
 
 // 🟢 NEW: API for User B to request edit access

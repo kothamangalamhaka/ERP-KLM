@@ -2583,6 +2583,14 @@ function startRecordPoll(p, m, y) {
                 },
                 cache: 'no-store',
             });
+            if (res.status === 401 || res.status === 403) {
+                clearInterval(recordPollTimer);
+                if (lockSseSource) {
+                    lockSseSource.close();
+                    lockSseSource = null;
+                }
+                return;
+            }
             if (!res.ok) return;
             const data = await res.json();
             if (generation !== recordPollGeneration) return;

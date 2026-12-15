@@ -60,7 +60,20 @@ const paymentClearanceRoutes = require('./routes/KSAOffice/nonvat_payment_cleare
 const { router: tsdbPart2Routes } = require('./routes/TSDB_part2');
 
 const app = express();
-app.use(compression());
+app.use(
+    compression({
+        filter: (req, res) => {
+            if (
+                req.headers.accept?.includes('text/event-stream') ||
+                req.path.endsWith('/stream') ||
+                req.path.endsWith('/events')
+            ) {
+                return false;
+            }
+            return compression.filter(req, res);
+        },
+    }),
+);
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
@@ -1078,6 +1091,7 @@ const sslOptions = {
 
 // Handles HTTP (Tailscale proxy & local HTTP) and HTTPS (Local secure access)
 const server = httpolyglot.createServer(sslOptions, app);
+server.requestTimeout = 0;
 
 server.on('upgrade', (req, socket, head) => {
     if (req.url && req.url.startsWith('/py/clock-chat/ws-audio')) {
