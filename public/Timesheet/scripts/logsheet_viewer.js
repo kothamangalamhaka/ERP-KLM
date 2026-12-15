@@ -884,12 +884,27 @@ async function triggerExtractPdf() {
 
     Swal.fire({
         title: 'Extracting Images...',
-        text: 'Extracting original quality images without loss. Please wait.',
+        html: `
+            <div id="extractProgressMsg" style="font-size:0.9rem; color:#475569; margin-bottom:10px;">
+                Starting extraction...
+            </div>
+            <div style="width:100%; background:#e2e8f0; border-radius:999px; height:10px; overflow:hidden;">
+                <div id="extractProgressBar" style="width:5%; height:100%; background:#0284c7; transition:width 0.2s ease;"></div>
+            </div>
+            <div id="extractProgressPct" style="font-size:0.8rem; font-weight:700; color:#0284c7; margin-top:6px;">5%</div>
+        `,
         allowOutsideClick: false,
-        didOpen: () => {
-            Swal.showLoading();
-        },
+        showConfirmButton: false,
     });
+
+    const updateProgressUI = (pct, msg) => {
+        const bar = document.getElementById('extractProgressBar');
+        const pctEl = document.getElementById('extractProgressPct');
+        const msgEl = document.getElementById('extractProgressMsg');
+        if (bar && typeof pct === 'number') bar.style.width = `${pct}%`;
+        if (pctEl && typeof pct === 'number') pctEl.textContent = `${pct}%`;
+        if (msgEl && msg) msgEl.textContent = msg;
+    };
 
     try {
         const activeToken = localStorage.getItem('timesheetToken');
@@ -901,22 +916,53 @@ async function triggerExtractPdf() {
             },
             body: JSON.stringify({ filePath: file.filename }),
         });
-        const data = await res.json();
+
+        let finalData = null;
+        const contentType = res.headers.get('content-type') || '';
+
+        if (contentType.includes('application/x-ndjson') && res.body) {
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+                for (const line of lines) {
+                    if (!line.trim()) continue;
+                    const evt = JSON.parse(line);
+                    if (typeof evt.percent === 'number' || evt.message) {
+                        updateProgressUI(evt.percent, evt.message);
+                    }
+                    if (evt.phase === 'done' || evt.phase === 'error') {
+                        finalData = evt;
+                    }
+                }
+            }
+            if (buffer.trim()) {
+                const evt = JSON.parse(buffer);
+                if (evt.phase === 'done' || evt.phase === 'error') finalData = evt;
+            }
+        } else {
+            finalData = await res.json();
+        }
+
         Swal.close();
 
-        if (data.success) {
+        if (finalData && finalData.success) {
             Swal.fire({
                 toast: true,
                 position: 'top-end',
                 icon: 'success',
-                title: data.message,
+                title: finalData.message,
                 showConfirmButton: false,
                 timer: 3000,
             });
-            // Refresh list
             await openLogsheetViewer();
         } else {
-            await customAlert(data.message || 'Failed to extract images', 'Error');
+            await customAlert((finalData && finalData.message) || 'Failed to extract images', 'Error');
         }
     } catch (err) {
         Swal.close();

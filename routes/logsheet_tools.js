@@ -2,7 +2,9 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
+const { promisify } = require('util');
+const execFileAsync = promisify(execFile);
 const sharp = require('sharp');
 
 let pdfLib;
@@ -183,53 +185,108 @@ router.post('/extract-pdf', verifyEditor, async (req, res) => {
         const pdfBaseName = path.basename(absPdfPath, ext);
         const outputPrefix = path.join(tempLocalDir, `${pdfBaseName}_img`);
 
-        const cmd = `pdfimages -png "${absPdfPath}" "${outputPrefix}"`;
+        res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        if (typeof res.flushHeaders === 'function') res.flushHeaders();
 
-        exec(cmd, async (error, stdout, stderr) => {
-            if (error) {
-                console.error('pdfimages exec error:', error, stderr);
-                await fs.promises.rm(tempLocalDir, { recursive: true, force: true }).catch(() => {});
-                return res.status(500).json({
-                    success: false,
-                    message: 'Failed to extract images from PDF',
-                });
-            }
+        const sendProgress = (obj) => {
+            res.write(JSON.stringify(obj) + '\n');
+        };
 
+        let totalPages = 0;
+        try {
+            const { stdout } = await execFileAsync('pdfinfo', [absPdfPath]);
+            const match = stdout.match(/Pages:\s+(\d+)/i);
+            if (match) totalPages = parseInt(match[1], 10);
+        } catch (_) {}
+
+        sendProgress({ phase: 'extracting', percent: 5, message: 'Reading PDF pages...' });
+
+        let pollTimer = setInterval(async () => {
             try {
-                const targetFolder = path.dirname(absPdfPath);
-
-                const localFiles = await fs.promises.readdir(tempLocalDir);
-                for (const f of localFiles) {
-                    if (f.endsWith('.png') || f.endsWith('.jpg')) {
-                        const srcImgPath = path.join(tempLocalDir, f);
-                        const destImgPath = path.join(targetFolder, f);
-                        await fs.promises.copyFile(srcImgPath, destImgPath);
-                        await syncSambaPermissions(destImgPath, false);
-                    }
-                }
-
-                const tempFolder = path.join(targetFolder, 'Temp');
-                if (!fs.existsSync(tempFolder)) {
-                    await fs.promises.mkdir(tempFolder, { recursive: true });
-                    await syncSambaPermissions(tempFolder, true);
-                }
-
-                const targetTempPdfPath = path.join(tempFolder, path.basename(absPdfPath));
-                await fs.promises.rename(absPdfPath, targetTempPdfPath);
-                await syncSambaPermissions(targetTempPdfPath, false);
-
-                await fs.promises.rm(tempLocalDir, { recursive: true, force: true }).catch(() => {});
-
-                res.json({
-                    success: true,
-                    message: 'Images extracted in original quality. PDF moved to Temp.',
+                const files = await fs.promises.readdir(tempLocalDir);
+                const count = files.filter((f) => f.endsWith('.png') || f.endsWith('.jpg')).length;
+                const pct = totalPages > 0 ? Math.min(65, Math.round((count / totalPages) * 65)) : Math.min(60, 10 + count * 3);
+                sendProgress({
+                    phase: 'extracting',
+                    percent: pct,
+                    message: totalPages > 0 ? `Extracting ${count} / ${totalPages} pages...` : `Extracted ${count} images...`,
                 });
-            } catch (fsErr) {
-                console.error('Local extract sync error:', fsErr);
+            } catch (_) {}
+        }, 250);
+
+        let extractedFiles = [];
+        try {
+            await execFileAsync('pdfimages', ['-png', absPdfPath, outputPrefix]);
+            const files = await fs.promises.readdir(tempLocalDir);
+            extractedFiles = files.filter((f) => f.endsWith('.png') || f.endsWith('.jpg'));
+        } catch (pdfImgErr) {
+            console.warn('pdfimages failed, trying pdftoppm fallback:', pdfImgErr.stderr || pdfImgErr.message);
+        }
+
+        if (extractedFiles.length === 0) {
+            try {
+                await execFileAsync('pdftoppm', ['-png', '-r', '200', absPdfPath, outputPrefix]);
+                const files = await fs.promises.readdir(tempLocalDir);
+                extractedFiles = files.filter((f) => f.endsWith('.png') || f.endsWith('.jpg'));
+            } catch (ppmErr) {
+                clearInterval(pollTimer);
+                console.error('pdftoppm exec error:', ppmErr.stderr || ppmErr.message);
                 await fs.promises.rm(tempLocalDir, { recursive: true, force: true }).catch(() => {});
-                res.status(500).json({ success: false, message: fsErr.message });
+                sendProgress({
+                    phase: 'error',
+                    success: false,
+                    message: `Failed to extract images from PDF: ${ppmErr.stderr || ppmErr.message}`,
+                });
+                return res.end();
             }
+        }
+
+        clearInterval(pollTimer);
+
+        if (extractedFiles.length === 0) {
+            await fs.promises.rm(tempLocalDir, { recursive: true, force: true }).catch(() => {});
+            sendProgress({ phase: 'error', success: false, message: 'No images found or rendered from PDF' });
+            return res.end();
+        }
+
+        const targetFolder = path.dirname(absPdfPath);
+        for (let i = 0; i < extractedFiles.length; i++) {
+            const f = extractedFiles[i];
+            const srcImgPath = path.join(tempLocalDir, f);
+            const destImgPath = path.join(targetFolder, f);
+            await fs.promises.copyFile(srcImgPath, destImgPath);
+            await syncSambaPermissions(destImgPath, false);
+
+            const pct = 65 + Math.round(((i + 1) / extractedFiles.length) * 30);
+            sendProgress({
+                phase: 'saving',
+                percent: pct,
+                message: `Saving ${i + 1} / ${extractedFiles.length} images...`,
+            });
+        }
+
+        sendProgress({ phase: 'finishing', percent: 97, message: 'Moving original PDF to Temp...' });
+
+        const tempFolder = path.join(targetFolder, 'Temp');
+        if (!fs.existsSync(tempFolder)) {
+            await fs.promises.mkdir(tempFolder, { recursive: true });
+            await syncSambaPermissions(tempFolder, true);
+        }
+
+        const targetTempPdfPath = path.join(tempFolder, path.basename(absPdfPath));
+        await fs.promises.rename(absPdfPath, targetTempPdfPath);
+        await syncSambaPermissions(targetTempPdfPath, false);
+
+        await fs.promises.rm(tempLocalDir, { recursive: true, force: true }).catch(() => {});
+
+        sendProgress({
+            phase: 'done',
+            percent: 100,
+            success: true,
+            message: 'Images extracted in original quality. PDF moved to Temp.',
         });
+        res.end();
     } catch (err) {
         console.error('Extract PDF Local Error:', err);
         await fs.promises.rm(tempLocalDir, { recursive: true, force: true }).catch(() => {});
