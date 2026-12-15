@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Financial Analisis - Lumin Magesh</title>
+        <script src="/node_xlsx_scripts/html2canvas.min.js"></script>
+        <style>
+            :root[data-theme='dark'] {
+                color-scheme: dark;
+                --bg: #0f172a;
+                --surface: #1e293b;
+                --surface-alt: #17253b;
+                --text: #f8fafc;
+                --muted: #94a3b8;
+                --border: #334155;
+                --th-bg: #172a40;
+                --primary: #0ea5e9;
+                --success: #10b981;
+                --success-bg: rgba(16, 185, 129, 0.14);
+                --danger: #ef4444;
+                --danger-bg: rgba(239, 68, 68, 0.14);
+            }
+            :root[data-theme='light'] {
+                color-scheme: light;
+                --bg: #f1f5f9;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --text: #0f172a;
+                --muted: #64748b;
+                --border: #cbd5e1;
+                --th-bg: #e0f2fe;
+                --primary: #0284c7;
+                --success: #059669;
+                --success-bg: rgba(5, 150, 105, 0.1);
+                --danger: #dc2626;
+                --danger-bg: rgba(220, 38, 38, 0.1);
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+                font-family: 'Inter', system-ui, sans-serif;
+            }
+            body {
+                background: var(--bg);
+                color: var(--text);
+                padding: 0.9rem 1.2rem;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            /* Compact Ribbon */
+            .ribbon {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 0.55rem 0.95rem;
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: center;
+                gap: 0.75rem;
+            }
+            .ribbon-left,
+            .ribbon-right {
+                display: flex;
+                align-items: center;
+                gap: 0.6rem;
+                flex-wrap: wrap;
+            }
+            .ribbon-title {
+                font-size: 1rem;
+                font-weight: 700;
+            }
+            .btn {
+                padding: 0.38rem 0.78rem;
+                border-radius: 8px;
+                border: 1px solid var(--border);
+                background: var(--bg);
+                color: var(--text);
+                font-weight: 600;
+                font-size: 0.8rem;
+                cursor: pointer;
+                text-decoration: none;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                transition: border-color 0.15s ease;
+            }
+            .btn:hover {
+                border-color: var(--primary);
+            }
+            .period-controls {
+                display: flex;
+                align-items: center;
+                gap: 0.45rem;
+                flex-wrap: wrap;
+            }
+            .mode-switch {
+                display: inline-flex;
+                background: var(--bg);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 2px;
+            }
+            .mode-btn {
+                border: none;
+                background: transparent;
+                color: var(--muted);
+                font-size: 0.78rem;
+                font-weight: 600;
+                padding: 0.3rem 0.65rem;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+            .mode-btn.active {
+                background: var(--primary);
+                color: #fff;
+            }
+            .month-input {
+                padding: 0.32rem 0.55rem;
+                border-radius: 8px;
+                border: 1px solid var(--border);
+                background: var(--bg);
+                color: var(--text);
+                font-size: 0.8rem;
+                font-weight: 500;
+                outline: none;
+            }
+            .month-input:focus {
+                border-color: var(--primary);
+            }
+
+            /* Statement Sheet */
+            .statement-wrap {
+                width: 100%;
+                max-width: 960px;
+                margin: 0.5rem auto 0;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 1.4rem 1.6rem;
+                box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.28);
+            }
+            .statement-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                border-bottom: 2px solid var(--border);
+                padding-bottom: 0.85rem;
+                margin-bottom: 1.1rem;
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+            .statement-header h1 {
+                font-size: 1.25rem;
+                font-weight: 700;
+            }
+            .statement-header p {
+                font-size: 0.82rem;
+                color: var(--muted);
+                margin-top: 0.2rem;
+            }
+            .header-right {
+                display: flex;
+                align-items: center;
+                gap: 0.65rem;
+            }
+            .meta-date {
+                font-size: 0.8rem;
+                color: var(--muted);
+            }
+            .copy-card-btn {
+                border: 1px solid var(--border);
+                background: var(--bg);
+                color: var(--text);
+                border-radius: 8px;
+                padding: 0.28rem 0.55rem;
+                font-size: 0.95rem;
+                line-height: 1;
+                cursor: pointer;
+                transition: border-color 0.15s ease, transform 0.15s ease;
+            }
+            .copy-card-btn:hover {
+                border-color: var(--primary);
+                transform: translateY(-1px);
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.92rem;
+            }
+            th,
+            td {
+                border: 1px solid var(--border);
+                padding: 0.78rem 0.95rem;
+                text-align: left;
+            }
+            th {
+                background: var(--th-bg);
+                font-weight: 700;
+                font-size: 0.85rem;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+            }
+            th.sr-col,
+            td.sr-col {
+                width: 65px;
+                text-align: center;
+            }
+            th.num,
+            td.num {
+                width: 190px;
+                text-align: right;
+                font-variant-numeric: tabular-nums;
+                font-weight: 600;
+            }
+            .part-title {
+                font-weight: 600;
+            }
+            .part-sub {
+                font-size: 0.78rem;
+                color: var(--muted);
+                margin-top: 2px;
+            }
+
+            tr.balance-gain {
+                background: var(--success-bg);
+                color: var(--success);
+            }
+            tr.balance-loss {
+                background: var(--danger-bg);
+                color: var(--danger);
+            }
+            tr.balance-gain td,
+            tr.balance-loss td {
+                font-weight: 700;
+            }
+
+            tr.total-row,
+            tfoot tr {
+                background: var(--surface-alt);
+                font-weight: 700;
+                font-size: 0.96rem;
+            }
+            tr.total-row td,
+            tfoot td {
+                border-top: 2px solid var(--border);
+            }
+            tr.spacer-row td {
+                height: 1.35rem;
+                border-left: none;
+                border-right: none;
+                background: transparent;
+                padding: 0;
+            }
+
+            .empty-dash {
+                color: var(--muted);
+                font-weight: 400;
+            }
+
+            @media print {
+                body {
+                    background: #fff;
+                    color: #000;
+                    padding: 0;
+                }
+                .ribbon {
+                    display: none !important;
+                }
+                .statement-wrap {
+                    box-shadow: none;
+                    border: none;
+                    max-width: 100%;
+                    padding: 0;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="ribbon">
+            <div class="ribbon-left">
+                <a href="index.html" class="btn">← Portal</a>
+                <span class="ribbon-title">📈 Financial Analisis</span>
+            </div>
+            <div class="ribbon-right">
+                <div class="period-controls">
+                    <div class="mode-switch">
+                        <button type="button" class="mode-btn active" id="modeAllBtn" onclick="setPeriodMode('all')">
+                            All
+                        </button>
+                        <button type="button" class="mode-btn" id="modeSingleBtn" onclick="setPeriodMode('single')">
+                            Single Month
+                        </button>
+                        <button type="button" class="mode-btn" id="modeRangeBtn" onclick="setPeriodMode('range')">
+                            Period
+                        </button>
+                    </div>
+                    <input
+                        type="month"
+                        id="singleMonthInput"
+                        class="month-input"
+                        style="display: none"
+                        onchange="loadSummary()"
+                    />
+                    <div id="rangeInputs" style="display: none; align-items: center; gap: 0.35rem">
+                        <input type="month" id="startMonthInput" class="month-input" onchange="loadSummary()" />
+                        <span style="font-size: 0.78rem; color: var(--muted)">to</span>
+                        <input type="month" id="endMonthInput" class="month-input" onchange="loadSummary()" />
+                    </div>
+                </div>
+                <button class="btn" onclick="loadSummary()">🔄 Refresh</button>
+                <button class="btn" onclick="exportExcel()" id="exportExcelBtn">📥 Export Excel</button>
+                <button class="btn" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
+                <button class="btn" onclick="logout()" style="color: var(--danger)">Logout</button>
+            </div>
+        </div>
+
+        <div class="statement-wrap" id="statementCard">
+            <div class="statement-header">
+                <div>
+                    <h1>Financial Analisis Statement</h1>
+                    <p id="periodSubtitle">M N P Operations • All Periods</p>
+                </div>
+                <div class="header-right">
+                    <div class="meta-date" id="generatedAt">Loading...</div>
+                    <button
+                        type="button"
+                        class="copy-card-btn"
+                        id="copyCardBtn"
+                        title="Copy as Card"
+                        data-html2canvas-ignore="true"
+                        onclick="copyStatementAsCard()"
+                    >
+                        🖼️
+                    </button>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th class="sr-col">Sr</th>
+                        <th>Particulars</th>
+                        <th class="num">Dr Amount</th>
+                        <th class="num">Cr Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="statementBody">
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--muted); padding: 1.5rem">
+                            Loading statement...
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot id="statementFoot"></tfoot>
+            </table>
+        </div>
+
+        <script>
+            const TOKEN_KEY = 'lumin_magesh_token';
+
+            function getAuthHeaders() {
+                const token = sessionStorage.getItem(TOKEN_KEY);
+                if (!token) {
+                    window.location.href = 'index.html';
+                    return {};
+                }
+                return {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                };
+            }
+
+            function initTheme() {
+                const saved = localStorage.getItem('lumin_theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', saved);
+                document.getElementById('themeBtn').textContent = saved === 'dark' ? '☀️ Light' : '🌙 Dark';
+            }
+
+            function toggleTheme() {
+                const current = document.documentElement.getAttribute('data-theme');
+                const next = current === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('lumin_theme', next);
+                document.getElementById('themeBtn').textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+            }
+
+            function logout() {
+                sessionStorage.removeItem(TOKEN_KEY);
+                window.location.href = 'index.html';
+            }
+
+            let periodMode = 'all';
+
+            function formatMoney(num) {
+                return Number(num || 0).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                });
+            }
+
+            function formatMonthLabel(ym) {
+                if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '';
+                const [y, m] = ym.split('-');
+                const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `${names[parseInt(m, 10) - 1] || m}-${y}`;
+            }
+
+            function initPeriodDefaults() {
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const currentYm = `${yyyy}-${mm}`;
+                document.getElementById('singleMonthInput').value = currentYm;
+                document.getElementById('startMonthInput').value = `${yyyy}-01`;
+                document.getElementById('endMonthInput').value = currentYm;
+            }
+
+            function setPeriodMode(mode) {
+                periodMode = mode;
+                document.getElementById('modeAllBtn').classList.toggle('active', mode === 'all');
+                document.getElementById('modeSingleBtn').classList.toggle('active', mode === 'single');
+                document.getElementById('modeRangeBtn').classList.toggle('active', mode === 'range');
+
+                document.getElementById('singleMonthInput').style.display = mode === 'single' ? 'inline-block' : 'none';
+                document.getElementById('rangeInputs').style.display = mode === 'range' ? 'inline-flex' : 'none';
+                loadSummary();
+            }
+
+            async function loadSummary() {
+                const tbody = document.getElementById('statementBody');
+                const tfoot = document.getElementById('statementFoot');
+                const params = new URLSearchParams({ mode: periodMode });
+                let subtitle = 'M N P Operations • All Periods';
+
+                if (periodMode === 'single') {
+                    const m = document.getElementById('singleMonthInput').value;
+                    if (m) {
+                        params.set('month', m);
+                        subtitle = `M N P Operations • Month: ${formatMonthLabel(m)}`;
+                    }
+                } else if (periodMode === 'range') {
+                    const s = document.getElementById('startMonthInput').value;
+                    const e = document.getElementById('endMonthInput').value;
+                    if (s) params.set('start_month', s);
+                    if (e) params.set('end_month', e);
+                    subtitle = `M N P Operations • Period: ${s ? formatMonthLabel(s) : '...'} to ${e ? formatMonthLabel(e) : '...'}`;
+                }
+                document.getElementById('periodSubtitle').textContent = subtitle;
+
+                try {
+                    const res = await fetch(`/api/python/lumin-magesh/financial-analisis/summary?${params.toString()}`, {
+                        headers: getAuthHeaders(),
+                    });
+                    if (res.status === 401 || res.status === 403) {
+                        logout();
+                        return;
+                    }
+                    if (!res.ok) throw new Error('Failed to load financial summary');
+                    const data = await res.json();
+
+                    const balClass =
+                        data.balance_type === 'gain'
+                            ? 'balance-gain'
+                            : data.balance_type === 'loss'
+                              ? 'balance-loss'
+                              : '';
+
+                    const cashBalClass =
+                        data.cash_balance_type === 'bank'
+                            ? 'balance-gain'
+                            : data.cash_balance_type === 'reserve'
+                              ? 'balance-loss'
+                              : '';
+
+                    const remBalClass =
+                        data.rem_balance_type === 'gain'
+                            ? 'balance-gain'
+                            : data.rem_balance_type === 'loss'
+                              ? 'balance-loss'
+                              : '';
+
+                    tbody.innerHTML = `
+                        <tr>
+                            <td class="sr-col">1</td>
+                            <td>
+                                <div class="part-title">Invoice Amount</div>
+                                <div class="part-sub">Invoice Tracker Total</div>
+                            </td>
+                            <td class="num">${formatMoney(data.invoice_total)}</td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                        </tr>
+                        <tr>
+                            <td class="sr-col">2</td>
+                            <td>
+                                <div class="part-title">Payable amount to vendor/supplier</div>
+                                <div class="part-sub">Vendor Payment Tracker Total</div>
+                            </td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                            <td class="num">${formatMoney(data.vendor_total)}</td>
+                        </tr>
+                        <tr>
+                            <td class="sr-col">3</td>
+                            <td>
+                                <div class="part-title">Payable amount to Freelancer</div>
+                                <div class="part-sub">Freelancer Tracker Total</div>
+                            </td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                            <td class="num">${formatMoney(data.freelancer_total)}</td>
+                        </tr>
+                        <tr class="${balClass}">
+                            <td class="sr-col">4</td>
+                            <td>
+                                <div class="part-title">${data.balance_label}</div>
+                            </td>
+                            <td class="num">${data.balance_dr > 0 ? formatMoney(data.balance_dr) : '<span class="empty-dash">—</span>'}</td>
+                            <td class="num">${data.balance_cr > 0 ? formatMoney(data.balance_cr) : '<span class="empty-dash">—</span>'}</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td class="sr-col"></td>
+                            <td>Total</td>
+                            <td class="num">${formatMoney(data.balanced_total)}</td>
+                            <td class="num">${formatMoney(data.balanced_total)}</td>
+                        </tr>
+
+                        <tr class="spacer-row">
+                            <td colspan="4"></td>
+                        </tr>
+
+                        <tr>
+                            <td class="sr-col">1</td>
+                            <td>
+                                <div class="part-title">Actual Received Invoice Receivables</div>
+                                <div class="part-sub">Invoice Tracker Total Received</div>
+                            </td>
+                            <td class="num">${formatMoney(data.received_total)}</td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                        </tr>
+                        <tr>
+                            <td class="sr-col">2</td>
+                            <td>
+                                <div class="part-title">Paid Amount to vendor/supplier</div>
+                                <div class="part-sub">Vendor Payment Tracker Amount Paid</div>
+                            </td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                            <td class="num">${formatMoney(data.vendor_paid_total)}</td>
+                        </tr>
+                        <tr>
+                            <td class="sr-col">3</td>
+                            <td>
+                                <div class="part-title">Paid Amount to Freelancer</div>
+                                <div class="part-sub">Freelancer Tracker Amount Paid</div>
+                            </td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                            <td class="num">${formatMoney(data.freelancer_paid_total)}</td>
+                        </tr>
+                        <tr class="${cashBalClass}">
+                            <td class="sr-col">4</td>
+                            <td>
+                                <div class="part-title">${data.cash_balance_label}</div>
+                            </td>
+                            <td class="num">${data.cash_balance_dr > 0 ? formatMoney(data.cash_balance_dr) : '<span class="empty-dash">—</span>'}</td>
+                            <td class="num">${data.cash_balance_cr > 0 ? formatMoney(data.cash_balance_cr) : '<span class="empty-dash">—</span>'}</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td class="sr-col"></td>
+                            <td>Total</td>
+                            <td class="num">${formatMoney(data.cash_balanced_total)}</td>
+                            <td class="num">${formatMoney(data.cash_balanced_total)}</td>
+                        </tr>
+
+                        <tr class="spacer-row">
+                            <td colspan="4"></td>
+                        </tr>
+
+                        <tr>
+                            <td class="sr-col">1</td>
+                            <td>
+                                <div class="part-title">${data.bf_label}</div>
+                                <div class="part-sub">Carried Forward from Cash Position</div>
+                            </td>
+                            <td class="num">${data.bf_dr > 0 ? formatMoney(data.bf_dr) : '<span class="empty-dash">—</span>'}</td>
+                            <td class="num">${data.bf_cr > 0 ? formatMoney(data.bf_cr) : '<span class="empty-dash">—</span>'}</td>
+                        </tr>
+                        <tr>
+                            <td class="sr-col">2</td>
+                            <td>
+                                <div class="part-title">Remaining Invoice Receivables</div>
+                                <div class="part-sub">Invoice Amount − Actual Received</div>
+                            </td>
+                            <td class="num">${formatMoney(data.rem_receivables)}</td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                        </tr>
+                        <tr>
+                            <td class="sr-col">3</td>
+                            <td>
+                                <div class="part-title">Remaining Payable to vendor/supplier</div>
+                                <div class="part-sub">Vendor Payable − Amount Paid</div>
+                            </td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                            <td class="num">${formatMoney(data.rem_vendor_payable)}</td>
+                        </tr>
+                        <tr>
+                            <td class="sr-col">4</td>
+                            <td>
+                                <div class="part-title">Remaining Payable to Freelancer</div>
+                                <div class="part-sub">Freelancer Payable − Amount Paid</div>
+                            </td>
+                            <td class="num"><span class="empty-dash">—</span></td>
+                            <td class="num">${formatMoney(data.rem_freelancer_payable)}</td>
+                        </tr>
+                        <tr class="${remBalClass}">
+                            <td class="sr-col">5</td>
+                            <td>
+                                <div class="part-title">${data.rem_balance_label}</div>
+                            </td>
+                            <td class="num">${data.rem_balance_dr > 0 ? formatMoney(data.rem_balance_dr) : '<span class="empty-dash">—</span>'}</td>
+                            <td class="num">${data.rem_balance_cr > 0 ? formatMoney(data.rem_balance_cr) : '<span class="empty-dash">—</span>'}</td>
+                        </tr>
+                    `;
+
+                    tfoot.innerHTML = `
+                        <tr>
+                            <td class="sr-col"></td>
+                            <td>Total</td>
+                            <td class="num">${formatMoney(data.rem_balanced_total)}</td>
+                            <td class="num">${formatMoney(data.rem_balanced_total)}</td>
+                        </tr>
+                    `;
+
+                    document.getElementById('generatedAt').textContent =
+                        'Updated: ' + new Date().toLocaleString('en-US');
+                } catch (err) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--danger); padding: 1.5rem">
+                                Error loading statement: ${err.message}
+                            </td>
+                        </tr>
+                    `;
+                    tfoot.innerHTML = '';
+                }
+            }
+
+            async function exportExcel() {
+                const btn = document.getElementById('exportExcelBtn');
+                const params = new URLSearchParams({ mode: periodMode });
+                if (periodMode === 'single') {
+                    const m = document.getElementById('singleMonthInput').value;
+                    if (m) params.set('month', m);
+                } else if (periodMode === 'range') {
+                    const s = document.getElementById('startMonthInput').value;
+                    const e = document.getElementById('endMonthInput').value;
+                    if (s) params.set('start_month', s);
+                    if (e) params.set('end_month', e);
+                }
+                btn.disabled = true;
+                btn.textContent = 'Exporting...';
+                try {
+                    const res = await fetch(`/api/python/lumin-magesh/financial-analisis/export-excel?${params.toString()}`, {
+                        headers: getAuthHeaders(),
+                    });
+                    if (res.status === 401 || res.status === 403) {
+                        logout();
+                        return;
+                    }
+                    if (!res.ok) throw new Error('Export failed');
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'Financial_Analisis_Report.xlsx';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                } catch (err) {
+                    alert('Error exporting Excel: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = '📥 Export Excel';
+                }
+            }
+
+            async function copyStatementAsCard() {
+                const btn = document.getElementById('copyCardBtn');
+                const card = document.getElementById('statementCard');
+                if (!card || typeof html2canvas === 'undefined') return;
+
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                btn.disabled = true;
+                btn.textContent = '⏳';
+
+                try {
+                    const canvas = await html2canvas(card, {
+                        scale: 3,
+                        useCORS: true,
+                        backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                    });
+
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    if (!blob) throw new Error('Image generation failed');
+
+                    if (navigator.clipboard && window.ClipboardItem) {
+                        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                        btn.textContent = '✅';
+                        btn.title = 'Copied as Image!';
+                    } else {
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'Financial_Analisis_Card.png';
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        URL.revokeObjectURL(url);
+                        btn.textContent = '⬇️';
+                    }
+                } catch (err) {
+                    const url = document.createElement('canvas');
+                    btn.textContent = '❌';
+                    alert('Copy failed: ' + err.message);
+                } finally {
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.textContent = '🖼️';
+                        btn.title = 'Copy as Card';
+                    }, 1800);
+                }
+            }
+
+            initTheme();
+            initPeriodDefaults();
+            getAuthHeaders();
+            loadSummary();
+        </script>
+    </body>
+</html>

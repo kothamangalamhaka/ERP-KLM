@@ -35,6 +35,7 @@ class VendorBillCreate(BaseModel):
     category_goods: str = ""
     po_ref_no: str = ""
     vendor_invoice_no: str
+    bill_month: str = ""
     invoice_date: date
     invoice_amount: float
     credit_days_gap: int
@@ -52,6 +53,7 @@ class VendorBillUpdate(BaseModel):
     category_goods: str = ""
     po_ref_no: str = ""
     vendor_invoice_no: str
+    bill_month: str = ""
     invoice_date: date
     invoice_amount: float
     credit_days_gap: int
@@ -79,6 +81,7 @@ def get_vendor_bills():
         cur.execute("""
             SELECT id, vendor_name, COALESCE(category_goods, '') AS category_goods,
                    COALESCE(po_ref_no, '') AS po_ref_no, vendor_invoice_no,
+                   COALESCE(bill_month, '') AS bill_month,
                    invoice_date, invoice_amount, credit_days_gap, due_date,
                    COALESCE(remarks, '') AS remarks
             FROM lumin_magesh_vendor_bills
@@ -128,6 +131,7 @@ def get_vendor_bills():
                 "category_goods": b["category_goods"],
                 "po_ref_no": b["po_ref_no"],
                 "vendor_invoice_no": b["vendor_invoice_no"],
+                "bill_month": b["bill_month"],
                 "invoice_date": str(b["invoice_date"]),
                 "invoice_amount": inv_amt,
                 "credit_days_gap": b["credit_days_gap"],
@@ -152,14 +156,15 @@ def add_vendor_bill(data: VendorBillCreate):
     try:
         cur.execute("""
             INSERT INTO lumin_magesh_vendor_bills
-            (vendor_name, category_goods, po_ref_no, vendor_invoice_no, invoice_date, invoice_amount, credit_days_gap, due_date, remarks)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            (vendor_name, category_goods, po_ref_no, vendor_invoice_no, bill_month, invoice_date, invoice_amount, credit_days_gap, due_date, remarks)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
         """, (
             data.vendor_name.strip(),
             data.category_goods.strip(),
             data.po_ref_no.strip(),
             data.vendor_invoice_no.strip(),
+            data.bill_month.strip(),
             data.invoice_date,
             data.invoice_amount,
             data.credit_days_gap,
@@ -205,6 +210,7 @@ def update_vendor_bill(bill_id: int, data: VendorBillUpdate):
                 category_goods = %s,
                 po_ref_no = %s,
                 vendor_invoice_no = %s,
+                bill_month = %s,
                 invoice_date = %s,
                 invoice_amount = %s,
                 credit_days_gap = %s,
@@ -216,6 +222,7 @@ def update_vendor_bill(bill_id: int, data: VendorBillUpdate):
             data.category_goods.strip(),
             data.po_ref_no.strip(),
             data.vendor_invoice_no.strip(),
+            data.bill_month.strip(),
             data.invoice_date,
             data.invoice_amount,
             data.credit_days_gap,
@@ -337,7 +344,7 @@ def export_vendor_excel():
 
     headers = [
         "S.No.", "Vendor / Supplier Name", "Category / Goods Received", "PO / Ref No.",
-        "Vendor Invoice No.", "Invoice Date", "Invoice Amount (SAR)", "Credit Days Gap",
+        "Vendor Invoice No.", "Bill Month", "Invoice Date", "Invoice Amount (SAR)", "Credit Days Gap",
         "Due Date", "Payment Date", "Amount Paid (SAR)", "Balance Due (SAR)",
         "Overdue Days", "Payment Status", "Remarks"
     ]
@@ -353,7 +360,7 @@ def export_vendor_excel():
         cell.alignment = Alignment(horizontal="center", vertical="center")
 
     ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:O{len(bills) + 1}"
+    ws.auto_filter.ref = f"A1:P{len(bills) + 1}"
     ws.sheet_view.zoomScale = 80
 
     for idx, b in enumerate(bills, 1):
@@ -382,6 +389,7 @@ def export_vendor_excel():
             b["category_goods"],
             b["po_ref_no"],
             b["vendor_invoice_no"],
+            b["bill_month"],
             inv_dt_obj,
             b["invoice_amount"],
             b["credit_days_gap"],
@@ -396,14 +404,14 @@ def export_vendor_excel():
         ws.append(row_data)
         row_idx = idx + 1
         if inv_dt_obj:
-            ws.cell(row=row_idx, column=6).number_format = "dd-mmm-yyyy"
+            ws.cell(row=row_idx, column=7).number_format = "dd-mmm-yyyy"
         if due_dt_obj:
-            ws.cell(row=row_idx, column=9).number_format = "dd-mmm-yyyy"
-        if len(b["payments"]) == 1:
             ws.cell(row=row_idx, column=10).number_format = "dd-mmm-yyyy"
-        ws.cell(row=row_idx, column=10).alignment = Alignment(wrap_text=True, vertical="top")
+        if len(b["payments"]) == 1:
+            ws.cell(row=row_idx, column=11).number_format = "dd-mmm-yyyy"
         ws.cell(row=row_idx, column=11).alignment = Alignment(wrap_text=True, vertical="top")
-        ws.cell(row=row_idx, column=15).alignment = Alignment(wrap_text=True, vertical="top")
+        ws.cell(row=row_idx, column=12).alignment = Alignment(wrap_text=True, vertical="top")
+        ws.cell(row=row_idx, column=16).alignment = Alignment(wrap_text=True, vertical="top")
 
     for col in ws.columns:
         max_len = 0

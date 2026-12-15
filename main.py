@@ -59,6 +59,9 @@ from routers.Site_Coordinators.lumin_magesh import (
     invoice_tracker as lumin_invoice_tracker,
 )
 from routers.Site_Coordinators.lumin_magesh import (
+    financial_analisis as lumin_financial_analisis,
+)
+from routers.Site_Coordinators.lumin_magesh import (
     vendor_payment_tracker as lumin_vendor_tracker,
 )
 from routers.Spareparts_business.export_dashboard import (
@@ -118,6 +121,7 @@ app.include_router(lumin_auth.router)
 app.include_router(lumin_invoice_tracker.router)
 app.include_router(lumin_vendor_tracker.router)
 app.include_router(lumin_freelancer_tracker.router)
+app.include_router(lumin_financial_analisis.router)
 app.include_router(staff_odometer_router)
 app.include_router(portal_notifications_router)
 app.include_router(clock_chat_router)

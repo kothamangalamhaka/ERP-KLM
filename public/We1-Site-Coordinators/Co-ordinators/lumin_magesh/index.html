@@ -6,7 +6,7 @@
         <title>MNP Co-ordinator Portal</title>
         <style>
             :root[data-theme='dark'] {
-                --bg-gradient: radial-gradient(circle at 15% 20%, #0c2442 0%, #090d16 55%, #05080f 100%);
+                --bg-gradient: radial-gradient(circle at 15% 20%, rgba(12, 36, 66, 0.68) 0%, rgba(9, 13, 22, 0.78) 55%, rgba(5, 8, 15, 0.85) 100%);
                 --glass-bg: rgba(20, 30, 48, 0.58);
                 --glass-border: rgba(255, 255, 255, 0.12);
                 --glass-highlight: rgba(255, 255, 255, 0.05);
@@ -20,7 +20,7 @@
                 --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
             }
             :root[data-theme='light'] {
-                --bg-gradient: radial-gradient(circle at 15% 20%, #e0f2fe 0%, #f1f5f9 55%, #e2e8f0 100%);
+                --bg-gradient: radial-gradient(circle at 15% 20%, rgba(224, 242, 254, 0.7) 0%, rgba(241, 245, 249, 0.78) 55%, rgba(226, 232, 240, 0.85) 100%);
                 --glass-bg: rgba(255, 255, 255, 0.72);
                 --glass-border: rgba(255, 255, 255, 0.85);
                 --glass-highlight: rgba(255, 255, 255, 0.5);
@@ -46,7 +46,12 @@
             }
 
             body {
-                background: var(--bg-gradient);
+                background-color: #05080f;
+                background-image: var(--bg-gradient), url('/icons/bg.png');
+                background-size: cover;
+                background-position: center;
+                background-repeat: no-repeat;
+                background-attachment: fixed;
                 color: var(--text);
                 min-height: 100vh;
                 display: flex;
@@ -93,7 +98,7 @@
 
             .top-bar {
                 width: 100%;
-                max-width: 1100px;
+                max-width: 1320px;
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
@@ -313,7 +318,7 @@
             /* Portal Dashboard after Login */
             .dashboard-container {
                 width: 100%;
-                max-width: 1100px;
+                max-width: 1320px;
                 display: none;
                 margin-top: 2.5rem;
                 z-index: 10;
@@ -331,8 +336,18 @@
             }
             .grid {
                 display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-                gap: 1.5rem;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 1.25rem;
+            }
+            @media (max-width: 1024px) {
+                .grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+            @media (max-width: 600px) {
+                .grid {
+                    grid-template-columns: 1fr;
+                }
             }
             .route-card {
                 background: var(--glass-bg);
@@ -454,6 +469,21 @@
                         <h3>Freelancer Tracker</h3>
                         <p style="color: var(--muted); font-size: 0.88rem; margin-top: 0.25rem">
                             Track Freelancers, Tasks &amp; Payouts
+                        </p>
+                    </div>
+                </a>
+
+                <a href="financialanalisis.html" class="route-card">
+                    <div
+                        class="icon-box"
+                        style="background: rgba(139, 92, 246, 0.16); border-color: rgba(139, 92, 246, 0.28)"
+                    >
+                        📈
+                    </div>
+                    <div>
+                        <h3>Financial Analisis</h3>
+                        <p style="color: var(--muted); font-size: 0.88rem; margin-top: 0.25rem">
+                            Revenue, Expenses, Cashflow &amp; Profit Insights
                         </p>
                     </div>
                 </a>

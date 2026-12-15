@@ -714,6 +714,13 @@
                         </th>
                         <th
                             class="filterable"
+                            data-col="bill_month"
+                            oncontextmenu="openHeaderFilter(event, 'bill_month', 'Bill Month', false)"
+                        >
+                            <span class="th-inner">Bill Month <span class="th-filter-dot">⧨</span></span>
+                        </th>
+                        <th
+                            class="filterable"
                             data-col="invoice_date"
                             oncontextmenu="openHeaderFilter(event, 'invoice_date', 'Invoice Date', true)"
                         >
@@ -829,6 +836,10 @@
                         <div class="form-group">
                             <label>PO / Ref No.</label>
                             <input type="text" id="poRefNo" placeholder="PO-001" />
+                        </div>
+                        <div class="form-group">
+                            <label>Bill Month *</label>
+                            <input type="month" id="billMonth" required />
                         </div>
                         <div class="form-group">
                             <label>Invoice Date *</label>
@@ -950,6 +961,10 @@
                         <div class="form-group">
                             <label>PO / Ref No.</label>
                             <input type="text" id="editPoRefNo" />
+                        </div>
+                        <div class="form-group">
+                            <label>Bill Month *</label>
+                            <input type="month" id="editBillMonth" required />
                         </div>
                         <div class="form-group">
                             <label>Invoice Date *</label>
@@ -1303,8 +1318,18 @@
                 }
             }
 
+            function formatMonthLabel(ym) {
+                if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '-';
+                const [y, m] = ym.split('-');
+                const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `${names[parseInt(m, 10) - 1] || m}-${y}`;
+            }
+
             // --- Header Filters & Date Tree ---
             function getColValues(b, col) {
+                if (col === 'bill_month') {
+                    return [b.bill_month ? formatMonthLabel(b.bill_month) : '(Blanks)'];
+                }
                 if (col === 'payment_dates') {
                     return b.payments && b.payments.length ? b.payments.map((p) => p.payment_date) : ['(Blanks)'];
                 }
@@ -1694,7 +1719,7 @@
                 document.querySelector('.table-wrapper').scrollTop = 0;
 
                 if (!filtered.length) {
-                    tbody.innerHTML = `<tr><td colspan="15" style="text-align:center; padding:2rem; color:var(--muted);">No records found</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="16" style="text-align:center; padding:2rem; color:var(--muted);">No records found</td></tr>`;
                     return;
                 }
 
@@ -1744,6 +1769,7 @@
           <td>${escapeHtml(b.category_goods || '-')}</td>
           <td style="white-space:nowrap;">${escapeHtml(b.po_ref_no || '-')}</td>
           <td style="font-weight:600; white-space:nowrap;">${escapeHtml(b.vendor_invoice_no)}</td>
+          <td style="white-space:nowrap;">${escapeHtml(formatMonthLabel(b.bill_month))}</td>
           <td style="white-space:nowrap;">${formatDateDisplay(b.invoice_date)}</td>
           <td class="num">${formatMoney(b.invoice_amount)}</td>
           <td class="num">${b.credit_days_gap} Days</td>
@@ -1782,7 +1808,7 @@
                 renderedCount = nextEnd;
 
                 if (renderedCount < filteredBillsCache.length) {
-                    chunkHtml += `<tr id="lazyLoadRow"><td colspan="15" style="text-align:center; padding:0.75rem; color:var(--muted); font-size:0.82rem;">Showing ${renderedCount} of ${filteredBillsCache.length} — Scroll down to load more...</td></tr>`;
+                    chunkHtml += `<tr id="lazyLoadRow"><td colspan="16" style="text-align:center; padding:0.75rem; color:var(--muted); font-size:0.82rem;">Showing ${renderedCount} of ${filteredBillsCache.length} — Scroll down to load more...</td></tr>`;
                 }
                 tbody.insertAdjacentHTML('beforeend', chunkHtml);
             }
@@ -1923,7 +1949,9 @@
                 document.getElementById('categoryGoods').value = '';
                 document.getElementById('poRefNo').value = '';
                 document.getElementById('vendorInvNo').value = '';
-                document.getElementById('invDate').value = getLocalToday();
+                const todayStr = getLocalToday();
+                document.getElementById('billMonth').value = todayStr.slice(0, 7);
+                document.getElementById('invDate').value = todayStr;
                 document.getElementById('invAmount').value = '';
                 document.getElementById('creditGap').value = 30;
                 document.getElementById('billRemarks').value = '';
@@ -2275,6 +2303,7 @@
                     category_goods: document.getElementById('categoryGoods').value,
                     po_ref_no: document.getElementById('poRefNo').value,
                     vendor_invoice_no: document.getElementById('vendorInvNo').value,
+                    bill_month: document.getElementById('billMonth').value,
                     invoice_date: document.getElementById('invDate').value,
                     invoice_amount: parseFloat(document.getElementById('invAmount').value),
                     credit_days_gap: parseInt(document.getElementById('creditGap').value, 10),
@@ -2392,6 +2421,8 @@
                 document.getElementById('editCategoryGoods').value = b.category_goods || '';
                 document.getElementById('editPoRefNo').value = b.po_ref_no || '';
                 document.getElementById('editVendorInvNo').value = b.vendor_invoice_no;
+                document.getElementById('editBillMonth').value =
+                    b.bill_month || (b.invoice_date ? b.invoice_date.slice(0, 7) : '');
                 document.getElementById('editInvDate').value = b.invoice_date;
                 document.getElementById('editInvAmount').value = b.invoice_amount;
                 document.getElementById('editCreditGap').value = b.credit_days_gap;
@@ -2439,6 +2470,7 @@
                     category_goods: document.getElementById('editCategoryGoods').value,
                     po_ref_no: document.getElementById('editPoRefNo').value,
                     vendor_invoice_no: document.getElementById('editVendorInvNo').value,
+                    bill_month: document.getElementById('editBillMonth').value,
                     invoice_date: document.getElementById('editInvDate').value,
                     invoice_amount: parseFloat(document.getElementById('editInvAmount').value),
                     credit_days_gap: parseInt(document.getElementById('editCreditGap').value, 10),
