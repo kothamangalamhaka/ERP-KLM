@@ -272,27 +272,23 @@ def _write_statement_sheet(ws, title: str, data: dict):
     ws.append([title])
     ws["A1"].font = Font(bold=True, size=13)
     ws.append([])
-    ws.append(["Sr", "Particulars", "Dr Amount", "Cr Amount"])
-    for c in range(1, 5):
-        cell = ws.cell(row=3, column=c)
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal="center" if c == 1 else ("right" if c >= 3 else "left"), vertical="center")
-        cell.border = border
 
     rows = [
+        ("SN", "Particulars", "Dr Amount", "Cr Amount", "header"),
         (1, "Invoice Amount (Invoice Tracker Total)", data["invoice_total"], None, None),
         (2, "Payable amount to vendor/supplier (Vendor Payment Tracker Total)", None, data["vendor_total"], None),
         (3, "Payable amount to Freelancer (Freelancer Tracker Total)", None, data["freelancer_total"], None),
         (4, data["balance_label"], data["balance_dr"] or None, data["balance_cr"] or None, data["balance_type"]),
         ("", "Total", data["balanced_total"], data["balanced_total"], "total"),
         (None, None, None, None, "blank"),
+        ("SN", "Particulars", "Dr Amount", "Cr Amount", "header"),
         (1, "Actual Received Invoice Receivables (Invoice Tracker Total Received)", data["received_total"], None, None),
         (2, "Paid Amount to vendor/supplier (Vendor Payment Tracker Amount Paid)", None, data["vendor_paid_total"], None),
         (3, "Paid Amount to Freelancer (Freelancer Tracker Amount Paid)", None, data["freelancer_paid_total"], None),
         (4, data["cash_balance_label"], data["cash_balance_dr"] or None, data["cash_balance_cr"] or None, data["cash_balance_type"]),
         ("", "Total", data["cash_balanced_total"], data["cash_balanced_total"], "total"),
         (None, None, None, None, "blank"),
+        ("SN", "Particulars", "Dr Amount", "Cr Amount", "header"),
         (1, f"{data['bf_label']} (B/F)", data["bf_dr"] or None, data["bf_cr"] or None, None),
         (2, "Remaining Invoice Receivables", data["rem_receivables"], None, None),
         (3, "Remaining Payable to vendor/supplier", None, data["rem_vendor_payable"], None),
@@ -304,6 +300,16 @@ def _write_statement_sheet(ws, title: str, data: dict):
     for sr, part, dr, cr, style_tag in rows:
         if style_tag == "blank":
             ws.append([])
+            continue
+        if style_tag == "header":
+            ws.append([sr, part, dr, cr])
+            r_idx = ws.max_row
+            for c in range(1, 5):
+                cell = ws.cell(row=r_idx, column=c)
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = Alignment(horizontal="center" if c == 1 else ("right" if c >= 3 else "left"), vertical="center")
+                cell.border = border
             continue
         ws.append([sr, part, dr if dr is not None else "-", cr if cr is not None else "-"])
         r_idx = ws.max_row

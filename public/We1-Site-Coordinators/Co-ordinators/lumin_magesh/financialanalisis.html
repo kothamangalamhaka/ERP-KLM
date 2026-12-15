@@ -183,7 +183,9 @@
                 font-size: 0.95rem;
                 line-height: 1;
                 cursor: pointer;
-                transition: border-color 0.15s ease, transform 0.15s ease;
+                transition:
+                    border-color 0.15s ease,
+                    transform 0.15s ease;
             }
             .copy-card-btn:hover {
                 border-color: var(--primary);
@@ -346,7 +348,7 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="sr-col">Sr</th>
+                        <th class="sr-col">SN</th>
                         <th>Particulars</th>
                         <th class="num">Dr Amount</th>
                         <th class="num">Cr Amount</th>
@@ -456,9 +458,12 @@
                 document.getElementById('periodSubtitle').textContent = subtitle;
 
                 try {
-                    const res = await fetch(`/api/python/lumin-magesh/financial-analisis/summary?${params.toString()}`, {
-                        headers: getAuthHeaders(),
-                    });
+                    const res = await fetch(
+                        `/api/python/lumin-magesh/financial-analisis/summary?${params.toString()}`,
+                        {
+                            headers: getAuthHeaders(),
+                        },
+                    );
                     if (res.status === 401 || res.status === 403) {
                         logout();
                         return;
@@ -533,6 +538,12 @@
                         <tr class="spacer-row">
                             <td colspan="4"></td>
                         </tr>
+                        <tr>
+                            <th class="sr-col">SN</th>
+                            <th>Particulars</th>
+                            <th class="num">Dr Amount</th>
+                            <th class="num">Cr Amount</th>
+                        </tr>
 
                         <tr>
                             <td class="sr-col">1</td>
@@ -578,6 +589,12 @@
 
                         <tr class="spacer-row">
                             <td colspan="4"></td>
+                        </tr>
+                        <tr>
+                            <th class="sr-col">SN</th>
+                            <th>Particulars</th>
+                            <th class="num">Dr Amount</th>
+                            <th class="num">Cr Amount</th>
                         </tr>
 
                         <tr>
@@ -664,9 +681,12 @@
                 btn.disabled = true;
                 btn.textContent = 'Exporting...';
                 try {
-                    const res = await fetch(`/api/python/lumin-magesh/financial-analisis/export-excel?${params.toString()}`, {
-                        headers: getAuthHeaders(),
-                    });
+                    const res = await fetch(
+                        `/api/python/lumin-magesh/financial-analisis/export-excel?${params.toString()}`,
+                        {
+                            headers: getAuthHeaders(),
+                        },
+                    );
                     if (res.status === 401 || res.status === 403) {
                         logout();
                         return;
@@ -694,7 +714,6 @@
                 const card = document.getElementById('statementCard');
                 if (!card || typeof html2canvas === 'undefined') return;
 
-                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                 btn.disabled = true;
                 btn.textContent = '⏳';
 
@@ -702,7 +721,18 @@
                     const canvas = await html2canvas(card, {
                         scale: 3,
                         useCORS: true,
-                        backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                        backgroundColor: '#ffffff',
+                        onclone: (clonedDoc) => {
+                            clonedDoc.documentElement.setAttribute('data-theme', 'light');
+                            clonedDoc.documentElement.style.setProperty('--text', '#000000');
+                            clonedDoc.documentElement.style.setProperty('--surface', '#ffffff');
+                            const clonedCard = clonedDoc.getElementById('statementCard');
+                            if (clonedCard) {
+                                clonedCard.style.background = '#ffffff';
+                                clonedCard.style.color = '#000000';
+                                clonedCard.style.boxShadow = 'none';
+                            }
+                        },
                     });
 
                     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
