@@ -4,6 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>QC Entry - VAT Tracking</title>
+        <script src="/scripts/live_hub.js?v=1"></script>
         <script src="/node_xlsx_scripts/html2canvas.min.js"></script>
         <script src="/node_xlsx_scripts/exceljs.min.js"></script>
         <link
@@ -3349,21 +3350,11 @@
                 return str ? String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;') : '';
             }
 
-            // 🟢 Connect to Server-Sent Events (Live Sync without reloading)
+            // 🟢 Connect to Unified Live Hub (Single Shared SSE across all tabs)
             function initLiveSync() {
-                const evtSource = new EventSource('/timesheet/api/vat-tracking/live-updates');
-
-                evtSource.onopen = function () {
-                    console.log('⚡ Live QC Sync Connected');
-                };
-
-                evtSource.onerror = function (err) {
-                    console.warn('Live QC Sync connection lost, retrying...', err);
-                };
-
-                evtSource.onmessage = function (event) {
+                if (!window.LiveHub) return;
+                window.LiveHub.subscribe('vat', function (data) {
                     try {
-                        const data = JSON.parse(event.data);
                         if (data.year !== currentYear) return;
 
                         const incomingLf = String(data.ledger_folio || '')
@@ -3419,7 +3410,7 @@
                     } catch (err) {
                         console.error('Live sync parse error:', err);
                     }
-                };
+                });
             }
 
             // Initialize listener

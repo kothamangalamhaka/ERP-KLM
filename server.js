@@ -124,6 +124,10 @@ app.use('/scripts/clock_chat.js', (req, res, next) => {
     next();
 });
 app.use(express.static('public'));
+
+const liveHub = require('./services/liveHub');
+app.get('/api/live/stream', liveHub.sseHandler);
+
 startEmailCron();
 app.use('/billing', billingRoutes);
 app.use('/timesheet', timesheetRoutes);
