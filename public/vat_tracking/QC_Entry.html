@@ -122,6 +122,82 @@
                 filter: brightness(1.1);
             }
 
+            .user-menu-wrap {
+                position: relative;
+                display: none;
+                align-items: center;
+            }
+            @media (max-width: 1300px) {
+                .desktop-only-nav {
+                    display: none !important;
+                }
+                .user-menu-wrap {
+                    display: inline-flex;
+                }
+            }
+            .user-icon-btn {
+                background: #334155;
+                color: #f8fafc;
+                border: 1px solid #475569;
+                border-radius: 50%;
+                width: 34px;
+                height: 34px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+                cursor: pointer;
+                transition: background 0.2s, transform 0.15s;
+            }
+            .user-icon-btn:hover {
+                background: #475569;
+                transform: scale(1.05);
+            }
+            .user-dropdown-menu {
+                position: absolute;
+                top: calc(100% + 8px);
+                right: 0;
+                min-width: 190px;
+                background: #1e293b;
+                border: 1px solid #475569;
+                border-radius: 8px;
+                box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+                padding: 6px;
+                display: none;
+                flex-direction: column;
+                gap: 4px;
+                z-index: 9999;
+            }
+            .user-dropdown-menu.open {
+                display: flex;
+            }
+            .user-dropdown-item {
+                width: 100%;
+                background: transparent;
+                color: #f1f5f9;
+                border: none;
+                border-radius: 5px;
+                padding: 8px 10px;
+                font-size: 12.5px;
+                font-weight: 600;
+                font-family: 'Inter', sans-serif;
+                text-align: left;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                text-decoration: none;
+                box-sizing: border-box;
+            }
+            .user-dropdown-item:hover {
+                background: #334155;
+            }
+            .user-dropdown-divider {
+                height: 1px;
+                background: #334155;
+                margin: 2px 0;
+            }
+
             /* Main Layout */
             .main-container {
                 display: flex;
@@ -1120,13 +1196,18 @@
                     ❌ Cancel
                 </button>
 
-                <button id="themeToggleBtn" class="btn-action" onclick="toggleDarkTheme()" style="background: #475569">
+                <button
+                    id="themeToggleBtn"
+                    class="btn-action desktop-only-nav theme-toggle-btn"
+                    onclick="toggleDarkTheme()"
+                    style="background: #475569"
+                >
                     🌙 Dark
                 </button>
 
                 <button
                     type="button"
-                    class="btn-action"
+                    class="btn-action desktop-only-nav"
                     onclick="exportCompactExcel()"
                     style="background: #0284c7"
                     title="Export All Suppliers Compact Excel"
@@ -1134,17 +1215,17 @@
                     ⬇ Export
                 </button>
 
-                <a href="index.html" class="btn-action">📊 Dashboard</a>
+                <a href="index.html" class="btn-action desktop-only-nav">📊 Dashboard</a>
                 <a
                     href="QC_Bill_Pending_Dashboard.html"
-                    class="btn-action"
+                    class="btn-action desktop-only-nav"
                     style="background: #dc2626"
                     title="View QC Verified entries with missing Bill No or Amount"
                     >⚠️ Pending Chart</a
                 >
                 <a
                     href="non_vat_tracker/index.html"
-                    class="btn-action"
+                    class="btn-action desktop-only-nav"
                     style="background: #ea580c"
                     title="Switch to Non-VAT Bill Tracker"
                     >📦 Non VAT</a
@@ -1152,12 +1233,58 @@
                 <button
                     type="button"
                     onclick="logoutQcPortal()"
-                    class="btn-action"
+                    class="btn-action desktop-only-nav"
                     style="background: #334155; border: 1px solid #475569"
                     title="Logout & Go to Main Portal"
                 >
                     🚪 Logout
                 </button>
+
+                <!-- User Menu Dropdown (<= 1300px) -->
+                <div class="user-menu-wrap" id="userMenuWrap">
+                    <button
+                        type="button"
+                        class="user-icon-btn"
+                        onclick="toggleUserMenu(event)"
+                        title="Menu & Options"
+                    >
+                        👤
+                    </button>
+                    <div class="user-dropdown-menu" id="userDropdownMenu" onclick="event.stopPropagation()">
+                        <button
+                            type="button"
+                            class="user-dropdown-item theme-toggle-btn"
+                            onclick="toggleDarkTheme(); closeUserMenu();"
+                        >
+                            🌙 Dark
+                        </button>
+                        <button
+                            type="button"
+                            class="user-dropdown-item"
+                            onclick="exportCompactExcel(); closeUserMenu();"
+                            style="color: #38bdf8"
+                        >
+                            ⬇ Export
+                        </button>
+                        <div class="user-dropdown-divider"></div>
+                        <a href="index.html" class="user-dropdown-item">📊 Dashboard</a>
+                        <a href="QC_Bill_Pending_Dashboard.html" class="user-dropdown-item" style="color: #fca5a5">
+                            ⚠️ Pending Chart
+                        </a>
+                        <a href="non_vat_tracker/index.html" class="user-dropdown-item" style="color: #fdba74">
+                            📦 Non VAT
+                        </a>
+                        <div class="user-dropdown-divider"></div>
+                        <button
+                            type="button"
+                            class="user-dropdown-item"
+                            onclick="logoutQcPortal()"
+                            style="color: #f87171"
+                        >
+                            🚪 Logout
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -1362,17 +1489,27 @@
                 document.body.classList.add('dark-theme');
             }
 
-            function updateThemeButton() {
-                const btn = document.getElementById('themeToggleBtn');
-                if (!btn) return;
+            function toggleUserMenu(e) {
+                if (e) e.stopPropagation();
+                const menu = document.getElementById('userDropdownMenu');
+                if (menu) menu.classList.toggle('open');
+            }
 
-                if (document.body.classList.contains('dark-theme')) {
-                    btn.innerHTML = '☀️ Light';
-                    btn.style.background = '#f59e0b';
-                } else {
-                    btn.innerHTML = '🌙 Dark';
-                    btn.style.background = '#475569';
-                }
+            function closeUserMenu() {
+                const menu = document.getElementById('userDropdownMenu');
+                if (menu) menu.classList.remove('open');
+            }
+
+            document.addEventListener('click', () => closeUserMenu());
+
+            function updateThemeButton() {
+                const isDark = document.body.classList.contains('dark-theme');
+                document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
+                    btn.innerHTML = isDark ? '☀️ Light' : '🌙 Dark';
+                    if (btn.id === 'themeToggleBtn') {
+                        btn.style.background = isDark ? '#f59e0b' : '#475569';
+                    }
+                });
             }
 
             // Initialize Years Dropdown
@@ -1471,15 +1608,7 @@
 
                 localStorage.setItem('vatTheme', isDark ? 'dark' : 'light');
 
-                const btn = document.getElementById('themeToggleBtn');
-
-                if (isDark) {
-                    btn.innerHTML = '☀️ Light';
-                    btn.style.background = '#f59e0b';
-                } else {
-                    btn.innerHTML = '🌙 Dark';
-                    btn.style.background = '#475569';
-                }
+                updateThemeButton();
             }
 
             updateThemeButton();
