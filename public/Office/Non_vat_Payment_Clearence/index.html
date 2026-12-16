@@ -368,6 +368,152 @@
                     border: none;
                 }
             }
+
+            /* Luxurious Export Choice Modal */
+            .lux-export-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(2, 6, 23, 0.72);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                z-index: 9999;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+            }
+            .lux-export-overlay.open {
+                display: flex;
+            }
+            .lux-export-card {
+                position: relative;
+                width: 480px;
+                max-width: 94vw;
+                background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.94));
+                border: 1px solid rgba(251, 191, 36, 0.35);
+                border-radius: 20px;
+                padding: 28px 22px 24px;
+                color: #f8fafc;
+                text-align: center;
+                box-shadow:
+                    0 24px 60px rgba(0, 0, 0, 0.6),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+                animation: luxPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            .lux-close-x {
+                position: absolute;
+                top: 14px;
+                right: 14px;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                background: rgba(30, 41, 59, 0.85);
+                color: #cbd5e1;
+                font-size: 14px;
+                font-weight: 700;
+                line-height: 1;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: background 0.15s ease, color 0.15s ease;
+            }
+            .lux-close-x:hover {
+                background: rgba(239, 68, 68, 0.22);
+                border-color: rgba(248, 113, 113, 0.5);
+                color: #f87171;
+            }
+            @keyframes luxPopIn {
+                from {
+                    opacity: 0;
+                    transform: scale(0.94) translateY(8px);
+                }
+                to {
+                    opacity: 1;
+                    transform: scale(1) translateY(0);
+                }
+            }
+            .lux-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 12px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.7px;
+                text-transform: uppercase;
+                background: rgba(251, 191, 36, 0.14);
+                color: #fbbf24;
+                border: 1px solid rgba(251, 191, 36, 0.3);
+            }
+            .lux-title {
+                margin: 14px 0 6px;
+                font-size: 20px;
+                font-weight: 700;
+                color: #ffffff;
+            }
+            .lux-sub {
+                margin: 0 0 16px;
+                font-size: 13px;
+                line-height: 1.5;
+                color: #cbd5e1;
+            }
+            .lux-status-pill {
+                display: inline-block;
+                margin-bottom: 18px;
+                padding: 5px 12px;
+                border-radius: 8px;
+                font-size: 11.5px;
+                font-weight: 600;
+                background: rgba(16, 185, 129, 0.14);
+                color: #34d399;
+                border: 1px solid rgba(16, 185, 129, 0.28);
+            }
+            .lux-actions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .lux-btn {
+                width: 100%;
+                padding: 11px 10px;
+                border-radius: 12px;
+                border: none;
+                font-size: 12.5px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+            }
+            .lux-btn:hover:not(:disabled) {
+                transform: translateY(-1px);
+                filter: brightness(1.06);
+            }
+            .lux-btn:disabled {
+                opacity: 0.65;
+                cursor: wait;
+            }
+            .lux-btn-primary {
+                background: linear-gradient(135deg, #f59e0b, #d97706);
+                color: #0f172a;
+                box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+            }
+            .lux-btn-secondary {
+                background: rgba(51, 65, 85, 0.85);
+                color: #f8fafc;
+                border: 1px solid rgba(148, 163, 184, 0.3);
+            }
+            .lux-btn-ghost {
+                background: transparent;
+                color: #94a3b8;
+                padding: 8px;
+                font-weight: 600;
+                font-size: 12.5px;
+            }
+            .lux-btn-ghost:hover {
+                color: #f8fafc;
+            }
         </style>
     </head>
     <body>
@@ -389,8 +535,8 @@
             <div class="btn-group">
                 <button class="btn btn-edit" onclick="openEditModal()">✏️ Edit</button>
                 <button class="btn btn-save" onclick="saveToDashboard()">💾 Save / Update</button>
-                <button class="btn btn-pdf" onclick="saveAsPDF()">📄 Save as PDF</button>
-                <button class="btn btn-png" onclick="copyAsPNG()">🖼️ Copy as PNG</button>
+                <button class="btn btn-pdf" onclick="openExportChoiceModal('pdf')">📄 Save as PDF</button>
+                <button class="btn btn-png" onclick="openExportChoiceModal('png')">🖼️ Copy as PNG</button>
                 <button class="btn btn-dashboard" onclick="openDashboard()">📊 Dashboard</button>
                 <a
                     href="./admin/index.html"
@@ -584,6 +730,27 @@ This is the last payment/ هذا هو الدفعة الأخيرة</textarea
             </div>
         </div>
 
+        <!-- Luxurious Export Choice Modal -->
+        <div id="exportConfirmModal" class="lux-export-overlay" onclick="if (event.target === this) closeExportChoiceModal();">
+            <div class="lux-export-card">
+                <button type="button" class="lux-close-x" onclick="closeExportChoiceModal()" title="Close">✕</button>
+                <div class="lux-badge" id="luxExportBadge">✨ Export Document</div>
+                <h3 class="lux-title" id="luxExportTitle">Save to Dashboard?</h3>
+                <p class="lux-sub" id="luxExportSub">
+                    Would you like to save this record to the Dashboard before exporting?
+                </p>
+                <div class="lux-status-pill" id="luxRecordStatus">Checking record status...</div>
+                <div class="lux-actions">
+                    <button type="button" class="lux-btn lux-btn-secondary" id="luxOnlyGoBtn" onclick="confirmExportChoice(false)">
+                        ⬇️ Download PDF
+                    </button>
+                    <button type="button" class="lux-btn lux-btn-primary" id="luxSaveAndGoBtn" onclick="confirmExportChoice(true)">
+                        💾 Save Then Download PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- Toast Element -->
         <div id="customToast" class="toast-notification"></div>
 
@@ -732,8 +899,22 @@ This is the last payment/ هذا هو الدفعة الأخيرة</textarea
                 closeModal('editModal');
             }
 
+            let lastSavedSnapshot = '';
+
+            function getCurrentDocSnapshot() {
+                return JSON.stringify({
+                    name: document.getElementById('viewName').innerText,
+                    arName: document.getElementById('viewArabicName').innerText,
+                    idNo: document.getElementById('viewIdNo').innerText,
+                    plate: document.getElementById('viewPlateArabic').innerText,
+                    dateEng: document.getElementById('viewDateEng').innerText,
+                    amt: document.getElementById('viewAmountSAR2').innerText,
+                    note: document.getElementById('viewCustomNote').innerText,
+                });
+            }
+
             // Save or Update record in Dashboard
-            function saveToDashboard() {
+            async function saveToDashboard(silent = false) {
                 const recordId = document.getElementById('currentRecordId').value;
                 const name = document.getElementById('viewName').innerText;
                 const arName = document.getElementById('viewArabicName').innerText;
@@ -746,8 +927,8 @@ This is the last payment/ هذا هو الدفعة الأخيرة</textarea
                 const customNoteVal = document.getElementById('viewCustomNote').innerText;
 
                 if (name === '........' || plate === '........') {
-                    alert('Please apply details using Edit first!');
-                    return;
+                    showToast('Please apply details using Edit first!');
+                    return false;
                 }
 
                 const endpoint = recordId
@@ -755,34 +936,37 @@ This is the last payment/ هذا هو الدفعة الأخيرة</textarea
                     : '/office/nonvat-clearance/api/save';
                 const method = recordId ? 'PUT' : 'POST';
 
-                fetch(endpoint, {
-                    method: method,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        name: name,
-                        arabic_name: arName,
-                        id_no: idNo,
-                        plate_no: plate,
-                        date: dateVal,
-                        amount: amtVal,
-                        custom_note: customNoteVal,
-                    }),
-                })
-                    .then((res) => res.json())
-                    .then((data) => {
-                        if (data.success) {
-                            if (!recordId && data.record && data.record.id) {
-                                document.getElementById('currentRecordId').value = data.record.id;
-                            }
-                            alert(recordId ? 'Record Updated Successfully!' : 'Saved to Dashboard Successfully!');
-                        } else {
-                            alert('Error: ' + data.message);
-                        }
-                    })
-                    .catch((err) => {
-                        console.error(err);
-                        alert('Failed to save/update record.');
+                try {
+                    const res = await fetch(endpoint, {
+                        method: method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: name,
+                            arabic_name: arName,
+                            id_no: idNo,
+                            plate_no: plate,
+                            date: dateVal,
+                            amount: amtVal,
+                            custom_note: customNoteVal,
+                        }),
                     });
+                    const data = await res.json();
+                    if (data.success) {
+                        if (!recordId && data.record && data.record.id) {
+                            document.getElementById('currentRecordId').value = data.record.id;
+                        }
+                        lastSavedSnapshot = getCurrentDocSnapshot();
+                        showToast(recordId ? 'Record Updated Successfully!' : 'Saved to Dashboard Successfully!');
+                        return true;
+                    } else {
+                        showToast('Error: ' + data.message);
+                        return false;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast('Failed to save/update record.');
+                    return false;
+                }
             }
 
             // Load History Records with View Button
@@ -876,8 +1060,92 @@ This is the last payment/ هذا هو الدفعة الأخيرة</textarea
                 document.getElementById('viewDateArabic').innerText = arDate;
                 document.getElementById('viewDateFooter').innerText = arDate;
 
+                lastSavedSnapshot = getCurrentDocSnapshot();
                 closeModal('dashboardModal');
                 showToast(`Loaded Record #${id} for viewing/modifying. Click 'Save / Update' after changes.`);
+            }
+
+            let pendingExportMode = null;
+
+            function openExportChoiceModal(mode) {
+                const name = document.getElementById('viewName').innerText;
+                const plate = document.getElementById('viewPlateArabic').innerText;
+                if (name === '........' || plate === '........') {
+                    showToast('Please apply details using Edit first!');
+                    return;
+                }
+
+                const recordId = document.getElementById('currentRecordId').value;
+                const hasUnsavedChanges = !recordId || getCurrentDocSnapshot() !== lastSavedSnapshot;
+                if (!hasUnsavedChanges) {
+                    if (mode === 'pdf') {
+                        saveAsPDF();
+                    } else {
+                        copyAsPNG();
+                    }
+                    return;
+                }
+
+                pendingExportMode = mode;
+                const badge = document.getElementById('luxExportBadge');
+                const title = document.getElementById('luxExportTitle');
+                const sub = document.getElementById('luxExportSub');
+                const statusPill = document.getElementById('luxRecordStatus');
+                const primaryBtn = document.getElementById('luxSaveAndGoBtn');
+                const secondaryBtn = document.getElementById('luxOnlyGoBtn');
+
+                if (mode === 'pdf') {
+                    badge.textContent = '📄 Export as PDF';
+                    title.textContent = recordId ? 'Update Dashboard & Download PDF?' : 'Save to Dashboard & Download PDF?';
+                    sub.textContent = 'Choose whether to save this clearance note to your Dashboard before downloading the PDF.';
+                    primaryBtn.textContent = recordId ? '💾 Save Then Download PDF' : '💾 Save to Dashboard Then Download PDF';
+                    secondaryBtn.textContent = '⬇️ Download PDF';
+                } else {
+                    badge.textContent = '🖼️ Copy as PNG';
+                    title.textContent = recordId ? 'Update Dashboard & Copy PNG?' : 'Save to Dashboard & Copy PNG?';
+                    sub.textContent = 'Choose whether to save this clearance note to your Dashboard before copying the image.';
+                    primaryBtn.textContent = recordId ? '💾 Save Then Copy PNG' : '💾 Save to Dashboard Then Copy PNG';
+                    secondaryBtn.textContent = '📋 Copy PNG Without Saving';
+                }
+
+                statusPill.textContent = recordId
+                    ? `Existing Record #${recordId} loaded`
+                    : 'New document — not yet saved to Dashboard';
+
+                primaryBtn.disabled = false;
+                secondaryBtn.disabled = false;
+                document.getElementById('exportConfirmModal').classList.add('open');
+            }
+
+            function closeExportChoiceModal() {
+                document.getElementById('exportConfirmModal').classList.remove('open');
+                pendingExportMode = null;
+            }
+
+            async function confirmExportChoice(shouldSave) {
+                const mode = pendingExportMode;
+                if (!mode) return;
+
+                const primaryBtn = document.getElementById('luxSaveAndGoBtn');
+                const secondaryBtn = document.getElementById('luxOnlyGoBtn');
+                primaryBtn.disabled = true;
+                secondaryBtn.disabled = true;
+
+                if (shouldSave) {
+                    const ok = await saveToDashboard(true);
+                    if (!ok) {
+                        primaryBtn.disabled = false;
+                        secondaryBtn.disabled = false;
+                        return;
+                    }
+                }
+
+                closeExportChoiceModal();
+                if (mode === 'pdf') {
+                    saveAsPDF();
+                } else {
+                    copyAsPNG();
+                }
             }
 
             function saveAsPDF() {
@@ -906,11 +1174,16 @@ This is the last payment/ هذا هو الدفعة الأخيرة</textarea
                     canvas.toBlob((blob) => {
                         if (navigator.clipboard && navigator.clipboard.write) {
                             const item = new ClipboardItem({ 'image/png': blob });
-                            navigator.clipboard.write([item]).then(() => {
-                                alert('Certificate image copied to clipboard!');
-                            });
+                            navigator.clipboard
+                                .write([item])
+                                .then(() => {
+                                    showToast('Certificate image copied to clipboard!');
+                                })
+                                .catch(() => {
+                                    showToast('Clipboard copy was blocked. Please try Copy PNG again.');
+                                });
                         } else {
-                            alert('Clipboard image copy is not supported in this browser context.');
+                            showToast('Clipboard image copy is not supported in this browser context.');
                         }
                     });
                 });
