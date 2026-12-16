@@ -96,6 +96,38 @@ def get_aks_summary_data():
         """)
         maint_logs = cur.fetchall()
 
+        own_eq_map = {}
+        owner_logs_by_plate = {}
+        try:
+            cur.execute("""
+                SELECT UPPER(TRIM(plate_no)) AS plate_key,
+                       COALESCE(vehicle_type, '') AS vehicle_type,
+                       COALESCE(vehicle_owner, '') AS vehicle_owner
+                FROM we1_own_eq_master
+                WHERE plate_no IS NOT NULL;
+            """)
+            for r in cur.fetchall():
+                own_eq_map[r["plate_key"]] = r
+
+            cur.execute("""
+                SELECT UPPER(TRIM(plate_no)) AS plate_key,
+                       COALESCE(owner_name, '') AS owner_name,
+                       start_date,
+                       end_date
+                FROM we1_owner_log
+                WHERE plate_no IS NOT NULL
+                ORDER BY COALESCE(start_date, '1970-01-01'::date) ASC, id ASC;
+            """)
+            for r in cur.fetchall():
+                pk = r["plate_key"]
+                owner_logs_by_plate.setdefault(pk, []).append({
+                    "owner_name": (r["owner_name"] or "").strip(),
+                    "start_date": r["start_date"].isoformat() if r["start_date"] else None,
+                    "end_date": r["end_date"].isoformat() if r["end_date"] else None,
+                })
+        except Exception:
+            pass
+
         cur.close()
         conn.close()
 
@@ -216,12 +248,30 @@ def get_aks_summary_data():
                 mtc_val = on_site_maint_map.get(f"{yr}_{mn}", 0.0)
                 month_mtc_data.append(round(mtc_val, 2))
 
+            own_eq = own_eq_map.get(p_clean)
+            mapped_asset_type = eq["asset_type"] or ""
+            mapped_owner = eq["owner_name"] or ""
+            if own_eq:
+                vt = (own_eq.get("vehicle_type") or "").strip().lower()
+                if not mapped_asset_type:
+                    if "dyna" in vt:
+                        mapped_asset_type = "Dyna"
+                    elif any(k in vt for k in ("dump truck", "flatbed", "flat bed", "water tanker", "tanker", "head", "trailer", "tractor")):
+                        mapped_asset_type = "Head"
+                if not mapped_owner and (own_eq.get("vehicle_owner") or "").strip():
+                    mapped_owner = own_eq["vehicle_owner"].strip()
+            if not mapped_owner and owner_logs_by_plate.get(p_clean):
+                last_owner = next((ol["owner_name"] for ol in reversed(owner_logs_by_plate[p_clean]) if ol.get("owner_name")), "")
+                if last_owner:
+                    mapped_owner = last_owner
+
             records.append({
                 "id": eq["id"],
-                "asset_type": eq["asset_type"],
+                "asset_type": mapped_asset_type,
                 "model": eq["model"],
                 "make": eq["make"],
-                "owner_name": eq["owner_name"],
+                "owner_name": mapped_owner,
+                "owner_logs": owner_logs_by_plate.get(p_clean, []),
                 "plate_no": eq["plate_no"],
                 "purchase_date": eq["purchase_date"],
                 "purchase_cost": float(eq["purchase_cost"]),

@@ -129,6 +129,9 @@ def export_combined_aks_excel(
         eq_rev_map = {}
         eq_salary_map = {}
         eq_other_exp_map = {}
+        eq_kafil_map = {}
+        eq_investor_map = {}
+        eq_owner_comm_map = {}
         curr_row = 3
         for idx, item in enumerate(aks_records, 1):
             ws_eq.row_dimensions[curr_row].height = 24
@@ -142,7 +145,8 @@ def export_combined_aks_excel(
             ws_eq.cell(row=curr_row, column=2, value=item.get("asset_type") or "").alignment = center_align
             ws_eq.cell(row=curr_row, column=3, value=item.get("model") or "").alignment = center_align
             ws_eq.cell(row=curr_row, column=4, value=item.get("make") or "").alignment = center_align
-            ws_eq.cell(row=curr_row, column=5, value=item.get("owner_name") or "").alignment = center_align
+            eq_owner = (item.get("default_owner_name") or item.get("owner_name") or "").strip()
+            ws_eq.cell(row=curr_row, column=5, value=eq_owner).alignment = center_align
             ws_eq.cell(row=curr_row, column=6, value=item.get("plate_no") or "").alignment = center_align
             c_date = ws_eq.cell(row=curr_row, column=7, value=p_date_obj)
             c_date.alignment = center_align
@@ -170,7 +174,7 @@ def export_combined_aks_excel(
             c_offmtc.alignment = center_align; c_offmtc.font = regular_font; c_offmtc.number_format = '#,##0.00'
 
             m_data_list = item.get("months_data", [])
-            row_totals = {"mtc": 0.0, "otc": 0.0, "toc": 0.0, "tor": 0.0, "salary": 0.0, "other_expense": 0.0}
+            row_totals = {"mtc": 0.0, "otc": 0.0, "toc": 0.0, "tor": 0.0, "salary": 0.0, "other_expense": 0.0, "kafil_comm": 0.0, "investor_comm": 0.0, "owner_comm": 0.0}
             for t_idx, tm in enumerate(tab1_timeline):
                 orig_idx = next((i for i, x in enumerate(aks_timeline) if x["year"] == tm["year"] and x["month"] == tm["month"]), -1)
                 m_info = m_data_list[orig_idx] if orig_idx != -1 and orig_idx < len(m_data_list) else {"site": "", "mtc": 0, "otc": 0, "toc": 0, "tor": 0, "salary": 0, "other_expense": 0}
@@ -199,6 +203,9 @@ def export_combined_aks_excel(
                 row_totals["tor"] += tor_val
                 row_totals["salary"] += float(m_info.get("salary") or 0)
                 row_totals["other_expense"] += float(m_info.get("other_expense") or 0)
+                row_totals["kafil_comm"] += float(m_info.get("kafil_comm") or 0)
+                row_totals["investor_comm"] += float(m_info.get("investor_comm") or 0)
+                row_totals["owner_comm"] += float(m_info.get("owner_comm") or 0)
                 c_t = ws_eq.cell(row=curr_row, column=site_col + 4, value=tor_val if tor_val > 0 else "")
                 c_t.alignment = center_align; c_t.fill = rev_data_fill
                 if tor_val > 0: c_t.number_format = '#,##0.00'
@@ -206,6 +213,9 @@ def export_combined_aks_excel(
             eq_rev_map[item.get("id")] = row_totals["tor"]
             eq_salary_map[item.get("id")] = row_totals["salary"]
             eq_other_exp_map[item.get("id")] = row_totals["other_expense"]
+            eq_kafil_map[item.get("id")] = row_totals["kafil_comm"]
+            eq_investor_map[item.get("id")] = row_totals["investor_comm"]
+            eq_owner_comm_map[item.get("id")] = row_totals["owner_comm"]
             total_fills = [head_fill_sub, otc_data_fill, toc_data_fill, rev_data_fill]
             for total_idx, field in enumerate(["mtc", "otc", "toc", "tor"]):
                 total_val = row_totals[field]
@@ -498,6 +508,9 @@ def export_combined_aks_excel(
             ("Total Revenue", "E2EFDA"),
             ("Salary", "E8DAEF"),
             ("Other Expense", "FCE4D6"),
+            ("Kafil Commission", "F5F3FF"),
+            ("Investor Commission", "E8F8F5"),
+            ("Owner Commission", "FEF9E7"),
         ]
         trailing_start_4 = len(base_headers_4) + len(tab3_timeline) + 1
         for tr_idx, (tr_text, tr_color) in enumerate(trailing_headers_4):
@@ -578,7 +591,10 @@ def export_combined_aks_excel(
             tot_rev4 = float(eq_rev_map.get(item.get("id"), 0.0) or 0.0)
             tot_sal4 = float(eq_salary_map.get(item.get("id"), 0.0) or 0.0)
             tot_other_exp4 = float(eq_other_exp_map.get(item.get("id"), 0.0) or 0.0)
-            for tr_idx, tr_val in enumerate([tot_cost, offsite_val4, on_site_sum4, grand_tot4, tot_rev4, tot_sal4, tot_other_exp4]):
+            tot_kaf4 = float(eq_kafil_map.get(item.get("id"), 0.0) or 0.0)
+            tot_inv4 = float(eq_investor_map.get(item.get("id"), 0.0) or 0.0)
+            tot_own4 = float(eq_owner_comm_map.get(item.get("id"), 0.0) or 0.0)
+            for tr_idx, tr_val in enumerate([tot_cost, offsite_val4, on_site_sum4, grand_tot4, tot_rev4, tot_sal4, tot_other_exp4, tot_kaf4, tot_inv4, tot_own4]):
                 c_tr = ws_summarised.cell(row=curr_row_4, column=trailing_start_4 + tr_idx, value=tr_val if tr_val != 0 else "")
                 c_tr.alignment = center_align
                 if tr_val != 0: c_tr.number_format = '#,##0.00'
@@ -658,7 +674,7 @@ def export_combined_aks_excel(
                 c_m_a.alignment = center_align
                 if on_v > 0: c_m_a.number_format = '#,##0.00'
 
-            for tr_idx, tr_val in enumerate([p_cost_tot, tot_off_site_assets, tot_on_site_assets, tot_cost_a, tot_rev_assets, 0.0, 0.0]):
+            for tr_idx, tr_val in enumerate([p_cost_tot, tot_off_site_assets, tot_on_site_assets, tot_cost_a, tot_rev_assets, 0.0, 0.0, 0.0, 0.0, 0.0]):
                 c_tr = ws_summarised.cell(row=curr_row_4, column=trailing_start_4 + tr_idx, value=tr_val if tr_val > 0 else "")
                 c_tr.alignment = center_align
                 if tr_val > 0: c_tr.number_format = '#,##0.00'

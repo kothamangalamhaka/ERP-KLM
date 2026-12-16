@@ -183,6 +183,9 @@ def get_aks_data():
         rev_map = {}
         sal_map = {}
         other_exp_map = {}
+        kafil_map = {}
+        investor_map = {}
+        owner_comm_map = {}
         all_logged_months = set()
         for ml in maint_logs:
             k = f"{ml['equipment_id']}_{ml['year']}_{ml['month']}"
@@ -228,6 +231,9 @@ def get_aks_data():
             tot_toc = kaf + float(ml["owner_comm"])
             sal_map[k] = net_sal
             other_exp_map[k] = other_exp_val
+            kafil_map[k] = kaf
+            investor_map[k] = float(ml["investor_comm"])
+            owner_comm_map[k] = float(ml["owner_comm"])
             otc_map[k] = tot_otc
             toc_map[k] = tot_toc
 
@@ -394,6 +400,9 @@ def get_aks_data():
                 tor_val = rev_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
                 sal_val = sal_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
                 other_exp_val = other_exp_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
+                kafil_val = kafil_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
+                investor_val = investor_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
+                owner_comm_val = owner_comm_map.get(f"{eq_id}_{yr}_{mn}", 0.0)
 
                 month_columns_data.append({
                     "site": site_display,
@@ -403,6 +412,9 @@ def get_aks_data():
                     "tor": round(tor_val, 2),
                     "salary": round(sal_val, 2),
                     "other_expense": round(other_exp_val, 2),
+                    "kafil_comm": round(kafil_val, 2),
+                    "investor_comm": round(investor_val, 2),
+                    "owner_comm": round(owner_comm_val, 2),
                     "off_site_ins": round(off_site_ins_map.get(f"{yr}_{mn}", 0.0), 2),
                     "on_site_ins": round(on_site_ins_map.get(f"{yr}_{mn}", 0.0), 2)
                 })

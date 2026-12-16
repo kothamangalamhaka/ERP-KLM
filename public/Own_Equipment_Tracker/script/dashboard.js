@@ -10,6 +10,17 @@ let activeColumnFilters = {
 };
 let currentFilterColumn = null;
 let currentSort = { column: null, direction: null };
+let showTotalsColumns = false;
+
+function toggleTotalsColumns() {
+    showTotalsColumns = !showTotalsColumns;
+    const btn = document.getElementById('btnToggleTotals');
+    if (btn) {
+        btn.textContent = showTotalsColumns ? '📊 Totals: ON' : '📊 Totals: OFF';
+        btn.style.background = showTotalsColumns ? '#0f766e' : '#334155';
+    }
+    renderTable();
+}
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const fullMonthNames = [
     'January',
@@ -288,6 +299,19 @@ function renderTable() {
            <th class="sub-head bg-opc col-filter-th" data-col="pwas_${m}" style="cursor:context-menu;" title="Right-click to filter">PWAS${fInd(`pwas_${m}`)}</th>
            <th class="sub-head bg-opc col-filter-th" data-col="other_${m}" style="cursor:context-menu;" title="Right-click to filter">Other${fInd(`other_${m}`)}</th>`;
     });
+    if (showTotalsColumns) {
+        const gapTh = `<th rowspan="4" class="sub-head" style="min-width:45px; width:45px; background:#f8fafc !important; border-top:none !important; border-bottom:none !important; padding:0;"></th>`;
+        r1 += `${gapTh}
+               <th rowspan="4" class="sub-head bg-revenue" style="min-width:95px;">Sheet<br>Revenue</th>
+               <th rowspan="4" class="sub-head bg-total-cost" style="min-width:95px;">Sheet<br>Cost</th>
+               <th rowspan="4" class="sub-head bg-gl" style="min-width:95px;">Gain or<br>Loss</th>
+               ${gapTh}
+               <th rowspan="4" class="sub-head bg-total-cost" style="min-width:110px;">Sheet Cost<br>Without Kafil</th>
+               <th rowspan="4" class="sub-head bg-opc" style="min-width:95px;">Quick Dice<br>Debit</th>
+               <th rowspan="4" class="sub-head bg-net" style="min-width:95px;">Difference</th>
+               ${gapTh}
+               <th rowspan="4" class="sub-head bg-opc" style="min-width:95px;">Kafil<br>Commission</th>`;
+    }
     header.innerHTML = r1 + `</tr>` + r2 + `</tr>` + r3 + `</tr>` + r4 + `</tr>`;
 
     body.innerHTML = '';
@@ -362,6 +386,10 @@ function renderTable() {
       <td>${fmt(eq.purchase_cost)}</td>
       <td style="color: #b91c1c; font-weight: bold;">${fmt(eq.remaining_purchase_cost)}</td>`;
         let carryGL = 0;
+        let totRev = 0,
+            totCost = 0,
+            totQcCost = 0,
+            totKafil = 0;
         for (let m = 1; m <= 12; m++) {
             const l = rawMonthlyLogs.find((x) => x.equipment_id === eq.id && x.month === m) || {};
             const maint = Number(l.maintenance_cost || 0),
@@ -406,7 +434,7 @@ function renderTable() {
                 inv = Number(l.investor_comm || 0);
             const opc = netSal + santook + kafil + owner + inv + ins + debit + pwas + other_exp;
             const tCost = maint + opc;
-            const qcDiff = qcCost !== 0 ? tCost - qcCost : 0;
+            const qcDiff = qcCost !== 0 ? tCost - qcCost - kafil : 0;
             let gl = 0;
             if (tCost > 0 || rev > 0) gl = rev - tCost;
             let net = 0;
@@ -414,6 +442,10 @@ function renderTable() {
 
             const compColor = compName === 'Not Work' ? '#94a3b8' : '#0f172a';
             if (vM.includes(m)) {
+                totRev += rev;
+                totCost += tCost;
+                totQcCost += qcCost;
+                totKafil += kafil;
                 tr += `
           <td class="editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="maintenance_cost">${fmt(maint)}</td>
           <td class="bg-opc editable-cell" data-eq="${eq.id}" data-month="${m}" data-field="basic_salary">${fmt(basic)}</td>
@@ -445,6 +477,26 @@ function renderTable() {
           <td class="bg-net" style="color:${net < 0 ? 'red' : 'black'};">${fmt(net, 1)}</td>`;
             }
             carryGL = net;
+        }
+        if (showTotalsColumns) {
+            const totGl = totRev > 0 || totCost > 0 ? totRev - totCost : 0;
+            const totCostNoKafil = totCost - totKafil;
+            const totDiff =
+                totQcCost !== 0 && Math.abs(totCostNoKafil - totQcCost) >= 0.01
+                    ? totCostNoKafil - totQcCost
+                    : 0;
+            const gapTd = `<td style="min-width:45px; width:45px; background:#f8fafc; border-top:none !important; border-bottom:none !important; padding:0;"></td>`;
+            tr += `
+              ${gapTd}
+              <td class="bg-revenue" style="font-weight:bold;">${fmt(totRev, 1)}</td>
+              <td class="bg-total-cost" style="font-weight:bold;">${fmt(totCost, 1)}</td>
+              <td class="bg-gl" style="font-weight:bold; color:${totGl < 0 ? 'red' : 'green'};">${totRev > 0 || totCost > 0 ? fmt(totGl, 1) : ''}</td>
+              ${gapTd}
+              <td class="bg-total-cost" style="font-weight:bold;">${fmt(totCostNoKafil, 1)}</td>
+              <td class="bg-opc" style="font-weight:bold;">${fmt(totQcCost, 1)}</td>
+              <td class="bg-net" style="font-weight:bold; ${totDiff !== 0 ? 'background-color: #fee2e2 !important; color: #991b1b;' : ''}">${totDiff !== 0 ? fmt(totDiff, 1) : ''}</td>
+              ${gapTd}
+              <td class="bg-opc" style="font-weight:bold;">${fmt(totKafil, 1)}</td>`;
         }
         body.innerHTML += tr + `</tr>`;
     });
@@ -571,7 +623,7 @@ function getEquipmentColumnValue(eq, colKey) {
                 other: other_exp,
                 tcost: Number(tCost.toFixed(2)),
                 qccost: Number(l.qc_cost || 0),
-                qcdiff: Number(l.qc_cost || 0) !== 0 ? Number((tCost - Number(l.qc_cost || 0)).toFixed(2)) : 0,
+                qcdiff: Number(l.qc_cost || 0) !== 0 ? Number((tCost - Number(l.qc_cost || 0) - kafil).toFixed(2)) : 0,
                 rev: rev,
                 gl: Number(gl.toFixed(2)),
                 prv: Number(prv.toFixed(2)),
