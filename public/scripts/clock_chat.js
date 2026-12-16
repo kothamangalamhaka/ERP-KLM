@@ -2382,10 +2382,30 @@
         }, 1000);
     }
 
-    function createPeerConnection(targetId) {
-        const pc = new RTCPeerConnection({
-            iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
-        });
+    let cachedIceServers = null;
+    let cachedIceExpires = 0;
+
+    async function getIceServers() {
+        if (cachedIceServers && Date.now() < cachedIceExpires) {
+            return cachedIceServers;
+        }
+        try {
+            const res = await fetch('/api/turn-credentials', { cache: 'no-store' });
+            if (res.ok) {
+                const list = await res.json();
+                if (Array.isArray(list) && list.length > 0) {
+                    cachedIceServers = list;
+                    cachedIceExpires = Date.now() + 15 * 60 * 1000;
+                    return list;
+                }
+            }
+        } catch {}
+        return [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+    }
+
+    async function createPeerConnection(targetId) {
+        const iceServers = await getIceServers();
+        const pc = new RTCPeerConnection({ iceServers });
         pc.onicecandidate = (e) => {
             if (e.candidate) sendCallSignal(targetId, 'ice', { candidate: e.candidate });
         };
@@ -2441,7 +2461,7 @@
             renderCallUI();
             startRingtone('outgoing');
 
-            callPc = createPeerConnection(peerObj.id);
+            callPc = await createPeerConnection(peerObj.id);
             callStream.getTracks().forEach((t) => callPc.addTrack(t, callStream));
             const offer = await callPc.createOffer();
             await callPc.setLocalDescription(offer);
@@ -2470,7 +2490,7 @@
             callStream = await navigator.mediaDevices.getUserMedia({
                 audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
             });
-            callPc = createPeerConnection(callPeer.id);
+            callPc = await createPeerConnection(callPeer.id);
             callStream.getTracks().forEach((t) => callPc.addTrack(t, callStream));
             await callPc.setRemoteDescription(new RTCSessionDescription(pendingOffer));
             for (const c of pendingIce) {

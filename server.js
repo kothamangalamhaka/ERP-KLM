@@ -143,6 +143,36 @@ app.use(
 const liveHub = require('./services/liveHub');
 app.get('/api/live/stream', liveHub.sseHandler);
 
+let turnCache = { servers: null, expiresAt: 0 };
+app.get('/api/turn-credentials', async (req, res) => {
+    const fallback = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+    ];
+    const domain = (process.env.METERED_DOMAIN || '').trim();
+    const apiKey = (process.env.METERED_API_KEY || '').trim();
+    if (!domain || !apiKey) {
+        return res.json(fallback);
+    }
+    if (turnCache.servers && Date.now() < turnCache.expiresAt) {
+        return res.json(turnCache.servers);
+    }
+    try {
+        const resp = await fetch(
+            `https://${domain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`,
+        );
+        if (!resp.ok) throw new Error('Metered API error');
+        const iceServers = await resp.json();
+        if (Array.isArray(iceServers) && iceServers.length > 0) {
+            turnCache = { servers: iceServers, expiresAt: Date.now() + 30 * 60 * 1000 };
+            return res.json(iceServers);
+        }
+    } catch (err) {
+        console.error('[TURN] Failed to fetch Metered credentials:', err.message);
+    }
+    res.json(turnCache.servers || fallback);
+});
+
 startEmailCron();
 app.use('/billing', billingRoutes);
 app.use('/timesheet', timesheetRoutes);
