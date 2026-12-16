@@ -1921,7 +1921,7 @@
                             if (isLocked) {
                                 diceContent = `<div style="font-weight: 700; color: #312e81;" title="Locked: Click 'Edit All' to modify">${qDiceVal}</div>`;
                             } else {
-                                diceContent = `<input type="text" class="qc-input" data-site="${escapeQuotes(sFirstName)}" data-lf="${escapeQuotes(siteObj.ledger_folio || '')}" data-month="${m}" value="${qDiceVal === '0' ? '' : qDiceVal}" oninput="handleLiveHighlight(this)" onblur="handleDiceBlur(this, '${escapeQuotes(sFirstName)}', '${escapeQuotes(siteObj.ledger_folio || '')}', ${m})" onkeydown="if(event.key==='Enter') this.blur();">`;
+                                diceContent = `<input type="text" inputmode="decimal" class="qc-input" data-site="${escapeQuotes(sFirstName)}" data-lf="${escapeQuotes(siteObj.ledger_folio || '')}" data-month="${m}" value="${qDiceVal === '0' ? '' : qDiceVal}" oninput="sanitizeDecimalInput(this);handleLiveHighlight(this)" onblur="handleDiceBlur(this, '${escapeQuotes(sFirstName)}', '${escapeQuotes(siteObj.ledger_folio || '')}', ${m})" onkeydown="if(event.key==='Enter') this.blur();">`;
                             }
 
                             bodyHtml += `
@@ -2142,6 +2142,13 @@
                     if (hasVal) td.classList.add('qc-highlight');
                     else td.classList.remove('qc-highlight');
                 });
+            }
+
+            function sanitizeDecimalInput(el) {
+                let v = String(el.value || '').replace(/[^0-9.]/g, '');
+                const parts = v.split('.');
+                if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+                if (el.value !== v) el.value = v;
             }
 
             async function handleDiceBlur(inputEl, siteFirstName, lf, monthIdx) {

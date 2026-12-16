@@ -128,7 +128,7 @@
                 display: none;
                 align-items: center;
             }
-            @media (max-width: 1300px) {
+            @media (max-width: 1560px) {
                 .desktop-only-nav {
                     display: none !important;
                 }
@@ -2178,6 +2178,13 @@
                 return formatCleanDecimal(rawVal);
             }
 
+            function sanitizeDecimalInput(el) {
+                let v = String(el.value || '').replace(/[^0-9.]/g, '');
+                const parts = v.split('.');
+                if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+                if (el.value !== v) el.value = v;
+            }
+
             // 🟡 ടൈപ്പ് ചെയ്യുമ്പോൾ യാതൊരു സേവിംഗും നടക്കില്ല; യെല്ലോ ഹൈലൈറ്റ് മാത്രം ലൈവായി കാണിക്കും
             function handleLiveQuickDice(inputEl, siteName, monthIdx) {
                 const val = inputEl.value.trim();
@@ -2585,7 +2592,7 @@
                                     <div class="cell-content qc-highlight-target ${hlClass}" style="font-weight: 600; font-size: 11px;">${erpVal}</div>
                                 </td>
                                 <td>
-                                    <input type="text" class="qc-input qc-val qc-quick-dice ${hlClass}" data-site="${sNameAttr}" data-lf="${sLfAttrForInput}" data-month="${m}" data-field="quick_dice" value="${qDiceVal}">
+                                    <input type="text" inputmode="decimal" class="qc-input qc-val qc-quick-dice ${hlClass}" data-site="${sNameAttr}" data-lf="${sLfAttrForInput}" data-month="${m}" data-field="quick_dice" value="${qDiceVal}" oninput="sanitizeDecimalInput(this)">
                                 </td>
                             `;
                             } else {
@@ -2601,7 +2608,7 @@
                                 } else {
                                     // 🟢 ടൈപ്പ് ചെയ്യുമ്പോൾ ലോക്ക് ആവാതിരിക്കാനും പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ (blur) മാത്രം ലോക്ക് ആവാനും ഉള്ള കോഡ്
                                     const sLfAttrForInput = escapeQuotes(site.ledger_folio || '');
-                                    diceCellContent = `<input type="text" class="qc-input qc-quick-dice" data-site="${sNameAttr}" data-lf="${sLfAttrForInput}" data-month="${m}" data-field="quick_dice" value="${qDiceVal === '0' ? '' : qDiceVal}" oninput="handleLiveQuickDice(this, '${sNameAttr}', ${m})" onblur="handleDiceBlur(this, '${sNameAttr}', ${m})" onkeydown="if(event.key==='Enter') this.blur();">`;
+                                    diceCellContent = `<input type="text" inputmode="decimal" class="qc-input qc-quick-dice" data-site="${sNameAttr}" data-lf="${sLfAttrForInput}" data-month="${m}" data-field="quick_dice" value="${qDiceVal === '0' ? '' : qDiceVal}" oninput="sanitizeDecimalInput(this);handleLiveQuickDice(this, '${sNameAttr}', ${m})" onblur="handleDiceBlur(this, '${sNameAttr}', ${m})" onkeydown="if(event.key==='Enter') this.blur();">`;
                                 }
 
                                 const sLfAttr = escapeQuotes(site.ledger_folio || '');

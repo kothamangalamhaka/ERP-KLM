@@ -2937,7 +2937,8 @@
 
             function executeLogout() {
                 if (sseConnection) {
-                    sseConnection.close();
+                    if (typeof sseConnection === 'function') sseConnection();
+                    else if (sseConnection.close) sseConnection.close();
                     sseConnection = null;
                 }
                 localStorage.removeItem('invoiceToken');
