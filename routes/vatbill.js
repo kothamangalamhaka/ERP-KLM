@@ -924,8 +924,11 @@ router.get('/live-updates', (req, res) => {
     });
 });
 
+const liveHub = require('../services/liveHub');
+
 // Helper function to broadcast updates to other users
 function broadcastQcUpdate(payload) {
+    liveHub.publish('vat', payload);
     sseClients.forEach((c) => {
         c.res.write(`data: ${JSON.stringify(payload)}\n\n`);
     });
