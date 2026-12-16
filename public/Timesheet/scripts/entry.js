@@ -2531,19 +2531,22 @@ window.addEventListener('focus', async () => {});
 
 let lockSseSource = null;
 function startLockSse(p, m, y) {
-    if (lockSseSource) {
-        lockSseSource.close();
+    if (typeof lockSseSource === 'function') {
+        lockSseSource();
         lockSseSource = null;
     }
     const tok = getAuthToken();
-    if (!tok || typeof EventSource === 'undefined') return;
+    if (!tok || !window.LiveHub) return;
     if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission().catch(() => {});
     }
-    lockSseSource = new EventSource(`/timesheet/api/record-lock/stream?token=${encodeURIComponent(tok)}`);
-    lockSseSource.onmessage = (e) => {
+    lockSseSource = window.LiveHub.subscribe('timesheet_lock', (ev) => {
         try {
-            const ev = JSON.parse(e.data);
+            if (!ev) return;
+            const userStr = localStorage.getItem('timesheetUser');
+            const currentUser = userStr ? String(JSON.parse(userStr).username || '').trim().toLowerCase() : '';
+            if (ev.ownerUsername && currentUser && ev.ownerUsername !== currentUser) return;
+
             const cleanP = String(p || '')
                 .replace(/\s+/g, '')
                 .toUpperCase();
@@ -2559,7 +2562,7 @@ function startLockSse(p, m, y) {
                 showTransferRequestPopup(ev.requestedBy, p, m, y);
             }
         } catch {}
-    };
+    });
 }
 
 let isRecordPollInFlight = false;
@@ -2585,8 +2588,8 @@ function startRecordPoll(p, m, y) {
             });
             if (res.status === 401 || res.status === 403) {
                 clearInterval(recordPollTimer);
-                if (lockSseSource) {
-                    lockSseSource.close();
+                if (typeof lockSseSource === 'function') {
+                    lockSseSource();
                     lockSseSource = null;
                 }
                 return;
