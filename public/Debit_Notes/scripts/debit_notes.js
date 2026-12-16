@@ -420,8 +420,8 @@ document.addEventListener('click', (e) => {
 function logoutDebitNotes() {
     localStorage.removeItem('debitNoteSecurityCode');
     securityCode = '';
-    if (window.debitNoteEventSource) {
-        window.debitNoteEventSource.close();
+    if (typeof window.debitNoteEventSource === 'function') {
+        window.debitNoteEventSource();
         window.debitNoteEventSource = null;
     }
     window.location.href = '../index.html';
