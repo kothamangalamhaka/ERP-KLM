@@ -2068,7 +2068,8 @@
                     });
                     if (!site) return;
 
-                    const oldVal = site.billing[m] ? site.billing[m][field] || '' : '';
+                    const siteYrObj = (site.years && site.years[currentYear]) ? site.years[currentYear] : site;
+                    const oldVal = siteYrObj.billing[m] ? siteYrObj.billing[m][field] || '' : '';
 
                     if ((field === 'amount' || field === 'quick_dice') && newVal !== '') {
                         newVal = evaluateMathExpression(newVal);
@@ -2077,6 +2078,10 @@
                     if (newVal !== oldVal) {
                         if (!site.billing[m]) site.billing[m] = {};
                         site.billing[m][field] = newVal;
+                        if (site.years && site.years[currentYear]) {
+                            if (!site.years[currentYear].billing[m]) site.years[currentYear].billing[m] = {};
+                            site.years[currentYear].billing[m][field] = newVal;
+                        }
 
                         const origGroup = rawData.find(
                             (g) =>
@@ -2209,6 +2214,9 @@
                 if (site && site.billing[monthIdx]) {
                     site.billing[monthIdx].quick_dice = val;
                 }
+                if (site && site.years && site.years[currentYear] && site.years[currentYear].billing[monthIdx]) {
+                    site.years[currentYear].billing[monthIdx].quick_dice = val;
+                }
             }
 
             // 🟢 യൂസർ സെല്ലിൽ നിന്ന് മാറുമ്പോൾ (Blur അല്ലെങ്കിൽ Enter) മാത്രം കാൽക്കുലേറ്റ് ചെയ്തു സേവ് ചെയ്യുകയും ലോക്ക് ചെയ്യുകയും ചെയ്യുന്നു
@@ -2233,6 +2241,9 @@
 
                 if (site && site.billing[monthIdx]) {
                     site.billing[monthIdx].quick_dice = val;
+                }
+                if (site && site.years && site.years[currentYear] && site.years[currentYear].billing[monthIdx]) {
+                    site.years[currentYear].billing[monthIdx].quick_dice = val;
                 }
 
                 const origGroup = rawData.find(
@@ -3369,6 +3380,9 @@
                             });
                             if (site && site.billing[data.month_index]) {
                                 site.billing[data.month_index][data.field] = data.value;
+                            }
+                            if (site && site.years && site.years[data.year] && site.years[data.year].billing[data.month_index]) {
+                                site.years[data.year].billing[data.month_index][data.field] = data.value;
                             }
                         }
 
