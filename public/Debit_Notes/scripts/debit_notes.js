@@ -503,16 +503,11 @@ async function initDebitNotes() {
 }
 
 function setupRealtimeSync() {
-    if (window.debitNoteEventSource) return;
+    if (window.debitNoteEventSource || !window.LiveHub) return;
 
-    const streamUrl = `/debit-notes/api/stream?security_code=${encodeURIComponent(securityCode)}`;
-    const evtSource = new EventSource(streamUrl);
-    window.debitNoteEventSource = evtSource;
-
-    evtSource.onmessage = function (event) {
+    window.debitNoteEventSource = window.LiveHub.subscribe('debit_note', function (msg) {
         try {
-            const msg = JSON.parse(event.data);
-            if (msg.sender === myClientId) return;
+            if (!msg || msg.sender === myClientId) return;
 
             if (msg.action === 'UPSERT') {
                 const incomingRow = msg.data;
@@ -536,13 +531,7 @@ function setupRealtimeSync() {
         } catch (err) {
             console.error('Live Sync Error:', err);
         }
-    };
-
-    evtSource.onerror = function () {
-        evtSource.close();
-        window.debitNoteEventSource = null;
-        setTimeout(setupRealtimeSync, 5000);
-    };
+    });
 }
 
 function createBlankRowObj() {

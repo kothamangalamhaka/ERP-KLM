@@ -1697,8 +1697,23 @@
             }
 
             let liveEventSource = null;
+            const custDocsBus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cust_docs_sse_bus') : null;
+            let isCustDocsLeader = !(typeof navigator !== 'undefined' && navigator.locks);
 
-            function connectLiveSyncSSE() {
+            async function handleCustDocsPayload(payload) {
+                if (!payload || !payload.v) return;
+                if (lastSyncVersion && payload.v !== lastSyncVersion) {
+                    await loadBootstrap(true);
+                } else if (!lastSyncVersion) {
+                    lastSyncVersion = payload.v;
+                }
+            }
+
+            if (custDocsBus) {
+                custDocsBus.onmessage = (e) => handleCustDocsPayload(e.data);
+            }
+
+            function openCustDocsEventSource() {
                 if (liveEventSource) {
                     liveEventSource.close();
                     liveEventSource = null;
@@ -1707,22 +1722,34 @@
                 liveEventSource.onmessage = async (event) => {
                     try {
                         const payload = JSON.parse(event.data || '{}');
-                        if (payload.v && lastSyncVersion && payload.v !== lastSyncVersion) {
-                            await loadBootstrap(true);
-                        } else if (payload.v && !lastSyncVersion) {
-                            lastSyncVersion = payload.v;
-                        }
-                    } catch {
-                        // Ignore malformed keepalive/event
-                    }
+                        if (custDocsBus && payload.v) custDocsBus.postMessage(payload);
+                        await handleCustDocsPayload(payload);
+                    } catch {}
                 };
                 liveEventSource.onerror = () => {
                     if (liveEventSource) {
                         liveEventSource.close();
                         liveEventSource = null;
                     }
-                    setTimeout(connectLiveSyncSSE, 3000);
+                    if (isCustDocsLeader) setTimeout(openCustDocsEventSource, 3000);
                 };
+            }
+
+            function connectLiveSyncSSE() {
+                if (typeof navigator !== 'undefined' && navigator.locks) {
+                    if (isCustDocsLeader) {
+                        openCustDocsEventSource();
+                    } else if (!window._custDocsLockReq) {
+                        window._custDocsLockReq = true;
+                        navigator.locks.request('cust_docs_sse_lock', () => {
+                            isCustDocsLeader = true;
+                            openCustDocsEventSource();
+                            return new Promise(() => {});
+                        });
+                    }
+                } else {
+                    openCustDocsEventSource();
+                }
             }
 
             function normalizeVat(raw) {

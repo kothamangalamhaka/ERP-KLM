@@ -1632,8 +1632,23 @@
 
             let mubarakEventSource = null;
             let mubarakSyncVer = '';
+            const mubarakBus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cust_docs_sse_bus') : null;
+            let isMubarakLeader = !(typeof navigator !== 'undefined' && navigator.locks);
 
-            function connectMubarakLiveSSE() {
+            function handleMubarakPayload(payload) {
+                if (!payload || !payload.v) return;
+                if (mubarakSyncVer && payload.v !== mubarakSyncVer) {
+                    loadRecords();
+                } else if (!mubarakSyncVer) {
+                    mubarakSyncVer = payload.v;
+                }
+            }
+
+            if (mubarakBus) {
+                mubarakBus.onmessage = (e) => handleMubarakPayload(e.data);
+            }
+
+            function openMubarakEventSource() {
                 if (mubarakEventSource) {
                     mubarakEventSource.close();
                     mubarakEventSource = null;
@@ -1644,22 +1659,34 @@
                 mubarakEventSource.onmessage = (event) => {
                     try {
                         const payload = JSON.parse(event.data || '{}');
-                        if (payload.v && mubarakSyncVer && payload.v !== mubarakSyncVer) {
-                            loadRecords();
-                        } else if (payload.v && !mubarakSyncVer) {
-                            mubarakSyncVer = payload.v;
-                        }
-                    } catch {
-                        // Ignore keepalive
-                    }
+                        if (mubarakBus && payload.v) mubarakBus.postMessage(payload);
+                        handleMubarakPayload(payload);
+                    } catch {}
                 };
                 mubarakEventSource.onerror = () => {
                     if (mubarakEventSource) {
                         mubarakEventSource.close();
                         mubarakEventSource = null;
                     }
-                    setTimeout(connectMubarakLiveSSE, 3000);
+                    if (isMubarakLeader) setTimeout(openMubarakEventSource, 3000);
                 };
+            }
+
+            function connectMubarakLiveSSE() {
+                if (typeof navigator !== 'undefined' && navigator.locks) {
+                    if (isMubarakLeader) {
+                        openMubarakEventSource();
+                    } else if (!window._mubarakLockReq) {
+                        window._mubarakLockReq = true;
+                        navigator.locks.request('cust_docs_sse_lock', () => {
+                            isMubarakLeader = true;
+                            openMubarakEventSource();
+                            return new Promise(() => {});
+                        });
+                    }
+                } else {
+                    openMubarakEventSource();
+                }
             }
 
             function exportExcel() {

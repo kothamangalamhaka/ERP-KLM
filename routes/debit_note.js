@@ -18,9 +18,11 @@ function euclideanDistance(desc1, desc2) {
     return Math.sqrt(sum);
 }
 
+const liveHub = require('../services/liveHub');
 let sseClients = [];
 
 function broadcastDebitNoteUpdate(action, data, senderId = null) {
+    liveHub.publish('debit_note', { action, data, sender: senderId });
     const payload = JSON.stringify({ action, data, sender: senderId });
     sseClients.forEach((client) => {
         try {
