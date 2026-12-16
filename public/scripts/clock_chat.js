@@ -1340,6 +1340,15 @@
     let chatEventSource = null;
     let chatEventSourceUrl = '';
     let lastHandledEvId = 0;
+    let isSseLeader = !(typeof navigator !== 'undefined' && navigator.locks);
+
+    if (typeof navigator !== 'undefined' && navigator.locks) {
+        navigator.locks.request('cc_sse_leader_lock', () => {
+            isSseLeader = true;
+            connectLiveStream(false);
+            return new Promise(() => {});
+        });
+    }
 
     function readSseLeader() {
         try {
@@ -1407,14 +1416,21 @@
     }
 
     function connectLiveStream(forceReconnect = false) {
-        const now = Date.now();
-        const leader = readSseLeader();
-        const isLeaderAlive = leader && now - leader.ts < 15000;
-        if (isLeaderAlive && leader.id !== tabClientId) {
-            closeLiveStream();
-            return;
+        if (typeof navigator !== 'undefined' && navigator.locks) {
+            if (!isSseLeader) {
+                closeLiveStream();
+                return;
+            }
+        } else {
+            const now = Date.now();
+            const leader = readSseLeader();
+            const isLeaderAlive = leader && now - leader.ts < 15000;
+            if (isLeaderAlive && leader.id !== tabClientId) {
+                closeLiveStream();
+                return;
+            }
+            localStorage.setItem('cc_sse_leader', JSON.stringify({ id: tabClientId, ts: now }));
         }
-        localStorage.setItem('cc_sse_leader', JSON.stringify({ id: tabClientId, ts: now }));
 
         const url = sessionToken
             ? `/py/clock-chat/stream?token=${encodeURIComponent(sessionToken)}&calls=1`
@@ -1473,12 +1489,20 @@
         ) {
             localStorage.setItem('cc_silent_page_ts', String(now));
         }
-        const leader = readSseLeader();
-        if (!leader || now - leader.ts >= 15000 || leader.id === tabClientId) {
-            localStorage.setItem('cc_sse_leader', JSON.stringify({ id: tabClientId, ts: now }));
-            connectLiveStream(false);
+        if (typeof navigator !== 'undefined' && navigator.locks) {
+            if (isSseLeader) {
+                connectLiveStream(false);
+            } else {
+                closeLiveStream();
+            }
         } else {
-            closeLiveStream();
+            const leader = readSseLeader();
+            if (!leader || now - leader.ts >= 15000 || leader.id === tabClientId) {
+                localStorage.setItem('cc_sse_leader', JSON.stringify({ id: tabClientId, ts: now }));
+                connectLiveStream(false);
+            } else {
+                closeLiveStream();
+            }
         }
     }, 5000);
 
