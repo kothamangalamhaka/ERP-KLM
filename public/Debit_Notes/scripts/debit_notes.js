@@ -433,6 +433,29 @@ window.addEventListener('DOMContentLoaded', () => {
     if (securityCode) {
         document.getElementById('securityModal').style.display = 'none';
         initDebitNotes();
+    } else {
+        const focusCodeInput = () => {
+            const modal = document.getElementById('securityModal');
+            const inp = document.getElementById('securityCodeInput');
+            if (modal && modal.style.display !== 'none' && inp && document.activeElement !== inp) {
+                inp.focus();
+            }
+        };
+        setTimeout(focusCodeInput, 60);
+        window.addEventListener('focus', focusCodeInput);
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const modal = document.getElementById('securityModal');
+            const faceModal = document.getElementById('dnFaceModal');
+            if (
+                modal &&
+                modal.style.display !== 'none' &&
+                (!faceModal || faceModal.style.display === 'none') &&
+                document.activeElement?.id !== 'securityCodeInput'
+            ) {
+                document.getElementById('securityCodeInput')?.focus();
+            }
+        });
     }
 });
 

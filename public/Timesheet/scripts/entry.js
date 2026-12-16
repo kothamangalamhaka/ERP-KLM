@@ -2544,7 +2544,11 @@ function startLockSse(p, m, y) {
         try {
             if (!ev) return;
             const userStr = localStorage.getItem('timesheetUser');
-            const currentUser = userStr ? String(JSON.parse(userStr).username || '').trim().toLowerCase() : '';
+            const currentUser = userStr
+                ? String(JSON.parse(userStr).username || '')
+                      .trim()
+                      .toLowerCase()
+                : '';
             if (ev.ownerUsername && currentUser && ev.ownerUsername !== currentUser) return;
 
             const cleanP = String(p || '')
