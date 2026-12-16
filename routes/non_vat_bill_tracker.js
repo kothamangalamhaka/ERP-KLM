@@ -689,8 +689,11 @@ router.get('/live-updates', (req, res) => {
     });
 });
 
+const liveHub = require('../services/liveHub');
+
 // Broadcast changes to all connected users
 function broadcastNonVatUpdate(payload) {
+    liveHub.publish('non_vat', payload);
     sseNonVatClients.forEach((c) => {
         c.res.write(`data: ${JSON.stringify(payload)}\n\n`);
     });

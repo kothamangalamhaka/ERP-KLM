@@ -5,7 +5,10 @@ const pool = require('../config/db');
 // 🟢 Live SSE Sync Subscriptions Manager
 let reportSseClients = [];
 
+const liveHub = require('../services/liveHub');
+
 function broadcastReportSync(eventPayload) {
+    liveHub.publish('payment', eventPayload);
     const dataString = `data: ${JSON.stringify(eventPayload)}\n\n`;
     reportSseClients.forEach((client) => {
         try {

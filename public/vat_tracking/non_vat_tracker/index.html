@@ -4,6 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Non-VAT Bill Tracker</title>
+        <script src="/scripts/live_hub.js?v=1"></script>
         <script src="../../node_xlsx_scripts/html2canvas.min.js"></script>
         <link
             href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
@@ -3058,21 +3059,11 @@
                 }
             }
 
-            // 🟢 Connect to Server-Sent Events (Live Sync without reloading)
+            // 🟢 Connect to Unified Live Hub (Single Shared SSE across all tabs)
             function initLiveSync() {
-                const evtSource = new EventSource('/timesheet/api/non-vat-tracking/live-updates');
-
-                evtSource.onopen = function () {
-                    console.log('⚡ Live Non-VAT Sync Connected');
-                };
-
-                evtSource.onerror = function (err) {
-                    console.warn('Live Non-VAT Sync connection lost, retrying...', err);
-                };
-
-                evtSource.onmessage = function (event) {
+                if (!window.LiveHub) return;
+                window.LiveHub.subscribe('non_vat', function (data) {
                     try {
-                        const data = JSON.parse(event.data);
                         if (data.year !== currentYear) return;
 
                         // 1. In-memory rawData cache update ചെയ്യുക
@@ -3124,7 +3115,7 @@
                     } catch (err) {
                         console.error('Live sync parse error:', err);
                     }
-                };
+                });
             }
 
             // Initialize live sync listener

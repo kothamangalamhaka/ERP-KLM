@@ -4,6 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Financial Operations Intelligence</title>
+        <script src="/scripts/live_hub.js?v=1"></script>
         <link
             href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
             rel="stylesheet"
@@ -8030,34 +8031,18 @@
                 if (!token) return;
 
                 if (sseConnection) {
-                    sseConnection.close();
+                    if (typeof sseConnection === 'function') sseConnection();
+                    else if (sseConnection.close) sseConnection.close();
                     sseConnection = null;
                 }
-
-                sseConnection = new EventSource(
-                    `/payment/events?token=${encodeURIComponent(token)}&cid=${encodeURIComponent(myClientId)}`,
-                );
-
-                sseConnection.onopen = function () {
-                    console.log('SSE Live Sync Stream Connected successfully.');
-                };
-
-                sseConnection.onmessage = function (event) {
+                if (!window.LiveHub) return;
+                sseConnection = window.LiveHub.subscribe('payment', function (data) {
                     try {
-                        const data = JSON.parse(event.data);
                         handleLiveSyncEvent(data);
                     } catch (err) {
                         console.error('SSE parse error', err);
                     }
-                };
-
-                sseConnection.onerror = function () {
-                    if (sseConnection) {
-                        sseConnection.close();
-                        sseConnection = null;
-                        setTimeout(initLiveSyncStream, 3000);
-                    }
-                };
+                });
             }
 
             function findRowElement(plate, site, month) {
