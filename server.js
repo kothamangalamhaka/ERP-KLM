@@ -123,7 +123,22 @@ app.use('/scripts/clock_chat.js', (req, res, next) => {
     res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     next();
 });
-app.use(express.static('public'));
+app.use(
+    '/node_xlsx_scripts',
+    express.static(path.join(__dirname, 'public', 'node_xlsx_scripts'), {
+        maxAge: '30d',
+        immutable: true,
+    }),
+);
+app.use(
+    express.static('public', {
+        setHeaders: (res, filePath) => {
+            if (/\.(html|js|css)$/i.test(filePath)) {
+                res.setHeader('Cache-Control', 'no-cache');
+            }
+        },
+    }),
+);
 
 const liveHub = require('./services/liveHub');
 app.get('/api/live/stream', liveHub.sseHandler);
