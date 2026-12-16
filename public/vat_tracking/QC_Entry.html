@@ -1057,11 +1057,40 @@
                     onkeyup="filterOwnerList()"
                 />
 
+                <!-- Year / Period Mode Toggle -->
+                <button
+                    id="periodModeToggleBtn"
+                    type="button"
+                    class="btn-action"
+                    onclick="togglePeriodMode()"
+                    style="background: #334155"
+                    title="Switch between Single Year and Period Range"
+                >
+                    📅 Year
+                </button>
+
                 <!-- Year Switcher with Arrows -->
-                <div class="year-control">
+                <div id="singleYearBox" class="year-control">
                     <button class="year-btn" onclick="switchYear(-1)" title="Previous Year">◀</button>
                     <select id="yearSelect" class="year-select" onchange="fetchData()"></select>
                     <button class="year-btn" onclick="switchYear(1)" title="Next Year">▶</button>
+                </div>
+
+                <!-- Period Range Switcher -->
+                <div id="periodRangeBox" class="year-control" style="display: none; gap: 4px; padding: 3px 6px">
+                    <select id="periodStartMonth" class="year-select"></select>
+                    <select id="periodStartYear" class="year-select"></select>
+                    <span style="color: #94a3b8; font-size: 11px; padding: 0 2px">to</span>
+                    <select id="periodEndMonth" class="year-select"></select>
+                    <select id="periodEndYear" class="year-select"></select>
+                    <button
+                        type="button"
+                        class="btn-action"
+                        onclick="fetchData()"
+                        style="background: #0284c7; padding: 4px 8px; font-size: 11px"
+                    >
+                        Apply
+                    </button>
                 </div>
 
                 <!-- Edit Toggle Controls -->
@@ -1321,6 +1350,8 @@
             let selectedSupplierKey = null;
             let vatCode = sessionStorage.getItem('vatTrackerCode') || '';
             let currentYear = new Date().getFullYear();
+            let isPeriodMode = false;
+            let periodYearData = {};
             const tsDetailsCache = {};
             let isEditMode = false;
 
@@ -1361,6 +1392,77 @@
             }
 
             initYearOptions();
+
+            function initPeriodOptions() {
+                const mOpts = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                ['periodStartMonth', 'periodEndMonth'].forEach((id, idx) => {
+                    const sel = document.getElementById(id);
+                    if (!sel) return;
+                    sel.innerHTML = '';
+                    mOpts.forEach((lbl, mIdx) => {
+                        const opt = document.createElement('option');
+                        opt.value = mIdx;
+                        opt.textContent = lbl;
+                        if ((idx === 0 && mIdx === 0) || (idx === 1 && mIdx === 11)) opt.selected = true;
+                        sel.appendChild(opt);
+                    });
+                });
+                ['periodStartYear', 'periodEndYear'].forEach((id) => {
+                    const sel = document.getElementById(id);
+                    if (!sel) return;
+                    sel.innerHTML = '';
+                    for (let y = currentYear - 3; y <= currentYear + 2; y++) {
+                        const opt = document.createElement('option');
+                        opt.value = y;
+                        opt.textContent = y;
+                        if (y === currentYear) opt.selected = true;
+                        sel.appendChild(opt);
+                    }
+                });
+            }
+            initPeriodOptions();
+
+            function togglePeriodMode() {
+                isPeriodMode = !isPeriodMode;
+                const btn = document.getElementById('periodModeToggleBtn');
+                const singleBox = document.getElementById('singleYearBox');
+                const periodBox = document.getElementById('periodRangeBox');
+                if (btn) {
+                    btn.innerHTML = isPeriodMode ? '📆 Period' : '📅 Year';
+                    btn.style.background = isPeriodMode ? '#0f766e' : '#334155';
+                }
+                if (singleBox) singleBox.style.display = isPeriodMode ? 'none' : 'flex';
+                if (periodBox) periodBox.style.display = isPeriodMode ? 'flex' : 'none';
+                if (isPeriodMode && isEditMode) {
+                    isEditMode = false;
+                    document.getElementById('editToggleBtn').style.display = 'inline-flex';
+                    document.getElementById('saveBtn').style.display = 'none';
+                    document.getElementById('cancelBtn').style.display = 'none';
+                }
+                fetchData();
+            }
+
+            function getActiveTimelineSlots() {
+                if (!isPeriodMode) {
+                    return Array.from({ length: 12 }, (_, m) => ({ year: currentYear, month: m }));
+                }
+                const sy = parseInt(document.getElementById('periodStartYear').value, 10);
+                const sm = parseInt(document.getElementById('periodStartMonth').value, 10);
+                const ey = parseInt(document.getElementById('periodEndYear').value, 10);
+                const em = parseInt(document.getElementById('periodEndMonth').value, 10);
+                const slots = [];
+                let y = sy;
+                let m = sm;
+                while (y < ey || (y === ey && m <= em)) {
+                    slots.push({ year: y, month: m });
+                    m++;
+                    if (m > 11) {
+                        m = 0;
+                        y++;
+                    }
+                }
+                return slots;
+            }
 
             function toggleDarkTheme() {
                 document.body.classList.toggle('dark-theme');
@@ -1456,24 +1558,58 @@
             }
 
             async function fetchData() {
-                currentYear = parseInt(document.getElementById('yearSelect').value);
                 showStatus('Loading...', 'saving');
-
                 try {
-                    const res = await fetch(`/timesheet/api/vat-tracking/data?year=${currentYear}`, {
-                        headers: { 'x-vat-code': vatCode },
-                    });
-                    if (res.status === 401) return triggerLoginError();
-                    const json = await res.json();
-                    if (json.success) {
-                        rawData = json.data;
+                    if (!isPeriodMode) {
+                        currentYear = parseInt(document.getElementById('yearSelect').value);
+                        const res = await fetch(`/timesheet/api/vat-tracking/data?year=${currentYear}`, {
+                            headers: { 'x-vat-code': vatCode },
+                        });
+                        if (res.status === 401) return triggerLoginError();
+                        const json = await res.json();
+                        if (json.success) {
+                            rawData = json.data;
+                            periodYearData = { [currentYear]: json.data };
+                            processConsolidatedSuppliers();
+                            renderOwnerList();
+                            showStatus('Ready', 'saved');
+                        } else {
+                            alert('Error: ' + json.message);
+                        }
+                    } else {
+                        const sy = parseInt(document.getElementById('periodStartYear').value, 10);
+                        const sm = parseInt(document.getElementById('periodStartMonth').value, 10);
+                        const ey = parseInt(document.getElementById('periodEndYear').value, 10);
+                        const em = parseInt(document.getElementById('periodEndMonth').value, 10);
+                        if (sy * 12 + sm > ey * 12 + em) {
+                            showStatus('Invalid Period Range', 'error');
+                            return;
+                        }
+                        currentYear = ey;
+                        const yearsToFetch = [];
+                        for (let y = sy; y <= ey; y++) yearsToFetch.push(y);
+
+                        const results = await Promise.all(
+                            yearsToFetch.map(async (y) => {
+                                const res = await fetch(`/timesheet/api/vat-tracking/data?year=${y}`, {
+                                    headers: { 'x-vat-code': vatCode },
+                                });
+                                if (res.status === 401) throw new Error('UNAUTHORIZED');
+                                const json = await res.json();
+                                return { year: y, json };
+                            }),
+                        );
+                        periodYearData = {};
+                        results.forEach(({ year, json }) => {
+                            if (json.success) periodYearData[year] = json.data;
+                        });
+                        rawData = periodYearData[ey] || [];
                         processConsolidatedSuppliers();
                         renderOwnerList();
                         showStatus('Ready', 'saved');
-                    } else {
-                        alert('Error: ' + json.message);
                     }
                 } catch (err) {
+                    if (err && err.message === 'UNAUTHORIZED') return triggerLoginError();
                     console.error('fetchData error:', err);
                     showStatus('Network Error', 'error');
                 }
@@ -1482,76 +1618,110 @@
             // Consolidated Mapping
             function processConsolidatedSuppliers() {
                 consolidatedSuppliers = {};
+                const yearEntries = Object.entries(periodYearData).sort((a, b) => Number(a[0]) - Number(b[0]));
 
-                rawData.forEach((group) => {
-                    const supKey = (group.supplier || 'Unknown').trim();
-                    const gVats = Array.isArray(group.vat_no_list)
-                        ? group.vat_no_list
-                        : group.vat_no
-                          ? [group.vat_no]
-                          : [];
-                    const gDisps = Array.isArray(group.display_name_list)
-                        ? group.display_name_list
-                        : group.display_name
-                          ? [group.display_name]
-                          : [];
+                yearEntries.forEach(([yrStr, yrGroups]) => {
+                    const yrNum = Number(yrStr);
+                    (yrGroups || []).forEach((group) => {
+                        const supKey = (group.supplier || 'Unknown').trim();
+                        const gVats = Array.isArray(group.vat_no_list)
+                            ? group.vat_no_list
+                            : group.vat_no
+                              ? [group.vat_no]
+                              : [];
+                        const gDisps = Array.isArray(group.display_name_list)
+                            ? group.display_name_list
+                            : group.display_name
+                              ? [group.display_name]
+                              : [];
 
-                    if (!consolidatedSuppliers[supKey]) {
-                        consolidatedSuppliers[supKey] = {
-                            supplier: supKey,
-                            company: group.company,
-                            vat_no: group.vat_no || '',
-                            display_name: group.display_name || '',
-                            vat_no_list: [...gVats],
-                            display_name_list: [...gDisps],
-                            sites: [],
-                        };
-                    } else {
-                        if (!consolidatedSuppliers[supKey].vat_no && group.vat_no)
-                            consolidatedSuppliers[supKey].vat_no = group.vat_no;
-                        if (!consolidatedSuppliers[supKey].display_name && group.display_name)
-                            consolidatedSuppliers[supKey].display_name = group.display_name;
-
-                        gVats.forEach((v) => {
-                            if (v && !consolidatedSuppliers[supKey].vat_no_list.includes(v)) {
-                                consolidatedSuppliers[supKey].vat_no_list.push(v);
-                            }
-                        });
-                        gDisps.forEach((d) => {
-                            if (d && !consolidatedSuppliers[supKey].display_name_list.includes(d)) {
-                                consolidatedSuppliers[supKey].display_name_list.push(d);
-                            }
-                        });
-                    }
-
-                    group.sites.forEach((st) => {
-                        const existingSite = consolidatedSuppliers[supKey].sites.find((s) => {
-                            if (currentYear >= 2027) {
-                                return (
-                                    s.site_name === st.site_name &&
-                                    (s.ledger_folio || '').trim().toLowerCase() ===
-                                        (st.ledger_folio || '').trim().toLowerCase()
-                                );
-                            }
-                            return s.site_name === st.site_name;
-                        });
-                        if (!existingSite) {
-                            consolidatedSuppliers[supKey].sites.push(JSON.parse(JSON.stringify(st)));
+                        if (!consolidatedSuppliers[supKey]) {
+                            consolidatedSuppliers[supKey] = {
+                                supplier: supKey,
+                                company: group.company,
+                                vat_no: group.vat_no || '',
+                                display_name: group.display_name || '',
+                                vat_no_list: [...gVats],
+                                display_name_list: [...gDisps],
+                                sites: [],
+                            };
                         } else {
-                            for (let m = 0; m < 12; m++) {
-                                if (st.active_months[m]) existingSite.active_months[m] = true;
-                                if (st.billing[m]?.bill_no !== undefined)
-                                    existingSite.billing[m].bill_no = st.billing[m].bill_no;
-                                if (st.billing[m]?.amount !== undefined)
-                                    existingSite.billing[m].amount = st.billing[m].amount;
-                                if (st.billing[m]?.erp_total !== undefined)
-                                    existingSite.billing[m].erp_total = st.billing[m].erp_total;
-                                if (st.billing[m]?.quick_dice !== undefined)
-                                    existingSite.billing[m].quick_dice = st.billing[m].quick_dice;
-                                if (st.billing[m]?.qc_checked !== undefined)
-                                    existingSite.billing[m].qc_checked = st.billing[m].qc_checked;
-                            }
+                            if (!consolidatedSuppliers[supKey].vat_no && group.vat_no)
+                                consolidatedSuppliers[supKey].vat_no = group.vat_no;
+                            if (!consolidatedSuppliers[supKey].display_name && group.display_name)
+                                consolidatedSuppliers[supKey].display_name = group.display_name;
+
+                            gVats.forEach((v) => {
+                                if (v && !consolidatedSuppliers[supKey].vat_no_list.includes(v)) {
+                                    consolidatedSuppliers[supKey].vat_no_list.push(v);
+                                }
+                            });
+                            gDisps.forEach((d) => {
+                                if (d && !consolidatedSuppliers[supKey].display_name_list.includes(d)) {
+                                    consolidatedSuppliers[supKey].display_name_list.push(d);
+                                }
+                            });
                         }
+
+                        group.sites.forEach((st) => {
+                            const existingSite = consolidatedSuppliers[supKey].sites.find((s) => {
+                                if (currentYear >= 2027) {
+                                    return (
+                                        s.site_name === st.site_name &&
+                                        (s.ledger_folio || '').trim().toLowerCase() ===
+                                            (st.ledger_folio || '').trim().toLowerCase()
+                                    );
+                                }
+                                return s.site_name === st.site_name;
+                            });
+                            if (!existingSite) {
+                                const cloned = JSON.parse(JSON.stringify(st));
+                                cloned.years = {
+                                    [yrNum]: {
+                                        active_months: JSON.parse(JSON.stringify(st.active_months || [])),
+                                        billing: JSON.parse(JSON.stringify(st.billing || [])),
+                                    },
+                                };
+                                consolidatedSuppliers[supKey].sites.push(cloned);
+                            } else {
+                                if (!existingSite.years) existingSite.years = {};
+                                if (!existingSite.years[yrNum]) {
+                                    existingSite.years[yrNum] = {
+                                        active_months: JSON.parse(JSON.stringify(st.active_months || [])),
+                                        billing: JSON.parse(JSON.stringify(st.billing || [])),
+                                    };
+                                } else {
+                                    for (let m = 0; m < 12; m++) {
+                                        if (st.active_months[m]) existingSite.years[yrNum].active_months[m] = true;
+                                        if (st.billing[m]?.bill_no !== undefined)
+                                            existingSite.years[yrNum].billing[m].bill_no = st.billing[m].bill_no;
+                                        if (st.billing[m]?.amount !== undefined)
+                                            existingSite.years[yrNum].billing[m].amount = st.billing[m].amount;
+                                        if (st.billing[m]?.erp_total !== undefined)
+                                            existingSite.years[yrNum].billing[m].erp_total = st.billing[m].erp_total;
+                                        if (st.billing[m]?.quick_dice !== undefined)
+                                            existingSite.years[yrNum].billing[m].quick_dice = st.billing[m].quick_dice;
+                                        if (st.billing[m]?.qc_checked !== undefined)
+                                            existingSite.years[yrNum].billing[m].qc_checked = st.billing[m].qc_checked;
+                                    }
+                                }
+                                if (yrNum === currentYear) {
+                                    for (let m = 0; m < 12; m++) {
+                                        if (st.active_months[m]) existingSite.active_months[m] = true;
+                                        if (st.billing[m]?.bill_no !== undefined)
+                                            existingSite.billing[m].bill_no = st.billing[m].bill_no;
+                                        if (st.billing[m]?.amount !== undefined)
+                                            existingSite.billing[m].amount = st.billing[m].amount;
+                                        if (st.billing[m]?.erp_total !== undefined)
+                                            existingSite.billing[m].erp_total = st.billing[m].erp_total;
+                                        if (st.billing[m]?.quick_dice !== undefined)
+                                            existingSite.billing[m].quick_dice = st.billing[m].quick_dice;
+                                        if (st.billing[m]?.qc_checked !== undefined)
+                                            existingSite.billing[m].qc_checked = st.billing[m].qc_checked;
+                                    }
+                                }
+                            }
+                        });
                     });
                 });
 
@@ -2205,13 +2375,18 @@
                     quick_dice_count: 0,
                 }));
 
-                for (let m = 0; m < 12; m++) {
-                    let mLabel = `${monthsFull[m].substring(0, 3)} - ${shortYear}`;
+                const timelineSlots = getActiveTimelineSlots();
+                for (const slot of timelineSlots) {
+                    const m = slot.month;
+                    const slotYear = slot.year;
+                    const slotShortYear = slotYear.toString().slice(-2);
+                    let mLabel = `${monthsFull[m].substring(0, 3)} - ${slotShortYear}`;
                     bodyHtml += `<tr><td class="month-col"><div class="cell-content">${mLabel}</div></td>`;
 
                     supData.sites.forEach((site, sIdx) => {
-                        const isActive = site.active_months[m];
-                        const bill = site.billing[m] || {
+                        const siteYr = (site.years && site.years[slotYear]) ? site.years[slotYear] : (slotYear === currentYear ? site : null);
+                        const isActive = siteYr ? siteYr.active_months[m] : false;
+                        const bill = (siteYr && siteYr.billing[m]) || {
                             bill_no: '',
                             amount: '',
                             erp_total: '',
@@ -2920,15 +3095,19 @@
                         }
                     });
 
-                    for (let m = 0; m < 12; m++) {
-                        const mName = monthsFull[m].substring(0, 3) + ' - ' + currentYear.toString().slice(-2);
+                    const exportSlots = getActiveTimelineSlots();
+                    for (const slot of exportSlots) {
+                        const m = slot.month;
+                        const slotYear = slot.year;
+                        const mName = monthsFull[m].substring(0, 3) + ' - ' + slotYear.toString().slice(-2);
                         const rowData = [mName];
                         const inactiveCells = [];
                         let currCol = 2;
 
                         (supData.sites || []).forEach((site) => {
-                            const isActive = site.active_months && site.active_months[m];
-                            const bill = (site.billing && site.billing[m]) || {
+                            const siteYr = (site.years && site.years[slotYear]) ? site.years[slotYear] : (slotYear === currentYear ? site : null);
+                            const isActive = siteYr && siteYr.active_months && siteYr.active_months[m];
+                            const bill = (siteYr && siteYr.billing && siteYr.billing[m]) || {
                                 bill_no: '',
                                 amount: '',
                                 erp_total: '',
