@@ -77,12 +77,12 @@ router.patch('/:id/decision', async (req, res) => {
 
         const updateRes = await pool.query(
             `UPDATE site_coordinator_users
-             SET approval_status = $1,
-                 reject_reason = $2,
-                 approved_by = CASE WHEN $1 = 'approved' THEN $3 ELSE approved_by END,
-                 approved_at = CASE WHEN $1 = 'approved' THEN CURRENT_TIMESTAMP ELSE approved_at END,
+             SET approval_status = $1::varchar,
+                 reject_reason = $2::text,
+                 approved_by = CASE WHEN $1::varchar = 'approved' THEN $3::varchar ELSE approved_by END,
+                 approved_at = CASE WHEN $1::varchar = 'approved' THEN CURRENT_TIMESTAMP ELSE approved_at END,
                  updated_at = CURRENT_TIMESTAMP
-             WHERE id = $4
+             WHERE id = $4::integer
              RETURNING id, full_name, phone, requested_site, approval_status, reject_reason,
                        approved_by, approved_at, last_login_at, created_at, updated_at`,
             [decision, decision === 'rejected' ? reason : null, adminName, id],

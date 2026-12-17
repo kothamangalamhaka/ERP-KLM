@@ -337,6 +337,35 @@
             color: #94a3b8;
         }
 
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-left: 6px;
+        }
+
+        .status-badge.pending {
+            background: rgba(245, 158, 11, 0.18);
+            border: 1px solid rgba(245, 158, 11, 0.55);
+            color: #fde68a;
+        }
+
+        .status-badge.approved {
+            background: rgba(34, 197, 94, 0.18);
+            border: 1px solid rgba(34, 197, 94, 0.55);
+            color: #86efac;
+        }
+
+        .status-badge.rejected {
+            background: rgba(239, 68, 68, 0.18);
+            border: 1px solid rgba(239, 68, 68, 0.55);
+            color: #fca5a5;
+        }
+
         /* ---------- Main Coordinator Grid View ---------- */
         .top-bar {
             display: flex;
@@ -699,11 +728,18 @@
                     checkBtn.classList.remove('hidden');
                 }
 
+                const stClass =
+                    user.approval_status === 'approved'
+                        ? 'approved'
+                        : user.approval_status === 'rejected'
+                            ? 'rejected'
+                            : 'pending';
+
                 metaEl.innerHTML = `
                     <div><span>Name:</span> <strong>${escapeHtml(user.full_name)}</strong></div>
                     <div><span>Phone/ID:</span> <strong>${escapeHtml(user.phone)}</strong></div>
                     <div><span>Site:</span> <strong>${escapeHtml(user.requested_site)}</strong></div>
-                    <div><span>Status:</span> <strong style="text-transform:uppercase;">${escapeHtml(user.approval_status)}</strong></div>
+                    <div><span>Status:</span> <span class="status-badge ${stClass}">${escapeHtml(user.approval_status)}</span></div>
                 `;
             }
 
