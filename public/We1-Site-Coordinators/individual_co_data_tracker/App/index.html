@@ -1636,13 +1636,9 @@
                 editingUuid = null;
             }
 
-            // Open / Close Statement View
+            // Open separate expense.html page
             document.getElementById('recordExpensesTile').addEventListener('click', () => {
-                appNotice.classList.add('hidden');
-                appView.classList.add('hidden');
-                expensesView.classList.remove('hidden');
-                renderExpensesStatement();
-                syncExpensesWithServer();
+                window.location.href = 'expense.html';
             });
 
             document.getElementById('expBackBtn').addEventListener('click', () => {
