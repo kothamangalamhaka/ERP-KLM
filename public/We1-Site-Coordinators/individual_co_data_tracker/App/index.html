@@ -543,6 +543,372 @@
                 padding-right: 22px;
             }
         }
+
+        /* ---------- Expenses Statement View ---------- */
+        .exp-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .exp-header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-btn {
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .exp-title {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .summary-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 15px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.6));
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            margin-bottom: 14px;
+        }
+
+        .summary-strip .lbl {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        .summary-strip .val {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .sync-btn {
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.08);
+            color: #e0f2fe;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .statement-card {
+            border-radius: 16px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            overflow: hidden;
+            margin-bottom: 86px;
+        }
+
+        .stmt-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .stmt-table th {
+            text-align: left;
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #7dd3fc;
+            padding: 11px 10px;
+            background: rgba(15, 23, 42, 0.65);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .stmt-table th.num,
+        .stmt-table td.num {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .stmt-table td {
+            padding: 12px 10px;
+            font-size: 13.5px;
+            color: #f1f5f9;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            vertical-align: top;
+        }
+
+        .stmt-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .stmt-date {
+            white-space: nowrap;
+            font-size: 12.5px;
+            color: #cbd5e1;
+        }
+
+        .stmt-sub {
+            display: block;
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 3px;
+        }
+
+        .sync-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 4px;
+            background: #22c55e;
+        }
+
+        .sync-dot.pending {
+            background: #f59e0b;
+        }
+
+        .dots-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.06);
+            color: #f8fafc;
+            font-size: 19px;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stmt-empty {
+            text-align: center;
+            padding: 36px 16px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* Floating + Button (Bottom Right) */
+        .fab-add {
+            position: fixed;
+            right: 20px;
+            bottom: max(22px, env(safe-area-inset-bottom));
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #082f49;
+            font-size: 34px;
+            font-weight: 600;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 12px 30px rgba(56, 189, 248, 0.45);
+            z-index: 900;
+            transition: transform 0.15s ease;
+        }
+
+        .fab-add:active {
+            transform: scale(0.92);
+        }
+
+        /* Popups / Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 480px;
+            max-height: 92vh;
+            overflow-y: auto;
+            border-radius: 22px;
+            padding: 20px 18px 22px;
+            background: linear-gradient(160deg, rgba(15, 23, 42, 0.98), rgba(11, 19, 41, 0.99));
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .modal-head h3 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 18px;
+            color: #ffffff;
+        }
+
+        .modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.06);
+            color: #f8fafc;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .field select {
+            width: 100%;
+            height: 50px;
+            padding: 0 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: #0f172a;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 15.5px;
+            outline: none;
+        }
+
+        .pay-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 14px 0 8px;
+        }
+
+        .pay-section-head span {
+            font-size: 13px;
+            font-weight: 600;
+            color: #7dd3fc;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .add-pay-btn {
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            background: rgba(56, 189, 248, 0.14);
+            color: #bae6fd;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .pay-row {
+            padding: 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            margin-bottom: 10px;
+        }
+
+        .pay-row-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .pay-row-foot {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 6px;
+        }
+
+        .remove-pay-btn {
+            border: none;
+            background: transparent;
+            color: #fca5a5;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .total-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            margin: 12px 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .action-menu-card {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 18px;
+            padding: 16px;
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        .action-menu-card h4 {
+            font-size: 14.5px;
+            color: #e2e8f0;
+            margin-bottom: 12px;
+            word-break: break-word;
+        }
+
+        .menu-btn {
+            width: 100%;
+            height: 46px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+
+        .menu-btn.danger {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #fecaca;
+        }
     </style>
 </head>
 <body>
@@ -650,6 +1016,99 @@
 
             <div id="appNotice" class="alert-box alert-warn hidden" style="margin-top: 18px;"></div>
         </section>
+
+        <!-- ===================== RECORD EXPENSES STATEMENT VIEW ===================== -->
+        <section id="expensesView" class="hidden">
+            <div class="exp-header">
+                <div class="exp-header-left">
+                    <button type="button" id="expBackBtn" class="back-btn">← Back</button>
+                    <h2 class="exp-title">Expenses Statement</h2>
+                </div>
+                <button type="button" id="syncNowBtn" class="sync-btn">Sync Now</button>
+            </div>
+
+            <div class="summary-strip">
+                <div>
+                    <span class="lbl">Total Expenses (<span id="expCount">0</span> entries)</span>
+                    <span class="val" id="expTotal">0.00</span>
+                </div>
+                <div style="text-align:right;">
+                    <span class="lbl">Pending Sync</span>
+                    <span class="val" id="expPendingCount" style="font-size:15px; color:#fde68a;">0</span>
+                </div>
+            </div>
+
+            <div class="statement-card">
+                <table class="stmt-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Particulars</th>
+                            <th class="num">Amount</th>
+                            <th style="width:44px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="expTableBody">
+                        <tr><td colspan="4" class="stmt-empty">No expenses yet. Tap + to add.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="button" id="fabAddExpense" class="fab-add" title="Add Expense">+</button>
+        </section>
+    </div>
+
+    <!-- 3-DOT ACTION MENU POPUP (Edit / Delete) -->
+    <div id="rowMenuModal" class="modal-backdrop hidden">
+        <div class="action-menu-card">
+            <h4 id="rowMenuTitle">Expense Entry</h4>
+            <button type="button" id="menuEditBtn" class="menu-btn">✏️ Edit Entry</button>
+            <button type="button" id="menuDeleteBtn" class="menu-btn danger">🗑️ Delete Entry</button>
+            <button type="button" id="menuCancelBtn" class="secondary-btn" style="margin-top:2px;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT EXPENSE MODAL -->
+    <div id="expenseModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="expenseModalTitle">Add Expense</h3>
+                <button type="button" id="closeExpenseModal" class="modal-close">×</button>
+            </div>
+
+            <form id="expenseForm">
+                <div class="field">
+                    <label for="expBillDate">Bill Date (Effective Date)</label>
+                    <input id="expBillDate" type="date" required />
+                </div>
+                <div class="field">
+                    <label for="expBillNo">Bill No / Invoice No</label>
+                    <input id="expBillNo" type="text" placeholder="Optional" />
+                </div>
+                <div class="field">
+                    <label for="expParticulars">Particulars</label>
+                    <input id="expParticulars" type="text" placeholder="e.g. Diesel, Water tanker, Spare parts" required />
+                </div>
+
+                <div class="pay-section-head">
+                    <span>Paid By / Amount</span>
+                    <button type="button" id="addPaymentSourceBtn" class="add-pay-btn">+ Add New</button>
+                </div>
+                <div id="paymentRowsWrap"></div>
+
+                <div class="total-bar">
+                    <span>Total Amount</span>
+                    <strong id="modalTotalAmount">0.00</strong>
+                </div>
+
+                <div id="expenseFormAlert" class="alert-box alert-error hidden" style="margin-bottom:10px;"></div>
+
+                <div class="modal-actions">
+                    <button type="button" id="cancelExpenseBtn" class="secondary-btn" style="margin-top:0; height:52px;">Cancel</button>
+                    <button type="submit" id="saveExpenseBtn" class="primary-btn" style="margin-top:0; height:52px;">Save</button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <script>
@@ -910,13 +1369,389 @@
                 openAuthView();
             });
 
-            // RECORD EXPENSES TILE (Step 2 will open offline expense form)
+            // ===================== RECORD EXPENSES (OFFLINE + ONLINE) =====================
+            const EXP_API = '/api/site-coordinator/expenses';
+            const EXP_CACHE_KEY = 'sc_expenses_cache';
+            const EXP_QUEUE_KEY = 'sc_expenses_queue';
+
+            const expensesView = document.getElementById('expensesView');
+            const expenseModal = document.getElementById('expenseModal');
+            const rowMenuModal = document.getElementById('rowMenuModal');
+            const paymentRowsWrap = document.getElementById('paymentRowsWrap');
+            const expenseFormAlert = document.getElementById('expenseFormAlert');
+
+            let editingUuid = null;
+            let activeMenuUuid = null;
+
+            function genUuid() {
+                if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+                return 'exp-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10);
+            }
+
+            function getTodayIso() {
+                const d = new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+
+            function formatDisplayDate(iso) {
+                if (!iso) return '—';
+                const parts = String(iso).slice(0, 10).split('-');
+                if (parts.length !== 3) return iso;
+                return `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+
+            function loadLocalExpenses() {
+                try {
+                    return JSON.parse(localStorage.getItem(EXP_CACHE_KEY) || '[]');
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveLocalExpenses(list) {
+                localStorage.setItem(EXP_CACHE_KEY, JSON.stringify(list));
+            }
+
+            function loadQueue() {
+                try {
+                    return JSON.parse(localStorage.getItem(EXP_QUEUE_KEY) || '[]');
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveQueue(q) {
+                localStorage.setItem(EXP_QUEUE_KEY, JSON.stringify(q));
+            }
+
+            function enqueueAction(action, payload) {
+                const q = loadQueue().filter((item) => item.client_uuid !== payload.client_uuid);
+                q.push({ action, client_uuid: payload.client_uuid, payload, queued_at: Date.now() });
+                saveQueue(q);
+            }
+
+            function renderExpensesStatement() {
+                const list = loadLocalExpenses()
+                    .filter((x) => !x._deleted)
+                    .sort((a, b) => String(b.bill_date).localeCompare(String(a.bill_date)));
+
+                const pendingSet = new Set(loadQueue().map((q) => q.client_uuid));
+                const total = list.reduce((sum, item) => sum + Number(item.total_amount || 0), 0);
+
+                document.getElementById('expCount').textContent = list.length;
+                document.getElementById('expTotal').textContent = total.toFixed(2);
+                document.getElementById('expPendingCount').textContent = loadQueue().length;
+
+                const tbody = document.getElementById('expTableBody');
+                if (list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="stmt-empty">No expenses yet. Tap + to add.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map((item) => {
+                    const isPending = pendingSet.has(item.client_uuid);
+                    const paySummary = (item.payments || [])
+                        .map((p) => p.paid_by === 'Bank' && p.bank_name ? `Bank (${p.bank_name})` : p.paid_by)
+                        .join(' + ');
+                    return `
+                        <tr>
+                            <td class="stmt-date">${escapeHtml(formatDisplayDate(item.bill_date))}</td>
+                            <td>
+                                <div><span class="sync-dot ${isPending ? 'pending' : ''}" title="${isPending ? 'Pending Sync' : 'Synced'}"></span>${escapeHtml(item.particulars)}</div>
+                                <span class="stmt-sub">${item.bill_no ? `Bill: ${escapeHtml(item.bill_no)} • ` : ''}${escapeHtml(paySummary)}</span>
+                            </td>
+                            <td class="num"><strong>${Number(item.total_amount || 0).toFixed(2)}</strong></td>
+                            <td style="text-align:right; padding-right:8px;">
+                                <button type="button" class="dots-btn" data-menu-uuid="${escapeHtml(item.client_uuid)}" aria-label="Options">⋮</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            async function syncExpensesWithServer() {
+                const token = localStorage.getItem(TOKEN_KEY);
+                if (!token || !navigator.onLine) {
+                    renderExpensesStatement();
+                    return;
+                }
+
+                const syncBtn = document.getElementById('syncNowBtn');
+                if (syncBtn) syncBtn.textContent = 'Syncing...';
+
+                try {
+                    const queue = loadQueue();
+                    const remaining = [];
+
+                    for (const item of queue) {
+                        try {
+                            if (item.action === 'delete') {
+                                const res = await fetch(`${EXP_API}/${encodeURIComponent(item.client_uuid)}`, {
+                                    method: 'DELETE',
+                                    headers: { Authorization: `Bearer ${token}` },
+                                });
+                                if (!res.ok) remaining.push(item);
+                            } else {
+                                const res = await fetch(`${EXP_API}/sync`, {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        Authorization: `Bearer ${token}`,
+                                    },
+                                    body: JSON.stringify(item.payload),
+                                });
+                                if (!res.ok) remaining.push(item);
+                            }
+                        } catch {
+                            remaining.push(item);
+                        }
+                    }
+                    saveQueue(remaining);
+
+                    // Pull latest synced list from server and keep any still-pending local items
+                    const listRes = await fetch(`${EXP_API}/list`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    if (listRes.ok) {
+                        const data = await listRes.json();
+                        if (data.success && Array.isArray(data.expenses)) {
+                            const pendingMap = new Map();
+                            remaining.forEach((r) => {
+                                if (r.action !== 'delete') pendingMap.set(r.client_uuid, r.payload);
+                            });
+                            const deletedSet = new Set(
+                                remaining.filter((r) => r.action === 'delete').map((r) => r.client_uuid),
+                            );
+
+                            const merged = data.expenses
+                                .filter((e) => !deletedSet.has(e.client_uuid))
+                                .map((e) => (pendingMap.has(e.client_uuid) ? pendingMap.get(e.client_uuid) : e));
+
+                            pendingMap.forEach((val, key) => {
+                                if (!merged.some((m) => m.client_uuid === key)) merged.unshift(val);
+                            });
+
+                            saveLocalExpenses(merged);
+                        }
+                    }
+                } catch {
+                    // Stay offline silently
+                } finally {
+                    if (syncBtn) syncBtn.textContent = 'Sync Now';
+                    renderExpensesStatement();
+                }
+            }
+
+            // Payment row builder (supports Bank Name + multiple payment sources)
+            function recalcModalTotal() {
+                let sum = 0;
+                paymentRowsWrap.querySelectorAll('.pay-amount').forEach((inp) => {
+                    const v = parseFloat(inp.value);
+                    if (Number.isFinite(v) && v > 0) sum += v;
+                });
+                document.getElementById('modalTotalAmount').textContent = sum.toFixed(2);
+            }
+
+            function addPaymentRow(data = { paid_by: 'Cash', bank_name: '', amount: '' }) {
+                const row = document.createElement('div');
+                row.className = 'pay-row';
+                const isBank = data.paid_by === 'Bank';
+
+                row.innerHTML = `
+                    <div class="pay-row-grid">
+                        <div class="field" style="margin-bottom:0;">
+                            <label>Paid By</label>
+                            <select class="pay-mode">
+                                <option value="Cash" ${data.paid_by === 'Cash' ? 'selected' : ''}>Cash</option>
+                                <option value="Credit Purchase" ${data.paid_by === 'Credit Purchase' ? 'selected' : ''}>Credit Purchase</option>
+                                <option value="Card" ${data.paid_by === 'Card' ? 'selected' : ''}>Card</option>
+                                <option value="Bank" ${data.paid_by === 'Bank' ? 'selected' : ''}>Bank</option>
+                            </select>
+                        </div>
+                        <div class="field" style="margin-bottom:0;">
+                            <label>Amount</label>
+                            <input type="number" step="0.01" min="0.01" class="pay-amount" placeholder="0.00" value="${escapeHtml(data.amount)}" required style="height:50px;" />
+                        </div>
+                    </div>
+                    <div class="field bank-name-wrap ${isBank ? '' : 'hidden'}" style="margin-top:10px; margin-bottom:0;">
+                        <label>Bank Name</label>
+                        <input type="text" class="pay-bank" placeholder="Enter bank name" value="${escapeHtml(data.bank_name || '')}" style="height:48px;" />
+                    </div>
+                    <div class="pay-row-foot">
+                        <button type="button" class="remove-pay-btn">Remove</button>
+                    </div>
+                `;
+
+                const modeSel = row.querySelector('.pay-mode');
+                const bankWrap = row.querySelector('.bank-name-wrap');
+                const amtInp = row.querySelector('.pay-amount');
+                const rmBtn = row.querySelector('.remove-pay-btn');
+
+                modeSel.addEventListener('change', () => {
+                    bankWrap.classList.toggle('hidden', modeSel.value !== 'Bank');
+                });
+                amtInp.addEventListener('input', recalcModalTotal);
+                rmBtn.addEventListener('click', () => {
+                    if (paymentRowsWrap.querySelectorAll('.pay-row').length > 1) {
+                        row.remove();
+                        recalcModalTotal();
+                    }
+                });
+
+                paymentRowsWrap.appendChild(row);
+                recalcModalTotal();
+            }
+
+            function openExpenseModal(existing = null) {
+                expenseFormAlert.classList.add('hidden');
+                paymentRowsWrap.innerHTML = '';
+
+                if (existing) {
+                    editingUuid = existing.client_uuid;
+                    document.getElementById('expenseModalTitle').textContent = 'Edit Expense';
+                    document.getElementById('expBillDate').value = String(existing.bill_date || '').slice(0, 10) || getTodayIso();
+                    document.getElementById('expBillNo').value = existing.bill_no || '';
+                    document.getElementById('expParticulars').value = existing.particulars || '';
+                    const pays = Array.isArray(existing.payments) && existing.payments.length > 0
+                        ? existing.payments
+                        : [{ paid_by: 'Cash', bank_name: '', amount: existing.total_amount || '' }];
+                    pays.forEach((p) => addPaymentRow(p));
+                } else {
+                    editingUuid = null;
+                    document.getElementById('expenseModalTitle').textContent = 'Add Expense';
+                    document.getElementById('expBillDate').value = getTodayIso();
+                    document.getElementById('expBillNo').value = '';
+                    document.getElementById('expParticulars').value = '';
+                    addPaymentRow();
+                }
+
+                expenseModal.classList.remove('hidden');
+            }
+
+            function closeExpenseModal() {
+                expenseModal.classList.add('hidden');
+                editingUuid = null;
+            }
+
+            // Open / Close Statement View
             document.getElementById('recordExpensesTile').addEventListener('click', () => {
-                appNotice.textContent = 'Record Expenses form will be connected in the next step.';
-                appNotice.classList.remove('hidden');
+                appNotice.classList.add('hidden');
+                appView.classList.add('hidden');
+                expensesView.classList.remove('hidden');
+                renderExpensesStatement();
+                syncExpensesWithServer();
             });
 
-            window.addEventListener('online', updateNetworkBadge);
+            document.getElementById('expBackBtn').addEventListener('click', () => {
+                expensesView.classList.add('hidden');
+                appView.classList.remove('hidden');
+            });
+
+            document.getElementById('syncNowBtn').addEventListener('click', syncExpensesWithServer);
+            document.getElementById('fabAddExpense').addEventListener('click', () => openExpenseModal(null));
+            document.getElementById('closeExpenseModal').addEventListener('click', closeExpenseModal);
+            document.getElementById('cancelExpenseBtn').addEventListener('click', closeExpenseModal);
+            document.getElementById('addPaymentSourceBtn').addEventListener('click', () => addPaymentRow());
+
+            // Save Expense (Local-first + Auto-sync!)
+            document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                expenseFormAlert.classList.add('hidden');
+
+                const bill_date = document.getElementById('expBillDate').value;
+                const bill_no = document.getElementById('expBillNo').value.trim();
+                const particulars = document.getElementById('expParticulars').value.trim();
+
+                const payments = [];
+                let validError = '';
+
+                paymentRowsWrap.querySelectorAll('.pay-row').forEach((row) => {
+                    const paid_by = row.querySelector('.pay-mode').value;
+                    const amount = parseFloat(row.querySelector('.pay-amount').value);
+                    const bank_name = paid_by === 'Bank' ? row.querySelector('.pay-bank').value.trim() : '';
+
+                    if (!Number.isFinite(amount) || amount <= 0) {
+                        validError = 'Please enter a valid amount greater than 0.';
+                    } else if (paid_by === 'Bank' && !bank_name) {
+                        validError = 'Please enter the bank name.';
+                    }
+                    payments.push({ paid_by, bank_name, amount: Math.round(amount * 100) / 100 });
+                });
+
+                if (validError) {
+                    expenseFormAlert.textContent = validError;
+                    expenseFormAlert.classList.remove('hidden');
+                    return;
+                }
+
+                const total_amount = Math.round(payments.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+                const client_uuid = editingUuid || genUuid();
+                const entry = {
+                    client_uuid,
+                    bill_date,
+                    bill_no,
+                    particulars,
+                    payments,
+                    total_amount,
+                    updated_at: new Date().toISOString(),
+                };
+
+                const list = loadLocalExpenses().filter((x) => x.client_uuid !== client_uuid);
+                list.unshift(entry);
+                saveLocalExpenses(list);
+                enqueueAction('upsert', entry);
+
+                closeExpenseModal();
+                renderExpensesStatement();
+                await syncExpensesWithServer();
+            });
+
+            // 3-Dot Row Menu (Edit / Delete)
+            document.getElementById('expTableBody').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-menu-uuid]');
+                if (!btn) return;
+                activeMenuUuid = btn.dataset.menuUuid;
+                const entry = loadLocalExpenses().find((x) => x.client_uuid === activeMenuUuid);
+                document.getElementById('rowMenuTitle').textContent = entry
+                    ? `${entry.particulars} — ${Number(entry.total_amount || 0).toFixed(2)}`
+                    : 'Expense Entry';
+                rowMenuModal.classList.remove('hidden');
+            });
+
+            document.getElementById('menuCancelBtn').addEventListener('click', () => {
+                rowMenuModal.classList.add('hidden');
+                activeMenuUuid = null;
+            });
+
+            document.getElementById('menuEditBtn').addEventListener('click', () => {
+                const uuid = activeMenuUuid;
+                rowMenuModal.classList.add('hidden');
+                activeMenuUuid = null;
+                const entry = loadLocalExpenses().find((x) => x.client_uuid === uuid);
+                if (entry) openExpenseModal(entry);
+            });
+
+            document.getElementById('menuDeleteBtn').addEventListener('click', async () => {
+                const uuid = activeMenuUuid;
+                rowMenuModal.classList.add('hidden');
+                activeMenuUuid = null;
+                if (!uuid) return;
+                if (!confirm('Delete this expense entry?')) return;
+
+                const list = loadLocalExpenses().filter((x) => x.client_uuid !== uuid);
+                saveLocalExpenses(list);
+                enqueueAction('delete', { client_uuid: uuid });
+                renderExpensesStatement();
+                await syncExpensesWithServer();
+            });
+
+            window.addEventListener('online', () => {
+                updateNetworkBadge();
+                syncExpensesWithServer();
+            });
             window.addEventListener('offline', updateNetworkBadge);
 
             // Auto-resume saved session (works offline too!)
