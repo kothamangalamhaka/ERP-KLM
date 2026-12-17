@@ -168,6 +168,97 @@
                 text-align: center;
                 white-space: nowrap;
             }
+            .th-filter-wrap {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+            }
+            .th-filter-btn {
+                border: none;
+                background: transparent;
+                color: rgba(255, 255, 255, 0.55);
+                padding: 1px 4px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 10.5px;
+                line-height: 1;
+            }
+            .th-filter-btn:hover {
+                background: rgba(255, 255, 255, 0.16);
+                color: #ffffff;
+            }
+            .th-filter-btn.active {
+                background: #facc15;
+                color: #0f172a;
+            }
+            .header-filter-popup {
+                position: fixed;
+                z-index: 9960;
+                width: 270px;
+                display: none;
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 10px;
+                box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28);
+            }
+            .sort-btn-row {
+                display: flex;
+                gap: 6px;
+                margin-bottom: 8px;
+            }
+            .sort-btn-row button {
+                flex: 1;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                font-size: 11.5px;
+                font-weight: 600;
+                padding: 4px 6px;
+                border-radius: 6px;
+                border: 1px solid var(--border);
+                background: var(--surface-alt);
+                color: var(--text);
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .sort-btn-row button:hover {
+                border-color: var(--accent);
+            }
+            .sort-btn-row button.active {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #ffffff;
+            }
+            .ms-tree-toggle {
+                cursor: pointer;
+                width: 14px;
+                display: inline-block;
+                text-align: center;
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--accent);
+                user-select: none;
+            }
+            .ms-tree-children {
+                display: none;
+                margin-left: 18px;
+            }
+            .ms-tree-children.open {
+                display: block;
+            }
+            .ms-filter-list-box {
+                border: 1px solid var(--border);
+                background: var(--bg);
+                border-radius: 8px;
+                padding: 8px;
+                margin-bottom: 8px;
+                max-height: 220px;
+                overflow-y: auto;
+            }
             table.main-table tbody td {
                 padding: 8px;
                 border-bottom: 1px solid var(--border);
@@ -522,6 +613,16 @@
                 </div>
 
                 <div class="ribbon-actions">
+                    <button
+                        type="button"
+                        id="msResetFiltersBtn"
+                        class="btn btn-outline-warning btn-sm"
+                        style="display: none"
+                        onclick="resetAllMsFilters()"
+                        title="Clear all header filters and sorting"
+                    >
+                        <i class="fa-solid fa-filter-circle-xmark me-1"></i> Clear Filters
+                    </button>
                     <input
                         type="text"
                         id="searchInput"
@@ -655,6 +756,59 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+
+        <div id="msFilterPopup" class="header-filter-popup" onclick="event.stopPropagation()">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-bold text-primary text-truncate" id="msFilterTitle">Filter</span>
+                <button
+                    type="button"
+                    class="btn-close"
+                    style="font-size: 0.65rem"
+                    onclick="hideMsFilterPopup()"
+                ></button>
+            </div>
+            <div class="sort-btn-row">
+                <button type="button" id="msSortAscBtn" onclick="applyMsSort('asc')">
+                    <i class="fa-solid fa-arrow-down-a-z"></i> A-Z
+                </button>
+                <button type="button" id="msSortDescBtn" onclick="applyMsSort('desc')">
+                    <i class="fa-solid fa-arrow-up-z-a"></i> Z-A
+                </button>
+            </div>
+            <input
+                type="text"
+                class="form-control form-control-sm mb-2"
+                id="msFilterSearchInput"
+                placeholder="Search values..."
+                autocomplete="off"
+                oninput="renderMsFilterOptions(this.value)"
+            />
+            <div class="ms-filter-list-box">
+                <div class="form-check small border-bottom pb-1 mb-1" style="border-color: var(--border) !important">
+                    <input class="form-check-input" type="checkbox" id="msSelectAllChk" checked />
+                    <label class="form-check-label fw-bold" for="msSelectAllChk">(Select All)</label>
+                </div>
+                <div id="msFilterOptionsBox"></div>
+            </div>
+            <div class="d-flex justify-content-between gap-2">
+                <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm py-1 px-2"
+                    style="font-size: 11.5px"
+                    onclick="clearSingleMsFilter()"
+                >
+                    Clear
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-primary btn-sm py-1 px-3"
+                    style="font-size: 11.5px"
+                    onclick="applyMsFilter()"
+                >
+                    Apply
+                </button>
             </div>
         </div>
 
@@ -1457,6 +1611,10 @@
             let clientsCache = [];
             let entriesCache = [];
             let selectNewClientAfterSave = false;
+            let msActiveFilters = {};
+            let msSortState = { colIdx: null, dir: null };
+            let msCurrentFilterCol = null;
+            let msUniqueValsForCol = [];
 
             let activeRfqDocs = [];
             let activeRfqFinalHistory = [];
@@ -1798,24 +1956,64 @@
                 const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
                 const todayStr = new Date().toLocaleDateString('en-CA');
 
-                const filtered = entriesCache.filter((e) => {
-                    if (!q) return true;
-                    return (
-                        (e.client_code || '').toLowerCase().includes(q) ||
-                        (e.client_name_en || '').toLowerCase().includes(q) ||
-                        (e.po_no || '').toLowerCase().includes(q) ||
-                        (e.quote_no || '').toLowerCase().includes(q) ||
-                        (e.delivery_note_no || '').toLowerCase().includes(q) ||
-                        (e.delivery_location || '').toLowerCase().includes(q) ||
-                        (Array.isArray(e.delivery_notes_data) &&
-                            e.delivery_notes_data.some(
-                                (dn) =>
-                                    (dn.delivery_note_no || '').toLowerCase().includes(q) ||
-                                    (dn.prepared_by || '').toLowerCase().includes(q) ||
-                                    (dn.received_by || '').toLowerCase().includes(q),
-                            ))
-                    );
+                let filtered = entriesCache.filter((e) => {
+                    if (q) {
+                        const matchSearch =
+                            (e.client_code || '').toLowerCase().includes(q) ||
+                            (e.client_name_en || '').toLowerCase().includes(q) ||
+                            (e.po_no || '').toLowerCase().includes(q) ||
+                            (e.quote_no || '').toLowerCase().includes(q) ||
+                            (e.delivery_note_no || '').toLowerCase().includes(q) ||
+                            (e.delivery_location || '').toLowerCase().includes(q) ||
+                            (Array.isArray(e.delivery_notes_data) &&
+                                e.delivery_notes_data.some(
+                                    (dn) =>
+                                        (dn.delivery_note_no || '').toLowerCase().includes(q) ||
+                                        (dn.prepared_by || '').toLowerCase().includes(q) ||
+                                        (dn.received_by || '').toLowerCase().includes(q),
+                                ));
+                        if (!matchSearch) return false;
+                    }
+                    for (const [colIdxStr, allowedSet] of Object.entries(msActiveFilters)) {
+                        const colIdx = Number(colIdxStr);
+                        const meta = MS_COL_META[colIdx];
+                        if (!meta) continue;
+                        if (meta.type === 'date') {
+                            const tokens = getEntryDateTokens(e, colIdx);
+                            if (!tokens.some((t) => allowedSet.has(t))) return false;
+                        } else {
+                            const val = getEntryColDisplayValue(e, colIdx);
+                            if (!allowedSet.has(val)) return false;
+                        }
+                    }
+                    return true;
                 });
+
+                if (msSortState.colIdx !== null && msSortState.dir) {
+                    const colIdx = msSortState.colIdx;
+                    const dirMul = msSortState.dir === 'asc' ? 1 : -1;
+                    const meta = MS_COL_META[colIdx] || { type: 'text' };
+                    filtered = filtered.slice().sort((a, b) => {
+                        if (meta.type === 'num') {
+                            const na = getEntryColSortNum(a, colIdx);
+                            const nb = getEntryColSortNum(b, colIdx);
+                            return (na - nb) * dirMul;
+                        }
+                        if (meta.type === 'date') {
+                            const da = getEntryDateTokens(a, colIdx).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0] || '';
+                            const db = getEntryDateTokens(b, colIdx).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0] || '';
+                            if (!da && !db) return 0;
+                            if (!da) return 1;
+                            if (!db) return -1;
+                            return da.localeCompare(db) * dirMul;
+                        }
+                        const sa = getEntryColDisplayValue(a, colIdx);
+                        const sb = getEntryColDisplayValue(b, colIdx);
+                        return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' }) * dirMul;
+                    });
+                }
+
+                updateMsFilterHeaderIndicators();
 
                 const [ty, tm, td] = todayStr.split('-').map(Number);
                 const todayLocal = new Date(ty, tm - 1, td);
@@ -4400,11 +4598,449 @@
                 m.style.display = m.style.display === 'block' ? 'none' : 'block';
             }
 
-            document.addEventListener('click', () => {
+            const MS_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const MS_COL_META = {
+                1: { label: 'Client ID', type: 'text' },
+                2: { label: 'Client Name', type: 'text' },
+                3: { label: 'RFQ No', type: 'text' },
+                4: { label: 'Quotation Date', type: 'date' },
+                5: { label: 'Quotation Expiry Date', type: 'date' },
+                6: { label: 'RFQ Docs', type: 'text' },
+                7: { label: 'RFQ Amount', type: 'num' },
+                8: { label: 'PO No', type: 'text' },
+                9: { label: 'PO Date', type: 'date' },
+                10: { label: 'Prepared By (PO)', type: 'text' },
+                11: { label: 'Email ID', type: 'text' },
+                12: { label: 'PO Docs', type: 'text' },
+                13: { label: 'PO Amount', type: 'num' },
+                14: { label: 'Delivery Note No', type: 'text' },
+                15: { label: 'Delivery Date', type: 'date' },
+                16: { label: 'Prepared By (DN)', type: 'text' },
+                17: { label: 'Received By', type: 'text' },
+                18: { label: 'Delivery Note Docs', type: 'text' },
+                19: { label: 'Invoice No', type: 'text' },
+                20: { label: 'Invoice Date', type: 'date' },
+                21: { label: 'Project Name', type: 'text' },
+                22: { label: 'Invoice Docs', type: 'text' },
+                23: { label: 'Invoice Amount', type: 'num' },
+                24: { label: 'Gap (Days)', type: 'num' },
+                25: { label: 'Payment Date', type: 'date' },
+                26: { label: 'Remaining Gap', type: 'text' },
+                27: { label: 'Payment Status', type: 'text' },
+                28: { label: 'Advance', type: 'num' },
+                29: { label: 'Payment Received', type: 'num' },
+                30: { label: 'Total Received', type: 'num' },
+                31: { label: 'Remaining Balance', type: 'num' },
+                32: { label: 'Purchase Cost', type: 'num' },
+                33: { label: 'Transportation', type: 'num' },
+                34: { label: 'Fuel', type: 'num' },
+                35: { label: 'Other Exp', type: 'num' },
+                36: { label: 'Total Cost', type: 'num' },
+                37: { label: 'Profit / Loss', type: 'num' },
+            };
+
+            function computeEntryDerived(e) {
+                const todayStr = new Date().toLocaleDateString('en-CA');
+                const [ty, tm, td] = todayStr.split('-').map(Number);
+                const todayLocal = new Date(ty, tm - 1, td);
+                let remGapDays = 0;
+                if (e.payment_date) {
+                    const [py, pm, pd] = e.payment_date.split('-').map(Number);
+                    remGapDays = Math.round((new Date(py, pm - 1, pd) - todayLocal) / 86400000);
+                }
+                const delAmt = Math.round(Number(e.delivery_total_amount || 0) * 100) / 100;
+                const advRec = Math.round(Number(e.advance_received || 0) * 100) / 100;
+                const regRec =
+                    Math.round(Number(e.regular_payment_received ?? (advRec === 0 ? e.amount_received || 0 : 0)) * 100) / 100;
+                const payRec = Math.round(Number(e.amount_received || advRec + regRec) * 100) / 100;
+                const remBal = Math.round((delAmt - payRec) * 100) / 100;
+                const purCost = Math.round(Number(e.purchase_total_amount || 0) * 100) / 100;
+                const transCost = Math.round(Number(e.transportation_charge || 0) * 100) / 100;
+                const fuelCost = Math.round(Number(e.fuel_cost || 0) * 100) / 100;
+                const othExpTotal = Math.round(Number(e.other_exp_total_amount || 0) * 100) / 100;
+                const othExpOnly = Math.max(0, Math.round((othExpTotal - transCost - fuelCost) * 100) / 100);
+                const totCost = Math.round((purCost + transCost + fuelCost + othExpOnly) * 100) / 100;
+                const pnl = payRec > 0 ? Math.round((payRec - totCost) * 100) / 100 : null;
+                const autoStatus = !e.payment_date
+                    ? 'Not Delivered'
+                    : payRec === 0
+                      ? 'Not Received'
+                      : remBal === 0
+                        ? 'Payment Received'
+                        : remBal < 0
+                          ? 'Excess Received'
+                          : 'Partial Received';
+                const remGapText = e.payment_date
+                    ? remGapDays <= 0
+                        ? remBal <= 0
+                            ? 'Settled'
+                            : 'Outstanding'
+                        : String(Math.max(remGapDays, 0))
+                    : '(Blanks)';
+                return { delAmt, advRec, regRec, payRec, remBal, purCost, transCost, fuelCost, othExpOnly, totCost, pnl, autoStatus, remGapText };
+            }
+
+            function getEntryColDisplayValue(e, colIdx) {
+                const rfqDocs = Array.isArray(e.rfq_docs) ? e.rfq_docs : [];
+                const posData = Array.isArray(e.pos_data) ? e.pos_data : [];
+                const delData = Array.isArray(e.deliveries_data) ? e.deliveries_data : [];
+                const dnData = Array.isArray(e.delivery_notes_data) ? e.delivery_notes_data : [];
+                const activeRfq = rfqDocs.length ? rfqDocs.find((d) => d.is_final) || rfqDocs[0] : null;
+                const poFileCount = posData.filter((x) => x && x.file_name).length;
+                const hasPoDoc = poFileCount > 0 || Boolean(e.po_file);
+                const delFileCount = delData.filter((x) => x && x.file_name).length;
+                const dnFileCount = dnData.filter((x) => x && x.file_name).length;
+                const d = computeEntryDerived(e);
+                let v = '';
+                switch (colIdx) {
+                    case 1: v = e.client_code || ''; break;
+                    case 2: v = e.client_name_en || ''; break;
+                    case 3: v = e.quote_no || ''; break;
+                    case 4: v = activeRfq?.quote_date || ''; break;
+                    case 5: v = activeRfq?.quote_expiry_date || ''; break;
+                    case 6: v = rfqDocs.length ? `${rfqDocs.length} Doc(s)` : e.quote_file ? 'Uploaded' : 'Pending'; break;
+                    case 7: v = Number(e.quotation_total_amount || 0).toFixed(2); break;
+                    case 8: v = e.po_no || ''; break;
+                    case 9: v = posData.map((p) => p.po_date).filter(Boolean).join(', '); break;
+                    case 10: v = posData.map((p) => p.prepared_by).filter(Boolean).join(', '); break;
+                    case 11: v = posData.map((p) => p.prepared_email).filter(Boolean).join(', '); break;
+                    case 12: v = posData.length && poFileCount > 0 ? `${poFileCount}/${posData.length}` : e.po_file ? 'Uploaded' : 'Pending'; break;
+                    case 13: v = Number(e.po_total_amount || 0).toFixed(2); break;
+                    case 14: v = dnData.map((x) => x.delivery_note_no).filter(Boolean).join(', '); break;
+                    case 15: v = dnData.map((x) => x.delivery_date).filter(Boolean).join(', '); break;
+                    case 16: v = dnData.map((x) => x.prepared_by).filter(Boolean).join(', '); break;
+                    case 17: v = dnData.map((x) => x.received_by).filter(Boolean).join(', '); break;
+                    case 18: v = !hasPoDoc ? '' : dnData.length && dnFileCount > 0 ? `${dnFileCount}/${dnData.length}` : 'Pending'; break;
+                    case 19: v = e.delivery_note_no || ''; break;
+                    case 20: v = e.delivery_date || ''; break;
+                    case 21: v = e.delivery_location || ''; break;
+                    case 22: v = !hasPoDoc ? '' : delData.length && delFileCount > 0 ? `${delFileCount}/${delData.length}` : e.delivery_note_file ? 'Uploaded' : 'Pending'; break;
+                    case 23: v = d.delAmt > 0 ? d.delAmt.toFixed(2) : ''; break;
+                    case 24: v = e.delivery_date ? String(e.payment_gap_days ?? 0) : ''; break;
+                    case 25: v = e.payment_date || ''; break;
+                    case 26: v = d.remGapText; break;
+                    case 27: v = d.autoStatus; break;
+                    case 28: v = d.advRec.toFixed(2); break;
+                    case 29: v = d.regRec.toFixed(2); break;
+                    case 30: v = d.payRec.toFixed(2); break;
+                    case 31: v = d.remBal.toFixed(2); break;
+                    case 32: v = d.purCost.toFixed(2); break;
+                    case 33: v = d.transCost.toFixed(2); break;
+                    case 34: v = d.fuelCost.toFixed(2); break;
+                    case 35: v = d.othExpOnly.toFixed(2); break;
+                    case 36: v = d.totCost.toFixed(2); break;
+                    case 37: v = d.pnl !== null ? d.pnl.toFixed(2) : ''; break;
+                }
+                v = String(v ?? '').trim();
+                return v && v !== '-' ? v : '(Blanks)';
+            }
+
+            function getEntryColSortNum(e, colIdx) {
+                const raw = getEntryColDisplayValue(e, colIdx);
+                if (raw === '(Blanks)') return Number.NEGATIVE_INFINITY;
+                const n = Number(raw.replace(/,/g, ''));
+                return Number.isFinite(n) ? n : Number.NEGATIVE_INFINITY;
+            }
+
+            function getEntryDateTokens(e, colIdx) {
+                const raw = getEntryColDisplayValue(e, colIdx);
+                if (raw === '(Blanks)') return ['(Blanks)'];
+                const parts = raw
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                return parts.length ? parts : ['(Blanks)'];
+            }
+
+            function initMsHeaderFilters() {
+                const ths = document.querySelectorAll('table.main-table thead th');
+                ths.forEach((th, idx) => {
+                    if (!MS_COL_META[idx] || th.dataset.filterReady === '1') return;
+                    th.dataset.filterReady = '1';
+                    const title = th.textContent.trim();
+                    th.innerHTML = `<span class="th-filter-wrap"><span>${escHtml(title)}</span><button type="button" class="th-filter-btn" data-col-idx="${idx}" title="Filter / Sort ${escHtml(title)}" onclick="openMsFilterPopup(event, ${idx})"><i class="fa-solid fa-filter"></i></button></span>`;
+                    th.addEventListener('contextmenu', (ev) => openMsFilterPopup(ev, idx));
+                });
+            }
+
+            function updateMsFilterHeaderIndicators() {
+                document.querySelectorAll('table.main-table thead .th-filter-btn').forEach((btn) => {
+                    const idx = Number(btn.dataset.colIdx);
+                    const isActive = Boolean(msActiveFilters[idx]) || (msSortState.colIdx === idx && Boolean(msSortState.dir));
+                    btn.classList.toggle('active', isActive);
+                });
+                const resetBtn = document.getElementById('msResetFiltersBtn');
+                if (resetBtn) {
+                    const hasAny = Object.keys(msActiveFilters).length > 0 || msSortState.colIdx !== null;
+                    resetBtn.style.display = hasAny ? 'inline-flex' : 'none';
+                }
+            }
+
+            function openMsFilterPopup(e, colIdx) {
+                e.preventDefault();
+                e.stopPropagation();
+                const meta = MS_COL_META[colIdx];
+                if (!meta) return;
+                msCurrentFilterCol = { colIdx, ...meta };
+
+                const popup = document.getElementById('msFilterPopup');
+                document.getElementById('msFilterTitle').textContent = `Filter: ${meta.label}`;
+                document.getElementById('msFilterSearchInput').value = '';
+
+                document.getElementById('msSortAscBtn').classList.toggle('active', msSortState.colIdx === colIdx && msSortState.dir === 'asc');
+                document.getElementById('msSortDescBtn').classList.toggle('active', msSortState.colIdx === colIdx && msSortState.dir === 'desc');
+
+                const valSet = new Set();
+                entriesCache.forEach((row) => {
+                    if (meta.type === 'date') {
+                        getEntryDateTokens(row, colIdx).forEach((t) => valSet.add(t));
+                    } else {
+                        valSet.add(getEntryColDisplayValue(row, colIdx));
+                    }
+                });
+                msUniqueValsForCol = Array.from(valSet).sort((a, b) => {
+                    if (a === '(Blanks)') return 1;
+                    if (b === '(Blanks)') return -1;
+                    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+                });
+
+                renderMsFilterOptions('');
+
+                popup.style.display = 'block';
+                const anchor = e.currentTarget.getBoundingClientRect ? e.currentTarget.getBoundingClientRect() : { left: e.clientX, bottom: e.clientY };
+                const popW = popup.offsetWidth || 270;
+                const popH = popup.offsetHeight || 340;
+                const posX = Math.min(e.clientX || anchor.left, window.innerWidth - popW - 12);
+                const posY = Math.min((e.type === 'contextmenu' ? e.clientY : anchor.bottom + 6), window.innerHeight - popH - 12);
+                popup.style.left = `${Math.max(10, posX)}px`;
+                popup.style.top = `${Math.max(10, posY)}px`;
+                document.getElementById('msFilterSearchInput').focus();
+            }
+
+            function hideMsFilterPopup() {
+                const popup = document.getElementById('msFilterPopup');
+                if (popup) popup.style.display = 'none';
+            }
+
+            function toggleMsTreeNode(el) {
+                const children = el.parentElement.nextElementSibling;
+                if (!children) return;
+                const isOpen = children.classList.toggle('open');
+                el.textContent = isOpen ? '-' : '+';
+            }
+
+            function renderMsFilterOptions(searchStr) {
+                const box = document.getElementById('msFilterOptionsBox');
+                const selectAll = document.getElementById('msSelectAllChk');
+                const q = (searchStr || '').trim().toLowerCase();
+                const existingSet = msActiveFilters[msCurrentFilterCol.colIdx];
+                const vals = msUniqueValsForCol.filter((v) => !q || v.toLowerCase().includes(q));
+
+                if (msCurrentFilterCol.type === 'date') {
+                    const tree = {};
+                    const nonDates = [];
+                    vals.forEach((v) => {
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+                            const [y, m] = v.split('-');
+                            if (!tree[y]) tree[y] = {};
+                            if (!tree[y][m]) tree[y][m] = [];
+                            tree[y][m].push(v);
+                        } else {
+                            nonDates.push(v);
+                        }
+                    });
+
+                    let html = '';
+                    Object.keys(tree)
+                        .sort()
+                        .forEach((y) => {
+                            html += `
+                                <div class="mb-1">
+                                    <div class="d-flex align-items-center gap-1 small">
+                                        <span class="ms-tree-toggle" onclick="toggleMsTreeNode(this)">+</span>
+                                        <input class="form-check-input m-0 ms-tree-year-chk" type="checkbox" data-year="${y}" checked />
+                                        <span class="fw-semibold">${y}</span>
+                                    </div>
+                                    <div class="ms-tree-children">
+                                        ${Object.keys(tree[y])
+                                            .sort()
+                                            .map((m) => {
+                                                const mLabel = MS_MONTH_NAMES[Number(m) - 1] || m;
+                                                return `
+                                                    <div class="mt-1">
+                                                        <div class="d-flex align-items-center gap-1 small">
+                                                            <span class="ms-tree-toggle" onclick="toggleMsTreeNode(this)">+</span>
+                                                            <input class="form-check-input m-0 ms-tree-month-chk" type="checkbox" data-year="${y}" data-month="${m}" checked />
+                                                            <span>${mLabel}</span>
+                                                        </div>
+                                                        <div class="ms-tree-children">
+                                                            ${tree[y][m]
+                                                                .sort()
+                                                                .map((dStr) => {
+                                                                    const chk = !existingSet || existingSet.has(dStr);
+                                                                    return `
+                                                                        <div class="form-check small mb-0">
+                                                                            <input class="form-check-input ms-leaf-chk" type="checkbox" value="${escHtml(dStr)}" data-year="${y}" data-month="${m}" ${chk ? 'checked' : ''} />
+                                                                            <label class="form-check-label">${escHtml(dStr)}</label>
+                                                                        </div>
+                                                                    `;
+                                                                })
+                                                                .join('')}
+                                                        </div>
+                                                    </div>
+                                                `;
+                                            })
+                                            .join('')}
+                                    </div>
+                                </div>
+                            `;
+                        });
+
+                    nonDates.forEach((nd) => {
+                        const chk = !existingSet || existingSet.has(nd);
+                        html += `
+                            <div class="form-check small mb-0">
+                                <input class="form-check-input ms-leaf-chk" type="checkbox" value="${escHtml(nd)}" ${chk ? 'checked' : ''} />
+                                <label class="form-check-label">${escHtml(nd)}</label>
+                            </div>
+                        `;
+                    });
+
+                    box.innerHTML = html || '<div class="small text-muted text-center py-2">No matches</div>';
+                    bindMsTreeCheckboxes();
+                    syncMsTreeParents();
+                } else {
+                    box.innerHTML =
+                        vals
+                            .map((v) => {
+                                const chk = !existingSet || existingSet.has(v);
+                                return `
+                                    <div class="form-check small mb-0">
+                                        <input class="form-check-input ms-leaf-chk" type="checkbox" value="${escHtml(v)}" ${chk ? 'checked' : ''} />
+                                        <label class="form-check-label text-break">${escHtml(v)}</label>
+                                    </div>
+                                `;
+                            })
+                            .join('') || '<div class="small text-muted text-center py-2">No matches</div>';
+                    box.querySelectorAll('.ms-leaf-chk').forEach((chk) => {
+                        chk.addEventListener('change', syncMsSelectAllState);
+                    });
+                    syncMsSelectAllState();
+                }
+
+                selectAll.onchange = function () {
+                    const checked = this.checked;
+                    box.querySelectorAll('.ms-leaf-chk, .ms-tree-year-chk, .ms-tree-month-chk').forEach((c) => {
+                        c.checked = checked;
+                        c.indeterminate = false;
+                    });
+                };
+            }
+
+            function bindMsTreeCheckboxes() {
+                const box = document.getElementById('msFilterOptionsBox');
+                box.querySelectorAll('.ms-tree-year-chk').forEach((yChk) => {
+                    yChk.addEventListener('change', () => {
+                        const y = yChk.dataset.year;
+                        box.querySelectorAll(`.ms-tree-month-chk[data-year="${y}"], .ms-leaf-chk[data-year="${y}"]`).forEach((c) => {
+                            c.checked = yChk.checked;
+                            c.indeterminate = false;
+                        });
+                        syncMsSelectAllState();
+                    });
+                });
+                box.querySelectorAll('.ms-tree-month-chk').forEach((mChk) => {
+                    mChk.addEventListener('change', () => {
+                        const y = mChk.dataset.year;
+                        const m = mChk.dataset.month;
+                        box.querySelectorAll(`.ms-leaf-chk[data-year="${y}"][data-month="${m}"]`).forEach((c) => {
+                            c.checked = mChk.checked;
+                        });
+                        syncMsTreeParents();
+                    });
+                });
+                box.querySelectorAll('.ms-leaf-chk').forEach((lChk) => {
+                    lChk.addEventListener('change', syncMsTreeParents);
+                });
+            }
+
+            function syncMsTreeParents() {
+                const box = document.getElementById('msFilterOptionsBox');
+                box.querySelectorAll('.ms-tree-month-chk').forEach((mChk) => {
+                    const leaves = Array.from(box.querySelectorAll(`.ms-leaf-chk[data-year="${mChk.dataset.year}"][data-month="${mChk.dataset.month}"]`));
+                    const cnt = leaves.filter((c) => c.checked).length;
+                    mChk.checked = cnt === leaves.length && leaves.length > 0;
+                    mChk.indeterminate = cnt > 0 && cnt < leaves.length;
+                });
+                box.querySelectorAll('.ms-tree-year-chk').forEach((yChk) => {
+                    const leaves = Array.from(box.querySelectorAll(`.ms-leaf-chk[data-year="${yChk.dataset.year}"]`));
+                    const cnt = leaves.filter((c) => c.checked).length;
+                    yChk.checked = cnt === leaves.length && leaves.length > 0;
+                    yChk.indeterminate = cnt > 0 && cnt < leaves.length;
+                });
+                syncMsSelectAllState();
+            }
+
+            function syncMsSelectAllState() {
+                const selectAll = document.getElementById('msSelectAllChk');
+                const leaves = Array.from(document.querySelectorAll('#msFilterOptionsBox .ms-leaf-chk'));
+                if (!leaves.length) {
+                    selectAll.checked = false;
+                    selectAll.indeterminate = false;
+                    return;
+                }
+                const cnt = leaves.filter((c) => c.checked).length;
+                selectAll.checked = cnt === leaves.length;
+                selectAll.indeterminate = cnt > 0 && cnt < leaves.length;
+            }
+
+            function applyMsSort(dir) {
+                if (!msCurrentFilterCol) return;
+                msSortState = { colIdx: msCurrentFilterCol.colIdx, dir };
+                hideMsFilterPopup();
+                renderEntriesTable();
+            }
+
+            function applyMsFilter() {
+                if (!msCurrentFilterCol) return;
+                const leaves = Array.from(document.querySelectorAll('#msFilterOptionsBox .ms-leaf-chk'));
+                const checkedVals = new Set(leaves.filter((c) => c.checked).map((c) => c.value));
+                if (checkedVals.size === msUniqueValsForCol.length) {
+                    delete msActiveFilters[msCurrentFilterCol.colIdx];
+                } else {
+                    msActiveFilters[msCurrentFilterCol.colIdx] = checkedVals;
+                }
+                hideMsFilterPopup();
+                renderEntriesTable();
+            }
+
+            function clearSingleMsFilter() {
+                if (!msCurrentFilterCol) return;
+                delete msActiveFilters[msCurrentFilterCol.colIdx];
+                if (msSortState.colIdx === msCurrentFilterCol.colIdx) {
+                    msSortState = { colIdx: null, dir: null };
+                }
+                hideMsFilterPopup();
+                renderEntriesTable();
+            }
+
+            function resetAllMsFilters() {
+                msActiveFilters = {};
+                msSortState = { colIdx: null, dir: null };
+                document.getElementById('searchInput').value = '';
+                renderEntriesTable();
+            }
+
+            document.addEventListener('click', (e) => {
                 const um = document.getElementById('userMenuDropdown');
                 if (um) um.style.display = 'none';
+                const popup = document.getElementById('msFilterPopup');
+                if (popup && popup.style.display === 'block' && !popup.contains(e.target) && !e.target.closest('.th-filter-btn')) {
+                    hideMsFilterPopup();
+                }
             });
 
+            initMsHeaderFilters();
             initApp();
         </script>
     </body>
