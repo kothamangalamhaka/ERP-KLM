@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Site Coordinator App — Haka Rentals</title>
+    <meta name="theme-color" content="#0b1329" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <style>
+        @font-face {
+            font-family: 'Inter';
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+            src: url('/webfonts/Inter-Regular.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Inter';
+            font-weight: 600;
+            font-style: normal;
+            font-display: swap;
+            src: url('/webfonts/Inter-SemiBold.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Montserrat';
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+            src: url('/webfonts/Montserrat-Bold.woff2') format('woff2');
+        }
+
+        :root {
+            --bg-dark: #0b1329;
+            --bg-deep: #070d1d;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.28);
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #f8fafc;
+            --text-muted: #cbd5e1;
+            --glass: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.2);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 42%),
+                radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.12), transparent 45%),
+                linear-gradient(160deg, var(--bg-dark) 0%, var(--bg-deep) 100%);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding: max(18px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+        }
+
+        .hidden { display: none !important; }
+
+        .app-shell {
+            width: 100%;
+            max-width: 1040px;
+            margin: 0 auto;
+        }
+
+        /* ---------- Auth View ---------- */
+        .auth-wrap {
+            min-height: calc(100dvh - 56px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 0;
+        }
+
+        .brand-mark {
+            text-align: center;
+            margin-bottom: 26px;
+        }
+
+        .brand-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #bae6fd;
+            font-size: 12.5px;
+            font-weight: 600;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .brand-mark h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: clamp(28px, 7.5vw, 36px);
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            color: #ffffff;
+        }
+
+        .brand-mark p {
+            margin-top: 8px;
+            font-size: 15px;
+            color: var(--text-muted);
+        }
+
+        .glass-card {
+            width: 100%;
+            max-width: 460px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+            border: 1px solid var(--glass-border);
+            border-top-color: rgba(255, 255, 255, 0.4);
+            border-radius: 24px;
+            padding: 26px 22px 28px;
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            box-shadow: 0 20px 52px rgba(0, 0, 0, 0.45);
+        }
+
+        .tab-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 6px;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 15.5px;
+            font-weight: 600;
+            padding: 13px 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #0b1329;
+            box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-bottom: 8px;
+            letter-spacing: 0.2px;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .field input {
+            width: 100%;
+            height: 54px;
+            padding: 0 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: rgba(15, 23, 42, 0.65);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 16.5px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .field input::placeholder {
+            color: rgba(203, 213, 225, 0.55);
+        }
+
+        .field input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.24);
+        }
+
+        .pw-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 6px 8px;
+        }
+
+        .primary-btn {
+            width: 100%;
+            height: 56px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+            color: #082f49;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            margin-top: 8px;
+            box-shadow: 0 10px 26px rgba(56, 189, 248, 0.32);
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+
+        .primary-btn:active {
+            transform: scale(0.98);
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .secondary-btn {
+            width: 100%;
+            height: 50px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.26);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .alert-box {
+            margin-top: 16px;
+            padding: 13px 15px;
+            border-radius: 14px;
+            font-size: 14.5px;
+            line-height: 1.5;
+            border: 1px solid transparent;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.14);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #fecaca;
+        }
+
+        .alert-success {
+            background: rgba(34, 197, 94, 0.14);
+            border-color: rgba(34, 197, 94, 0.45);
+            color: #bbf7d0;
+        }
+
+        .alert-warn {
+            background: rgba(245, 158, 11, 0.14);
+            border-color: rgba(245, 158, 11, 0.45);
+            color: #fde68a;
+        }
+
+        /* Pending / Rejected Status Screen */
+        .status-box {
+            text-align: center;
+            padding: 8px 4px;
+        }
+
+        .status-icon {
+            width: 62px;
+            height: 62px;
+            border-radius: 18px;
+            margin: 0 auto 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+        }
+
+        .status-icon.rejected {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+
+        .status-icon.approved {
+            background: rgba(34, 197, 94, 0.16);
+            border-color: rgba(34, 197, 94, 0.45);
+        }
+
+        .status-box h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 19px;
+            margin-bottom: 8px;
+        }
+
+        .status-box p {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+
+        .status-meta {
+            text-align: left;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 14px;
+        }
+
+        .status-meta span {
+            color: #94a3b8;
+        }
+
+        /* ---------- Main Coordinator Grid View ---------- */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            margin-bottom: 20px;
+        }
+
+        .user-info h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .user-info p {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .net-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(34, 197, 94, 0.45);
+            background: rgba(34, 197, 94, 0.14);
+            color: #86efac;
+        }
+
+        .net-pill.offline {
+            border-color: rgba(245, 158, 11, 0.5);
+            background: rgba(245, 158, 11, 0.16);
+            color: #fde68a;
+        }
+
+        .logout-btn {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .section-title {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 13px;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            color: #7dd3fc;
+            margin-bottom: 12px;
+            padding-left: 2px;
+        }
+
+        /* Responsive Grid: 1 col (iPhone/small) -> 2 col -> 3 col max */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        @media (min-width: 480px) {
+            .app-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 768px) {
+            .app-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        .grid-tile {
+            position: relative;
+            width: 100%;
+            min-height: 146px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-top-color: rgba(255, 255, 255, 0.42);
+            border-radius: 20px;
+            padding: 20px 18px;
+            text-align: left;
+            color: inherit;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+            backdrop-filter: blur(22px) saturate(170%);
+            -webkit-backdrop-filter: blur(22px) saturate(170%);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .grid-tile:hover {
+            transform: translateY(-3px);
+            border-color: rgba(56, 189, 248, 0.85);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38), 0 0 20px var(--accent-glow);
+        }
+
+        .grid-tile:active {
+            transform: scale(0.98);
+        }
+
+        .tile-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 15px;
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .tile-text h3 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 16.5px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .tile-text p {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .tile-arrow {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            font-size: 16px;
+            color: #7dd3fc;
+        }
+
+        @media (max-width: 479px) {
+            .grid-tile {
+                flex-direction: row;
+                align-items: center;
+                justify-content: flex-start;
+                min-height: auto;
+                padding: 18px 16px;
+            }
+            .tile-icon {
+                flex-shrink: 0;
+            }
+            .tile-text {
+                padding-right: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- ===================== AUTH VIEW ===================== -->
+        <section id="authView" class="auth-wrap">
+            <div class="brand-mark">
+                <div class="brand-pill">We1 Track • Field App</div>
+                <h1>Site Coordinator</h1>
+                <p>Online &amp; Offline Expense Tracking Portal</p>
+            </div>
+
+            <div class="glass-card">
+                <!-- Login / Signup Switch -->
+                <div id="authTabs" class="tab-bar">
+                    <button type="button" class="tab-btn active" data-tab="login">Login</button>
+                    <button type="button" class="tab-btn" data-tab="signup">Sign Up</button>
+                </div>
+
+                <!-- LOGIN FORM -->
+                <form id="loginForm" autocomplete="on">
+                    <div class="field">
+                        <label for="loginPhone">Phone / Username</label>
+                        <input id="loginPhone" type="text" placeholder="e.g. 05XXXXXXXX or username" required />
+                    </div>
+                    <div class="field">
+                        <label for="loginPassword">Password</label>
+                        <div class="input-wrap">
+                            <input id="loginPassword" type="password" placeholder="Enter your password" required />
+                            <button type="button" class="pw-toggle" data-target="loginPassword">Show</button>
+                        </div>
+                    </div>
+                    <button type="submit" id="loginBtn" class="primary-btn">Login</button>
+                </form>
+
+                <!-- SIGNUP FORM -->
+                <form id="signupForm" class="hidden" autocomplete="off">
+                    <div class="field">
+                        <label for="signupName">Full Name</label>
+                        <input id="signupName" type="text" placeholder="e.g. Akshay Kumar" required />
+                    </div>
+                    <div class="field">
+                        <label for="signupPhone">Phone / Username</label>
+                        <input id="signupPhone" type="text" placeholder="e.g. 05XXXXXXXX" required />
+                    </div>
+                    <div class="field">
+                        <label for="signupSite">Project / Site Name</label>
+                        <input id="signupSite" type="text" placeholder="e.g. Al Humaij Project" required />
+                    </div>
+                    <div class="field">
+                        <label for="signupPassword">Create Password</label>
+                        <div class="input-wrap">
+                            <input id="signupPassword" type="password" placeholder="Minimum 4 characters" minlength="4" required />
+                            <button type="button" class="pw-toggle" data-target="signupPassword">Show</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="signupConfirm">Confirm Password</label>
+                        <input id="signupConfirm" type="password" placeholder="Re-enter password" minlength="4" required />
+                    </div>
+                    <button type="submit" id="signupBtn" class="primary-btn">Send Approval Request</button>
+                </form>
+
+                <!-- PENDING / REJECTED STATUS VIEW -->
+                <div id="statusView" class="status-box hidden">
+                    <div id="statusIcon" class="status-icon">⏳</div>
+                    <h2 id="statusTitle">Pending Admin Approval</h2>
+                    <p id="statusDesc">Your request has been sent to the office ERP. Once approved, you can login here.</p>
+                    <div id="statusMeta" class="status-meta"></div>
+                    <button type="button" id="checkStatusBtn" class="primary-btn">Check Approval Status</button>
+                    <button type="button" id="backToLoginBtn" class="secondary-btn">Back to Login</button>
+                </div>
+
+                <div id="authAlert" class="alert-box hidden"></div>
+            </div>
+        </section>
+
+        <!-- ===================== MAIN APP GRID VIEW ===================== -->
+        <section id="appView" class="hidden">
+            <header class="top-bar">
+                <div class="user-info">
+                    <h2 id="userDisplayName">Coordinator</h2>
+                    <p id="userDisplaySite">Assigned Site</p>
+                </div>
+                <div class="top-actions">
+                    <div id="netStatusPill" class="net-pill">
+                        <span id="netStatusText">Online</span>
+                    </div>
+                    <button type="button" id="logoutBtn" class="logout-btn">Logout</button>
+                </div>
+            </header>
+
+            <div class="section-title">Quick Actions</div>
+
+            <main class="app-grid">
+                <button type="button" id="recordExpensesTile" class="grid-tile">
+                    <div class="tile-icon">💰</div>
+                    <div class="tile-text">
+                        <h3>Record Expenses</h3>
+                        <p>Add daily site expenses online or offline</p>
+                    </div>
+                    <span class="tile-arrow">↗</span>
+                </button>
+            </main>
+
+            <div id="appNotice" class="alert-box alert-warn hidden" style="margin-top: 18px;"></div>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            const API_BASE = '/api/site-coordinator';
+            const TOKEN_KEY = 'sc_token';
+            const USER_KEY = 'sc_user';
+            const PENDING_PHONE_KEY = 'sc_pending_phone';
+
+            const authView = document.getElementById('authView');
+            const appView = document.getElementById('appView');
+            const authTabs = document.getElementById('authTabs');
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const statusView = document.getElementById('statusView');
+            const authAlert = document.getElementById('authAlert');
+            const appNotice = document.getElementById('appNotice');
+
+            function showAlert(msg, type = 'error') {
+                authAlert.textContent = msg;
+                authAlert.className = `alert-box alert-${type}`;
+            }
+
+            function hideAlert() {
+                authAlert.classList.add('hidden');
+            }
+
+            function switchTab(tab) {
+                hideAlert();
+                statusView.classList.add('hidden');
+                authTabs.classList.remove('hidden');
+                document.querySelectorAll('.tab-btn').forEach((btn) => {
+                    btn.classList.toggle('active', btn.dataset.tab === tab);
+                });
+                loginForm.classList.toggle('hidden', tab !== 'login');
+                signupForm.classList.toggle('hidden', tab !== 'signup');
+            }
+
+            function renderStatusScreen(user, customMsg) {
+                hideAlert();
+                authTabs.classList.add('hidden');
+                loginForm.classList.add('hidden');
+                signupForm.classList.add('hidden');
+                statusView.classList.remove('hidden');
+
+                const iconEl = document.getElementById('statusIcon');
+                const titleEl = document.getElementById('statusTitle');
+                const descEl = document.getElementById('statusDesc');
+                const metaEl = document.getElementById('statusMeta');
+                const checkBtn = document.getElementById('checkStatusBtn');
+
+                localStorage.setItem(PENDING_PHONE_KEY, user.phone);
+
+                if (user.approval_status === 'approved') {
+                    iconEl.textContent = '✅';
+                    iconEl.className = 'status-icon approved';
+                    titleEl.textContent = 'Approved!';
+                    descEl.textContent = customMsg || 'Your account has been approved by admin. Please login to continue.';
+                    checkBtn.classList.add('hidden');
+                } else if (user.approval_status === 'rejected') {
+                    iconEl.textContent = '❌';
+                    iconEl.className = 'status-icon rejected';
+                    titleEl.textContent = 'Request Rejected';
+                    descEl.textContent =
+                        customMsg ||
+                        (user.reject_reason
+                            ? `Reason: ${user.reject_reason}`
+                            : 'Your access request was rejected by admin.');
+                    checkBtn.classList.remove('hidden');
+                } else {
+                    iconEl.textContent = '⏳';
+                    iconEl.className = 'status-icon';
+                    titleEl.textContent = 'Pending Admin Approval';
+                    descEl.textContent =
+                        customMsg || 'Your card has been created on the office ERP screen. Waiting for admin approval.';
+                    checkBtn.classList.remove('hidden');
+                }
+
+                metaEl.innerHTML = `
+                    <div><span>Name:</span> <strong>${escapeHtml(user.full_name)}</strong></div>
+                    <div><span>Phone/ID:</span> <strong>${escapeHtml(user.phone)}</strong></div>
+                    <div><span>Site:</span> <strong>${escapeHtml(user.requested_site)}</strong></div>
+                    <div><span>Status:</span> <strong style="text-transform:uppercase;">${escapeHtml(user.approval_status)}</strong></div>
+                `;
+            }
+
+            function escapeHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, (c) => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;',
+                }[c]));
+            }
+
+            function updateNetworkBadge() {
+                const pill = document.getElementById('netStatusPill');
+                const txt = document.getElementById('netStatusText');
+                const online = navigator.onLine;
+                pill.classList.toggle('offline', !online);
+                txt.textContent = online ? '● Online' : '● Offline';
+            }
+
+            function openAppView(user) {
+                authView.classList.add('hidden');
+                appView.classList.remove('hidden');
+                document.getElementById('userDisplayName').textContent = user.full_name || 'Coordinator';
+                document.getElementById('userDisplaySite').textContent = user.requested_site || 'Site Coordinator';
+                updateNetworkBadge();
+            }
+
+            function openAuthView() {
+                appView.classList.add('hidden');
+                authView.classList.remove('hidden');
+                switchTab('login');
+            }
+
+            // Tab switching
+            document.querySelectorAll('.tab-btn').forEach((btn) => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Password visibility toggle
+            document.querySelectorAll('.pw-toggle').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const input = document.getElementById(btn.dataset.target);
+                    const isPw = input.type === 'password';
+                    input.type = isPw ? 'text' : 'password';
+                    btn.textContent = isPw ? 'Hide' : 'Show';
+                });
+            });
+
+            // LOGIN SUBMIT
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                hideAlert();
+                const btn = document.getElementById('loginBtn');
+                const phone = document.getElementById('loginPhone').value.trim();
+                const password = document.getElementById('loginPassword').value;
+
+                btn.disabled = true;
+                btn.textContent = 'Signing in...';
+                try {
+                    const res = await fetch(`${API_BASE}/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ phone, password }),
+                    });
+                    const data = await res.json();
+
+                    if (res.status === 403 && data.user) {
+                        renderStatusScreen(data.user, data.message);
+                        return;
+                    }
+                    if (!res.ok || !data.success) {
+                        showAlert(data.message || 'Login failed.');
+                        return;
+                    }
+
+                    localStorage.setItem(TOKEN_KEY, data.token);
+                    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+                    localStorage.removeItem(PENDING_PHONE_KEY);
+                    openAppView(data.user);
+                } catch (err) {
+                    showAlert('Cannot reach server. Please check internet connection and try again.');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Login';
+                }
+            });
+
+            // SIGNUP SUBMIT
+            signupForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                hideAlert();
+                const btn = document.getElementById('signupBtn');
+                const full_name = document.getElementById('signupName').value.trim();
+                const phone = document.getElementById('signupPhone').value.trim();
+                const requested_site = document.getElementById('signupSite').value.trim();
+                const password = document.getElementById('signupPassword').value;
+                const confirm = document.getElementById('signupConfirm').value;
+
+                if (password !== confirm) {
+                    showAlert('Passwords do not match.');
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.textContent = 'Sending request...';
+                try {
+                    const res = await fetch(`${API_BASE}/signup`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ full_name, phone, requested_site, password }),
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok || !data.success) {
+                        showAlert(data.message || 'Signup request failed.', res.status === 409 ? 'warn' : 'error');
+                        return;
+                    }
+
+                    signupForm.reset();
+                    renderStatusScreen(data.user, data.message);
+                } catch (err) {
+                    showAlert('Cannot reach server. Please connect to internet to send signup request.');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Send Approval Request';
+                }
+            });
+
+            // CHECK APPROVAL STATUS
+            document.getElementById('checkStatusBtn').addEventListener('click', async () => {
+                const phone = localStorage.getItem(PENDING_PHONE_KEY);
+                if (!phone) return switchTab('login');
+                hideAlert();
+                const btn = document.getElementById('checkStatusBtn');
+                btn.disabled = true;
+                btn.textContent = 'Checking...';
+                try {
+                    const res = await fetch(`${API_BASE}/status/${encodeURIComponent(phone)}`);
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        showAlert(data.message || 'Status check failed.');
+                        return;
+                    }
+                    renderStatusScreen(data.user);
+                } catch (err) {
+                    showAlert('Offline — unable to check status right now.', 'warn');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Check Approval Status';
+                }
+            });
+
+            document.getElementById('backToLoginBtn').addEventListener('click', () => {
+                const pendingPhone = localStorage.getItem(PENDING_PHONE_KEY);
+                if (pendingPhone) {
+                    document.getElementById('loginPhone').value = pendingPhone;
+                }
+                switchTab('login');
+            });
+
+            // LOGOUT
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USER_KEY);
+                appNotice.classList.add('hidden');
+                openAuthView();
+            });
+
+            // RECORD EXPENSES TILE (Step 2 will open offline expense form)
+            document.getElementById('recordExpensesTile').addEventListener('click', () => {
+                appNotice.textContent = 'Record Expenses form will be connected in the next step.';
+                appNotice.classList.remove('hidden');
+            });
+
+            window.addEventListener('online', updateNetworkBadge);
+            window.addEventListener('offline', updateNetworkBadge);
+
+            // Auto-resume saved session (works offline too!)
+            async function init() {
+                updateNetworkBadge();
+                const savedToken = localStorage.getItem(TOKEN_KEY);
+                const savedUserRaw = localStorage.getItem(USER_KEY);
+
+                if (savedToken && savedUserRaw) {
+                    try {
+                        const savedUser = JSON.parse(savedUserRaw);
+                        openAppView(savedUser);
+
+                        // Silently re-verify only when online
+                        if (navigator.onLine) {
+                            const res = await fetch(`${API_BASE}/me`, {
+                                headers: { Authorization: `Bearer ${savedToken}` },
+                            });
+                            if (res.status === 401 || res.status === 403) {
+                                localStorage.removeItem(TOKEN_KEY);
+                                localStorage.removeItem(USER_KEY);
+                                openAuthView();
+                                showAlert('Your access is no longer active. Please login again.', 'warn');
+                            } else if (res.ok) {
+                                const data = await res.json();
+                                if (data.success && data.user) {
+                                    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+                                    openAppView(data.user);
+                                }
+                            }
+                        }
+                        return;
+                    } catch {
+                        // Fall through to login
+                    }
+                }
+                openAuthView();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>

@@ -58,6 +58,8 @@ const vendorBillRouter = require('./routes/vendorBill');
 const companyIdentifierRoutes = require('./routes/own_eq_tracker_company_identifier');
 const paymentClearanceRoutes = require('./routes/KSAOffice/nonvat_payment_clearence_note');
 const { router: tsdbPart2Routes } = require('./routes/TSDB_part2');
+const siteCoordinatorAppRoutes = require('./routes/site_coordinator_app/app');
+const siteCoordinatorAdminRoutes = require('./routes/site_coordinator_app/admin');
 
 const app = express();
 app.use(
@@ -214,6 +216,8 @@ app.use('/api/own-equipment/company-helper', companyIdentifierRoutes);
 app.use('/office/nonvat-clearance', paymentClearanceRoutes);
 app.use('/api/material-shifting/files', materialShiftingFilesRoute);
 app.use('/timesheet', tsdbPart2Routes);
+app.use('/api/site-coordinator/admin', siteCoordinatorAdminRoutes);
+app.use('/api/site-coordinator', siteCoordinatorAppRoutes);
 
 // Spare Parts Sale Business Routes
 const sparePartsAuthRoutes = require('./routes/Spareparts_business/login_cridentials');
