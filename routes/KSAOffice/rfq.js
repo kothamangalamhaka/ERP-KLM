@@ -276,7 +276,9 @@ router.post('/api/save-qt-record', async (req, res) => {
 
         let shortCode = 'QT';
         if (company_id) {
-            const compRes = await client.query('SELECT short_code FROM e_invoice_companies WHERE id = $1', [company_id]);
+            const compRes = await client.query('SELECT short_code FROM e_invoice_companies WHERE id = $1', [
+                company_id,
+            ]);
             if (compRes.rows.length > 0 && compRes.rows[0].short_code) {
                 shortCode = compRes.rows[0].short_code;
             }
@@ -295,9 +297,8 @@ router.post('/api/save-qt-record', async (req, res) => {
         );
 
         const lastSeq = parseInt(maxRes.rows[0] && maxRes.rows[0].max_seq, 10);
-        const nextSeq = !isNaN(lastSeq) && lastSeq > 0
-            ? lastSeq + 1
-            : Math.floor(Math.random() * (2500 - 1100 + 1)) + 1100;
+        const nextSeq =
+            !isNaN(lastSeq) && lastSeq > 0 ? lastSeq + 1 : Math.floor(Math.random() * (2500 - 1100 + 1)) + 1100;
         const generatedQtNo = `${prefix}-${String(nextSeq).padStart(4, '0')}`;
 
         const ins = await client.query(
