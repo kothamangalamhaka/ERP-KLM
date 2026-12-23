@@ -6,25 +6,28 @@ echo "------------------------------------------------"
 # Ensure safe directory for root/other users
 git config --global --add safe.directory /home/fefei/ERP_System 2>/dev/null
 
-git add . || { echo "❌ Git add failed!"; exit 1; }
+cd /home/fefei/ERP_System || { echo "❌ Project folder not found!"; exit 1; }
 
-# Prompt the user for a commit message
-read -p "📝 Enter your commit message (or press Enter for default): " userComment
-
-# Set a default message if the user leaves it blank
-if [ -z "$userComment" ]; then
-    userComment="Auto Code Backup"
+# Run only on main
+if [ "$(git branch --show-current)" != "main" ]; then
+    echo "❌ Not on main branch!"
+    exit 1
 fi
 
-# Append the current date and time to the message
-commitMessage="$userComment : $(date +'%d-%m-%Y %I:%M %p')"
+git add . || { echo "❌ Git add failed!"; exit 1; }
 
-git commit -m "$commitMessage"
+# Commit only if there are changes
+if git diff --cached --quiet; then
+    commitMessage="No new changes"
+    echo "ℹ️ Nothing new to commit."
+else
+    read -p "📝 Enter your commit message (or press Enter for default): " userComment
+    commitMessage="${userComment:-Auto Code Backup} : $(date +'%d-%m-%Y %I:%M %p')"
+    git commit -m "$commitMessage" || { echo "❌ Commit failed!"; exit 1; }
+fi
 
 echo "🚀 Uploading data to GitHub..."
-git checkout -B main || { echo "❌ Branch switch failed!"; exit 1; }
-
-if git push --force origin main; then
+if git push origin main; then
     echo "------------------------------------------------"
     echo "✅ '$commitMessage' - Update is Complete!"
 else

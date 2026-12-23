@@ -10,7 +10,7 @@
 
     function redirectToLogin() {
         document.documentElement.style.visibility = 'hidden';
-        window.location.replace('/Office/quotation/login.html');
+        window.location.replace('/Office/RFQ/login.html');
     }
 
     if (!getToken()) {
