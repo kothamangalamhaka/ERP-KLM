@@ -54,6 +54,7 @@ const materialShiftingFilesRoute = require('./routes/Material_Shifting/material_
 const eInvoiceRoutes = require('./routes/eInvoice');
 const poRoutes = require('./routes/KSAOffice/purchaseOrder');
 const rfqRoutes = require('./routes/KSAOffice/rfq');
+const quotationRoutes = require('./routes/KSAOffice/quotation');
 const vendorBillRouter = require('./routes/vendorBill');
 const companyIdentifierRoutes = require('./routes/own_eq_tracker_company_identifier');
 const paymentClearanceRoutes = require('./routes/KSAOffice/nonvat_payment_clearence_note');
@@ -252,6 +253,7 @@ app.get('/tools/editor', (req, res) => res.sendFile(path.join(__dirname, 'public
 app.use('/e-invoice', verifyToken, eInvoiceRoutes);
 app.use('/purchase-order', verifyToken, poRoutes);
 app.use('/rfq', verifyToken, rfqRoutes);
+app.use('/quotation', verifyToken, quotationRoutes);
 app.use('/vendor-bill', verifyToken, vendorBillRouter);
 app.use('/api/own-equipment/company-helper', companyIdentifierRoutes);
 app.use('/office/nonvat-clearance', paymentClearanceRoutes);

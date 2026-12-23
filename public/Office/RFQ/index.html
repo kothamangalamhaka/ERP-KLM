@@ -1,661 +1,1199 @@
 <!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RFQ Builder</title>
-    <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
-    <script src="./script/qt-session.js"></script>
-    <style>
-        :root {
-            --bg: #0b1220;
-            --panel: #111a2e;
-            --panel-2: #17233d;
-            --border: rgba(255, 255, 255, 0.1);
-            --text: #e5ecf6;
-            --muted: #93a4bf;
-            --accent: #3b82f6;
-            --success: #10b981;
-            --danger: #ef4444;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>RFQ Builder</title>
+        <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <script src="./script/qt-session.js"></script>
+        <style>
+            :root {
+                --bg: #0b1220;
+                --panel: #111a2e;
+                --panel-2: #17233d;
+                --border: rgba(255, 255, 255, 0.1);
+                --text: #e5ecf6;
+                --muted: #93a4bf;
+                --accent: #3b82f6;
+                --success: #10b981;
+                --danger: #ef4444;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family:
+                    'Segoe UI',
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+            }
 
-        /* Top Bar */
-        .topbar {
-            background: var(--panel);
-            border-bottom: 1px solid var(--border);
-            padding: 12px 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .topbar-left { display: flex; align-items: center; gap: 12px; }
-        .topbar h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
-        .badge-rfq {
-            font-size: 11px;
-            padding: 3px 9px;
-            border-radius: 999px;
-            background: rgba(59, 130, 246, 0.18);
-            color: #60a5fa;
-            border: 1px solid rgba(59, 130, 246, 0.35);
-            font-weight: 600;
-        }
-        .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .btn {
-            border: 1px solid var(--border);
-            background: var(--panel-2);
-            color: var(--text);
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            text-decoration: none;
-            transition: 0.15s ease;
-        }
-        .btn:hover { filter: brightness(1.15); }
-        .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-        .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
-        .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
-        .btn-sm { padding: 5px 10px; font-size: 12px; }
+            /* Top Bar */
+            .topbar {
+                background: var(--panel);
+                border-bottom: 1px solid var(--border);
+                padding: 12px 20px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+            .topbar-left {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+            .topbar h1 {
+                font-size: 16px;
+                font-weight: 700;
+                letter-spacing: 0.3px;
+            }
+            .badge-rfq {
+                font-size: 11px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                background: rgba(59, 130, 246, 0.18);
+                color: #60a5fa;
+                border: 1px solid rgba(59, 130, 246, 0.35);
+                font-weight: 600;
+            }
+            .topbar-actions {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .btn {
+                border: 1px solid var(--border);
+                background: var(--panel-2);
+                color: var(--text);
+                padding: 8px 14px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                text-decoration: none;
+                transition: 0.15s ease;
+            }
+            .btn:hover {
+                filter: brightness(1.15);
+            }
+            .btn-primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+            }
+            .btn-success {
+                background: var(--success);
+                border-color: var(--success);
+                color: #fff;
+            }
+            .btn-danger {
+                background: rgba(239, 68, 68, 0.15);
+                border-color: rgba(239, 68, 68, 0.35);
+                color: #fca5a5;
+            }
+            .btn-sm {
+                padding: 5px 10px;
+                font-size: 12px;
+            }
 
-        /* Workspace Layout */
-        .workspace {
-            display: grid;
-            grid-template-columns: 380px 1fr;
-            flex: 1;
-            min-height: 0;
-        }
-        .sidebar {
-            background: var(--panel);
-            border-right: 1px solid var(--border);
-            padding: 16px;
-            overflow-y: auto;
-            max-height: calc(100vh - 61px);
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-        .sec-title {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            color: var(--muted);
-            font-weight: 700;
-            margin-bottom: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-        }
-        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; }
-        input, select, textarea {
-            width: 100%;
-            background: #0c1528;
-            border: 1px solid var(--border);
-            color: var(--text);
-            border-radius: 7px;
-            padding: 7px 10px;
-            font-size: 12.5px;
-            font-family: inherit;
-        }
-        textarea { resize: vertical; min-height: 60px; }
-        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+            /* Workspace Layout */
+            body {
+                height: 100vh;
+                overflow: hidden;
+            }
+            .workspace {
+                display: grid;
+                grid-template-columns: 1fr 380px;
+                flex: 1;
+                min-height: 0;
+                height: calc(100vh - 61px);
+                overflow: hidden;
+            }
+            .sidebar {
+                order: 2;
+                background: var(--panel);
+                border-left: 1px solid var(--border);
+                padding: 16px;
+                overflow-y: auto;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(147, 164, 191, 0.3) transparent;
+            }
+            .sidebar::-webkit-scrollbar,
+            .stage::-webkit-scrollbar {
+                width: 5px;
+                height: 5px;
+            }
+            .sidebar::-webkit-scrollbar-track,
+            .stage::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            .sidebar::-webkit-scrollbar-thumb,
+            .stage::-webkit-scrollbar-thumb {
+                background: rgba(147, 164, 191, 0.28);
+                border-radius: 999px;
+            }
+            .sidebar::-webkit-scrollbar-thumb:hover,
+            .stage::-webkit-scrollbar-thumb:hover {
+                background: rgba(147, 164, 191, 0.5);
+            }
+            .sec-title {
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.8px;
+                color: var(--muted);
+                font-weight: 700;
+                margin-bottom: 6px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .card {
+                background: rgba(255, 255, 255, 0.03);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 9px;
+            }
+            .row-2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            label {
+                font-size: 11px;
+                color: var(--muted);
+                display: block;
+                margin-bottom: 4px;
+                font-weight: 600;
+            }
+            input,
+            select,
+            textarea {
+                width: 100%;
+                background: #0c1528;
+                border: 1px solid var(--border);
+                color: var(--text);
+                border-radius: 7px;
+                padding: 7px 10px;
+                font-size: 12.5px;
+                font-family: inherit;
+            }
+            textarea {
+                resize: vertical;
+                min-height: 60px;
+            }
+            input:focus,
+            select:focus,
+            textarea:focus {
+                outline: none;
+                border-color: var(--accent);
+            }
 
-        .item-editor {
-            background: rgba(0, 0, 0, 0.2);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-        .item-editor-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
-        .check-row { display: flex; gap: 6px; align-items: center; }
-        .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
-        .toggle-row input { width: auto; }
+            .item-editor {
+                background: rgba(0, 0, 0, 0.2);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 8px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .item-editor-top {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 11px;
+                color: var(--muted);
+            }
+            .check-row {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+            }
+            .toggle-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 12.5px;
+            }
+            .toggle-row input {
+                width: auto;
+            }
 
-        /* Preview Stage */
-        .stage {
-            background: #1a2436;
-            padding: 28px;
-            overflow: auto;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-        }
+            /* Preview Stage */
+            .stage {
+                order: 1;
+                background: #1a2436;
+                padding: 28px;
+                height: 100%;
+                overflow: auto;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(147, 164, 191, 0.3) transparent;
+            }
 
-        /* Base A4 Sheet */
-        .rfq-sheet {
-            width: 210mm;
-            min-height: 297mm;
-            background: #ffffff;
-            color: #1e293b;
-            position: relative;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        .sheet-inner { padding: 14mm 16mm; flex: 1; display: flex; flex-direction: column; position: relative; z-index: 2; }
-        .wm-logo {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 62%;
-            opacity: 0.045;
-            pointer-events: none;
-            z-index: 1;
-            display: none;
-        }
-        .co-logo { max-height: 56px; max-width: 150px; object-fit: contain; display: none; }
-        .doc-body { font-size: 12.5px; line-height: 1.65; color: #1f2937; margin-top: 14px; flex: 1; }
-        .greeting { font-weight: 700; margin-bottom: 10px; }
-        .para { margin-bottom: 11px; }
-        .project-box { margin: 12px 0; padding: 10px 14px; border-radius: 6px; font-size: 12.5px; }
-        .project-box div { margin: 2px 0; }
-        .rfq-table { width: 100%; border-collapse: collapse; margin: 12px 0 14px; font-size: 12px; }
-        .rfq-table th, .rfq-table td { padding: 8px 10px; text-align: left; }
-        .chk-title { font-weight: 700; margin: 12px 0 6px; }
-        .chk-list { padding-left: 20px; margin-bottom: 12px; }
-        .chk-list li { margin-bottom: 4px; }
-        .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; font-size: 12px; }
-        .sign-block { margin-top: auto; padding-top: 20px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
-        .sign-info { font-size: 12.5px; line-height: 1.55; }
-        .sign-imgs { display: flex; align-items: center; gap: 14px; }
-        .sign-imgs img { object-fit: contain; display: none; }
-        #pSeal { height: 110px; max-width: 120px; }
-        #pSign { height: 72px; max-width: 140px; }
-        .sheet-footer { padding: 8px 16mm; font-size: 10.5px; text-align: center; position: relative; z-index: 2; }
+            /* Base A4 Sheet */
+            .rfq-sheet {
+                width: 210mm;
+                min-height: 297mm;
+                background: #ffffff;
+                color: #1e293b;
+                position: relative;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .sheet-inner {
+                padding: 14mm 16mm;
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                position: relative;
+                z-index: 2;
+            }
+            .wm-logo {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: 62%;
+                opacity: 0.045;
+                pointer-events: none;
+                z-index: 1;
+                display: none;
+            }
+            .co-logo {
+                max-height: 56px;
+                max-width: 150px;
+                object-fit: contain;
+                display: none;
+            }
+            .doc-body {
+                font-size: 12.5px;
+                line-height: 1.65;
+                color: #1f2937;
+                margin-top: 14px;
+                flex: 1;
+            }
+            .greeting {
+                font-weight: 700;
+                margin-bottom: 10px;
+            }
+            .para {
+                margin-bottom: 11px;
+            }
+            .project-box {
+                margin: 12px 0;
+                padding: 10px 14px;
+                border-radius: 6px;
+                font-size: 12.5px;
+            }
+            .project-box div {
+                margin: 2px 0;
+            }
+            .rfq-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin: 12px 0 14px;
+                font-size: 12px;
+            }
+            .rfq-table th,
+            .rfq-table td {
+                padding: 8px 10px;
+                text-align: left;
+            }
+            .chk-title {
+                font-weight: 700;
+                margin: 12px 0 6px;
+            }
+            .chk-list {
+                padding-left: 20px;
+                margin-bottom: 12px;
+            }
+            .chk-list li {
+                margin-bottom: 4px;
+            }
+            .meta-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin-top: 14px;
+                font-size: 12px;
+            }
+            .sign-block {
+                margin-top: auto;
+                padding-top: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 16px;
+            }
+            .sign-info {
+                font-size: 12.5px;
+                line-height: 1.55;
+            }
+            .sign-imgs {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+            .sign-imgs img {
+                object-fit: contain;
+                display: none;
+            }
+            #pSeal {
+                height: 110px;
+                max-width: 120px;
+            }
+            .theme-haka #pSeal,
+            .theme-we1 #pSeal {
+                height: 132px;
+                max-width: 145px;
+            }
+            #pSign {
+                height: 72px;
+                max-width: 140px;
+            }
+            .sheet-footer {
+                padding: 8px 16mm;
+                font-size: 10.5px;
+                text-align: center;
+                position: relative;
+                z-index: 2;
+            }
 
-        /* =========================================================
+            /* =========================================================
            1. HAKA — Classic Corporate Navy & Gold (Centered Double-Rule)
            ========================================================= */
-        .rfq-sheet.theme-haka { font-family: 'Georgia', 'Times New Roman', serif; }
-        .theme-haka .hdr-wrap {
-            text-align: center;
-            border-bottom: 3px double #0f2c59;
-            padding-bottom: 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-        }
-        .theme-haka .h-ar { font-size: 15px; font-weight: 700; color: #0f2c59; direction: rtl; }
-        .theme-haka .h-en { font-size: 19px; font-weight: 700; color: #0f2c59; letter-spacing: 0.8px; text-transform: uppercase; }
-        .theme-haka .h-sub { font-size: 11px; color: #475569; font-family: 'Segoe UI', sans-serif; }
-        .theme-haka .title-band {
-            margin-top: 12px;
-            background: #0f2c59;
-            color: #fff;
-            padding: 8px 14px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-left: 6px solid #c9a227;
-            font-family: 'Segoe UI', sans-serif;
-        }
-        .theme-haka .title-band .t-main { font-size: 14px; font-weight: 700; letter-spacing: 1px; }
-        .theme-haka .title-band .t-no { font-size: 12px; color: #fde68a; font-weight: 600; }
-        .theme-haka .project-box { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #c9a227; font-family: 'Segoe UI', sans-serif; }
-        .theme-haka .rfq-table th { background: #0f2c59; color: #fff; font-family: 'Segoe UI', sans-serif; border: 1px solid #0f2c59; }
-        .theme-haka .rfq-table td { border: 1px solid #cbd5e1; font-family: 'Segoe UI', sans-serif; }
-        .theme-haka .doc-body, .theme-haka .meta-grid, .theme-haka .sign-info { font-family: 'Segoe UI', sans-serif; }
-        .theme-haka .sheet-footer { background: #0f2c59; color: #e2e8f0; border-top: 3px solid #c9a227; font-family: 'Segoe UI', sans-serif; }
+            .rfq-sheet.theme-haka {
+                font-family: 'Georgia', 'Times New Roman', serif;
+            }
+            .theme-haka .hdr-wrap {
+                border-bottom: 3px double #0f2c59;
+                padding-bottom: 12px;
+                display: flex;
+                flex-direction: row-reverse;
+                justify-content: space-between;
+                align-items: center;
+                gap: 16px;
+            }
+            .theme-haka .h-txt {
+                text-align: left;
+            }
+            .theme-haka .h-ar {
+                font-size: 15px;
+                font-weight: 700;
+                color: #0f2c59;
+                direction: rtl;
+            }
+            .theme-haka .h-en {
+                font-size: 19px;
+                font-weight: 700;
+                color: #0f2c59;
+                letter-spacing: 0.8px;
+                text-transform: uppercase;
+            }
+            .theme-haka .h-sub {
+                font-size: 11px;
+                color: #475569;
+                font-family: 'Segoe UI', sans-serif;
+            }
+            .theme-haka .title-band {
+                margin-top: 12px;
+                background: #0f2c59;
+                color: #fff;
+                padding: 8px 14px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border-left: 6px solid #c9a227;
+                font-family: 'Segoe UI', sans-serif;
+            }
+            .theme-haka .title-band .t-main {
+                font-size: 14px;
+                font-weight: 700;
+                letter-spacing: 1px;
+            }
+            .theme-haka .title-band .t-no {
+                font-size: 12px;
+                color: #fde68a;
+                font-weight: 600;
+            }
+            .theme-haka .project-box {
+                background: #f8fafc;
+                border: 1px solid #cbd5e1;
+                border-left: 4px solid #c9a227;
+                font-family: 'Segoe UI', sans-serif;
+            }
+            .theme-haka .rfq-table th {
+                background: #ea580c;
+                color: #fff;
+                font-family: 'Segoe UI', sans-serif;
+                border: 1px solid #c2410c;
+            }
+            .theme-haka .rfq-table td {
+                border: 1px solid #cbd5e1;
+                font-family: 'Segoe UI', sans-serif;
+            }
+            .theme-haka .doc-body,
+            .theme-haka .meta-grid,
+            .theme-haka .sign-info {
+                font-family: 'Segoe UI', sans-serif;
+            }
+            .theme-haka .sign-imgs {
+                padding-right: 28px;
+            }
+            .theme-haka .sheet-footer {
+                background: #0f2c59;
+                color: #e2e8f0;
+                border-top: 3px solid #c9a227;
+                font-family: 'Segoe UI', sans-serif;
+            }
 
-        /* =========================================================
+            /* =========================================================
            2. JODA — Modern Emerald Teal (Left Accent Strip + Split Header)
            ========================================================= */
-        .rfq-sheet.theme-joda { font-family: 'Segoe UI', system-ui, sans-serif; border-left: 10px solid #0f766e; }
-        .theme-joda .hdr-wrap {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px solid #0f766e;
-            padding-bottom: 12px;
-            gap: 14px;
-        }
-        .theme-joda .h-txt { text-align: right; }
-        .theme-joda .h-ar { font-size: 14px; font-weight: 700; color: #0f766e; direction: rtl; }
-        .theme-joda .h-en { font-size: 17px; font-weight: 800; color: #0f172a; }
-        .theme-joda .h-sub { font-size: 10.5px; color: #64748b; }
-        .theme-joda .title-band {
-            margin-top: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 8px 0;
-        }
-        .theme-joda .title-band .t-main {
-            background: #ccfbf1;
-            color: #0f766e;
-            padding: 5px 14px;
-            border-radius: 999px;
-            font-size: 12.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-        }
-        .theme-joda .title-band .t-no { font-size: 12.5px; font-weight: 700; color: #334155; }
-        .theme-joda .project-box { background: #f0fdfa; border: 1px dashed #14b8a6; }
-        .theme-joda .rfq-table th { background: #f1f5f9; color: #0f766e; border-bottom: 2px solid #0f766e; font-weight: 700; }
-        .theme-joda .rfq-table td { border-bottom: 1px solid #e2e8f0; }
-        .theme-joda .sheet-footer { background: #f0fdfa; color: #0f766e; border-top: 1px solid #99f6e4; font-weight: 600; }
+            .rfq-sheet.theme-joda {
+                font-family: 'Segoe UI', system-ui, sans-serif;
+                border-left: 10px solid #0f766e;
+            }
+            .theme-joda .hdr-wrap {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border-bottom: 2px solid #0f766e;
+                padding-bottom: 12px;
+                gap: 14px;
+            }
+            .theme-joda .h-txt {
+                text-align: right;
+            }
+            .theme-joda .h-ar {
+                font-size: 14px;
+                font-weight: 700;
+                color: #0f766e;
+                direction: rtl;
+            }
+            .theme-joda .h-en {
+                font-size: 17px;
+                font-weight: 800;
+                color: #0f172a;
+            }
+            .theme-joda .h-sub {
+                font-size: 10.5px;
+                color: #64748b;
+            }
+            .theme-joda .title-band {
+                margin-top: 12px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 8px 0;
+            }
+            .theme-joda .title-band .t-main {
+                background: #ccfbf1;
+                color: #0f766e;
+                padding: 5px 14px;
+                border-radius: 999px;
+                font-size: 12.5px;
+                font-weight: 800;
+                letter-spacing: 0.5px;
+            }
+            .theme-joda .title-band .t-no {
+                font-size: 12.5px;
+                font-weight: 700;
+                color: #334155;
+            }
+            .theme-joda .project-box {
+                background: #f0fdfa;
+                border: 1px dashed #14b8a6;
+            }
+            .theme-joda .rfq-table th {
+                background: #f1f5f9;
+                color: #0f766e;
+                border-bottom: 2px solid #0f766e;
+                font-weight: 700;
+            }
+            .theme-joda .rfq-table td {
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .theme-joda .sheet-footer {
+                background: #f0fdfa;
+                color: #0f766e;
+                border-top: 1px solid #99f6e4;
+                font-weight: 600;
+            }
 
-        /* =========================================================
-           3. MASAR — Executive Charcoal & Crimson (Full Dark Banner Header)
+            /* =========================================================
+           3. MASAR — Executive Navy & Orange (Brand Letterhead)
            ========================================================= */
-        .rfq-sheet.theme-masar { font-family: 'Segoe UI', system-ui, sans-serif; }
-        .theme-masar .sheet-inner { padding-top: 0; }
-        .theme-masar .hdr-wrap {
-            margin: 0 -16mm;
-            padding: 12mm 16mm;
-            background: linear-gradient(135deg, #1f2937 0%, #374151 70%, #881337 100%);
-            color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-        }
-        .theme-masar .co-logo { background: #fff; padding: 5px; border-radius: 6px; }
-        .theme-masar .h-txt { flex: 1; text-align: right; }
-        .theme-masar .h-ar { font-size: 14px; font-weight: 700; color: #fda4af; direction: rtl; }
-        .theme-masar .h-en { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: 0.4px; }
-        .theme-masar .h-sub { font-size: 10.5px; color: #e5e7eb; }
-        .theme-masar .title-band {
-            margin-top: 14px;
-            border-bottom: 2px solid #881337;
-            padding-bottom: 6px;
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-        }
-        .theme-masar .title-band .t-main { font-size: 15px; font-weight: 800; color: #881337; letter-spacing: 0.6px; }
-        .theme-masar .title-band .t-no { font-size: 12px; font-weight: 700; color: #1f2937; }
-        .theme-masar .project-box { background: #fff1f2; border-left: 4px solid #881337; }
-        .theme-masar .rfq-table th { background: #1f2937; color: #fff; }
-        .theme-masar .rfq-table tr:nth-child(even) td { background: #f9fafb; }
-        .theme-masar .rfq-table td { border-bottom: 1px solid #e5e7eb; }
-        .theme-masar .sheet-footer { background: #1f2937; color: #f3f4f6; border-top: 3px solid #881337; }
+            .rfq-sheet.theme-masar {
+                font-family: 'Segoe UI', system-ui, sans-serif;
+                border-top: 6px solid #f26522;
+            }
+            .theme-masar .hdr-wrap {
+                padding-bottom: 12px;
+                border-bottom: 2px solid #0f2a4a;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+            }
+            .theme-masar .co-logo {
+                max-height: 58px;
+                max-width: 170px;
+            }
+            .theme-masar .h-txt {
+                flex: 1;
+                text-align: right;
+            }
+            .theme-masar .h-ar {
+                font-size: 14px;
+                font-weight: 700;
+                color: #f26522;
+                direction: rtl;
+            }
+            .theme-masar .h-en {
+                font-size: 18px;
+                font-weight: 800;
+                color: #0f2a4a;
+                letter-spacing: 0.3px;
+            }
+            .theme-masar .h-sub {
+                font-size: 10.5px;
+                color: #475569;
+            }
+            .theme-masar .title-band {
+                margin-top: 12px;
+                padding: 8px 14px;
+                background: #f8fafc;
+                border-left: 5px solid #f26522;
+                border-bottom: 1px solid #e2e8f0;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .theme-masar .title-band .t-main {
+                font-size: 14px;
+                font-weight: 800;
+                color: #0f2a4a;
+                letter-spacing: 0.6px;
+            }
+            .theme-masar .title-band .t-no {
+                font-size: 12px;
+                font-weight: 700;
+                color: #f26522;
+            }
+            .theme-masar .project-box {
+                background: #fff7ed;
+                border: 1px solid #fed7aa;
+                border-left: 4px solid #f26522;
+            }
+            .theme-masar .rfq-table th {
+                background: #0f2a4a;
+                color: #fff;
+                border: 1px solid #0f2a4a;
+            }
+            .theme-masar .rfq-table tr:nth-child(even) td {
+                background: #f8fafc;
+            }
+            .theme-masar .rfq-table td {
+                border: 1px solid #cbd5e1;
+            }
+            .theme-masar .sheet-footer {
+                background: #0f2a4a;
+                color: #f1f5f9;
+                border-top: 3px solid #f26522;
+            }
 
-        /* =========================================================
+            /* =========================================================
            4. WE1 — Industrial Steel Blue & Amber (Clean Boxed Modern)
            ========================================================= */
-        .rfq-sheet.theme-we1, .rfq-sheet.theme-default { font-family: 'Segoe UI', system-ui, sans-serif; border-top: 8px solid #1d4ed8; }
-        .theme-we1 .hdr-wrap, .theme-default .hdr-wrap {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding-bottom: 12px;
-            border-bottom: 3px solid #f59e0b;
-            gap: 14px;
-        }
-        .theme-we1 .h-txt, .theme-default .h-txt { text-align: right; }
-        .theme-we1 .h-ar, .theme-default .h-ar { font-size: 14px; font-weight: 700; color: #1d4ed8; direction: rtl; }
-        .theme-we1 .h-en, .theme-default .h-en { font-size: 18px; font-weight: 800; color: #0f172a; }
-        .theme-we1 .h-sub, .theme-default .h-sub { font-size: 10.5px; color: #475569; }
-        .theme-we1 .title-band, .theme-default .title-band {
-            margin-top: 12px;
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            border-radius: 6px;
-            padding: 8px 14px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .theme-we1 .title-band .t-main, .theme-default .title-band .t-main { font-size: 14px; font-weight: 800; color: #1d4ed8; letter-spacing: 0.5px; }
-        .theme-we1 .title-band .t-no, .theme-default .title-band .t-no { font-size: 12px; font-weight: 700; color: #b45309; }
-        .theme-we1 .project-box, .theme-default .project-box { background: #fffbeb; border: 1px solid #fcd34d; border-left: 4px solid #f59e0b; }
-        .theme-we1 .rfq-table th, .theme-default .rfq-table th { background: #1d4ed8; color: #fff; border: 1px solid #1d4ed8; }
-        .theme-we1 .rfq-table td, .theme-default .rfq-table td { border: 1px solid #cbd5e1; }
-        .theme-we1 .sheet-footer, .theme-default .sheet-footer { background: #eff6ff; color: #1e3a8a; border-top: 2px solid #1d4ed8; }
+            .rfq-sheet.theme-we1,
+            .rfq-sheet.theme-default {
+                font-family: 'Segoe UI', system-ui, sans-serif;
+                border-top: 8px solid #1d4ed8;
+            }
+            .theme-we1 .hdr-wrap,
+            .theme-default .hdr-wrap {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding-bottom: 12px;
+                border-bottom: 3px solid #f59e0b;
+                gap: 14px;
+            }
+            .theme-we1 .h-txt,
+            .theme-default .h-txt {
+                text-align: right;
+            }
+            .theme-we1 .h-ar,
+            .theme-default .h-ar {
+                font-size: 14px;
+                font-weight: 700;
+                color: #1d4ed8;
+                direction: rtl;
+            }
+            .theme-we1 .h-en,
+            .theme-default .h-en {
+                font-size: 18px;
+                font-weight: 800;
+                color: #0f172a;
+            }
+            .theme-we1 .h-sub,
+            .theme-default .h-sub {
+                font-size: 10.5px;
+                color: #475569;
+            }
+            .theme-we1 .title-band,
+            .theme-default .title-band {
+                margin-top: 12px;
+                background: #eff6ff;
+                border: 1px solid #bfdbfe;
+                border-radius: 6px;
+                padding: 8px 14px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .theme-we1 .title-band .t-main,
+            .theme-default .title-band .t-main {
+                font-size: 14px;
+                font-weight: 800;
+                color: #1d4ed8;
+                letter-spacing: 0.5px;
+            }
+            .theme-we1 .title-band .t-no,
+            .theme-default .title-band .t-no {
+                font-size: 12px;
+                font-weight: 700;
+                color: #b45309;
+            }
+            .theme-we1 .project-box,
+            .theme-default .project-box {
+                background: #fffbeb;
+                border: 1px solid #fcd34d;
+                border-left: 4px solid #f59e0b;
+            }
+            .theme-we1 .rfq-table th,
+            .theme-default .rfq-table th {
+                background: #1d4ed8;
+                color: #fff;
+                border: 1px solid #1d4ed8;
+            }
+            .theme-we1 .rfq-table td,
+            .theme-default .rfq-table td {
+                border: 1px solid #cbd5e1;
+            }
+            .theme-we1 .sheet-footer,
+            .theme-default .sheet-footer {
+                background: #eff6ff;
+                color: #1e3a8a;
+                border-top: 2px solid #1d4ed8;
+            }
 
-        /* Toast */
-        .toast {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: #111827;
-            color: #fff;
-            border: 1px solid var(--border);
-            padding: 10px 16px;
-            border-radius: 8px;
-            font-size: 13px;
-            display: none;
-            z-index: 9999;
-        }
+            /* Copy Email Modal */
+            .modal-bg {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.65);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 10000;
+            }
+            .modal-box {
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 20px;
+                width: 92%;
+                max-width: 360px;
+                text-align: center;
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            }
+            .modal-box h3 {
+                font-size: 16px;
+                margin-bottom: 6px;
+                color: var(--text);
+            }
+            .modal-box p {
+                font-size: 12.5px;
+                color: var(--muted);
+                margin-bottom: 16px;
+            }
+            .modal-btn-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .modal-btn-row .btn {
+                justify-content: center;
+            }
 
-        /* Print Rules */
-        @page { size: A4; margin: 0; }
-        @media print {
-            body { background: #fff; }
-            .topbar, .sidebar, .toast { display: none !important; }
-            .workspace { display: block; }
-            .stage { padding: 0; background: #fff; display: block; }
-            .rfq-sheet { box-shadow: none; width: 210mm; min-height: 297mm; margin: 0; }
-        }
-        @media (max-width: 1100px) {
-            .workspace { grid-template-columns: 1fr; }
-            .sidebar { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
-        }
-    </style>
-</head>
-<body>
-    <header class="topbar">
-        <div class="topbar-left">
-            <a href="../index.html" class="btn btn-sm"><i class="fas fa-arrow-left"></i> Office</a>
-            <h1>Request for Quotation (RFQ)</h1>
-            <span class="badge-rfq" id="topThemeBadge">Select Company</span>
-        </div>
-        <div class="topbar-actions">
-            <a href="dashboard.html" class="btn"><i class="fas fa-list"></i> Dashboard</a>
-            <button class="btn" onclick="copyEmailText()"><i class="fas fa-envelope"></i> Copy Email</button>
-            <button class="btn btn-success" onclick="saveRFQ()"><i class="fas fa-save"></i> Save RFQ</button>
-            <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print / PDF</button>
-        </div>
-    </header>
+            /* Toast */
+            .toast {
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: #111827;
+                color: #fff;
+                border: 1px solid var(--border);
+                padding: 10px 16px;
+                border-radius: 8px;
+                font-size: 13px;
+                display: none;
+                z-index: 9999;
+            }
 
-    <div class="workspace">
-        <!-- Control Sidebar -->
-        <aside class="sidebar">
-            <div class="card">
-                <div class="sec-title">Company & Reference</div>
-                <div>
-                    <label>Company (4 Distinct Themes)</label>
-                    <select id="companySelect" onchange="onCompanyChange()"></select>
-                </div>
-                <div class="row-2">
-                    <div>
-                        <label>RFQ Date</label>
-                        <input type="date" id="rfqDate" oninput="render()" />
-                    </div>
-                    <div>
-                        <label>Submission Due</label>
-                        <input type="date" id="dueDate" oninput="render()" />
-                    </div>
-                </div>
+            /* Print Rules */
+            @page {
+                size: A4;
+                margin: 0;
+            }
+            @media print {
+                body {
+                    background: #fff;
+                    height: auto;
+                    overflow: visible;
+                }
+                .topbar,
+                .sidebar,
+                .toast {
+                    display: none !important;
+                }
+                .workspace {
+                    display: block;
+                    height: auto;
+                    overflow: visible;
+                }
+                .stage {
+                    padding: 0;
+                    height: auto;
+                    overflow: visible;
+                    background: #fff;
+                    display: block;
+                }
+                .rfq-sheet {
+                    box-shadow: none;
+                    width: 210mm;
+                    min-height: 297mm;
+                    margin: 0;
+                }
+            }
+            @media (max-width: 1100px) {
+                body {
+                    height: auto;
+                    overflow: auto;
+                }
+                .workspace {
+                    grid-template-columns: 1fr;
+                    height: auto;
+                    overflow: visible;
+                }
+                .sidebar {
+                    height: auto;
+                    border-right: none;
+                    border-bottom: 1px solid var(--border);
+                }
+                .stage {
+                    height: auto;
+                    overflow: visible;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="btn btn-sm" onclick="logoutToOffice()"><i class="fas fa-arrow-left"></i> Office</button>
+                <h1>Request for Quotation (RFQ)</h1>
+                <span class="badge-rfq" id="topThemeBadge">Select Company</span>
             </div>
+            <div class="topbar-actions">
+                <a href="dashboard.html" class="btn"><i class="fas fa-list"></i> Dashboard</a>
+                <button class="btn" onclick="copyEmailText()"><i class="fas fa-envelope"></i> Copy Email</button>
+                <button class="btn btn-success" onclick="saveRFQ()"><i class="fas fa-save"></i> Save RFQ</button>
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print / PDF
+                </button>
+            </div>
+        </header>
 
-            <div class="card">
-                <div class="sec-title">Vendor Details</div>
-                <div>
-                    <label>Vendor / Supplier Name</label>
-                    <input id="vendorName" placeholder="e.g. ABC Equipment Rentals" oninput="render()" />
-                </div>
-                <div class="row-2">
+        <div class="workspace">
+            <!-- Control Sidebar -->
+            <aside class="sidebar">
+                <div class="card">
+                    <div class="sec-title">Company & Reference</div>
                     <div>
-                        <label>Attention</label>
-                        <input id="vendorAttn" placeholder="Mr. Name / Sales Team" oninput="render()" />
-                    </div>
-                    <div>
-                        <label>Vendor Email</label>
-                        <input id="vendorEmail" placeholder="sales@vendor.com" oninput="render()" />
-                    </div>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="sec-title">Project & Requirement</div>
-                <div>
-                    <label>Project Name</label>
-                    <input id="projectName" placeholder="e.g. 3000 MWac HUMAIJ SOLAR PV INDEPENDENT POWER PLANT" oninput="render()" />
-                </div>
-                <div>
-                    <label>Project Location</label>
-                    <input id="projectLocation" placeholder="e.g. Humaij" oninput="render()" />
-                </div>
-                <div>
-                    <label>Equipment Requirement Summary</label>
-                    <textarea id="reqSummary" placeholder="e.g. Three Dyna 5T for 03–06 months." oninput="render()"></textarea>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="sec-title">
-                    <span>Equipment Items</span>
-                    <button class="btn btn-sm" onclick="addItem()"><i class="fas fa-plus"></i> Add</button>
-                </div>
-                <div id="itemsEditor" style="display:flex;flex-direction:column;gap:8px;"></div>
-            </div>
-
-            <div class="card">
-                <div class="sec-title">
-                    <span>Quotation Must Include</span>
-                    <button class="btn btn-sm" onclick="addCheck()"><i class="fas fa-plus"></i> Add</button>
-                </div>
-                <div id="checkEditor" style="display:flex;flex-direction:column;gap:6px;"></div>
-            </div>
-
-            <div class="card">
-                <div class="sec-title">Sender / Signature</div>
-                <div>
-                    <label>Sender Name / Dept</label>
-                    <input id="senderName" placeholder="Procurement Team" oninput="render()" />
-                </div>
-                <div class="row-2">
-                    <div>
-                        <label>Email</label>
-                        <input id="senderEmail" placeholder="info@company.com" oninput="render()" />
+                        <label>Company (4 Distinct Themes)</label>
+                        <select id="companySelect" onchange="onCompanyChange()"></select>
                     </div>
                     <div>
-                        <label>Phone</label>
-                        <input id="senderPhone" placeholder="+966 5X XXX XXXX" oninput="render()" />
+                        <label>RFQ No (Editable)</label>
+                        <input
+                            id="rfqNoInput"
+                            placeholder="RFQ-WE1-2026-0001"
+                            oninput="onRfqNoInput()"
+                            onblur="checkRfqNoLive()"
+                        />
+                        <div
+                            id="rfqNoWarn"
+                            style="display: none; color: #fca5a5; font-size: 11px; margin-top: 4px; font-weight: 600"
+                        ></div>
                     </div>
-                </div>
-                <div>
-                    <label>Additional Note (Optional)</label>
-                    <textarea id="extraNotes" placeholder="Optional note..." oninput="render()"></textarea>
-                </div>
-                <label class="toggle-row">
-                    <input type="checkbox" id="showSeal" onchange="render()" />
-                    Show Company Seal & Signature
-                </label>
-            </div>
-        </aside>
-
-        <!-- Live A4 Preview -->
-        <main class="stage">
-            <article class="rfq-sheet theme-default" id="sheet">
-                <img class="wm-logo" id="wmLogo" alt="" />
-                <div class="sheet-inner">
-                    <div class="hdr-wrap">
-                        <img class="co-logo" id="coLogo" alt="" />
-                        <div class="h-txt">
-                            <div class="h-ar" id="hdrAr"></div>
-                            <div class="h-en" id="hdrEn">SELECT COMPANY</div>
-                            <div class="h-sub" id="hdrSub"></div>
-                        </div>
-                    </div>
-
-                    <div class="title-band">
-                        <div class="t-main">REQUEST FOR QUOTATION (RFQ)</div>
-                        <div class="t-no" id="dispRfqNo">RFQ-DRAFT</div>
-                    </div>
-
-                    <div class="meta-grid">
+                    <div class="row-2">
                         <div>
-                            <div id="pVendorWrap" style="display:none;"><strong>To:</strong> <span id="pVendor"></span></div>
-                            <div id="pAttnWrap" style="display:none;"><strong>Attn:</strong> <span id="pAttn"></span></div>
-                            <div id="pVEmailWrap" style="display:none;"><strong>Email:</strong> <span id="pVEmail"></span></div>
+                            <label>RFQ Date</label>
+                            <input type="date" id="rfqDate" oninput="render()" />
                         </div>
-                        <div style="text-align:right;">
-                            <div><strong>Date:</strong> <span id="pDate">—</span></div>
-                            <div id="pDueWrap" style="display:none;"><strong>Due Date:</strong> <span id="pDue"></span></div>
-                        </div>
-                    </div>
-
-                    <div class="doc-body">
-                        <div class="greeting">Dear Sir,</div>
-                        <div class="para">Greetings from <strong id="pCompGreeting">COMPANY</strong>.</div>
-                        <div class="para">
-                            We kindly request you to confirm availability and submit your best competitive quotation for the following equipment requirement:
-                            <strong id="pSummary"></strong>
-                        </div>
-
-                        <div class="project-box" id="pProjectBox">
-                            <div><strong>Project:</strong> <span id="pProject">—</span></div>
-                            <div><strong>Project Location:</strong> <span id="pLocation">—</span></div>
-                        </div>
-
-                        <table class="rfq-table" id="pTableWrap">
-                            <thead>
-                                <tr>
-                                    <th style="width:42px;">SN</th>
-                                    <th>Equipment / Description</th>
-                                    <th style="width:70px;">Qty</th>
-                                    <th style="width:120px;">Duration</th>
-                                    <th style="width:150px;">Remarks / Specs</th>
-                                </tr>
-                            </thead>
-                            <tbody id="pItemsBody"></tbody>
-                        </table>
-
-                        <div class="chk-title">Please ensure that your quotation includes the following:</div>
-                        <ul class="chk-list" id="pChecklist"></ul>
-
-                        <div class="para" id="pExtraNote" style="display:none;"></div>
-
-                        <div class="para">
-                            We would appreciate receiving your quotation via email at the earliest to proceed with our evaluation and further arrangements.
-                        </div>
-                        <div class="para">
-                            Thank you for your cooperation. We look forward to your response.
-                        </div>
-                    </div>
-
-                    <div class="sign-block">
-                        <div class="sign-info">
-                            <div>Best regards,</div>
-                            <div><strong id="pSignComp">COMPANY</strong></div>
-                            <div id="pSenderName" style="display:none;"></div>
-                            <div id="pSenderEmail"></div>
-                            <div id="pSenderPhone" style="display:none;"></div>
-                        </div>
-                        <div class="sign-imgs">
-                            <img id="pSeal" alt="Seal" />
-                            <img id="pSign" alt="Signature" />
+                        <div>
+                            <label>Submission Due</label>
+                            <input type="date" id="dueDate" oninput="render()" />
                         </div>
                     </div>
                 </div>
-                <div class="sheet-footer" id="sheetFooter"></div>
-            </article>
-        </main>
-    </div>
 
-    <div class="toast" id="toast"></div>
+                <div class="card">
+                    <div class="sec-title">Vendor Details</div>
+                    <div>
+                        <label>Vendor / Supplier Name</label>
+                        <input id="vendorName" placeholder="e.g. ABC Equipment Rentals" oninput="render()" />
+                    </div>
+                    <div class="row-2">
+                        <div>
+                            <label>Attention</label>
+                            <input id="vendorAttn" placeholder="Mr. Name / Sales Team" oninput="render()" />
+                        </div>
+                        <div>
+                            <label>Vendor Email</label>
+                            <input id="vendorEmail" placeholder="sales@vendor.com" oninput="render()" />
+                        </div>
+                    </div>
+                </div>
 
-    <script>
-        const $ = (id) => document.getElementById(id);
-        let companies = [];
-        let curId = null;
-        let curRfqNo = 'RFQ-DRAFT';
+                <div class="card">
+                    <div class="sec-title">Project & Requirement</div>
+                    <div>
+                        <label>Project Name</label>
+                        <input
+                            id="projectName"
+                            placeholder="e.g. 3000 MWac HUMAIJ SOLAR PV INDEPENDENT POWER PLANT"
+                            oninput="render()"
+                        />
+                    </div>
+                    <div>
+                        <label>Project Location</label>
+                        <input id="projectLocation" placeholder="e.g. Humaij" oninput="render()" />
+                    </div>
+                    <div>
+                        <label>Equipment Requirement Summary</label>
+                        <textarea
+                            id="reqSummary"
+                            placeholder="e.g. Three Dyna 5T for 03–06 months."
+                            oninput="render()"
+                        ></textarea>
+                    </div>
+                </div>
 
-        let items = [
-            { name: 'Dyna 5T', qty: '3', duration: '03–06 months', remarks: '' }
-        ];
-        let checklist = [
-            'Detailed pricing and applicable VAT.',
-            'Technical specifications, wherever applicable.',
-            'Availability and delivery/mobilization timeline.',
-            'Payment terms, terms & conditions, and quotation validity.'
-        ];
+                <div class="card">
+                    <div class="sec-title">
+                        <span>Equipment Items</span>
+                        <button class="btn btn-sm" onclick="addItem()"><i class="fas fa-plus"></i> Add</button>
+                    </div>
+                    <div id="itemsEditor" style="display: flex; flex-direction: column; gap: 8px"></div>
+                </div>
 
-        function showToast(msg, ok = true) {
-            const t = $('toast');
-            t.textContent = msg;
-            t.style.borderColor = ok ? '#10b981' : '#ef4444';
-            t.style.display = 'block';
-            clearTimeout(window.__tt);
-            window.__tt = setTimeout(() => (t.style.display = 'none'), 2600);
-        }
+                <div class="card">
+                    <div class="sec-title">
+                        <span>Quotation Must Include</span>
+                        <button class="btn btn-sm" onclick="addCheck()"><i class="fas fa-plus"></i> Add</button>
+                    </div>
+                    <div id="checkEditor" style="display: flex; flex-direction: column; gap: 6px"></div>
+                </div>
 
-        function detectTheme(c) {
-            if (!c) return 'default';
-            const s = `${c.short_code || ''} ${c.company_name_en || ''}`.toLowerCase();
-            if (s.includes('haka')) return 'haka';
-            if (s.includes('joda')) return 'joda';
-            if (s.includes('masar')) return 'masar';
-            if (s.includes('we1')) return 'we1';
-            return 'default';
-        }
+                <div class="card">
+                    <div class="sec-title">Sender / Signature</div>
+                    <div>
+                        <label>Sender Name / Dept</label>
+                        <input id="senderName" placeholder="Procurement Team" oninput="render()" />
+                    </div>
+                    <div class="row-2">
+                        <div>
+                            <label>Email</label>
+                            <input id="senderEmail" placeholder="info@company.com" oninput="render()" />
+                        </div>
+                        <div>
+                            <label>Phone</label>
+                            <input id="senderPhone" placeholder="+966 5X XXX XXXX" oninput="render()" />
+                        </div>
+                    </div>
+                    <div>
+                        <label>Additional Note (Optional)</label>
+                        <textarea id="extraNotes" placeholder="Optional note..." oninput="render()"></textarea>
+                    </div>
+                    <label class="toggle-row">
+                        <input type="checkbox" id="showSeal" onchange="render()" />
+                        Show Company Seal & Signature
+                    </label>
+                </div>
+            </aside>
 
-        function curComp() {
-            return companies.find((c) => String(c.id) === $('companySelect').value) || null;
-        }
+            <!-- Live A4 Preview -->
+            <main class="stage">
+                <article class="rfq-sheet theme-default" id="sheet">
+                    <img class="wm-logo" id="wmLogo" alt="" />
+                    <div class="sheet-inner">
+                        <div class="hdr-wrap">
+                            <img class="co-logo" id="coLogo" alt="" />
+                            <div class="h-txt">
+                                <div class="h-ar" id="hdrAr"></div>
+                                <div class="h-en" id="hdrEn">SELECT COMPANY</div>
+                                <div class="h-sub" id="hdrSub"></div>
+                            </div>
+                        </div>
 
-        function fmtDate(val) {
-            if (!val) return '—';
-            const d = new Date(val + 'T00:00:00');
-            return isNaN(d) ? val : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        }
+                        <div class="title-band">
+                            <div class="t-main">REQUEST FOR QUOTATION (RFQ)</div>
+                            <div class="t-no" id="dispRfqNo">RFQ-DRAFT</div>
+                        </div>
 
-        async function loadCompanies() {
-            try {
-                const res = await fetch('/e-invoice/api/companies');
-                const data = await res.json();
-                if (!data.success) return;
-                const rank = (c) => {
-                    const s = `${c.short_code || ''} ${c.company_name_en || ''}`.toLowerCase();
-                    if (s.includes('haka')) return 1;
-                    if (s.includes('joda')) return 2;
-                    if (s.includes('masar')) return 3;
-                    if (s.includes('we1')) return 4;
-                    return 99;
-                };
-                companies = (data.companies || []).slice().sort((a, b) => rank(a) - rank(b));
-                $('companySelect').innerHTML =
-                    '<option value="">-- Choose Company --</option>' +
-                    companies.map((c) => `<option value="${c.id}">${c.company_name_en}</option>`).join('');
-            } catch (e) {
-                console.error(e);
+                        <div class="meta-grid">
+                            <div>
+                                <div id="pVendorWrap" style="display: none">
+                                    <strong>To:</strong> <span id="pVendor"></span>
+                                </div>
+                                <div id="pAttnWrap" style="display: none">
+                                    <strong>Attn:</strong> <span id="pAttn"></span>
+                                </div>
+                                <div id="pVEmailWrap" style="display: none">
+                                    <strong>Email:</strong> <span id="pVEmail"></span>
+                                </div>
+                            </div>
+                            <div style="text-align: right">
+                                <div><strong>Date:</strong> <span id="pDate">—</span></div>
+                                <div id="pDueWrap" style="display: none">
+                                    <strong>Due Date:</strong> <span id="pDue"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-body">
+                            <div class="greeting">Dear Sir,</div>
+                            <div class="para">Greetings from <strong id="pCompGreeting">COMPANY</strong>.</div>
+                            <div class="para">
+                                We kindly request you to confirm availability and submit your best competitive quotation
+                                for the following equipment requirement:
+                                <strong id="pSummary"></strong>
+                            </div>
+
+                            <div class="project-box" id="pProjectBox">
+                                <div><strong>Project:</strong> <span id="pProject">—</span></div>
+                                <div><strong>Project Location:</strong> <span id="pLocation">—</span></div>
+                            </div>
+
+                            <table class="rfq-table" id="pTableWrap">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 42px">SN</th>
+                                        <th>Equipment / Description</th>
+                                        <th style="width: 70px">Qty</th>
+                                        <th style="width: 120px">Duration</th>
+                                        <th style="width: 150px">Remarks / Specs</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pItemsBody"></tbody>
+                            </table>
+
+                            <div class="chk-title">Please ensure that your quotation includes the following:</div>
+                            <ul class="chk-list" id="pChecklist"></ul>
+
+                            <div class="para" id="pExtraNote" style="display: none"></div>
+
+                            <div class="para">
+                                We would appreciate receiving your quotation via email at the earliest to proceed with
+                                our evaluation and further arrangements.
+                            </div>
+                            <div class="para">Thank you for your cooperation. We look forward to your response.</div>
+                        </div>
+
+                        <div class="sign-block">
+                            <div class="sign-info">
+                                <div>Best regards,</div>
+                                <div><strong id="pSignComp">COMPANY</strong></div>
+                                <div id="pSenderName" style="display: none"></div>
+                                <div id="pSenderEmail"></div>
+                                <div id="pSenderPhone" style="display: none"></div>
+                            </div>
+                            <div class="sign-imgs">
+                                <img id="pSeal" alt="Seal" />
+                                <img id="pSign" alt="Signature" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sheet-footer" id="sheetFooter"></div>
+                </article>
+            </main>
+        </div>
+
+        <div class="modal-bg" id="copyModal" onclick="if (event.target === this) closeCopyModal();">
+            <div class="modal-box">
+                <h3>Copy Email</h3>
+                <p>Save RFQ before copying, or copy only?</p>
+                <div class="modal-btn-row">
+                    <button class="btn" onclick="handleCopyOnly()">
+                        <i class="fas fa-copy"></i> Copy Only
+                    </button>
+                    <button class="btn btn-success" onclick="handleSaveAndCopy()">
+                        <i class="fas fa-save"></i> Save &amp; Copy
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script>
+            const $ = (id) => document.getElementById(id);
+            let companies = [];
+            let curId = null;
+            let curRfqNo = 'RFQ-DRAFT';
+
+            let items = [{ name: '', qty: '', duration: '', remarks: '' }];
+            let checklist = [
+                'Detailed pricing and applicable VAT.',
+                'Technical specifications, wherever applicable.',
+                'Availability and delivery/mobilization timeline.',
+                'Payment terms, terms & conditions, and quotation validity.',
+            ];
+
+            function showToast(msg, ok = true) {
+                const t = $('toast');
+                t.textContent = msg;
+                t.style.borderColor = ok ? '#10b981' : '#ef4444';
+                t.style.display = 'block';
+                clearTimeout(window.__tt);
+                window.__tt = setTimeout(() => (t.style.display = 'none'), 2600);
             }
-        }
 
-        async function onCompanyChange() {
-            const c = curComp();
-            curId = null;
-            if (c && c.email && !$('senderEmail').value.trim()) {
-                $('senderEmail').value = c.email;
+            function detectTheme(c) {
+                if (!c) return 'default';
+                const s = `${c.short_code || ''} ${c.company_name_en || ''}`.toLowerCase();
+                if (s.includes('haka')) return 'haka';
+                if (s.includes('joda')) return 'joda';
+                if (s.includes('masar')) return 'masar';
+                if (s.includes('we1')) return 'we1';
+                return 'default';
             }
-            if (c) {
+
+            function curComp() {
+                return companies.find((c) => String(c.id) === $('companySelect').value) || null;
+            }
+
+            function fmtDate(val) {
+                if (!val) return '—';
+                const d = new Date(val + 'T00:00:00');
+                return isNaN(d)
+                    ? val
+                    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+
+            async function loadCompanies() {
                 try {
-                    const d = await (await fetch(`/rfq/api/next-no?company_id=${c.id}`)).json();
-                    if (d.success) curRfqNo = d.rfq_no;
+                    const res = await fetch('/e-invoice/api/companies');
+                    const data = await res.json();
+                    if (!data.success) return;
+                    const rank = (c) => {
+                        const s = `${c.short_code || ''} ${c.company_name_en || ''}`.toLowerCase();
+                        if (s.includes('haka')) return 1;
+                        if (s.includes('joda')) return 2;
+                        if (s.includes('masar')) return 3;
+                        if (s.includes('we1')) return 4;
+                        return 99;
+                    };
+                    companies = (data.companies || []).slice().sort((a, b) => rank(a) - rank(b));
+                    $('companySelect').innerHTML =
+                        '<option value="">-- Choose Company --</option>' +
+                        companies.map((c) => `<option value="${c.id}">${c.company_name_en}</option>`).join('');
                 } catch (e) {
                     console.error(e);
                 }
-            } else {
-                curRfqNo = 'RFQ-DRAFT';
             }
-            render();
-        }
 
-        function renderEditors() {
-            $('itemsEditor').innerHTML = items.map((it, idx) => `
+            async function onCompanyChange() {
+                const c = curComp();
+                curId = null;
+                if (c && c.email && !$('senderEmail').value.trim()) {
+                    $('senderEmail').value = c.email;
+                }
+                if (c) {
+                    try {
+                        const d = await (await fetch(`/rfq/api/next-no?company_id=${c.id}`)).json();
+                        if (d.success) curRfqNo = d.rfq_no;
+                    } catch (e) {
+                        console.error(e);
+                    }
+                } else {
+                    curRfqNo = 'RFQ-DRAFT';
+                }
+                $('rfqNoInput').value = curRfqNo === 'RFQ-DRAFT' ? '' : curRfqNo;
+                $('rfqNoWarn').style.display = 'none';
+                render();
+            }
+
+            function onRfqNoInput() {
+                curRfqNo = $('rfqNoInput').value.trim().toUpperCase() || 'RFQ-DRAFT';
+                $('rfqNoWarn').style.display = 'none';
+                render();
+            }
+
+            async function checkRfqNoLive() {
+                const val = $('rfqNoInput').value.trim().toUpperCase();
+                if (!val) {
+                    $('rfqNoWarn').style.display = 'none';
+                    return false;
+                }
+                try {
+                    const url = `/rfq/api/check-no?rfq_no=${encodeURIComponent(val)}${curId ? `&exclude_id=${curId}` : ''}`;
+                    const d = await (await fetch(url)).json();
+                    if (d.success && d.exists) {
+                        $('rfqNoWarn').textContent = `⚠ "${val}" is already reserved/used!`;
+                        $('rfqNoWarn').style.display = 'block';
+                        return true;
+                    }
+                    $('rfqNoWarn').style.display = 'none';
+                    return false;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function renderEditors() {
+                $('itemsEditor').innerHTML = items
+                    .map(
+                        (it, idx) => `
                 <div class="item-editor">
                     <div class="item-editor-top">
                         <span>Item #${idx + 1}</span>
@@ -668,76 +1206,115 @@
                     </div>
                     <input value="${esc(it.remarks)}" placeholder="Specs / Remarks" oninput="items[${idx}].remarks=this.value;render()" />
                 </div>
-            `).join('');
+            `,
+                    )
+                    .join('');
 
-            $('checkEditor').innerHTML = checklist.map((txt, idx) => `
+                $('checkEditor').innerHTML = checklist
+                    .map(
+                        (txt, idx) => `
                 <div class="check-row">
                     <input value="${esc(txt)}" oninput="checklist[${idx}]=this.value;render()" />
                     <button class="btn btn-danger btn-sm" onclick="removeCheck(${idx})"><i class="fas fa-times"></i></button>
                 </div>
-            `).join('');
-        }
-
-        function esc(s) {
-            return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        }
-
-        function addItem() { items.push({ name: '', qty: '1', duration: '', remarks: '' }); renderEditors(); render(); }
-        function removeItem(i) { items.splice(i, 1); renderEditors(); render(); }
-        function addCheck() { checklist.push(''); renderEditors(); render(); }
-        function removeCheck(i) { checklist.splice(i, 1); renderEditors(); render(); }
-
-        function render() {
-            const c = curComp();
-            const theme = detectTheme(c);
-            $('sheet').className = `rfq-sheet theme-${theme}`;
-            $('topThemeBadge').textContent = c ? `${theme.toUpperCase()} Theme` : 'Select Company';
-
-            const coName = (c?.company_name_en || 'COMPANY').toUpperCase();
-            $('hdrAr').textContent = c?.company_name_ar || '';
-            $('hdrEn').textContent = c?.company_name_en || 'SELECT COMPANY';
-            $('hdrSub').textContent = c
-                ? [c.cr_number ? `CR: ${c.cr_number}` : '', c.vat_number ? `VAT: ${c.vat_number}` : ''].filter(Boolean).join('   |   ')
-                : '';
-
-            const logo = $('coLogo'), wm = $('wmLogo');
-            if (c?.logo_url) {
-                logo.src = c.logo_url; logo.style.display = 'block';
-                wm.src = c.logo_url; wm.style.display = 'block';
-            } else {
-                logo.style.display = 'none'; wm.style.display = 'none';
+            `,
+                    )
+                    .join('');
             }
 
-            const addr = c ? [c.address_line_ar, c.address_line_en].filter(Boolean).join(' | ') : '';
-            const footEmail = $('senderEmail').value.trim() || c?.email || '';
-            $('sheetFooter').textContent = [addr, footEmail ? `Email: ${footEmail}` : ''].filter(Boolean).join('  •  ');
+            function esc(s) {
+                return String(s || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+            }
 
-            $('dispRfqNo').textContent = curRfqNo;
-            const vendor = $('vendorName').value.trim();
-            $('pVendorWrap').style.display = vendor ? 'block' : 'none';
-            $('pVendor').textContent = vendor;
-            const attn = $('vendorAttn').value.trim();
-            $('pAttnWrap').style.display = attn ? 'block' : 'none'; $('pAttn').textContent = attn;
-            const vEmail = $('vendorEmail').value.trim();
-            $('pVEmailWrap').style.display = vEmail ? 'block' : 'none'; $('pVEmail').textContent = vEmail;
+            function addItem() {
+                items.push({ name: '', qty: '1', duration: '', remarks: '' });
+                renderEditors();
+                render();
+            }
+            function removeItem(i) {
+                items.splice(i, 1);
+                renderEditors();
+                render();
+            }
+            function addCheck() {
+                checklist.push('');
+                renderEditors();
+                render();
+            }
+            function removeCheck(i) {
+                checklist.splice(i, 1);
+                renderEditors();
+                render();
+            }
 
-            $('pDate').textContent = fmtDate($('rfqDate').value);
-            const due = $('dueDate').value;
-            $('pDueWrap').style.display = due ? 'block' : 'none'; $('pDue').textContent = fmtDate(due);
+            function render() {
+                const c = curComp();
+                const theme = detectTheme(c);
+                $('sheet').className = `rfq-sheet theme-${theme}`;
+                $('topThemeBadge').textContent = c ? `${theme.toUpperCase()} Theme` : 'Select Company';
 
-            $('pCompGreeting').textContent = coName;
-            $('pSignComp').textContent = coName;
-            $('pSummary').textContent = $('reqSummary').value.trim() || '—';
+                const coName = (c?.company_name_en || 'COMPANY').toUpperCase();
+                $('hdrAr').textContent = c?.company_name_ar || '';
+                $('hdrEn').textContent = c?.company_name_en || 'SELECT COMPANY';
+                $('hdrSub').textContent = c
+                    ? [c.cr_number ? `CR: ${c.cr_number}` : '', c.vat_number ? `VAT: ${c.vat_number}` : '']
+                          .filter(Boolean)
+                          .join('   |   ')
+                    : '';
 
-            const proj = $('projectName').value.trim();
-            const loc = $('projectLocation').value.trim();
-            $('pProjectBox').style.display = (proj || loc) ? 'block' : 'none';
-            $('pProject').textContent = proj || '—';
-            $('pLocation').textContent = loc || '—';
+                const logo = $('coLogo'),
+                    wm = $('wmLogo');
+                if (c?.logo_url) {
+                    logo.src = c.logo_url;
+                    logo.style.display = 'block';
+                    wm.src = c.logo_url;
+                    wm.style.display = 'block';
+                } else {
+                    logo.style.display = 'none';
+                    wm.style.display = 'none';
+                }
 
-            const activeItems = items.filter((i) => i.name.trim());
-            $('pTableWrap').style.display = activeItems.length ? 'table' : 'none';
-            $('pItemsBody').innerHTML = activeItems.map((it, idx) => `
+                const addr = c ? [c.address_line_ar, c.address_line_en].filter(Boolean).join(' | ') : '';
+                const footEmail = $('senderEmail').value.trim() || c?.email || '';
+                $('sheetFooter').textContent = [addr, footEmail ? `Email: ${footEmail}` : '']
+                    .filter(Boolean)
+                    .join('  •  ');
+
+                $('dispRfqNo').textContent = curRfqNo;
+                const vendor = $('vendorName').value.trim();
+                $('pVendorWrap').style.display = vendor ? 'block' : 'none';
+                $('pVendor').textContent = vendor;
+                const attn = $('vendorAttn').value.trim();
+                $('pAttnWrap').style.display = attn ? 'block' : 'none';
+                $('pAttn').textContent = attn;
+                const vEmail = $('vendorEmail').value.trim();
+                $('pVEmailWrap').style.display = vEmail ? 'block' : 'none';
+                $('pVEmail').textContent = vEmail;
+
+                $('pDate').textContent = fmtDate($('rfqDate').value);
+                const due = $('dueDate').value;
+                $('pDueWrap').style.display = due ? 'block' : 'none';
+                $('pDue').textContent = fmtDate(due);
+
+                $('pCompGreeting').textContent = coName;
+                $('pSignComp').textContent = coName;
+                $('pSummary').textContent = $('reqSummary').value.trim() || '—';
+
+                const proj = $('projectName').value.trim();
+                const loc = $('projectLocation').value.trim();
+                $('pProjectBox').style.display = proj || loc ? 'block' : 'none';
+                $('pProject').textContent = proj || '—';
+                $('pLocation').textContent = loc || '—';
+
+                const activeItems = items.filter((i) => i.name.trim());
+                $('pTableWrap').style.display = activeItems.length ? 'table' : 'none';
+                $('pItemsBody').innerHTML = activeItems
+                    .map(
+                        (it, idx) => `
                 <tr>
                     <td>${idx + 1}</td>
                     <td><strong>${esc(it.name)}</strong></td>
@@ -745,147 +1322,294 @@
                     <td>${esc(it.duration)}</td>
                     <td>${esc(it.remarks)}</td>
                 </tr>
-            `).join('');
+            `,
+                    )
+                    .join('');
 
-            $('pChecklist').innerHTML = checklist
-                .map((x) => x.trim())
-                .filter(Boolean)
-                .map((x) => `<li>${esc(x)}</li>`)
-                .join('');
+                $('pChecklist').innerHTML = checklist
+                    .map((x) => x.trim())
+                    .filter(Boolean)
+                    .map((x) => `<li>${esc(x)}</li>`)
+                    .join('');
 
-            const extra = $('extraNotes').value.trim();
-            $('pExtraNote').style.display = extra ? 'block' : 'none';
-            $('pExtraNote').textContent = extra;
+                const extra = $('extraNotes').value.trim();
+                $('pExtraNote').style.display = extra ? 'block' : 'none';
+                $('pExtraNote').textContent = extra;
 
-            const sName = $('senderName').value.trim();
-            $('pSenderName').style.display = sName ? 'block' : 'none';
-            $('pSenderName').textContent = sName;
-            $('pSenderEmail').textContent = footEmail ? `Email: ${footEmail}` : '';
-            const sPhone = $('senderPhone').value.trim();
-            $('pSenderPhone').style.display = sPhone ? 'block' : 'none';
-            $('pSenderPhone').textContent = sPhone ? `Phone: ${sPhone}` : '';
+                const sName = $('senderName').value.trim();
+                $('pSenderName').style.display = sName ? 'block' : 'none';
+                $('pSenderName').textContent = sName;
+                $('pSenderEmail').textContent = footEmail ? `Email: ${footEmail}` : '';
+                const sPhone = $('senderPhone').value.trim();
+                $('pSenderPhone').style.display = sPhone ? 'block' : 'none';
+                $('pSenderPhone').textContent = sPhone ? `Phone: ${sPhone}` : '';
 
-            const showSeal = $('showSeal').checked;
-            $('pSeal').style.display = (showSeal && c?.seal_url) ? 'block' : 'none';
-            if (c?.seal_url) $('pSeal').src = c.seal_url;
-            $('pSign').style.display = (showSeal && c?.signature_url) ? 'block' : 'none';
-            if (c?.signature_url) $('pSign').src = c.signature_url;
-        }
-
-        function copyEmailText() {
-            const c = curComp();
-            const coName = (c?.company_name_en || 'COMPANY').toUpperCase();
-            const summary = $('reqSummary').value.trim();
-            const proj = $('projectName').value.trim();
-            const loc = $('projectLocation').value.trim();
-            const email = $('senderEmail').value.trim() || c?.email || '';
-            const bullets = checklist.map((x) => x.trim()).filter(Boolean).map((x) => `- ${x}`).join('\n');
-
-            const text = [
-                'Dear Sir,',
-                '',
-                `Greetings from ${coName}.`,
-                '',
-                `We kindly request you to confirm availability and submit your best competitive quotation for the following equipment requirement: ${summary}`,
-                '',
-                proj ? `Project: ${proj}` : null,
-                loc ? `Project Location: ${loc}` : null,
-                '',
-                'Please ensure that your quotation includes the following:',
-                '',
-                bullets,
-                '',
-                'We would appreciate receiving your quotation via email at the earliest to proceed with our evaluation and further arrangements.',
-                '',
-                'Thank you for your cooperation. We look forward to your response.',
-                '',
-                'Best regards,',
-                coName,
-                email ? `Email: ${email}` : null
-            ].filter((l) => l !== null).join('\n');
-
-            navigator.clipboard.writeText(text).then(
-                () => showToast('Email text copied!'),
-                () => showToast('Copy failed', false)
-            );
-        }
-
-        async function saveRFQ() {
-            const c = curComp();
-            if (!c) return showToast('Select a company first!', false);
-            const payload = {
-                id: curId,
-                company_id: c.id,
-                rfq_date: $('rfqDate').value,
-                due_date: $('dueDate').value || null,
-                vendor_name: $('vendorName').value.trim(),
-                vendor_attn: $('vendorAttn').value.trim(),
-                vendor_email: $('vendorEmail').value.trim(),
-                project_name: $('projectName').value.trim(),
-                project_location: $('projectLocation').value.trim(),
-                requirement_summary: $('reqSummary').value.trim(),
-                items,
-                checklist,
-                notes: $('extraNotes').value.trim(),
-                sender_name: $('senderName').value.trim(),
-                sender_email: $('senderEmail').value.trim(),
-                sender_phone: $('senderPhone').value.trim()
-            };
-            try {
-                const res = await fetch('/rfq/api/save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const d = await res.json();
-                if (d.success) {
-                    curId = d.id;
-                    curRfqNo = d.rfq_no;
-                    render();
-                    showToast(`Saved: ${d.rfq_no}`);
-                } else {
-                    showToast(d.message || 'Save failed', false);
-                }
-            } catch (e) {
-                console.error(e);
-                showToast('Server error', false);
+                const showSeal = $('showSeal').checked;
+                $('pSeal').style.display = showSeal && c?.seal_url ? 'block' : 'none';
+                if (c?.seal_url) $('pSeal').src = c.seal_url;
+                $('pSign').style.display = showSeal && c?.signature_url ? 'block' : 'none';
+                if (c?.signature_url) $('pSign').src = c.signature_url;
             }
-        }
 
-        async function init() {
-            $('rfqDate').value = new Date().toISOString().slice(0, 10);
-            renderEditors();
-            await loadCompanies();
-            render();
+            function copyEmailText() {
+                $('copyModal').style.display = 'flex';
+            }
 
-            const saved = sessionStorage.getItem('activeRFQData');
-            if (saved) {
+            function logoutToOffice() {
+                localStorage.removeItem('qt_token');
+                localStorage.removeItem('qt_user');
                 sessionStorage.removeItem('activeRFQData');
-                try {
-                    const r = JSON.parse(saved);
-                    curId = r.id;
-                    curRfqNo = r.rfq_no || 'RFQ-DRAFT';
-                    $('companySelect').value = String(r.company_id || '');
-                    $('rfqDate').value = (r.rfq_date || '').slice(0, 10);
-                    $('dueDate').value = r.due_date ? String(r.due_date).slice(0, 10) : '';
-                    $('vendorName').value = r.vendor_name || '';
-                    $('vendorAttn').value = r.vendor_attn || '';
-                    $('vendorEmail').value = r.vendor_email || '';
-                    $('projectName').value = r.project_name || '';
-                    $('projectLocation').value = r.project_location || '';
-                    $('reqSummary').value = r.requirement_summary || '';
-                    $('senderName').value = r.sender_name || '';
-                    $('senderEmail').value = r.sender_email || '';
-                    $('senderPhone').value = r.sender_phone || '';
-                    $('extraNotes').value = r.notes || '';
-                    items = Array.isArray(r.items) ? r.items : [];
-                    checklist = Array.isArray(r.checklist) ? r.checklist : [];
-                    renderEditors();
-                    render();
-                } catch (e) {}
+                window.location.replace('../index.html');
             }
-        }
-        init();
-    </script>
-</body>
+
+            function closeCopyModal() {
+                $('copyModal').style.display = 'none';
+            }
+
+            async function handleCopyOnly() {
+                closeCopyModal();
+                await performCopyEmail();
+            }
+
+            async function handleSaveAndCopy() {
+                closeCopyModal();
+                const saved = await saveRFQ();
+                if (saved) await performCopyEmail();
+            }
+
+            async function performCopyEmail() {
+                const c = curComp();
+                const theme = detectTheme(c);
+                const hdrColors = {
+                    haka: '#ea580c',
+                    joda: '#0f766e',
+                    masar: '#0f2a4a',
+                    we1: '#1d4ed8',
+                    default: '#1d4ed8',
+                };
+                const thBg = hdrColors[theme] || '#1d4ed8';
+                const coName = (c?.company_name_en || 'COMPANY').toUpperCase();
+                const summary = $('reqSummary').value.trim();
+                const proj = $('projectName').value.trim();
+                const loc = $('projectLocation').value.trim();
+                const email = $('senderEmail').value.trim() || c?.email || '';
+                const sName = $('senderName').value.trim();
+                const sPhone = $('senderPhone').value.trim();
+                const extra = $('extraNotes').value.trim();
+                const activeItems = items.filter((i) => i.name.trim());
+                const chkItems = checklist.map((x) => x.trim()).filter(Boolean);
+
+                const tableHtml = activeItems.length
+                    ? `<table border="1" cellpadding="7" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:680px;font-family:Arial,sans-serif;font-size:13px;margin:12px 0;">
+                    <thead>
+                        <tr style="background:${thBg};color:#ffffff;text-align:left;">
+                            <th style="width:40px;">SN</th>
+                            <th>Equipment / Description</th>
+                            <th style="width:65px;">Qty</th>
+                            <th style="width:120px;">Duration</th>
+                            <th style="width:150px;">Remarks / Specs</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${activeItems
+                            .map(
+                                (it, idx) => `
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td><strong>${esc(it.name)}</strong></td>
+                                <td>${esc(it.qty)}</td>
+                                <td>${esc(it.duration)}</td>
+                                <td>${esc(it.remarks)}</td>
+                            </tr>`,
+                            )
+                            .join('')}
+                    </tbody>
+                </table>`
+                    : '';
+
+                const bulletsHtml = chkItems.length
+                    ? `<p style="margin:10px 0 4px;">Please ensure that your quotation includes the following:</p>
+                   <ul style="margin:4px 0 12px;padding-left:20px;">${chkItems.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
+                    : '';
+
+                const html = `
+                <div style="font-family:Arial,sans-serif;font-size:13.5px;color:#1e293b;line-height:1.6;">
+                    <p style="margin:0 0 10px;">Dear Sir,</p>
+                    <p style="margin:0 0 10px;">Greetings from <strong>${esc(coName)}</strong>.</p>
+                    <p style="margin:0 0 10px;">We kindly request you to confirm availability and submit your best competitive quotation for the following equipment requirement: <strong>${esc(summary)}</strong></p>
+                    ${proj || loc ? `<p style="margin:8px 0;">${proj ? `<strong>Project:</strong> ${esc(proj)}<br>` : ''}${loc ? `<strong>Project Location:</strong> ${esc(loc)}` : ''}</p>` : ''}
+                    ${tableHtml}
+                    ${bulletsHtml}
+                    ${extra ? `<p style="margin:10px 0;">${esc(extra)}</p>` : ''}
+                    <p style="margin:10px 0;">We would appreciate receiving your quotation via email at the earliest to proceed with our evaluation and further arrangements.</p>
+                    <p style="margin:10px 0;">Thank you for your cooperation. We look forward to your response.</p>
+                    <p style="margin:14px 0 0;">
+                        Best regards,<br>
+                        <strong>${esc(coName)}</strong>
+                        ${sName ? `<br>${esc(sName)}` : ''}
+                        ${email ? `<br>Email: <a href="mailto:${esc(email)}">${esc(email)}</a>` : ''}
+                        ${sPhone ? `<br>Phone: ${esc(sPhone)}` : ''}
+                    </p>
+                </div>`;
+
+                const tableText = activeItems.length
+                    ? [
+                          'SN | Equipment / Description | Qty | Duration | Remarks / Specs',
+                          '---|---|---|---|---',
+                          ...activeItems.map(
+                              (it, idx) => `${idx + 1} | ${it.name} | ${it.qty} | ${it.duration} | ${it.remarks || ''}`,
+                          ),
+                      ].join('\n')
+                    : null;
+
+                const plain = [
+                    'Dear Sir,',
+                    '',
+                    `Greetings from ${coName}.`,
+                    '',
+                    `We kindly request you to confirm availability and submit your best competitive quotation for the following equipment requirement: ${summary}`,
+                    '',
+                    proj ? `Project: ${proj}` : null,
+                    loc ? `Project Location: ${loc}` : null,
+                    tableText ? `\n${tableText}\n` : null,
+                    chkItems.length ? 'Please ensure that your quotation includes the following:' : null,
+                    ...chkItems.map((x) => `- ${x}`),
+                    extra ? `\n${extra}` : null,
+                    '',
+                    'We would appreciate receiving your quotation via email at the earliest to proceed with our evaluation and further arrangements.',
+                    '',
+                    'Thank you for your cooperation. We look forward to your response.',
+                    '',
+                    'Best regards,',
+                    coName,
+                    sName || null,
+                    email ? `Email: ${email}` : null,
+                    sPhone ? `Phone: ${sPhone}` : null,
+                ]
+                    .filter((l) => l !== null)
+                    .join('\n');
+
+                try {
+                    if (window.ClipboardItem) {
+                        const item = new ClipboardItem({
+                            'text/html': new Blob([html], { type: 'text/html' }),
+                            'text/plain': new Blob([plain], { type: 'text/plain' }),
+                        });
+                        await navigator.clipboard.write([item]);
+                    } else {
+                        await navigator.clipboard.writeText(plain);
+                    }
+                    showToast('Email + Table copied!');
+                } catch (e) {
+                    await navigator.clipboard.writeText(plain);
+                    showToast('Email text copied!');
+                }
+            }
+
+            async function saveRFQ() {
+                const c = curComp();
+                if (!c) {
+                    showToast('Select a company first!', false);
+                    return false;
+                }
+                const enteredNo = $('rfqNoInput').value.trim().toUpperCase();
+                if (enteredNo) {
+                    const isDup = await checkRfqNoLive();
+                    if (isDup) {
+                        alert(
+                            `Warning: RFQ No "${enteredNo}" is already reserved/used.\nPlease enter a different RFQ No.`,
+                        );
+                        $('rfqNoInput').focus();
+                        return false;
+                    }
+                }
+
+                const payload = {
+                    id: curId,
+                    company_id: c.id,
+                    rfq_no: enteredNo,
+                    rfq_date: $('rfqDate').value,
+                    due_date: $('dueDate').value || null,
+                    vendor_name: $('vendorName').value.trim(),
+                    vendor_attn: $('vendorAttn').value.trim(),
+                    vendor_email: $('vendorEmail').value.trim(),
+                    project_name: $('projectName').value.trim(),
+                    project_location: $('projectLocation').value.trim(),
+                    requirement_summary: $('reqSummary').value.trim(),
+                    items,
+                    checklist,
+                    notes: $('extraNotes').value.trim(),
+                    sender_name: $('senderName').value.trim(),
+                    sender_email: $('senderEmail').value.trim(),
+                    sender_phone: $('senderPhone').value.trim(),
+                };
+                try {
+                    const res = await fetch('/rfq/api/save', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const d = await res.json();
+                    if (d.success) {
+                        curId = d.id;
+                        curRfqNo = d.rfq_no;
+                        $('rfqNoInput').value = d.rfq_no;
+                        $('rfqNoWarn').style.display = 'none';
+                        render();
+                        showToast(`Saved: ${d.rfq_no}`);
+                        return true;
+                    } else if (d.duplicate || res.status === 409) {
+                        $('rfqNoWarn').textContent = `⚠ ${d.message}`;
+                        $('rfqNoWarn').style.display = 'block';
+                        alert(`Warning: ${d.message}`);
+                        $('rfqNoInput').focus();
+                        return false;
+                    } else {
+                        showToast(d.message || 'Save failed', false);
+                        return false;
+                    }
+                } catch (e) {
+                    console.error(e);
+                    showToast('Server error', false);
+                    return false;
+                }
+            }
+
+            async function init() {
+                $('rfqDate').value = new Date().toISOString().slice(0, 10);
+                renderEditors();
+                await loadCompanies();
+                render();
+
+                const saved = sessionStorage.getItem('activeRFQData');
+                if (saved) {
+                    sessionStorage.removeItem('activeRFQData');
+                    try {
+                        const r = JSON.parse(saved);
+                        curId = r.id;
+                        curRfqNo = r.rfq_no || 'RFQ-DRAFT';
+                        $('rfqNoInput').value = r.rfq_no || '';
+                        $('companySelect').value = String(r.company_id || '');
+                        $('rfqDate').value = (r.rfq_date || '').slice(0, 10);
+                        $('dueDate').value = r.due_date ? String(r.due_date).slice(0, 10) : '';
+                        $('vendorName').value = r.vendor_name || '';
+                        $('vendorAttn').value = r.vendor_attn || '';
+                        $('vendorEmail').value = r.vendor_email || '';
+                        $('projectName').value = r.project_name || '';
+                        $('projectLocation').value = r.project_location || '';
+                        $('reqSummary').value = r.requirement_summary || '';
+                        $('senderName').value = r.sender_name || '';
+                        $('senderEmail').value = r.sender_email || '';
+                        $('senderPhone').value = r.sender_phone || '';
+                        $('extraNotes').value = r.notes || '';
+                        items = Array.isArray(r.items) ? r.items : [];
+                        checklist = Array.isArray(r.checklist) ? r.checklist : [];
+                        renderEditors();
+                        render();
+                    } catch (e) {}
+                }
+            }
+            init();
+        </script>
+    </body>
 </html>

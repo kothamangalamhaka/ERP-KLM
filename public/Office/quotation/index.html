@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Quotation Builder</title>
+        <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <script src="./script/qt-session.js"></script>
+        <style>
+            :root {
+                --bg: #0b1220;
+                --panel: #111a2e;
+                --panel-2: #17233d;
+                --border: rgba(255, 255, 255, 0.1);
+                --text: #e5ecf6;
+                --muted: #93a4bf;
+                --accent: #3b82f6;
+                --success: #10b981;
+                --danger: #ef4444;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                height: 100vh;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+            }
+
+            /* Top Bar */
+            .topbar {
+                background: var(--panel);
+                border-bottom: 1px solid var(--border);
+                padding: 12px 20px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+            .topbar-left { display: flex; align-items: center; gap: 12px; }
+            .topbar h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+            .badge-qt {
+                font-size: 11px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                background: rgba(16, 185, 129, 0.16);
+                color: #6ee7b7;
+                border: 1px solid rgba(16, 185, 129, 0.35);
+                font-weight: 600;
+            }
+            .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+            .btn {
+                border: 1px solid var(--border);
+                background: var(--panel-2);
+                color: var(--text);
+                padding: 8px 14px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                text-decoration: none;
+                transition: 0.15s ease;
+            }
+            .btn:hover { filter: brightness(1.15); }
+            .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+            .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+            .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+            .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+            /* Workspace Layout (Input Sidebar on RIGHT) */
+            .workspace {
+                display: grid;
+                grid-template-columns: 1fr 390px;
+                flex: 1;
+                min-height: 0;
+                height: calc(100vh - 61px);
+                overflow: hidden;
+            }
+            .sidebar {
+                order: 2;
+                background: var(--panel);
+                border-left: 1px solid var(--border);
+                padding: 16px;
+                overflow-y: auto;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(147, 164, 191, 0.3) transparent;
+            }
+            .stage {
+                order: 1;
+                background: #1a2436;
+                padding: 28px;
+                height: 100%;
+                overflow: auto;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(147, 164, 191, 0.3) transparent;
+            }
+            .sidebar::-webkit-scrollbar,
+            .stage::-webkit-scrollbar { width: 5px; height: 5px; }
+            .sidebar::-webkit-scrollbar-track,
+            .stage::-webkit-scrollbar-track { background: transparent; }
+            .sidebar::-webkit-scrollbar-thumb,
+            .stage::-webkit-scrollbar-thumb {
+                background: rgba(147, 164, 191, 0.28);
+                border-radius: 999px;
+            }
+            .sidebar::-webkit-scrollbar-thumb:hover,
+            .stage::-webkit-scrollbar-thumb:hover { background: rgba(147, 164, 191, 0.5); }
+
+            .sec-title {
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.8px;
+                color: var(--muted);
+                font-weight: 700;
+                margin-bottom: 4px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .card {
+                background: rgba(255, 255, 255, 0.03);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 9px;
+            }
+            .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+            .row-3 { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 6px; }
+            label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; }
+            input, select, textarea {
+                width: 100%;
+                background: #0c1528;
+                border: 1px solid var(--border);
+                color: var(--text);
+                border-radius: 7px;
+                padding: 7px 10px;
+                font-size: 12.5px;
+                font-family: inherit;
+            }
+            textarea { resize: vertical; min-height: 54px; }
+            input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+            .item-editor {
+                background: rgba(0, 0, 0, 0.2);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 8px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .item-editor-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+            .check-row { display: flex; gap: 6px; align-items: center; }
+            .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+            .toggle-row input { width: auto; }
+
+            /* Base A4 Sheet */
+            .qt-sheet {
+                width: 210mm;
+                min-height: 297mm;
+                background: #ffffff;
+                color: #1e293b;
+                position: relative;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .sheet-inner {
+                padding: 13mm 15mm;
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                position: relative;
+                z-index: 2;
+            }
+            .wm-logo {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: 60%;
+                opacity: 0.04;
+                pointer-events: none;
+                z-index: 1;
+                display: none;
+            }
+            .co-logo { max-height: 56px; max-width: 160px; object-fit: contain; display: none; }
+            .meta-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin-top: 12px; font-size: 11.8px; line-height: 1.5; }
+            .doc-body { font-size: 12px; line-height: 1.55; color: #1f2937; margin-top: 10px; flex: 1; }
+            .subject-line { font-weight: 700; margin-bottom: 6px; font-size: 12.2px; }
+            .para { margin-bottom: 8px; }
+            .project-box { margin: 8px 0 10px; padding: 8px 12px; border-radius: 6px; font-size: 11.8px; }
+            .qt-table { width: 100%; border-collapse: collapse; margin: 10px 0 10px; font-size: 11.5px; }
+            .qt-table th, .qt-table td { padding: 7px 8px; text-align: left; }
+            .qt-table .num { text-align: right; white-space: nowrap; }
+            .qt-table .ctr { text-align: center; }
+
+            .totals-wrap { display: flex; justify-content: flex-end; margin: 6px 0 12px; }
+            .totals-box { width: 260px; border-collapse: collapse; font-size: 11.8px; }
+            .totals-box td { padding: 5px 10px; border-bottom: 1px solid #e2e8f0; }
+            .totals-box .num { text-align: right; font-weight: 600; white-space: nowrap; }
+            .totals-box tr.grand td { font-size: 13px; font-weight: 800; border-bottom: none; padding: 8px 10px; }
+
+            .terms-title { font-weight: 700; margin: 8px 0 4px; font-size: 11.8px; }
+            .terms-list { padding-left: 18px; margin-bottom: 10px; font-size: 11.3px; line-height: 1.5; }
+            .terms-list li { margin-bottom: 2px; }
+
+            .sign-block { margin-top: auto; padding-top: 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+            .sign-info { font-size: 12px; line-height: 1.5; }
+            .sign-imgs { display: flex; align-items: center; gap: 14px; }
+            .sign-imgs img { object-fit: contain; display: none; }
+            #pSeal { height: 110px; max-width: 120px; }
+            #pSign { height: 70px; max-width: 140px; }
+            .theme-haka #pSeal, .theme-we1 #pSeal { height: 130px; max-width: 142px; }
+            .theme-haka .sign-imgs { padding-right: 28px; }
+            .sheet-footer { padding: 8px 15mm; font-size: 10.2px; text-align: center; position: relative; z-index: 2; }
+
+            /* 1. HAKA — Navy/Gold + Name Left / Logo Right + Orange Table Header */
+            .qt-sheet.theme-haka { font-family: 'Segoe UI', sans-serif; }
+            .theme-haka .hdr-wrap { border-bottom: 3px double #0f2c59; padding-bottom: 10px; display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 16px; }
+            .theme-haka .h-txt { text-align: left; }
+            .theme-haka .h-ar { font-size: 14px; font-weight: 700; color: #0f2c59; direction: rtl; font-family: 'Georgia', serif; }
+            .theme-haka .h-en { font-size: 18px; font-weight: 700; color: #0f2c59; letter-spacing: 0.6px; text-transform: uppercase; font-family: 'Georgia', serif; }
+            .theme-haka .h-sub { font-size: 10.5px; color: #475569; }
+            .theme-haka .title-band { margin-top: 10px; background: #0f2c59; color: #fff; padding: 7px 14px; display: flex; justify-content: space-between; align-items: center; border-left: 6px solid #c9a227; }
+            .theme-haka .title-band .t-main { font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+            .theme-haka .title-band .t-no { font-size: 12px; color: #fde68a; font-weight: 700; }
+            .theme-haka .project-box { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #c9a227; }
+            .theme-haka .qt-table th { background: #ea580c; color: #fff; border: 1px solid #c2410c; }
+            .theme-haka .qt-table td { border: 1px solid #cbd5e1; }
+            .theme-haka .totals-box tr.grand td { background: #0f2c59; color: #fff; }
+            .theme-haka .sheet-footer { background: #0f2c59; color: #e2e8f0; border-top: 3px solid #c9a227; }
+
+            /* 2. JODA — Emerald Teal Sidebar Strip */
+            .qt-sheet.theme-joda { font-family: 'Segoe UI', system-ui, sans-serif; border-left: 10px solid #0f766e; }
+            .theme-joda .hdr-wrap { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f766e; padding-bottom: 10px; gap: 14px; }
+            .theme-joda .h-txt { text-align: right; }
+            .theme-joda .h-ar { font-size: 13.5px; font-weight: 700; color: #0f766e; direction: rtl; }
+            .theme-joda .h-en { font-size: 17px; font-weight: 800; color: #0f172a; }
+            .theme-joda .h-sub { font-size: 10.5px; color: #64748b; }
+            .theme-joda .title-band { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+            .theme-joda .title-band .t-main { background: #ccfbf1; color: #0f766e; padding: 4px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.6px; }
+            .theme-joda .title-band .t-no { font-size: 12px; font-weight: 700; color: #334155; }
+            .theme-joda .project-box { background: #f0fdfa; border: 1px dashed #14b8a6; }
+            .theme-joda .qt-table th { background: #0f766e; color: #fff; border-bottom: 2px solid #115e59; }
+            .theme-joda .qt-table td { border-bottom: 1px solid #e2e8f0; }
+            .theme-joda .totals-box tr.grand td { background: #0f766e; color: #fff; }
+            .theme-joda .sheet-footer { background: #f0fdfa; color: #0f766e; border-top: 1px solid #99f6e4; font-weight: 600; }
+
+            /* 3. MASAR — Executive Navy & Orange Letterhead */
+            .qt-sheet.theme-masar { font-family: 'Segoe UI', system-ui, sans-serif; border-top: 6px solid #f26522; }
+            .theme-masar .hdr-wrap { padding-bottom: 10px; border-bottom: 2px solid #0f2a4a; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+            .theme-masar .co-logo { max-height: 58px; max-width: 170px; }
+            .theme-masar .h-txt { flex: 1; text-align: right; }
+            .theme-masar .h-ar { font-size: 13.5px; font-weight: 700; color: #f26522; direction: rtl; }
+            .theme-masar .h-en { font-size: 18px; font-weight: 800; color: #0f2a4a; letter-spacing: 0.3px; }
+            .theme-masar .h-sub { font-size: 10.5px; color: #475569; }
+            .theme-masar .title-band { margin-top: 10px; padding: 7px 14px; background: #f8fafc; border-left: 5px solid #f26522; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+            .theme-masar .title-band .t-main { font-size: 14px; font-weight: 800; color: #0f2a4a; letter-spacing: 0.6px; }
+            .theme-masar .title-band .t-no { font-size: 12px; font-weight: 700; color: #f26522; }
+            .theme-masar .project-box { background: #fff7ed; border: 1px solid #fed7aa; border-left: 4px solid #f26522; }
+            .theme-masar .qt-table th { background: #0f2a4a; color: #fff; border: 1px solid #0f2a4a; }
+            .theme-masar .qt-table tr:nth-child(even) td { background: #f8fafc; }
+            .theme-masar .qt-table td { border: 1px solid #cbd5e1; }
+            .theme-masar .totals-box tr.grand td { background: #f26522; color: #fff; }
+            .theme-masar .sheet-footer { background: #0f2a4a; color: #f1f5f9; border-top: 3px solid #f26522; }
+
+            /* 4. WE1 — Industrial Steel Blue & Amber */
+            .qt-sheet.theme-we1, .qt-sheet.theme-default { font-family: 'Segoe UI', system-ui, sans-serif; border-top: 8px solid #1d4ed8; }
+            .theme-we1 .hdr-wrap, .theme-default .hdr-wrap { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 3px solid #f59e0b; gap: 14px; }
+            .theme-we1 .h-txt, .theme-default .h-txt { text-align: right; }
+            .theme-we1 .h-ar, .theme-default .h-ar { font-size: 13.5px; font-weight: 700; color: #1d4ed8; direction: rtl; }
+            .theme-we1 .h-en, .theme-default .h-en { font-size: 18px; font-weight: 800; color: #0f172a; }
+            .theme-we1 .h-sub, .theme-default .h-sub { font-size: 10.5px; color: #475569; }
+            .theme-we1 .title-band, .theme-default .title-band { margin-top: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 7px 14px; display: flex; justify-content: space-between; align-items: center; }
+            .theme-we1 .title-band .t-main, .theme-default .title-band .t-main { font-size: 14px; font-weight: 800; color: #1d4ed8; letter-spacing: 0.5px; }
+            .theme-we1 .title-band .t-no, .theme-default .title-band .t-no { font-size: 12px; font-weight: 700; color: #b45309; }
+            .theme-we1 .project-box, .theme-default .project-box { background: #fffbeb; border: 1px solid #fcd34d; border-left: 4px solid #f59e0b; }
+            .theme-we1 .qt-table th, .theme-default .qt-table th { background: #1d4ed8; color: #fff; border: 1px solid #1d4ed8; }
+            .theme-we1 .qt-table td, .theme-default .qt-table td { border: 1px solid #cbd5e1; }
+            .theme-we1 .totals-box tr.grand td, .theme-default .totals-box tr.grand td { background: #1d4ed8; color: #fff; }
+            .theme-we1 .sheet-footer, .theme-default .sheet-footer { background: #eff6ff; color: #1e3a8a; border-top: 2px solid #1d4ed8; }
+
+            /* Modal & Toast */
+            .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: none; align-items: center; justify-content: center; z-index: 10000; }
+            .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 92%; max-width: 360px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+            .modal-box h3 { font-size: 16px; margin-bottom: 6px; color: var(--text); }
+            .modal-box p { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; }
+            .modal-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+            .modal-btn-row .btn { justify-content: center; }
+            .toast { position: fixed; bottom: 20px; left: 20px; background: #111827; color: #fff; border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none; z-index: 9999; }
+
+            @page { size: A4; margin: 0; }
+            @media print {
+                body { background: #fff; height: auto; overflow: visible; }
+                .topbar, .sidebar, .toast, .modal-bg { display: none !important; }
+                .workspace { display: block; height: auto; overflow: visible; }
+                .stage { padding: 0; height: auto; overflow: visible; background: #fff; display: block; }
+                .qt-sheet { box-shadow: none; width: 210mm; min-height: 297mm; margin: 0; }
+            }
+            @media (max-width: 1100px) {
+                body { height: auto; overflow: auto; }
+                .workspace { grid-template-columns: 1fr; height: auto; overflow: visible; }
+                .sidebar { order: 2; height: auto; border-left: none; border-top: 1px solid var(--border); }
+                .stage { order: 1; height: auto; overflow: visible; }
+            }
+        </style>
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="btn btn-sm" onclick="logoutToOffice()"><i class="fas fa-arrow-left"></i> Office</button>
+                <h1>Client Quotation</h1>
+                <span class="badge-qt" id="topThemeBadge">Select Company</span>
+            </div>
+            <div class="topbar-actions">
+                <a href="dashboard.html" class="btn"><i class="fas fa-list"></i> Dashboard</a>
+                <button class="btn" onclick="openCopyModal()"><i class="fas fa-envelope"></i> Copy Email</button>
+                <button class="btn btn-success" onclick="saveQuotation()"><i class="fas fa-save"></i> Save</button>
+                <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print / PDF</button>
+            </div>
+        </header>
+
+        <div class="workspace">
+            <!-- Live A4 Preview -->
+            <main class="stage">
+                <article class="qt-sheet theme-default" id="sheet">
+                    <img class="wm-logo" id="wmLogo" alt="" />
+                    <div class="sheet-inner">
+                        <div class="hdr-wrap">
+                            <img class="co-logo" id="coLogo" alt="" />
+                            <div class="h-txt">
+                                <div class="h-ar" id="hdrAr"></div>
+                                <div class="h-en" id="hdrEn">SELECT COMPANY</div>
+                                <div class="h-sub" id="hdrSub"></div>
+                            </div>
+                        </div>
+
+                        <div class="title-band">
+                            <div class="t-main">QUOTATION</div>
+                            <div class="t-no" id="dispQtNo">QT-DRAFT</div>
+                        </div>
+
+                        <div class="meta-grid">
+                            <div>
+                                <div id="pCustWrap" style="display: none"><strong>To:</strong> <span id="pCust"></span></div>
+                                <div id="pAttnWrap" style="display: none"><strong>Attn:</strong> <span id="pAttn"></span></div>
+                                <div id="pCEmailWrap" style="display: none"><strong>Email:</strong> <span id="pCEmail"></span></div>
+                                <div id="pCPhoneWrap" style="display: none"><strong>Phone:</strong> <span id="pCPhone"></span></div>
+                                <div id="pCAddrWrap" style="display: none"><span id="pCAddr"></span></div>
+                            </div>
+                            <div style="text-align: right">
+                                <div><strong>Date:</strong> <span id="pDate">—</span></div>
+                                <div id="pValidWrap" style="display: none"><strong>Valid Until:</strong> <span id="pValid"></span></div>
+                                <div><strong>Currency:</strong> SAR</div>
+                            </div>
+                        </div>
+
+                        <div class="doc-body">
+                            <div class="subject-line" id="pSubjectWrap" style="display: none">Subject: <span id="pSubject"></span></div>
+                            <div class="para">Dear Sir,</div>
+                            <div class="para">Thank you for your inquiry. Please find below our competitive quotation from <strong id="pCompGreeting">COMPANY</strong> for your consideration.</div>
+
+                            <div class="project-box" id="pProjectBox" style="display: none">
+                                <div id="pProjLine"><strong>Project:</strong> <span id="pProject"></span></div>
+                                <div id="pLocLine"><strong>Location:</strong> <span id="pLocation"></span></div>
+                            </div>
+
+                            <table class="qt-table" id="pTableWrap">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 36px" class="ctr">SN</th>
+                                        <th>Description</th>
+                                        <th style="width: 56px" class="ctr">Qty</th>
+                                        <th style="width: 68px" class="ctr">Unit</th>
+                                        <th style="width: 92px" class="num">Unit Price</th>
+                                        <th style="width: 98px" class="num">Amount (SAR)</th>
+                                        <th style="width: 100px">Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pItemsBody"></tbody>
+                            </table>
+
+                            <div class="totals-wrap">
+                                <table class="totals-box">
+                                    <tr><td>Subtotal</td><td class="num" id="pSubtotal">SAR 0.00</td></tr>
+                                    <tr id="pDiscRow" style="display: none"><td>Discount</td><td class="num" id="pDiscount">- SAR 0.00</td></tr>
+                                    <tr id="pVatRow"><td>VAT (<span id="pVatRate">15</span>%)</td><td class="num" id="pVat">SAR 0.00</td></tr>
+                                    <tr class="grand"><td>Grand Total</td><td class="num" id="pGrand">SAR 0.00</td></tr>
+                                </table>
+                            </div>
+
+                            <div class="terms-title" id="pTermsTitle">Terms &amp; Conditions:</div>
+                            <ul class="terms-list" id="pTermsList"></ul>
+
+                            <div class="para" id="pExtraNote" style="display: none"></div>
+                            <div class="para">We look forward to your favorable confirmation and Purchase Order.</div>
+                        </div>
+
+                        <div class="sign-block">
+                            <div class="sign-info">
+                                <div>Best regards,</div>
+                                <div><strong id="pSignComp">COMPANY</strong></div>
+                                <div id="pSenderName" style="display: none"></div>
+                                <div id="pSenderEmail"></div>
+                                <div id="pSenderPhone" style="display: none"></div>
+                            </div>
+                            <div class="sign-imgs">
+                                <img id="pSeal" alt="Seal" />
+                                <img id="pSign" alt="Signature" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sheet-footer" id="sheetFooter"></div>
+                </article>
+            </main>
+
+            <!-- Control Sidebar (RIGHT) -->
+            <aside class="sidebar">
+                <div class="card">
+                    <div class="sec-title">Company &amp; Reference</div>
+                    <div>
+                        <label>Company (4 Distinct Themes)</label>
+                        <select id="companySelect" onchange="onCompanyChange()"></select>
+                    </div>
+                    <div>
+                        <label>Quotation No (Editable)</label>
+                        <input id="qtNoInput" placeholder="QT-WE1-2026-0001" oninput="onQtNoInput()" onblur="checkQtNoLive()" />
+                        <div id="qtNoWarn" style="display: none; color: #fca5a5; font-size: 11px; margin-top: 4px; font-weight: 600"></div>
+                    </div>
+                    <div class="row-2">
+                        <div>
+                            <label>Date</label>
+                            <input type="date" id="qtDate" oninput="render()" />
+                        </div>
+                        <div>
+                            <label>Valid Until</label>
+                            <input type="date" id="validUntil" oninput="render()" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="sec-title">Customer Details</div>
+                    <div>
+                        <label>Customer / Company Name</label>
+                        <input id="custName" placeholder="Customer name" oninput="render()" />
+                    </div>
+                    <div class="row-2">
+                        <div>
+                            <label>Attention</label>
+                            <input id="custAttn" placeholder="Mr. Name" oninput="render()" />
+                        </div>
+                        <div>
+                            <label>Phone</label>
+                            <input id="custPhone" placeholder="+966..." oninput="render()" />
+                        </div>
+                    </div>
+                    <div>
+                        <label>Customer Email</label>
+                        <input id="custEmail" placeholder="client@company.com" oninput="render()" />
+                    </div>
+                    <div>
+                        <label>Address (Optional)</label>
+                        <input id="custAddr" placeholder="City, KSA" oninput="render()" />
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="sec-title">Subject &amp; Project</div>
+                    <div>
+                        <label>Subject</label>
+                        <input id="subjectInput" placeholder="e.g. Quotation for Equipment Rental" oninput="render()" />
+                    </div>
+                    <div class="row-2">
+                        <div>
+                            <label>Project Name</label>
+                            <input id="projectName" placeholder="Project name" oninput="render()" />
+                        </div>
+                        <div>
+                            <label>Location</label>
+                            <input id="projectLocation" placeholder="Site location" oninput="render()" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="sec-title">
+                        <span>Pricing Items (SAR)</span>
+                        <button class="btn btn-sm" onclick="addItem()"><i class="fas fa-plus"></i> Add</button>
+                    </div>
+                    <div id="itemsEditor" style="display: flex; flex-direction: column; gap: 8px"></div>
+                    <div class="row-2" style="margin-top: 4px">
+                        <div>
+                            <label>Discount (SAR)</label>
+                            <input type="number" step="0.01" min="0" id="discountInput" value="0" oninput="render()" />
+                        </div>
+                        <div>
+                            <label>VAT %</label>
+                            <input type="number" step="0.1" min="0" id="vatRateInput" value="15" oninput="render()" />
+                        </div>
+                    </div>
+                    <label class="toggle-row">
+                        <input type="checkbox" id="vatEnabled" checked onchange="render()" />
+                        Include VAT in Total
+                    </label>
+                </div>
+
+                <div class="card">
+                    <div class="sec-title">
+                        <span>Terms &amp; Conditions</span>
+                        <button class="btn btn-sm" onclick="addTerm()"><i class="fas fa-plus"></i> Add</button>
+                    </div>
+                    <div id="termsEditor" style="display: flex; flex-direction: column; gap: 6px"></div>
+                </div>
+
+                <div class="card">
+                    <div class="sec-title">Sender &amp; Seal</div>
+                    <div>
+                        <label>Sender Name / Designation</label>
+                        <input id="senderName" placeholder="Sales / Operations" oninput="render()" />
+                    </div>
+                    <div class="row-2">
+                        <div>
+                            <label>Email</label>
+                            <input id="senderEmail" placeholder="info@company.com" oninput="render()" />
+                        </div>
+                        <div>
+                            <label>Phone</label>
+                            <input id="senderPhone" placeholder="+966 5X XXX XXXX" oninput="render()" />
+                        </div>
+                    </div>
+                    <div>
+                        <label>Additional Note</label>
+                        <textarea id="extraNotes" placeholder="Optional note..." oninput="render()"></textarea>
+                    </div>
+                    <label class="toggle-row">
+                        <input type="checkbox" id="showSeal" onchange="render()" />
+                        Show Company Seal &amp; Signature
+                    </label>
+                </div>
+            </aside>
+        </div>
+
+        <div class="modal-bg" id="copyModal" onclick="if (event.target === this) closeCopyModal();">
+            <div class="modal-box">
+                <h3>Copy Email</h3>
+                <p>Save Quotation before copying, or copy only?</p>
+                <div class="modal-btn-row">
+                    <button class="btn" onclick="handleCopyOnly()"><i class="fas fa-copy"></i> Copy Only</button>
+                    <button class="btn btn-success" onclick="handleSaveAndCopy()"><i class="fas fa-save"></i> Save &amp; Copy</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script>
+            const $ = (id) => document.getElementById(id);
+            let companies = [];
+            let curId = null;
+            let curQtNo = 'QT-DRAFT';
+            let calcTotals = { subtotal: 0, discount: 0, vatEnabled: true, vatRate: 15, vatAmount: 0, grandTotal: 0 };
+
+            let items = [{ desc: '', qty: '1', unit: 'Month', price: '', remarks: '' }];
+            let terms = [
+                'Prices quoted are in Saudi Riyals (SAR) and exclude/include VAT as shown above.',
+                'Payment Terms: As mutually agreed upon issuance of Purchase Order.',
+                'Mobilization & delivery timeline subject to equipment availability upon PO confirmation.',
+                'This quotation is valid until the date stated above.'
+            ];
+
+            function logoutToOffice() {
+                localStorage.removeItem('qt_token');
+                localStorage.removeItem('qt_user');
+                sessionStorage.removeItem('activeQTData');
+                window.location.replace('../index.html');
+            }
+
+            function showToast(msg, ok = true) {
+                const t = $('toast');
+                t.textContent = msg;
+                t.style.borderColor = ok ? '#10b981' : '#ef4444';
+                t.style.display = 'block';
+                clearTimeout(window.__tt);
+                window.__tt = setTimeout(() => (t.style.display = 'none'), 2600);
+            }
+
+            function esc(s) {
+                return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+
+            function money(n) {
+                return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function detectTheme(c) {
+                if (!c) return 'default';
+                const s = `${c.short_code || ''} ${c.company_name_en || ''}`.toLowerCase();
+                if (s.includes('haka')) return 'haka';
+                if (s.includes('joda')) return 'joda';
+                if (s.includes('masar')) return 'masar';
+                if (s.includes('we1')) return 'we1';
+                return 'default';
+            }
+
+            function curComp() {
+                return companies.find((c) => String(c.id) === $('companySelect').value) || null;
+            }
+
+            function fmtDate(val) {
+                if (!val) return '—';
+                const d = new Date(val + 'T00:00:00');
+                return isNaN(d) ? val : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+
+            async function loadCompanies() {
+                try {
+                    const d = await (await fetch('/e-invoice/api/companies')).json();
+                    if (!d.success) return;
+                    const rank = (c) => {
+                        const s = `${c.short_code || ''} ${c.company_name_en || ''}`.toLowerCase();
+                        if (s.includes('haka')) return 1;
+                        if (s.includes('joda')) return 2;
+                        if (s.includes('masar')) return 3;
+                        if (s.includes('we1')) return 4;
+                        return 99;
+                    };
+                    companies = (d.companies || []).slice().sort((a, b) => rank(a) - rank(b));
+                    $('companySelect').innerHTML =
+                        '<option value="">-- Choose Company --</option>' +
+                        companies.map((c) => `<option value="${c.id}">${esc(c.company_name_en)}</option>`).join('');
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+
+            async function onCompanyChange() {
+                const c = curComp();
+                curId = null;
+                if (c && c.email && !$('senderEmail').value.trim()) $('senderEmail').value = c.email;
+                if (c) {
+                    try {
+                        const d = await (await fetch(`/quotation/api/next-no?company_id=${c.id}`)).json();
+                        if (d.success) curQtNo = d.qt_no;
+                    } catch (e) {
+                        console.error(e);
+                    }
+                } else {
+                    curQtNo = 'QT-DRAFT';
+                }
+                $('qtNoInput').value = curQtNo === 'QT-DRAFT' ? '' : curQtNo;
+                $('qtNoWarn').style.display = 'none';
+                render();
+            }
+
+            function onQtNoInput() {
+                curQtNo = $('qtNoInput').value.trim().toUpperCase() || 'QT-DRAFT';
+                $('qtNoWarn').style.display = 'none';
+                render();
+            }
+
+            async function checkQtNoLive() {
+                const val = $('qtNoInput').value.trim().toUpperCase();
+                if (!val) { $('qtNoWarn').style.display = 'none'; return false; }
+                try {
+                    const url = `/quotation/api/check-no?qt_no=${encodeURIComponent(val)}${curId ? `&exclude_id=${curId}` : ''}`;
+                    const d = await (await fetch(url)).json();
+                    if (d.success && d.exists) {
+                        $('qtNoWarn').textContent = `⚠ "${val}" is already reserved/used!`;
+                        $('qtNoWarn').style.display = 'block';
+                        return true;
+                    }
+                    $('qtNoWarn').style.display = 'none';
+                    return false;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function renderEditors() {
+                $('itemsEditor').innerHTML = items.map((it, i) => `
+                    <div class="item-editor">
+                        <div class="item-editor-top">
+                            <span>Item #${i + 1}</span>
+                            <button class="btn btn-danger btn-sm" onclick="removeItem(${i})"><i class="fas fa-trash"></i></button>
+                        </div>
+                        <input value="${esc(it.desc)}" placeholder="Item / Equipment description" oninput="items[${i}].desc=this.value;render()" />
+                        <div class="row-3">
+                            <input type="number" step="0.01" min="0" value="${esc(it.qty)}" placeholder="Qty" oninput="items[${i}].qty=this.value;render()" />
+                            <input value="${esc(it.unit)}" placeholder="Unit" oninput="items[${i}].unit=this.value;render()" />
+                            <input type="number" step="0.01" min="0" value="${esc(it.price)}" placeholder="Unit Price" oninput="items[${i}].price=this.value;render()" />
+                        </div>
+                        <input value="${esc(it.remarks)}" placeholder="Remarks" oninput="items[${i}].remarks=this.value;render()" />
+                    </div>
+                `).join('');
+
+                $('termsEditor').innerHTML = terms.map((t, i) => `
+                    <div class="check-row">
+                        <input value="${esc(t)}" oninput="terms[${i}]=this.value;render()" />
+                        <button class="btn btn-danger btn-sm" onclick="removeTerm(${i})"><i class="fas fa-times"></i></button>
+                    </div>
+                `).join('');
+            }
+
+            function addItem() { items.push({ desc: '', qty: '1', unit: 'Month', price: '', remarks: '' }); renderEditors(); render(); }
+            function removeItem(i) { items.splice(i, 1); renderEditors(); render(); }
+            function addTerm() { terms.push(''); renderEditors(); render(); }
+            function removeTerm(i) { terms.splice(i, 1); renderEditors(); render(); }
+
+            function render() {
+                const c = curComp();
+                const theme = detectTheme(c);
+                $('sheet').className = `qt-sheet theme-${theme}`;
+                $('topThemeBadge').textContent = c ? `${theme.toUpperCase()} Theme` : 'Select Company';
+
+                const coName = (c?.company_name_en || 'COMPANY').toUpperCase();
+                $('hdrAr').textContent = c?.company_name_ar || '';
+                $('hdrEn').textContent = c?.company_name_en || 'SELECT COMPANY';
+                $('hdrSub').textContent = c
+                    ? [c.cr_number ? `CR: ${c.cr_number}` : '', c.vat_number ? `VAT: ${c.vat_number}` : ''].filter(Boolean).join('   |   ')
+                    : '';
+
+                const logo = $('coLogo'), wm = $('wmLogo');
+                if (c?.logo_url) {
+                    logo.src = c.logo_url; logo.style.display = 'block';
+                    wm.src = c.logo_url; wm.style.display = 'block';
+                } else {
+                    logo.style.display = 'none'; wm.style.display = 'none';
+                }
+
+                const addr = c ? [c.address_line_ar, c.address_line_en].filter(Boolean).join(' | ') : '';
+                const footEmail = $('senderEmail').value.trim() || c?.email || '';
+                $('sheetFooter').textContent = [addr, footEmail ? `Email: ${footEmail}` : ''].filter(Boolean).join('  •  ');
+
+                $('dispQtNo').textContent = curQtNo;
+                const toggleField = (wrapId, elId, val) => {
+                    $(wrapId).style.display = val ? 'block' : 'none';
+                    $(elId).textContent = val;
+                };
+                toggleField('pCustWrap', 'pCust', $('custName').value.trim());
+                toggleField('pAttnWrap', 'pAttn', $('custAttn').value.trim());
+                toggleField('pCEmailWrap', 'pCEmail', $('custEmail').value.trim());
+                toggleField('pCPhoneWrap', 'pCPhone', $('custPhone').value.trim());
+                toggleField('pCAddrWrap', 'pCAddr', $('custAddr').value.trim());
+                toggleField('pSubjectWrap', 'pSubject', $('subjectInput').value.trim());
+
+                $('pDate').textContent = fmtDate($('qtDate').value);
+                const valid = $('validUntil').value;
+                $('pValidWrap').style.display = valid ? 'block' : 'none';
+                $('pValid').textContent = fmtDate(valid);
+
+                $('pCompGreeting').textContent = coName;
+                $('pSignComp').textContent = coName;
+
+                const proj = $('projectName').value.trim();
+                const loc = $('projectLocation').value.trim();
+                $('pProjectBox').style.display = proj || loc ? 'block' : 'none';
+                $('pProjLine').style.display = proj ? 'block' : 'none'; $('pProject').textContent = proj;
+                $('pLocLine').style.display = loc ? 'block' : 'none'; $('pLocation').textContent = loc;
+
+                let subtotal = 0;
+                const activeItems = items.filter((i) => i.desc.trim());
+                $('pItemsBody').innerHTML = activeItems.map((it, idx) => {
+                    const q = parseFloat(it.qty) || 0;
+                    const p = parseFloat(it.price) || 0;
+                    const amt = q * p;
+                    subtotal += amt;
+                    return `
+                        <tr>
+                            <td class="ctr">${idx + 1}</td>
+                            <td><strong>${esc(it.desc)}</strong></td>
+                            <td class="ctr">${esc(it.qty)}</td>
+                            <td class="ctr">${esc(it.unit)}</td>
+                            <td class="num">${money(p)}</td>
+                            <td class="num"><strong>${money(amt)}</strong></td>
+                            <td>${esc(it.remarks)}</td>
+                        </tr>`;
+                }).join('');
+
+                const discount = Math.max(0, parseFloat($('discountInput').value) || 0);
+                const taxable = Math.max(0, subtotal - discount);
+                const vatEnabled = $('vatEnabled').checked;
+                const vatRate = Math.max(0, parseFloat($('vatRateInput').value) || 0);
+                const vatAmount = vatEnabled ? taxable * (vatRate / 100) : 0;
+                const grandTotal = taxable + vatAmount;
+                calcTotals = { subtotal, discount, vatEnabled, vatRate, vatAmount, grandTotal };
+
+                $('pSubtotal').textContent = `SAR ${money(subtotal)}`;
+                $('pDiscRow').style.display = discount > 0 ? 'table-row' : 'none';
+                $('pDiscount').textContent = `- SAR ${money(discount)}`;
+                $('pVatRow').style.display = vatEnabled ? 'table-row' : 'none';
+                $('pVatRate').textContent = vatRate;
+                $('pVat').textContent = `SAR ${money(vatAmount)}`;
+                $('pGrand').textContent = `SAR ${money(grandTotal)}`;
+
+                const activeTerms = terms.map((x) => x.trim()).filter(Boolean);
+                $('pTermsTitle').style.display = activeTerms.length ? 'block' : 'none';
+                $('pTermsList').innerHTML = activeTerms.map((x) => `<li>${esc(x)}</li>`).join('');
+
+                const extra = $('extraNotes').value.trim();
+                $('pExtraNote').style.display = extra ? 'block' : 'none';
+                $('pExtraNote').textContent = extra;
+
+                const sName = $('senderName').value.trim();
+                $('pSenderName').style.display = sName ? 'block' : 'none'; $('pSenderName').textContent = sName;
+                $('pSenderEmail').textContent = footEmail ? `Email: ${footEmail}` : '';
+                const sPhone = $('senderPhone').value.trim();
+                $('pSenderPhone').style.display = sPhone ? 'block' : 'none'; $('pSenderPhone').textContent = sPhone ? `Phone: ${sPhone}` : '';
+
+                const showSeal = $('showSeal').checked;
+                $('pSeal').style.display = showSeal && c?.seal_url ? 'block' : 'none';
+                if (c?.seal_url) $('pSeal').src = c.seal_url;
+                $('pSign').style.display = showSeal && c?.signature_url ? 'block' : 'none';
+                if (c?.signature_url) $('pSign').src = c.signature_url;
+            }
+
+            function openCopyModal() { $('copyModal').style.display = 'flex'; }
+            function closeCopyModal() { $('copyModal').style.display = 'none'; }
+            async function handleCopyOnly() { closeCopyModal(); await performCopyEmail(); }
+            async function handleSaveAndCopy() { closeCopyModal(); if (await saveQuotation()) await performCopyEmail(); }
+
+            async function performCopyEmail() {
+                const c = curComp();
+                const theme = detectTheme(c);
+                const hdrColors = { haka: '#ea580c', joda: '#0f766e', masar: '#0f2a4a', we1: '#1d4ed8', default: '#1d4ed8' };
+                const thBg = hdrColors[theme] || '#1d4ed8';
+                const coName = (c?.company_name_en || 'COMPANY').toUpperCase();
+                const proj = $('projectName').value.trim();
+                const loc = $('projectLocation').value.trim();
+                const email = $('senderEmail').value.trim() || c?.email || '';
+                const sName = $('senderName').value.trim();
+                const sPhone = $('senderPhone').value.trim();
+                const activeItems = items.filter((i) => i.desc.trim());
+                const activeTerms = terms.map((x) => x.trim()).filter(Boolean);
+
+                const rowsHtml = activeItems.map((it, idx) => {
+                    const amt = (parseFloat(it.qty) || 0) * (parseFloat(it.price) || 0);
+                    return `<tr>
+                        <td style="text-align:center;">${idx + 1}</td>
+                        <td><strong>${esc(it.desc)}</strong></td>
+                        <td style="text-align:center;">${esc(it.qty)}</td>
+                        <td style="text-align:center;">${esc(it.unit)}</td>
+                        <td style="text-align:right;">${money(it.price)}</td>
+                        <td style="text-align:right;"><strong>${money(amt)}</strong></td>
+                        <td>${esc(it.remarks)}</td>
+                    </tr>`;
+                }).join('');
+
+                const tableHtml = activeItems.length
+                    ? `<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:720px;font-family:Arial,sans-serif;font-size:12.5px;margin:12px 0;">
+                        <thead><tr style="background:${thBg};color:#fff;">
+                            <th>SN</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit Price</th><th>Amount (SAR)</th><th>Remarks</th>
+                        </tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                        <tfoot>
+                            <tr><td colspan="5" style="text-align:right;"><strong>Subtotal</strong></td><td style="text-align:right;"><strong>SAR ${money(calcTotals.subtotal)}</strong></td><td></td></tr>
+                            ${calcTotals.discount > 0 ? `<tr><td colspan="5" style="text-align:right;">Discount</td><td style="text-align:right;">- SAR ${money(calcTotals.discount)}</td><td></td></tr>` : ''}
+                            ${calcTotals.vatEnabled ? `<tr><td colspan="5" style="text-align:right;">VAT (${calcTotals.vatRate}%)</td><td style="text-align:right;">SAR ${money(calcTotals.vatAmount)}</td><td></td></tr>` : ''}
+                            <tr style="background:#f1f5f9;"><td colspan="5" style="text-align:right;"><strong>Grand Total</strong></td><td style="text-align:right;"><strong>SAR ${money(calcTotals.grandTotal)}</strong></td><td></td></tr>
+                        </tfoot>
+                       </table>`
+                    : '';
+
+                const html = `<div style="font-family:Arial,sans-serif;font-size:13.5px;color:#1e293b;line-height:1.6;">
+                    <p>Dear Sir,</p>
+                    <p>Thank you for your inquiry. Please find below our competitive quotation (<strong>${esc(curQtNo)}</strong>) from <strong>${esc(coName)}</strong>.</p>
+                    ${proj || loc ? `<p>${proj ? `<strong>Project:</strong> ${esc(proj)}<br>` : ''}${loc ? `<strong>Location:</strong> ${esc(loc)}` : ''}</p>` : ''}
+                    ${tableHtml}
+                    ${activeTerms.length ? `<p><strong>Terms &amp; Conditions:</strong></p><ul>${activeTerms.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+                    <p>We look forward to your favorable confirmation and Purchase Order.</p>
+                    <p>Best regards,<br><strong>${esc(coName)}</strong>${sName ? `<br>${esc(sName)}` : ''}${email ? `<br>Email: <a href="mailto:${esc(email)}">${esc(email)}</a>` : ''}${sPhone ? `<br>Phone: ${esc(sPhone)}` : ''}</p>
+                </div>`;
+
+                const plain = [
+                    'Dear Sir,',
+                    '',
+                    `Please find our quotation (${curQtNo}) from ${coName}.`,
+                    proj ? `Project: ${proj}` : null,
+                    loc ? `Location: ${loc}` : null,
+                    '',
+                    ...activeItems.map((it, idx) => `${idx + 1}. ${it.desc} | Qty: ${it.qty} ${it.unit} | Price: ${money(it.price)} | Amount: ${money((parseFloat(it.qty) || 0) * (parseFloat(it.price) || 0))}`),
+                    `Grand Total: SAR ${money(calcTotals.grandTotal)}`,
+                    '',
+                    'Best regards,',
+                    coName,
+                    email ? `Email: ${email}` : null
+                ].filter((l) => l !== null).join('\n');
+
+                try {
+                    if (window.ClipboardItem) {
+                        await navigator.clipboard.write([new ClipboardItem({
+                            'text/html': new Blob([html], { type: 'text/html' }),
+                            'text/plain': new Blob([plain], { type: 'text/plain' })
+                        })]);
+                    } else {
+                        await navigator.clipboard.writeText(plain);
+                    }
+                    showToast('Quotation Email + Table copied!');
+                } catch (e) {
+                    await navigator.clipboard.writeText(plain);
+                    showToast('Email text copied!');
+                }
+            }
+
+            async function saveQuotation() {
+                const c = curComp();
+                if (!c) { showToast('Select a company first!', false); return false; }
+                const enteredNo = $('qtNoInput').value.trim().toUpperCase();
+                if (enteredNo && await checkQtNoLive()) {
+                    alert(`Warning: Quotation No "${enteredNo}" is already reserved/used.\nPlease enter a different number.`);
+                    $('qtNoInput').focus();
+                    return false;
+                }
+
+                const payload = {
+                    id: curId,
+                    company_id: c.id,
+                    qt_no: enteredNo,
+                    qt_date: $('qtDate').value,
+                    valid_until: $('validUntil').value || null,
+                    customer_name: $('custName').value.trim(),
+                    customer_attn: $('custAttn').value.trim(),
+                    customer_email: $('custEmail').value.trim(),
+                    customer_phone: $('custPhone').value.trim(),
+                    customer_address: $('custAddr').value.trim(),
+                    project_name: $('projectName').value.trim(),
+                    project_location: $('projectLocation').value.trim(),
+                    subject: $('subjectInput').value.trim(),
+                    items,
+                    subtotal: calcTotals.subtotal,
+                    discount: calcTotals.discount,
+                    vat_enabled: calcTotals.vatEnabled,
+                    vat_rate: calcTotals.vatRate,
+                    vat_amount: calcTotals.vatAmount,
+                    grand_total: calcTotals.grandTotal,
+                    terms,
+                    notes: $('extraNotes').value.trim(),
+                    sender_name: $('senderName').value.trim(),
+                    sender_email: $('senderEmail').value.trim(),
+                    sender_phone: $('senderPhone').value.trim()
+                };
+
+                try {
+                    const res = await fetch('/quotation/api/save', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const d = await res.json();
+                    if (d.success) {
+                        curId = d.id;
+                        curQtNo = d.qt_no;
+                        $('qtNoInput').value = d.qt_no;
+                        $('qtNoWarn').style.display = 'none';
+                        render();
+                        showToast(`Saved: ${d.qt_no}`);
+                        return true;
+                    } else if (d.duplicate || res.status === 409) {
+                        $('qtNoWarn').textContent = `⚠ ${d.message}`;
+                        $('qtNoWarn').style.display = 'block';
+                        alert(`Warning: ${d.message}`);
+                        $('qtNoInput').focus();
+                        return false;
+                    } else {
+                        showToast(d.message || 'Save failed', false);
+                        return false;
+                    }
+                } catch (e) {
+                    console.error(e);
+                    showToast('Server error', false);
+                    return false;
+                }
+            }
+
+            async function init() {
+                $('qtDate').value = new Date().toISOString().slice(0, 10);
+                renderEditors();
+                await loadCompanies();
+                render();
+
+                const saved = sessionStorage.getItem('activeQTData');
+                if (saved) {
+                    sessionStorage.removeItem('activeQTData');
+                    try {
+                        const q = JSON.parse(saved);
+                        curId = q.id;
+                        curQtNo = q.qt_no || 'QT-DRAFT';
+                        $('qtNoInput').value = q.qt_no || '';
+                        $('companySelect').value = String(q.company_id || '');
+                        $('qtDate').value = (q.qt_date || '').slice(0, 10);
+                        $('validUntil').value = q.valid_until ? String(q.valid_until).slice(0, 10) : '';
+                        $('custName').value = q.customer_name || '';
+                        $('custAttn').value = q.customer_attn || '';
+                        $('custEmail').value = q.customer_email || '';
+                        $('custPhone').value = q.customer_phone || '';
+                        $('custAddr').value = q.customer_address || '';
+                        $('projectName').value = q.project_name || '';
+                        $('projectLocation').value = q.project_location || '';
+                        $('subjectInput').value = q.subject || '';
+                        $('discountInput').value = q.discount ?? 0;
+                        $('vatEnabled').checked = q.vat_enabled !== false;
+                        $('vatRateInput').value = q.vat_rate ?? 15;
+                        $('senderName').value = q.sender_name || '';
+                        $('senderEmail').value = q.sender_email || '';
+                        $('senderPhone').value = q.sender_phone || '';
+                        $('extraNotes').value = q.notes || '';
+                        items = Array.isArray(q.items) ? q.items : [];
+                        terms = Array.isArray(q.terms) ? q.terms : [];
+                        renderEditors();
+                        render();
+                    } catch (e) {}
+                }
+            }
+            init();
+        </script>
+    </body>
+</html>

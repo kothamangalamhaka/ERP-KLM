@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Quotations Dashboard</title>
+        <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <script src="./script/qt-session.js"></script>
+        <style>
+            :root {
+                --bg: #0b1220;
+                --panel: #111a2e;
+                --panel-2: #17233d;
+                --border: rgba(255, 255, 255, 0.1);
+                --text: #e5ecf6;
+                --muted: #93a4bf;
+                --accent: #3b82f6;
+                --success: #10b981;
+                --amber: #f59e0b;
+                --danger: #ef4444;
+            }
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body {
+                font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                min-height: 100vh;
+                padding: 20px;
+            }
+            .container { max-width: 1320px; margin: 0 auto; }
+
+            /* Top Bar */
+            .topbar {
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                padding: 14px 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-bottom: 16px;
+            }
+            .topbar-left { display: flex; align-items: center; gap: 12px; }
+            .topbar h1 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+            .topbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+            .btn {
+                border: 1px solid var(--border);
+                background: var(--panel-2);
+                color: var(--text);
+                padding: 8px 14px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                text-decoration: none;
+                transition: 0.15s ease;
+            }
+            .btn:hover { filter: brightness(1.15); }
+            .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+            .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+            .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+            /* KPI Strip */
+            .kpi-grid {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+            .kpi-card {
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 16px 18px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; }
+            .kpi-value { font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--text); }
+            .kpi-icon {
+                width: 42px;
+                height: 42px;
+                border-radius: 10px;
+                display: grid;
+                place-items: center;
+                font-size: 17px;
+                flex-shrink: 0;
+            }
+            .ic-blue { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+            .ic-green { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+            .ic-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+            .ic-cyan { background: rgba(6, 182, 212, 0.16); color: #67e8f9; }
+
+            /* Filter Toolbar */
+            .toolbar {
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 12px 12px 0 0;
+                border-bottom: none;
+                padding: 12px 16px;
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+            .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex: 1; }
+            .search-box, .filter-select {
+                background: #0c1528;
+                border: 1px solid var(--border);
+                color: var(--text);
+                padding: 8px 12px;
+                border-radius: 8px;
+                font-size: 13px;
+            }
+            .search-box { min-width: 260px; flex: 1; max-width: 380px; }
+            .search-box:focus, .filter-select:focus { outline: none; border-color: var(--accent); }
+            .count-pill { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+            /* Table */
+            .table-card {
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 0 0 12px 12px;
+                overflow: hidden;
+            }
+            .table-wrap { overflow-x: auto; }
+            table { width: 100%; border-collapse: collapse; font-size: 13px; }
+            th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+            th {
+                background: rgba(255, 255, 255, 0.03);
+                color: var(--muted);
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.65px;
+                font-weight: 700;
+            }
+            tr:hover td { background: rgba(59, 130, 246, 0.06); }
+            tr:last-child td { border-bottom: none; }
+            .qt-no { font-weight: 700; color: #6ee7b7; white-space: nowrap; }
+            .num { text-align: right; font-weight: 700; white-space: nowrap; }
+            .badge-co {
+                font-size: 11px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.07);
+                border: 1px solid var(--border);
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .co-haka { background: rgba(234, 88, 12, 0.16); border-color: rgba(234, 88, 12, 0.35); color: #fdba74; }
+            .co-joda { background: rgba(15, 118, 110, 0.22); border-color: rgba(20, 184, 166, 0.4); color: #5eead4; }
+            .co-masar { background: rgba(242, 101, 34, 0.16); border-color: rgba(242, 101, 34, 0.35); color: #fdba74; }
+            .co-we1 { background: rgba(29, 78, 216, 0.22); border-color: rgba(96, 165, 250, 0.4); color: #93c5fd; }
+
+            .actions { display: flex; gap: 6px; white-space: nowrap; }
+            .empty { text-align: center; padding: 40px 16px; color: var(--muted); }
+
+            /* Modal & Toast */
+            .modal-bg {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.65);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            }
+            .modal {
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 20px;
+                width: 92%;
+                max-width: 380px;
+            }
+            .modal h3 { font-size: 16px; margin-bottom: 8px; color: #fca5a5; display: flex; align-items: center; gap: 8px; }
+            .modal p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+            .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+            .toast {
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: #111827;
+                color: #fff;
+                border: 1px solid var(--border);
+                padding: 10px 16px;
+                border-radius: 8px;
+                font-size: 13px;
+                display: none;
+                z-index: 9999;
+            }
+
+            @media (max-width: 980px) {
+                .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            }
+            @media (max-width: 560px) {
+                .kpi-grid { grid-template-columns: 1fr; }
+                .search-box { min-width: 100%; }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <a href="index.html" class="btn btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+                    <h1><i class="fas fa-file-invoice-dollar" style="color: #6ee7b7"></i> Quotations Dashboard</h1>
+                </div>
+                <div class="topbar-right">
+                    <a href="index.html" class="btn btn-primary"><i class="fas fa-plus"></i> New Quotation</a>
+                    <button class="btn btn-danger btn-sm" onclick="qtSession.logoutQT()" title="Logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </header>
+
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Total Quotations</div>
+                        <div class="kpi-value" id="kpiCount">0</div>
+                    </div>
+                    <div class="kpi-icon ic-blue"><i class="fas fa-file-alt"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Total Value (SAR)</div>
+                        <div class="kpi-value" id="kpiValue">0.00</div>
+                    </div>
+                    <div class="kpi-icon ic-green"><i class="fas fa-coins"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">This Month</div>
+                        <div class="kpi-value" id="kpiMonth">0</div>
+                    </div>
+                    <div class="kpi-icon ic-amber"><i class="fas fa-calendar-check"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Active Companies</div>
+                        <div class="kpi-value" id="kpiCompanies">0</div>
+                    </div>
+                    <div class="kpi-icon ic-cyan"><i class="fas fa-building"></i></div>
+                </div>
+            </section>
+
+            <div class="toolbar">
+                <div class="filter-group">
+                    <input type="text" id="searchInput" class="search-box" placeholder="Search QT No, Customer, Project, Location..." oninput="applyFilters()" />
+                    <select id="companyFilter" class="filter-select" onchange="applyFilters()">
+                        <option value="">All Companies</option>
+                    </select>
+                </div>
+                <span class="count-pill" id="resultCount">0 records</span>
+            </div>
+
+            <div class="table-card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>QT No</th>
+                                <th>Date</th>
+                                <th>Valid Until</th>
+                                <th>Company</th>
+                                <th>Customer</th>
+                                <th>Project</th>
+                                <th class="num">Grand Total (SAR)</th>
+                                <th style="width: 140px">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="qtTableBody">
+                            <tr><td colspan="8" class="empty">Loading Quotations...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-bg" id="delModal" onclick="if (event.target === this) closeDel();">
+            <div class="modal">
+                <h3><i class="fas fa-exclamation-triangle"></i> Delete Quotation</h3>
+                <p id="delMsg"></p>
+                <div class="modal-actions">
+                    <button class="btn" onclick="closeDel()">Cancel</button>
+                    <button class="btn btn-danger" id="confirmDelBtn" onclick="confirmDelete()">Delete</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script>
+            let allQTs = [];
+            let targetDel = null;
+
+            const $ = (id) => document.getElementById(id);
+            const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const money = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const fmtDate = (v) => {
+                if (!v) return '—';
+                const d = new Date(v);
+                return isNaN(d) ? String(v).slice(0, 10) : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            };
+
+            function logoutToOffice() {
+                localStorage.removeItem('qt_token');
+                localStorage.removeItem('qt_user');
+                sessionStorage.removeItem('activeQTData');
+                window.location.replace('../index.html');
+            }
+
+            function coClass(q) {
+                const s = `${q.short_code || ''} ${q.company_name_en || ''}`.toLowerCase();
+                if (s.includes('haka')) return 'co-haka';
+                if (s.includes('joda')) return 'co-joda';
+                if (s.includes('masar')) return 'co-masar';
+                if (s.includes('we1')) return 'co-we1';
+                return '';
+            }
+
+            function showToast(msg, ok = true) {
+                const t = $('toast');
+                t.textContent = msg;
+                t.style.borderColor = ok ? '#10b981' : '#ef4444';
+                t.style.display = 'block';
+                clearTimeout(window.__tt);
+                window.__tt = setTimeout(() => (t.style.display = 'none'), 2600);
+            }
+
+            function updateKPIs(list) {
+                const now = new Date();
+                const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                const totalVal = list.reduce((sum, q) => sum + (Number(q.grand_total) || 0), 0);
+                const monthCount = list.filter((q) => String(q.qt_date || '').startsWith(ym)).length;
+                const companiesSet = new Set(list.map((q) => q.company_id).filter(Boolean));
+
+                $('kpiCount').textContent = list.length;
+                $('kpiValue').textContent = money(totalVal);
+                $('kpiMonth').textContent = monthCount;
+                $('kpiCompanies').textContent = companiesSet.size;
+            }
+
+            function populateCompanyFilter() {
+                const map = new Map();
+                allQTs.forEach((q) => {
+                    if (q.company_id && !map.has(String(q.company_id))) {
+                        map.set(String(q.company_id), q.short_code || q.company_name_en || `Company #${q.company_id}`);
+                    }
+                });
+                const sel = $('companyFilter');
+                const cur = sel.value;
+                sel.innerHTML =
+                    '<option value="">All Companies</option>' +
+                    [...map.entries()].map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join('');
+                sel.value = cur;
+            }
+
+            async function loadQTs() {
+                const tbody = $('qtTableBody');
+                try {
+                    const d = await (await fetch('/quotation/api/list')).json();
+                    if (d.success && Array.isArray(d.quotations)) {
+                        allQTs = d.quotations;
+                        populateCompanyFilter();
+                        applyFilters();
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="8" class="empty">No Quotations found.</td></tr>';
+                        updateKPIs([]);
+                    }
+                } catch (e) {
+                    console.error(e);
+                    tbody.innerHTML = '<tr><td colspan="8" class="empty">Failed to load Quotations.</td></tr>';
+                }
+            }
+
+            function applyFilters() {
+                const q = $('searchInput').value.trim().toLowerCase();
+                const co = $('companyFilter').value;
+                const filtered = allQTs.filter((x) => {
+                    if (co && String(x.company_id) !== co) return false;
+                    if (!q) return true;
+                    return [x.qt_no, x.company_name_en, x.short_code, x.customer_name, x.project_name, x.project_location]
+                        .some((v) => String(v || '').toLowerCase().includes(q));
+                });
+                updateKPIs(filtered);
+                $('resultCount').textContent = `${filtered.length} record${filtered.length === 1 ? '' : 's'}`;
+                renderTable(filtered);
+            }
+
+            function renderTable(list) {
+                const tbody = $('qtTableBody');
+                if (!list.length) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="empty">No matching Quotations found.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = list.map((q) => `
+                    <tr>
+                        <td class="qt-no">${esc(q.qt_no)}</td>
+                        <td>${fmtDate(q.qt_date)}</td>
+                        <td>${fmtDate(q.valid_until)}</td>
+                        <td><span class="badge-co ${coClass(q)}">${esc(q.short_code || q.company_name_en || '—')}</span></td>
+                        <td>${esc(q.customer_name || '—')}</td>
+                        <td>${esc(q.project_name || '—')}</td>
+                        <td class="num">${money(q.grand_total)}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="btn btn-sm" onclick="openQT(${q.id})"><i class="fas fa-edit"></i> Open</button>
+                                <button class="btn btn-danger btn-sm" onclick="askDelete(${q.id}, '${esc(q.qt_no)}')"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            async function openQT(id) {
+                try {
+                    const d = await (await fetch(`/quotation/api/${id}`)).json();
+                    if (d.success && d.quotation) {
+                        sessionStorage.setItem('activeQTData', JSON.stringify(d.quotation));
+                        window.location.href = 'index.html';
+                    } else {
+                        showToast('Failed to open Quotation', false);
+                    }
+                } catch (e) {
+                    showToast('Server error', false);
+                }
+            }
+
+            function askDelete(id, qtNo) {
+                targetDel = { id, qtNo };
+                $('delMsg').textContent = `Delete "${qtNo}" permanently?`;
+                $('delModal').style.display = 'flex';
+            }
+
+            function closeDel() {
+                targetDel = null;
+                $('delModal').style.display = 'none';
+            }
+
+            async function confirmDelete() {
+                if (!targetDel) return;
+                const btn = $('confirmDelBtn');
+                btn.disabled = true;
+                try {
+                    const d = await (await fetch(`/quotation/api/${targetDel.id}`, { method: 'DELETE' })).json();
+                    if (d.success) {
+                        allQTs = allQTs.filter((x) => String(x.id) !== String(targetDel.id));
+                        populateCompanyFilter();
+                        applyFilters();
+                        showToast(`Deleted ${targetDel.qtNo}`);
+                        closeDel();
+                    } else {
+                        showToast(d.message || 'Delete failed', false);
+                    }
+                } catch (e) {
+                    showToast('Server error', false);
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            loadQTs();
+        </script>
+    </body>
+</html>
