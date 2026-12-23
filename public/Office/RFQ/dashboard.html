@@ -498,7 +498,7 @@
                 updateDashThemeIcon();
 
                 try {
-                    const res = await fetch('/quotation/api/dashboard-qts');
+                    const res = await fetch('/rfq/api/dashboard-qts');
                     const data = await res.json();
                     if (data.success && data.quotations) {
                         allQuotations = data.quotations;
@@ -562,7 +562,7 @@
             }
 
             async function openQT(id, autoEdit = false) {
-                const res = await fetch(`/quotation/api/qt/${id}`);
+                const res = await fetch(`/rfq/api/qt/${id}`);
                 const data = await res.json();
                 if (data.success && data.qt) {
                     sessionStorage.setItem('activeQTData', JSON.stringify(data.qt));
@@ -594,7 +594,7 @@
             async function downloadDirectQT(id) {
                 showDashToast('Fetching Quotation details...', true);
                 try {
-                    const res = await fetch(`/quotation/api/qt/${id}`);
+                    const res = await fetch(`/rfq/api/qt/${id}`);
                     const data = await res.json();
 
                     if (!data.success || !data.qt) {
@@ -696,7 +696,7 @@
                 errEl.innerText = '';
                 btn.disabled = true;
                 try {
-                    const res = await fetch(`/quotation/api/qt/${delQt.id}`, {
+                    const res = await fetch(`/rfq/api/qt/${delQt.id}`, {
                         method: 'DELETE',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ delete_key: key }),

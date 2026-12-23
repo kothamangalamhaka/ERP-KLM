@@ -1714,7 +1714,7 @@
             }
             async function loadCustomers() {
                 try {
-                    const d = await (await fetch('/quotation/api/customers')).json();
+                    const d = await (await fetch('/rfq/api/customers')).json();
                     if (d.success) {
                         savedCustomers = d.customers || [];
                         $('cusList').innerHTML = savedCustomers
@@ -1727,7 +1727,7 @@
             }
             async function loadEquipments() {
                 try {
-                    const d = await (await fetch('/quotation/api/equipments')).json();
+                    const d = await (await fetch('/rfq/api/equipments')).json();
                     if (d.success) {
                         savedEquipments = d.equipments || [];
                         $('eqList').innerHTML = savedEquipments
@@ -1808,7 +1808,7 @@
             }
             async function fetchNextQtNo(id) {
                 try {
-                    const d = await (await fetch(`/quotation/api/next-qt-no?company_id=${id || ''}`)).json();
+                    const d = await (await fetch(`/rfq/api/next-qt-no?company_id=${id || ''}`)).json();
                     if (d.success) $('dispQtNo').innerText = d.qt_no;
                 } catch (e) {
                     console.error(e);
@@ -1818,7 +1818,7 @@
             /* ---------- content ---------- */
             async function getTemplate(id) {
                 try {
-                    const d = await (await fetch(`/quotation/api/template/${id}`)).json();
+                    const d = await (await fetch(`/rfq/api/template/${id}`)).json();
                     return d.success && d.template && d.template.f ? d.template : null;
                 } catch (e) {
                     return null;
@@ -1864,7 +1864,7 @@
                 });
                 try {
                     const r = await (
-                        await fetch('/quotation/api/save-template', {
+                        await fetch('/rfq/api/save-template', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ company_id: c.id, template: t }),
@@ -2031,7 +2031,7 @@
                         name !== 'Company Name' &&
                         !savedCustomers.some((c) => (c.customer_name_en || '').toLowerCase() === name.toLowerCase())
                     ) {
-                        await post('/quotation/api/save-customer', {
+                        await post('/rfq/api/save-customer', {
                             customer_name_en: name,
                             contact_person: contact,
                         });
@@ -2042,7 +2042,7 @@
                         if (!n || /mobiliz/i.test(n)) continue;
                         if (savedEquipments.some((e) => (e.equipment_name_en || '').toLowerCase() === n.toLowerCase()))
                             continue;
-                        await post('/quotation/api/save-equipment', {
+                        await post('/rfq/api/save-equipment', {
                             equipment_name_en: n,
                             default_rent: num(it.price),
                         });
@@ -2116,7 +2116,7 @@
                 };
                 try {
                     const d = await (
-                        await fetch('/quotation/api/save-qt-record', {
+                        await fetch('/rfq/api/save-qt-record', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(payload),

@@ -5,7 +5,7 @@ const pool = require('../../config/db');
 // ================= 1. IMPORTANT NOTES =================
 router.get('/api/notes', async (req, res) => {
     try {
-        const result = await pool.query('SELECT * FROM qt_global_notes WHERE id = 1');
+        const result = await pool.query('SELECT * FROM rfq_global_notes WHERE id = 1');
         if (result.rows.length > 0) {
             res.json({ success: true, notes: result.rows[0] });
         } else {
@@ -20,7 +20,7 @@ router.post('/api/save-notes', async (req, res) => {
     try {
         const { notes_ar, notes_en } = req.body;
         await pool.query(
-            `INSERT INTO qt_global_notes (id, notes_ar, notes_en, updated_at)
+            `INSERT INTO rfq_global_notes (id, notes_ar, notes_en, updated_at)
        VALUES (1, $1, $2, CURRENT_TIMESTAMP)
        ON CONFLICT (id) DO UPDATE
        SET notes_ar = EXCLUDED.notes_ar, notes_en = EXCLUDED.notes_en, updated_at = CURRENT_TIMESTAMP`,
@@ -38,7 +38,7 @@ router.post('/api/save-notes', async (req, res) => {
 // ================= 2. CUSTOMERS DIRECTORY API =================
 router.get('/api/customers', async (req, res) => {
     try {
-        const result = await pool.query('SELECT * FROM qt_customers WHERE is_deleted = FALSE ORDER BY id DESC');
+        const result = await pool.query('SELECT * FROM rfq_customers WHERE is_deleted = FALSE ORDER BY id DESC');
         res.json({ success: true, customers: result.rows });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
@@ -59,7 +59,7 @@ router.post('/api/save-customer', async (req, res) => {
 
         if (id) {
             await pool.query(
-                `UPDATE qt_customers
+                `UPDATE rfq_customers
          SET customer_name_en=$1, customer_name_ar=$2, nickname=$3, cr_number=$4, vat_number=$5,
              contact_person=$6, phone=$7, updated_at=CURRENT_TIMESTAMP
          WHERE id=$8`,
@@ -75,11 +75,11 @@ router.post('/api/save-customer', async (req, res) => {
                 ],
             );
         } else {
-            const countRes = await pool.query('SELECT COUNT(*) as total FROM qt_customers');
+            const countRes = await pool.query('SELECT COUNT(*) as total FROM rfq_customers');
             const nextSeq = parseInt(countRes.rows[0].total || 0, 10) + 1;
             const cCode = `CUS-${String(nextSeq).padStart(4, '0')}`;
             await pool.query(
-                `INSERT INTO qt_customers
+                `INSERT INTO rfq_customers
          (customer_code, customer_name_en, customer_name_ar, nickname, cr_number, vat_number, contact_person, phone)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
                 [
@@ -103,7 +103,7 @@ router.post('/api/save-customer', async (req, res) => {
 router.post('/api/delete-customer', async (req, res) => {
     try {
         const { id } = req.body;
-        await pool.query('UPDATE qt_customers SET is_deleted=TRUE WHERE id=$1', [id]);
+        await pool.query('UPDATE rfq_customers SET is_deleted=TRUE WHERE id=$1', [id]);
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
@@ -175,7 +175,7 @@ router.get('/api/next-qt-no', async (req, res) => {
         const prefix = `${shortCode}-QT-${currentYear}`;
 
         const maxRes = await pool.query(
-            `SELECT qt_no FROM generated_quotations
+            `SELECT qt_no FROM generated_rfqs
        WHERE qt_no LIKE $1
        ORDER BY id DESC LIMIT 1`,
             [`${prefix}-%`],
@@ -243,7 +243,7 @@ router.post('/api/save-qt-record', async (req, res) => {
         // Update existing quotation strictly by id (never overwrite another record)
         if (id) {
             const upd = await client.query(
-                `UPDATE generated_quotations SET
+                `UPDATE generated_rfqs SET
                     company_id = $1,
                     company_name = $2,
                     customer_name = $3,
@@ -289,7 +289,7 @@ router.post('/api/save-qt-record', async (req, res) => {
 
         const maxRes = await client.query(
             `SELECT MAX(CAST(SUBSTRING(qt_no FROM '[0-9]+$') AS INTEGER)) AS max_seq
-             FROM generated_quotations
+             FROM generated_rfqs
              WHERE qt_no LIKE $1`,
             [`${prefix}-%`],
         );
@@ -301,7 +301,7 @@ router.post('/api/save-qt-record', async (req, res) => {
         const generatedQtNo = `${prefix}-${String(nextSeq).padStart(4, '0')}`;
 
         const ins = await client.query(
-            `INSERT INTO generated_quotations (
+            `INSERT INTO generated_rfqs (
                 qt_no, company_id, company_name, customer_name, customer_details, qt_date,
                 valid_until, attention_to, project_location, subject, subtotal, vat_amount,
                 grand_total, has_seal, line_items, notes_ar, notes_en, updated_at
@@ -327,7 +327,7 @@ router.get('/api/dashboard-qts', async (req, res) => {
         const result = await pool.query(
             `SELECT id, qt_no, company_name, customer_name, TO_CHAR(qt_date, 'YYYY-MM-DD') as qt_date,
               project_location, grand_total, created_at
-       FROM generated_quotations
+       FROM generated_rfqs
        ORDER BY id DESC`,
         );
         res.json({ success: true, quotations: result.rows });
@@ -339,14 +339,14 @@ router.get('/api/dashboard-qts', async (req, res) => {
 router.get('/api/qt/:id', async (req, res) => {
     try {
         const { id } = req.params;
-        const result = await pool.query('SELECT * FROM generated_quotations WHERE id = $1', [id]);
+        const result = await pool.query('SELECT * FROM generated_rfqs WHERE id = $1', [id]);
         if (result.rows.length === 0) {
             return res.status(404).json({ success: false, message: 'Quotation not found' });
         }
         const qt = result.rows[0];
         let annexureHtml = '';
         if (qt.company_id) {
-            const annRes = await pool.query('SELECT content_html FROM qt_company_annexures WHERE company_id = $1', [
+            const annRes = await pool.query('SELECT content_html FROM rfq_company_annexures WHERE company_id = $1', [
                 qt.company_id,
             ]);
             if (annRes.rows.length > 0) {
@@ -370,7 +370,7 @@ router.delete('/api/qt/:id', async (req, res) => {
             return res.status(403).json({ success: false, message: 'Invalid delete key' });
         }
         const { id } = req.params;
-        const result = await pool.query('DELETE FROM generated_quotations WHERE id = $1 RETURNING id, qt_no', [id]);
+        const result = await pool.query('DELETE FROM generated_rfqs WHERE id = $1 RETURNING id, qt_no', [id]);
         if (result.rows.length === 0) {
             return res.status(404).json({ success: false, message: 'Quotation not found' });
         }
@@ -383,7 +383,7 @@ router.delete('/api/qt/:id', async (req, res) => {
 router.get('/api/annexure/:company_id', async (req, res) => {
     try {
         const { company_id } = req.params;
-        const result = await pool.query('SELECT * FROM qt_company_annexures WHERE company_id = $1', [company_id]);
+        const result = await pool.query('SELECT * FROM rfq_company_annexures WHERE company_id = $1', [company_id]);
         res.json({
             success: true,
             annexure: result.rows[0] || { content_html: '' },
@@ -396,7 +396,7 @@ router.get('/api/annexure/:company_id', async (req, res) => {
 // ================= 5. COMPANY TEMPLATES =================
 router.get('/api/template/:company_id', async (req, res) => {
     try {
-        const result = await pool.query('SELECT template FROM qt_company_templates WHERE company_id = $1', [
+        const result = await pool.query('SELECT template FROM rfq_company_templates WHERE company_id = $1', [
             req.params.company_id,
         ]);
         res.json({
@@ -418,7 +418,7 @@ router.post('/api/save-template', async (req, res) => {
             });
         }
         await pool.query(
-            `INSERT INTO qt_company_templates (company_id, template, updated_at)
+            `INSERT INTO rfq_company_templates (company_id, template, updated_at)
        VALUES ($1, $2, CURRENT_TIMESTAMP)
        ON CONFLICT (company_id) DO UPDATE
        SET template = EXCLUDED.template, updated_at = CURRENT_TIMESTAMP`,

@@ -26,13 +26,13 @@
         return 'index.html';
     }
 
-    // Auto-attach JWT Bearer token to quotation & e-invoice API calls
+    // Auto-attach JWT Bearer token to RFQ & e-invoice API calls
     if (window.fetch && !window.__qtFetchPatched) {
         window.__qtFetchPatched = true;
         const origFetch = window.fetch.bind(window);
         window.fetch = function (input, init) {
             const url = typeof input === 'string' ? input : (input && input.url) || '';
-            if (/^\/(quotation|e-invoice)\//.test(url)) {
+            if (/^\/(rfq|e-invoice)\//.test(url)) {
                 const token = localStorage.getItem('qt_token');
                 init = Object.assign({}, init);
                 const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
@@ -42,7 +42,7 @@
                 init.headers = headers;
             }
             return origFetch(input, init).then((res) => {
-                if (res.status === 401 && /^\/(quotation|e-invoice)\//.test(url)) {
+                if (res.status === 401 && /^\/(rfq|e-invoice)\//.test(url)) {
                     localStorage.removeItem('qt_token');
                     window.location.replace('login.html');
                 }
