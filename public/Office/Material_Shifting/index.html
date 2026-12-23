@@ -547,15 +547,159 @@
                     grid-template-columns: repeat(2, minmax(0, 1fr));
                 }
             }
+            /* Classic Trading Login */
+            #authOverlay {
+                --cl-paper: #fbf8f0;
+                --cl-ink: #14233b;
+                --cl-muted: #6b6a62;
+                --cl-brass: #a8843f;
+                --cl-line: #d8cfba;
+                --cl-field: #ffffff;
+                --cl-button: #14233b;
+                overflow-y: auto;
+                background:
+                    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 48px),
+                    radial-gradient(ellipse at center, #22395c, #0a1424 80%);
+            }
+
+            [data-theme='dark'] #authOverlay {
+                --cl-paper: #141f33;
+                --cl-ink: #f1ebdc;
+                --cl-muted: #a7a596;
+                --cl-brass: #cfae6a;
+                --cl-line: #3a4761;
+                --cl-field: #0e1728;
+                --cl-button: #8a6a2c;
+            }
+
+            #authOverlay .auth-glass-card {
+                margin: auto;
+                max-width: 400px;
+                padding: 28px 30px 32px;
+                overflow: hidden;
+                border-radius: 6px;
+                background: var(--cl-paper);
+                border: 1px solid var(--cl-brass);
+                color: var(--cl-ink);
+                box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+            }
+
+            .cl-head {
+                position: relative;
+                margin: -28px -30px 22px;
+                padding: 26px 20px 20px;
+                text-align: center;
+                background: #14233b;
+                border-bottom: 5px double #cfae6a;
+                color: #fbf8f0;
+            }
+
+            .cl-seal {
+                width: 54px;
+                height: 54px;
+                margin: 0 auto 12px;
+                border: 3px double #cfae6a;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #cfae6a;
+                font-size: 20px;
+            }
+
+            .cl-head h5 {
+                margin: 0;
+                font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+                font-size: 23px;
+                font-weight: 400;
+            }
+
+            .cl-head p {
+                margin: 4px 0 0;
+                font-size: 12.5px;
+                color: #cfc8b4;
+            }
+
+            #authOverlay .cl-head .theme-toggle-btn {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                background: transparent;
+                border-color: rgba(207, 174, 106, 0.5);
+                border-radius: 4px;
+                color: #cfae6a;
+            }
+
+            #authOverlay .auth-tabs {
+                gap: 0;
+                padding: 0;
+                margin-bottom: 18px;
+                background: none;
+                border: 0;
+                border-bottom: 1px solid var(--cl-line);
+                border-radius: 0;
+            }
+
+            #authOverlay .auth-tab-btn {
+                padding: 8px;
+                border-radius: 0;
+                background: none;
+                color: var(--cl-muted);
+                border-bottom: 2px solid transparent;
+            }
+
+            #authOverlay .auth-tab-btn.active {
+                color: var(--cl-ink);
+                border-bottom-color: var(--cl-brass);
+            }
+
+            #authOverlay .form-label {
+                color: var(--cl-muted);
+            }
+
+            #authOverlay .form-control {
+                height: 42px;
+                border-radius: 3px;
+                border: 1px solid var(--cl-line);
+                background: var(--cl-field);
+                color: var(--cl-ink);
+            }
+
+            #authOverlay .form-control:focus {
+                background: var(--cl-field);
+                color: var(--cl-ink);
+                border-color: var(--cl-brass);
+                box-shadow: 0 0 0 3px rgba(168, 132, 63, 0.22);
+            }
+
+            #authOverlay form .btn {
+                margin-top: 4px;
+                border-radius: 3px;
+                border: 1px solid var(--cl-brass);
+                background: var(--cl-button);
+                color: #fbf8f0;
+                font-size: 14px;
+            }
+
+            #authOverlay form .btn:hover {
+                filter: brightness(1.2);
+            }
+
+            #authOverlay button:focus-visible {
+                outline: 2px solid var(--cl-brass);
+                outline-offset: 2px;
+            }
         </style>
     </head>
     <body>
         <div id="authOverlay" class="auth-overlay">
             <div class="auth-glass-card">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="m-0 fw-bold">
-                        <i class="fa-solid fa-truck-moving me-2 text-primary"></i>Material Shifting
-                    </h5>
+                <div class="cl-head">
+                    <div class="cl-seal"><i class="fa-solid fa-truck-moving"></i></div>
+                    <h5>We1 Track - Trading</h5>
+                    <p>Materials Trading</p>
                     <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
                         <span class="theme-icon-sync">🌙</span>
                     </button>

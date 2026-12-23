@@ -980,6 +980,170 @@
             .auth-glass-submit:hover {
                 opacity: 0.94;
             }
+            /* Luxury Login */
+            #dirAuthOverlay {
+                --lx-card: linear-gradient(170deg, #fffdf7, #f3ecda);
+                --lx-text: #0d2b25;
+                --lx-muted: #6f7568;
+                --lx-gold: #8a6a24;
+                --lx-line: rgba(154, 119, 45, 0.4);
+                --lx-field: rgba(255, 255, 255, 0.75);
+                overflow-y: auto;
+                background: radial-gradient(ellipse at 50% 35%, rgba(19, 78, 66, 0.82), rgba(3, 16, 14, 0.96) 75%);
+            }
+
+            body.dark-mode #dirAuthOverlay {
+                --lx-card: linear-gradient(170deg, #10392f, #061a16);
+                --lx-text: #f6f1e4;
+                --lx-muted: #a9b8ae;
+                --lx-gold: #dcbc76;
+                --lx-line: rgba(220, 188, 118, 0.36);
+                --lx-field: rgba(0, 0, 0, 0.25);
+            }
+
+            #dirAuthOverlay .auth-glass-card {
+                position: relative;
+                margin: auto;
+                max-width: 400px;
+                padding: 40px 34px 34px;
+                border-radius: 200px 200px 18px 18px;
+                background: var(--lx-card);
+                border: 1px solid var(--lx-gold);
+                box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55);
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+                color: var(--lx-text);
+            }
+
+            #dirAuthOverlay.open .auth-glass-card {
+                animation: lxReveal 0.5s ease;
+            }
+
+            @keyframes lxReveal {
+                from {
+                    opacity: 0;
+                }
+            }
+
+            #dirAuthOverlay .auth-glass-card::before {
+                content: '';
+                position: absolute;
+                inset: 8px;
+                border: 1px solid var(--lx-line);
+                border-radius: 192px 192px 12px 12px;
+                pointer-events: none;
+            }
+
+            #dirAuthOverlay .auth-glass-card > * {
+                position: relative;
+            }
+
+            .lx-head {
+                text-align: center;
+                margin-bottom: 20px;
+            }
+
+            .lx-crest {
+                width: 58px;
+                height: 58px;
+                margin: 0 auto 14px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: linear-gradient(145deg, #f3dfa8, #b48a3c);
+                color: #13241c;
+                box-shadow:
+                    0 0 0 4px transparent,
+                    0 0 0 5px var(--lx-line);
+            }
+
+            .lx-crest .material-icons {
+                font-size: 28px;
+            }
+
+            .lx-head h2 {
+                margin: 0;
+                font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+                font-size: 24px;
+                font-weight: 400;
+                letter-spacing: 0.3px;
+            }
+
+            .lx-head p {
+                margin: 6px 0 0;
+                font-size: 12.5px;
+                color: var(--lx-muted);
+            }
+
+            #dirAuthOverlay #btnAuthThemeToggle {
+                position: fixed;
+                top: 18px;
+                right: 18px;
+                border-radius: 50%;
+                background: rgba(0, 0, 0, 0.3);
+                border-color: rgba(220, 188, 118, 0.5);
+                color: #f3dfa8;
+            }
+
+            #dirAuthOverlay .auth-glass-tabs {
+                gap: 0;
+                padding: 0;
+                margin-bottom: 20px;
+                border-radius: 0;
+                background: none;
+                border-bottom: 1px solid var(--lx-line);
+            }
+
+            #dirAuthOverlay .auth-glass-tab {
+                height: 36px;
+                border-radius: 0;
+                background: none;
+                color: var(--lx-muted);
+                box-shadow: none;
+            }
+
+            #dirAuthOverlay .auth-glass-tab.active {
+                color: var(--lx-gold);
+                box-shadow: inset 0 -2px 0 var(--lx-gold);
+            }
+
+            #dirAuthOverlay .auth-glass-input {
+                height: 44px;
+                padding: 0 14px;
+                border-radius: 8px;
+                border: 1px solid var(--lx-line);
+                background: var(--lx-field);
+                color: var(--lx-text);
+            }
+
+            #dirAuthOverlay .auth-glass-input::placeholder {
+                color: var(--lx-muted);
+            }
+
+            #dirAuthOverlay .auth-glass-input:focus {
+                border-color: var(--lx-gold);
+                box-shadow: 0 0 0 3px var(--lx-line);
+            }
+
+            #dirAuthOverlay .auth-glass-submit {
+                height: 44px;
+                margin-top: 8px;
+                border-radius: 8px;
+                background: linear-gradient(135deg, #f3dfa8, #c9a45c 55%, #a87f34);
+                color: #13241c;
+                letter-spacing: 0.5px;
+                box-shadow: 0 10px 24px rgba(168, 127, 52, 0.35);
+            }
+
+            #dirAuthOverlay .auth-glass-submit:hover {
+                filter: brightness(1.07);
+            }
+
+            #dirAuthOverlay button:focus-visible {
+                outline: 2px solid var(--lx-gold);
+                outline-offset: 2px;
+            }
         </style>
     </head>
     <body>
@@ -1361,8 +1525,10 @@
         <!-- Glassmorphism Login & Signup Overlay -->
         <div class="auth-glass-overlay" id="dirAuthOverlay">
             <div class="auth-glass-card">
-                <div class="auth-glass-head">
-                    <h2>🔐 Customer Directory</h2>
+                <div class="lx-head">
+                    <div class="lx-crest"><span class="material-icons">lock</span></div>
+                    <h2>Customer Directory</h2>
+                    <p>Haka ERP</p>
                     <button
                         class="icon-btn"
                         type="button"
@@ -1697,7 +1863,8 @@
             }
 
             let liveEventSource = null;
-            const custDocsBus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cust_docs_sse_bus') : null;
+            const custDocsBus =
+                typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cust_docs_sse_bus') : null;
             let isCustDocsLeader = !(typeof navigator !== 'undefined' && navigator.locks);
 
             async function handleCustDocsPayload(payload) {
