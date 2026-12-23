@@ -1,0 +1,3700 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>John's Intelligence Analysis Report</title>
+        <style>
+            @font-face {
+                font-family: 'Inter';
+                src: url('/webfonts/Inter-Regular.woff2') format('woff2');
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+            }
+            @font-face {
+                font-family: 'Inter';
+                src: url('/webfonts/Inter-Medium.woff2') format('woff2');
+                font-weight: 500;
+                font-style: normal;
+                font-display: swap;
+            }
+            @font-face {
+                font-family: 'Inter';
+                src: url('/webfonts/Inter-SemiBold.woff2') format('woff2');
+                font-weight: 600;
+                font-style: normal;
+                font-display: swap;
+            }
+            @font-face {
+                font-family: 'Inter';
+                src: url('/webfonts/Inter-Bold.woff2') format('woff2');
+                font-weight: 700;
+                font-style: normal;
+                font-display: swap;
+            }
+            :root {
+                --primary: #0ea5e9;
+                --secondary: #0f172a;
+                --bg-color: #f8fafc;
+                --card-bg: #ffffff;
+                --input-bg: #ffffff;
+                --border-color: #cbd5e1;
+                --text-main: #0f172a;
+                --text-muted: #64748b;
+                --row-hover: #f1f5f9;
+                --calc-bg: #f0fdfa;
+                --calc-text: #0f766e;
+            }
+
+            [data-theme='dark'] {
+                --bg-color: #0b1120;
+                --card-bg: #0f172a;
+                --input-bg: #1e293b;
+                --border-color: #334155;
+                --text-main: #f1f5f9;
+                --text-muted: #94a3b8;
+                --row-hover: #1e293b;
+                --calc-bg: #132a2e;
+                --calc-text: #5eead4;
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                background-color: var(--bg-color);
+                margin: 0;
+                padding: 0;
+                font-size: 11px;
+                color: var(--text-main);
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                overflow: hidden;
+            }
+            .top-ribbon {
+                background: var(--card-bg);
+                border-bottom: 1px solid var(--border-color);
+                padding: 10px 18px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            }
+            .ribbon-group {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            label {
+                font-weight: 600;
+                font-size: 11px;
+                color: var(--text-muted);
+                text-transform: uppercase;
+            }
+            select,
+            input {
+                padding: 6px 8px;
+                border: 1px solid var(--border-color);
+                border-radius: 4px;
+                font-size: 12px;
+                background: var(--input-bg);
+                color: var(--text-main);
+                outline: none;
+            }
+            .btn {
+                padding: 6px 14px;
+                border-radius: 4px;
+                font-weight: 600;
+                cursor: pointer;
+                border: none;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+            }
+            .btn-theme-toggle {
+                background: var(--input-bg);
+                color: var(--text-main);
+                border: 1px solid var(--border-color);
+            }
+            .btn-primary {
+                background: var(--primary);
+                color: #fff;
+            }
+            .btn-success {
+                background: #16a34a;
+                color: #fff;
+                margin-left: auto;
+            }
+            .table-wrapper {
+                flex: 1;
+                overflow: auto;
+                position: relative;
+                background: var(--card-bg);
+            }
+            tbody tr:hover {
+                background-color: var(--row-hover);
+            }
+            table.net-supplier-table tbody td {
+                padding: 9px 10px;
+                font-size: 11.5px;
+            }
+            table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                table-layout: auto;
+                min-width: 1650px;
+            }
+            th,
+            td {
+                border-right: 1px solid var(--border-color);
+                border-bottom: 1px solid var(--border-color);
+                padding: 4px 6px;
+                text-align: center;
+                white-space: nowrap;
+                font-size: 10.5px;
+            }
+            tbody td {
+                padding: 8px 6px;
+                font-size: 11px;
+            }
+            thead tr:first-child th {
+                position: sticky;
+                top: 0;
+                z-index: 12;
+                background: #1e293b;
+                color: #fff;
+                font-size: 11px;
+                height: 30px;
+                box-sizing: border-box;
+                border-top: 1px solid var(--border-color);
+            }
+            thead tr:nth-child(2) th {
+                position: sticky;
+                top: 30px;
+                z-index: 11;
+                background: #334155;
+                color: #fff;
+                font-size: 11px;
+                height: 30px;
+                box-sizing: border-box;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+            }
+            th:first-child,
+            td:first-child {
+                border-left: 1px solid var(--border-color);
+            }
+            .col-owner-name,
+            .col-driver-name {
+                max-width: 250px;
+                min-width: 130px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .th-calc {
+                background: #0f766e !important;
+            }
+            .col-calc {
+                background: var(--calc-bg);
+                font-weight: 600;
+                color: var(--calc-text);
+            }
+            .bottom-tabs-bar {
+                background: #0f172a;
+                padding: 4px 10px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                overflow-x: auto;
+                border-top: 1px solid #334155;
+            }
+            .tab-btn {
+                background: #1e293b;
+                color: #94a3b8;
+                border: 1px solid #334155;
+                padding: 6px 14px;
+                border-radius: 4px 4px 0 0;
+                cursor: pointer;
+                font-weight: 600;
+                font-size: 11px;
+                white-space: nowrap;
+            }
+            .tab-btn.active {
+                background: var(--card-bg);
+                color: var(--text-main);
+                border-bottom-color: var(--card-bg);
+            }
+
+            /* Dark Mode Adjustments for Modals, Filter Dropdown & Inline Colored Cells */
+            [data-theme='dark'] .export-modal-card,
+            [data-theme='dark'] .excel-filter-menu {
+                background: #1e293b;
+                color: #f1f5f9;
+                border-color: #334155;
+            }
+            [data-theme='dark'] .export-modal-card h3,
+            [data-theme='dark'] .filter-item label {
+                color: #f1f5f9;
+            }
+            [data-theme='dark'] .excel-filter-header,
+            [data-theme='dark'] .excel-filter-search,
+            [data-theme='dark'] .excel-filter-actions {
+                background: #0f172a;
+                border-color: #334155;
+            }
+            [data-theme='dark'] .excel-filter-header button {
+                background: #1e293b;
+                color: #f1f5f9;
+                border-color: #475569;
+            }
+            [data-theme='dark'] .filter-item {
+                background: transparent !important;
+                border-color: #334155 !important;
+                color: #f1f5f9 !important;
+            }
+            [data-theme='dark'] .filter-item:hover {
+                background: #334155 !important;
+            }
+            [data-theme='dark'] #backupListTableBody div[style*='color:#0f172a'] {
+                color: #f1f5f9 !important;
+            }
+            [data-theme='dark'] #netSupplierModeToggle {
+                background: #1e293b !important;
+                border: 1px solid #334155;
+            }
+            [data-theme='dark'] #btnNsDetailed[style*='color: rgb(51, 65, 85)'],
+            [data-theme='dark'] #btnNsCompact[style*='color: rgb(51, 65, 85)'] {
+                color: #cbd5e1 !important;
+            }
+            /* Fix Summary Badges readability in Dark Mode */
+            [data-theme='dark'] #diffSummaryBadges > div {
+                background-color: #1e293b !important;
+                color: #f1f5f9 !important;
+                border-color: #475569 !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div div {
+                color: #cbd5e1 !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div div:last-child,
+            [data-theme='dark'] #diffSummaryBadges > div b {
+                color: #38bdf8 !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#dcfce7'] {
+                background-color: rgba(22, 163, 74, 0.22) !important;
+                border-color: #16a34a !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#dcfce7'] div:last-child {
+                color: #4ade80 !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#fee2e2'],
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#fff1f2'] {
+                background-color: rgba(220, 38, 38, 0.22) !important;
+                border-color: #dc2626 !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#fee2e2'] div:last-child,
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#fff1f2'] div:last-child {
+                color: #f87171 !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#f0fdf4'] div:last-child {
+                color: #34d399 !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#fef2f2'] div:last-child {
+                color: #fca5a5 !important;
+            }
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#fefce8'] div:last-child,
+            [data-theme='dark'] #diffSummaryBadges > div[style*='#fff7ed'] div:last-child {
+                color: #facc15 !important;
+            }
+
+            /* Ribbon Right Actions & Responsive 3-Bar Menu */
+            .ribbon-actions-wrap {
+                margin-left: auto;
+                position: relative;
+                display: flex;
+                align-items: center;
+            }
+            .ribbon-actions-list {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .hamburger-menu-btn {
+                display: none;
+                background: var(--input-bg);
+                color: var(--text-main);
+                border: 1px solid var(--border-color);
+                padding: 6px 11px;
+                border-radius: 5px;
+                font-size: 16px;
+                line-height: 1;
+                cursor: pointer;
+            }
+
+            @media (max-width: 1380px) {
+                .top-ribbon {
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    padding: 8px 12px;
+                }
+                .hamburger-menu-btn {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .ribbon-actions-list {
+                    display: none;
+                    position: absolute;
+                    right: 0;
+                    top: calc(100% + 6px);
+                    flex-direction: column;
+                    align-items: stretch;
+                    background: var(--card-bg);
+                    border: 1px solid var(--border-color);
+                    border-radius: 8px;
+                    padding: 8px;
+                    gap: 6px;
+                    min-width: 175px;
+                    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+                    z-index: 99999;
+                }
+                .ribbon-actions-list.open {
+                    display: flex;
+                }
+                .ribbon-actions-list .btn {
+                    width: 100%;
+                    justify-content: flex-start;
+                    margin-left: 0 !important;
+                }
+            }
+            [data-theme='dark'] td[style*='background-color: #dcfce7'],
+            [data-theme='dark'] td[style*='background-color:#dcfce7'] {
+                background-color: rgba(22, 163, 74, 0.25) !important;
+                color: #86efac !important;
+            }
+            [data-theme='dark'] td[style*='background-color: #fee2e2'],
+            [data-theme='dark'] td[style*='background-color:#fee2e2'] {
+                background-color: rgba(220, 38, 38, 0.25) !important;
+                color: #fca5a5 !important;
+            }
+            [data-theme='dark'] td[style*='background-color: #fef9c3'],
+            [data-theme='dark'] td[style*='background-color:#fef9c3'] {
+                background-color: rgba(202, 138, 4, 0.25) !important;
+                color: #fde047 !important;
+            }
+            [data-theme='dark'] td[style*='background-color: #ffedd5'],
+            [data-theme='dark'] td[style*='background-color:#ffedd5'] {
+                background-color: rgba(234, 88, 12, 0.25) !important;
+                color: #fdba74 !important;
+            }
+            [data-theme='dark'] td[style*='color:#000'],
+            [data-theme='dark'] td[style*='color: #000'] {
+                color: #f1f5f9 !important;
+            }
+            [data-theme='dark'] td[style*='color:#1e40af'],
+            [data-theme='dark'] td[style*='color: #1e40af'] {
+                color: #93c5fd !important;
+            }
+            [data-theme='dark'] td[style*='color:#0f766e'],
+            [data-theme='dark'] td[style*='color: #0f766e'] {
+                color: #5eead4 !important;
+            }
+            [data-theme='dark'] td[style*='color:#059669'],
+            [data-theme='dark'] td[style*='color: #059669'] {
+                color: #6ee7b7 !important;
+            }
+            [data-theme='dark'] td[style*='color:#b91c1c'],
+            [data-theme='dark'] td[style*='color: #b91c1c'],
+            [data-theme='dark'] td[style*='color:#dc2626'],
+            [data-theme='dark'] td[style*='color: #dc2626'] {
+                color: #fca5a5 !important;
+            }
+            .loader {
+                display: none;
+                padding: 6px 12px;
+                color: var(--primary);
+                font-weight: bold;
+            }
+            .equalizer-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.7);
+                backdrop-filter: blur(2px);
+                z-index: 999999;
+                justify-content: center;
+                align-items: center;
+                flex-direction: column;
+                gap: 15px;
+            }
+            .equalizer {
+                display: flex;
+                align-items: flex-end;
+                height: 36px;
+                gap: 5px;
+            }
+            .equalizer-bar {
+                width: 6px;
+                background: var(--primary);
+                border-radius: 3px;
+                animation: eqPulse 1s ease-in-out infinite;
+            }
+            .equalizer-bar:nth-child(1) {
+                height: 12px;
+                animation-delay: 0.1s;
+            }
+            .equalizer-bar:nth-child(2) {
+                height: 28px;
+                animation-delay: 0.3s;
+            }
+            .equalizer-bar:nth-child(3) {
+                height: 36px;
+                animation-delay: 0.2s;
+            }
+            .equalizer-bar:nth-child(4) {
+                height: 18px;
+                animation-delay: 0.4s;
+            }
+            .equalizer-bar:nth-child(5) {
+                height: 30px;
+                animation-delay: 0.15s;
+            }
+            @keyframes eqPulse {
+                0%,
+                100% {
+                    transform: scaleY(0.3);
+                }
+                50% {
+                    transform: scaleY(1);
+                }
+            }
+            .equalizer-text {
+                color: #f8fafc;
+                font-size: 13px;
+                font-weight: 600;
+                letter-spacing: 0.5px;
+            }
+            .export-modal-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.6);
+                z-index: 99999;
+                justify-content: center;
+                align-items: center;
+            }
+            .export-modal-card {
+                background: #ffffff;
+                padding: 20px;
+                border-radius: 8px;
+                width: 360px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            }
+            .luxury-prompt-card {
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 12px;
+                padding: 24px;
+                width: 380px;
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+                color: #ffffff;
+                text-align: left;
+            }
+            .luxury-prompt-card input {
+                width: 100%;
+                background: #0f172a;
+                border: 1px solid #475569;
+                color: #f8fafc;
+                border-radius: 6px;
+                padding: 10px;
+                box-sizing: border-box;
+                font-size: 13px;
+                outline: none;
+                margin-top: 10px;
+            }
+            .luxury-prompt-card input:focus {
+                border-color: var(--primary);
+            }
+            .toast-luxury {
+                display: none;
+                position: fixed;
+                bottom: 30px;
+                right: 30px;
+                background: #0f172a;
+                color: #ffffff;
+                border-left: 4px solid var(--primary);
+                padding: 12px 20px;
+                border-radius: 6px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+                z-index: 1000000;
+                font-size: 13px;
+                font-weight: 500;
+            }
+            .security-modal-overlay {
+                display: flex;
+                position: fixed;
+                inset: 0;
+                background:
+                    radial-gradient(circle at 20% 25%, rgba(14, 165, 233, 0.35), transparent 45%),
+                    radial-gradient(circle at 80% 75%, rgba(99, 102, 241, 0.3), transparent 45%), rgba(15, 23, 42, 0.78);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+                z-index: 1000000;
+                justify-content: center;
+                align-items: center;
+            }
+            .security-card {
+                background: rgba(255, 255, 255, 0.08);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                padding: 32px 30px;
+                border-radius: 16px;
+                width: 340px;
+                text-align: center;
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                box-shadow:
+                    0 25px 50px -12px rgba(0, 0, 0, 0.6),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            }
+            .security-card h3 {
+                margin-top: 0;
+                margin-bottom: 8px;
+                color: #ffffff;
+                font-size: 18px;
+                font-weight: 700;
+                letter-spacing: 0.4px;
+                text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            }
+            .security-card p {
+                font-size: 12px;
+                color: rgba(255, 255, 255, 0.72);
+                margin-bottom: 18px;
+            }
+            .security-card input {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 11px 14px;
+                margin-bottom: 14px;
+                border-radius: 10px;
+                border: 1px solid rgba(255, 255, 255, 0.22);
+                background: rgba(15, 23, 42, 0.45);
+                color: #ffffff;
+                text-align: center;
+                font-size: 15px;
+                letter-spacing: 3px;
+                outline: none;
+                transition: all 0.2s ease;
+            }
+            .security-card input::placeholder {
+                color: rgba(255, 255, 255, 0.45);
+                letter-spacing: 1px;
+                font-size: 12.5px;
+            }
+            .security-card input:focus {
+                border-color: #38bdf8;
+                background: rgba(15, 23, 42, 0.65);
+                box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+            }
+            .security-card .sec-err-box {
+                color: #fca5a5;
+                background: rgba(239, 68, 68, 0.18);
+                border: 1px solid rgba(239, 68, 68, 0.35);
+                padding: 6px 10px;
+                border-radius: 6px;
+                font-size: 11.5px;
+                font-weight: 600;
+                margin-bottom: 12px;
+                display: none;
+            }
+            .security-card button {
+                width: 100%;
+                justify-content: center;
+                background: linear-gradient(135deg, #0ea5e9, #2563eb);
+                color: #ffffff;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                padding: 11px 14px;
+                border-radius: 10px;
+                font-weight: 700;
+                font-size: 13px;
+                letter-spacing: 0.3px;
+                box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+                transition:
+                    transform 0.15s ease,
+                    box-shadow 0.15s ease;
+            }
+            .security-card button:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 10px 24px rgba(14, 165, 233, 0.5);
+            }
+            .filter-icon {
+                display: none;
+                font-size: 9px;
+                color: #94a3b8;
+                margin-left: 3px;
+                pointer-events: none;
+            }
+            .filter-icon.filter-active {
+                display: inline;
+                color: #f59e0b !important;
+            }
+            .excel-filter-menu {
+                display: none;
+                position: fixed;
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+                border-radius: 6px;
+                z-index: 99999;
+                font-size: 11px;
+                width: 230px;
+                color: #0f172a;
+            }
+            .excel-filter-header {
+                padding: 8px;
+                border-bottom: 1px solid #e2e8f0;
+                display: flex;
+                gap: 4px;
+                background: #f8fafc;
+            }
+            .excel-filter-header button {
+                flex: 1;
+                padding: 5px;
+                border: 1px solid #cbd5e1;
+                border-radius: 4px;
+                background: #fff;
+                cursor: pointer;
+                font-weight: 600;
+                font-size: 11px;
+            }
+            .excel-filter-search {
+                padding: 6px 8px;
+                border-bottom: 1px solid #e2e8f0;
+                background: #fff;
+            }
+            .excel-filter-search input {
+                width: 100%;
+                padding: 4px 6px;
+                box-sizing: border-box;
+            }
+            .excel-filter-list {
+                max-height: 200px;
+                overflow-y: auto;
+                padding: 4px 0;
+            }
+            .filter-item {
+                padding: 4px 10px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                cursor: pointer;
+            }
+            .filter-item:hover {
+                background: #f1f5f9;
+            }
+            .filter-item label {
+                cursor: pointer;
+                flex-grow: 1;
+                user-select: none;
+                color: #1e293b;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                font-size: 11px;
+                text-transform: none;
+            }
+            .excel-filter-actions {
+                padding: 8px;
+                border-top: 1px solid #e2e8f0;
+                display: flex;
+                justify-content: space-between;
+                background: #f8fafc;
+                gap: 6px;
+            }
+            .excel-filter-actions button {
+                flex: 1;
+                padding: 5px;
+                border-radius: 4px;
+                font-weight: 600;
+                cursor: pointer;
+                border: none;
+            }
+            .btn-apply-filter {
+                background: #2563eb;
+                color: #fff;
+            }
+            .btn-clear-filter {
+                background: #e2e8f0;
+                color: #475569;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="securityPromptModal" class="security-modal-overlay">
+            <div class="security-card">
+                <div style="font-size: 36px; margin-bottom: 8px">🔒</div>
+                <h3>Security Verification</h3>
+                <p>Enter authorization code to access report:</p>
+                <input
+                    type="password"
+                    id="inputSecurityCode"
+                    placeholder="Security Code"
+                    onkeypress="if (event.key === 'Enter') submitSecurityVerification();"
+                />
+                <div id="securityErrorMsg" class="sec-err-box">Invalid code. Please try again.</div>
+                <button class="btn" onclick="submitSecurityVerification()">Verify & Proceed 🔓</button>
+            </div>
+        </div>
+        <div class="top-ribbon">
+            <div class="ribbon-group">
+                <label>From:</label>
+                <select id="selFromM"></select>
+                <input type="number" id="selFromY" value="2026" style="width: 60px" />
+            </div>
+            <div class="ribbon-group">
+                <label>To:</label>
+                <select id="selToM"></select>
+                <input type="number" id="selToY" value="2026" style="width: 60px" />
+            </div>
+            <button class="btn btn-primary" onclick="loadAllSelectedMonths()">⚡ Fetch</button>
+            <input
+                type="text"
+                id="tableSearch"
+                placeholder="🔍 Search Plate, Site, Owner..."
+                style="width: 170px"
+                onkeyup="applySearchFilter()"
+            />
+            <div
+                id="netSupplierModeToggle"
+                style="
+                    display: none;
+                    gap: 4px;
+                    align-items: center;
+                    background: #e2e8f0;
+                    padding: 3px;
+                    border-radius: 5px;
+                "
+            >
+                <button
+                    id="btnNsCompact"
+                    class="btn"
+                    style="padding: 4px 10px; font-size: 11px; background: #0f172a; color: #fff"
+                    onclick="setNetSupplierViewMode('compact')"
+                >
+                    Compact
+                </button>
+                <button
+                    id="btnNsDetailed"
+                    class="btn"
+                    style="padding: 4px 10px; font-size: 11px; background: transparent; color: #334155"
+                    onclick="setNetSupplierViewMode('detailed')"
+                >
+                    Detailed
+                </button>
+            </div>
+            <div id="diffSummaryBadges" style="display: flex; gap: 6px; align-items: center; margin-left: 4px"></div>
+            <div id="loader" class="loader">Loading Data...</div>
+            <div class="ribbon-actions-wrap" id="ribbonActionsWrap">
+                <button type="button" class="hamburger-menu-btn" onclick="toggleRibbonMenu(event)" title="Menu">
+                    ☰
+                </button>
+                <div class="ribbon-actions-list" id="ribbonActionsList">
+                    <button
+                        class="btn"
+                        style="background: #0d9488; color: #fff"
+                        onclick="
+                            closeRibbonMenu();
+                            createCurrentDataBackup();
+                        "
+                    >
+                        💾 Backup
+                    </button>
+                    <button
+                        class="btn"
+                        style="background: #6366f1; color: #fff"
+                        onclick="
+                            closeRibbonMenu();
+                            openBackupListModal();
+                        "
+                    >
+                        📂 View Backups
+                    </button>
+                    <button
+                        id="themeToggleBtn"
+                        class="btn btn-theme-toggle"
+                        onclick="toggleReportTheme()"
+                        title="Switch Dark / Light Theme"
+                    >
+                        🌙
+                    </button>
+                    <button
+                        class="btn btn-success"
+                        style="margin-left: 0"
+                        onclick="
+                            closeRibbonMenu();
+                            exportToExcelWorkbook();
+                        "
+                    >
+                        📊 Export Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th colspan="10">VEHICLE INFO</th>
+                        <th colspan="2">Logsheet Collected</th>
+                        <th colspan="2">Bill Summary</th>
+                        <th colspan="2">Supplier</th>
+                        <th colspan="2">For Driver</th>
+                        <th colspan="3" class="th-calc">CALCULATIONS</th>
+                        <th colspan="4" style="background: #be123c !important">DIFFERENCE</th>
+                        <th colspan="6" style="background: #059669 !important">SUPPLIER PAYMENTS</th>
+                        <th colspan="8" style="background: #b91c1c !important">INVOICE AMOUNT</th>
+                        <th colspan="1" style="background: #4338ca !important">P&L</th>
+                    </tr>
+                    <tr>
+                        <th style="width: 45px">SN</th>
+                        <th style="width: 140px; cursor: pointer" onclick="openExcelFilterMenu(event, 'site')">
+                            Site <span class="filter-icon" data-key="site">▼</span>
+                        </th>
+                        <th style="width: 70px; cursor: pointer" onclick="openExcelFilterMenu(event, 'rate')">
+                            Rate <span class="filter-icon" data-key="rate">▼</span>
+                        </th>
+                        <th style="width: 50px; cursor: pointer" onclick="openExcelFilterMenu(event, 'vat')">
+                            VAT <span class="filter-icon" data-key="vat">▼</span>
+                        </th>
+                        <th style="width: 140px; cursor: pointer" onclick="openExcelFilterMenu(event, 'owner')">
+                            Owner Name <span class="filter-icon" data-key="owner">▼</span>
+                        </th>
+                        <th style="width: 120px; cursor: pointer" onclick="openExcelFilterMenu(event, 'driver')">
+                            Driver Name <span class="filter-icon" data-key="driver">▼</span>
+                        </th>
+                        <th style="width: 100px; cursor: pointer" onclick="openExcelFilterMenu(event, 'site_co')">
+                            Site Co <span class="filter-icon" data-key="site_co">▼</span>
+                        </th>
+                        <th style="width: 100px; cursor: pointer" onclick="openExcelFilterMenu(event, 'field_co')">
+                            Field Co <span class="filter-icon" data-key="field_co">▼</span>
+                        </th>
+                        <th style="width: 110px; cursor: pointer" onclick="openExcelFilterMenu(event, 'v_type')">
+                            Vehicle Type <span class="filter-icon" data-key="v_type">▼</span>
+                        </th>
+                        <th style="width: 90px; cursor: pointer" onclick="openExcelFilterMenu(event, 'plate')">
+                            Plate No <span class="filter-icon" data-key="plate">▼</span>
+                        </th>
+                        <th
+                            style="width: 70px; min-width: 70px; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'ts_nr')"
+                        >
+                            NR <span class="filter-icon" data-key="ts_nr">▼</span>
+                        </th>
+                        <th
+                            style="width: 70px; min-width: 70px; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'ts_ot')"
+                        >
+                            OT <span class="filter-icon" data-key="ts_ot">▼</span>
+                        </th>
+                        <th
+                            style="width: 70px; min-width: 70px; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'inv_nr')"
+                        >
+                            NR <span class="filter-icon" data-key="inv_nr">▼</span>
+                        </th>
+                        <th
+                            style="width: 70px; min-width: 70px; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'inv_ot')"
+                        >
+                            OT <span class="filter-icon" data-key="inv_ot">▼</span>
+                        </th>
+                        <th
+                            style="width: 70px; min-width: 70px; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'bill_nr')"
+                        >
+                            NR <span class="filter-icon" data-key="bill_nr">▼</span>
+                        </th>
+                        <th
+                            style="width: 70px; min-width: 70px; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'bill_ot')"
+                        >
+                            OT <span class="filter-icon" data-key="bill_ot">▼</span>
+                        </th>
+                        <th
+                            style="width: 70px; min-width: 70px; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'driver_ot')"
+                        >
+                            OT <span class="filter-icon" data-key="driver_ot">▼</span>
+                        </th>
+                        <th
+                            style="width: 70px; min-width: 70px; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'driver_amt')"
+                        >
+                            AMT <span class="filter-icon" data-key="driver_amt">▼</span>
+                        </th>
+                        <th
+                            style="width: 85px; cursor: pointer"
+                            class="th-calc"
+                            onclick="openExcelFilterMenu(event, 'logsheet_cf')"
+                        >
+                            Logsheet CF
+                            <span class="filter-icon" data-key="logsheet_cf">▼</span>
+                        </th>
+                        <th
+                            style="width: 85px; cursor: pointer"
+                            class="th-calc"
+                            onclick="openExcelFilterMenu(event, 'bill_cf')"
+                        >
+                            Bill Summary CF
+                            <span class="filter-icon" data-key="bill_cf">▼</span>
+                        </th>
+                        <th
+                            style="width: 85px; cursor: pointer"
+                            class="th-calc"
+                            onclick="openExcelFilterMenu(event, 'supplier_cf')"
+                        >
+                            Supplier CF
+                            <span class="filter-icon" data-key="supplier_cf">▼</span>
+                        </th>
+                        <th
+                            style="width: 145px; min-width: 145px; background: #9f1239; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'diff_log_sup')"
+                        >
+                            Log - Supplier
+                            <span class="filter-icon" data-key="diff_log_sup">▼</span>
+                        </th>
+                        <th
+                            style="width: 145px; min-width: 145px; background: #9f1239; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'diff_bill_sup')"
+                        >
+                            Bill - Supplier
+                            <span class="filter-icon" data-key="diff_bill_sup">▼</span>
+                        </th>
+                        <th
+                            style="width: 145px; min-width: 145px; background: #9f1239; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'diff_bill_log')"
+                        >
+                            Bill - Log
+                            <span class="filter-icon" data-key="diff_bill_log">▼</span>
+                        </th>
+                        <th
+                            style="width: 140px; background: #9f1239; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'vbill_notes')"
+                        >
+                            Notes <span class="filter-icon" data-key="vbill_notes">▼</span>
+                        </th>
+                        <th
+                            style="width: 75px; background: #047857; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'bill_nrate')"
+                        >
+                            NR Rate <span class="filter-icon" data-key="bill_nrate">▼</span>
+                        </th>
+                        <th
+                            style="width: 75px; background: #047857; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'bill_otrate')"
+                        >
+                            OT Rate <span class="filter-icon" data-key="bill_otrate">▼</span>
+                        </th>
+                        <th
+                            style="width: 85px; background: #047857; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'bill_rent')"
+                        >
+                            Rent <span class="filter-icon" data-key="bill_rent">▼</span>
+                        </th>
+                        <th
+                            style="width: 75px; background: #047857; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'rent_vat')"
+                        >
+                            VAT <span class="filter-icon" data-key="rent_vat">▼</span>
+                        </th>
+                        <th
+                            style="width: 85px; background: #047857; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'rent_total')"
+                        >
+                            Total <span class="filter-icon" data-key="rent_total">▼</span>
+                        </th>
+                        <th
+                            style="width: 90px; background: #047857; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'net_total')"
+                        >
+                            Net Total <span class="filter-icon" data-key="net_total">▼</span>
+                        </th>
+                        <th
+                            style="width: 85px; background: #991b1b; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'inv_subtotal')"
+                        >
+                            Subtotal
+                            <span class="filter-icon" data-key="inv_subtotal">▼</span>
+                        </th>
+                        <th
+                            style="width: 105px; background: #991b1b; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'inv_deduct')"
+                        >
+                            Deduction / Addition
+                            <span class="filter-icon" data-key="inv_deduct">▼</span>
+                        </th>
+                        <th
+                            style="width: 90px; background: #991b1b; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'inv_net_amount')"
+                        >
+                            Net Inv Amt
+                            <span class="filter-icon" data-key="inv_net_amount">▼</span>
+                        </th>
+                        <th
+                            style="width: 85px; background: #991b1b; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'inv_total')"
+                        >
+                            Total <span class="filter-icon" data-key="inv_total">▼</span>
+                        </th>
+                        <th
+                            style="width: 120px; background: #991b1b; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'deduct_reason')"
+                        >
+                            Reason <span class="filter-icon" data-key="deduct_reason">▼</span>
+                        </th>
+                        <th
+                            style="width: 90px; background: #991b1b; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'crn_no')"
+                        >
+                            CRN No <span class="filter-icon" data-key="crn_no">▼</span>
+                        </th>
+                        <th
+                            style="width: 95px; background: #991b1b; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'inv_no')"
+                        >
+                            Invoice No <span class="filter-icon" data-key="inv_no">▼</span>
+                        </th>
+                        <th
+                            style="width: 95px; background: #991b1b; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'bill_no')"
+                        >
+                            Bill No <span class="filter-icon" data-key="bill_no">▼</span>
+                        </th>
+                        <th
+                            style="width: 140px; background: #3730a3; color: #fff; cursor: pointer"
+                            onclick="openExcelFilterMenu(event, 'pl_status')"
+                        >
+                            Profit / Loss
+                            <span class="filter-icon" data-key="pl_status">▼</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody">
+                    <tr>
+                        <td colspan="41" style="padding: 30px; color: #64748b">
+                            Select date range &amp; click "Load Data" to generate report.
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot id="reportTableFoot"></tfoot>
+            </table>
+        </div>
+
+        <div class="bottom-tabs-bar" id="bottomTabsContainer"></div>
+
+        <div id="equalizerLoader" class="equalizer-overlay">
+            <div class="equalizer">
+                <div class="equalizer-bar"></div>
+                <div class="equalizer-bar"></div>
+                <div class="equalizer-bar"></div>
+                <div class="equalizer-bar"></div>
+                <div class="equalizer-bar"></div>
+            </div>
+            <div class="equalizer-text" id="equalizerMsg">Processing Data...</div>
+        </div>
+
+        <div id="directExportModal" class="export-modal-overlay">
+            <div class="export-modal-card">
+                <h3 style="margin-top: 0; font-size: 15px; color: #0f172a">Direct Excel Export</h3>
+                <p style="font-size: 11px; color: #64748b; margin-bottom: 15px">
+                    Data is not loaded in UI. Choose period to generate Excel directly:
+                </p>
+                <div style="display: flex; gap: 8px; margin-bottom: 12px; align-items: center">
+                    <label style="width: 40px">From:</label>
+                    <select id="modalFromM" style="flex: 1"></select>
+                    <input type="number" id="modalFromY" style="width: 65px" />
+                </div>
+                <div style="display: flex; gap: 8px; margin-bottom: 18px; align-items: center">
+                    <label style="width: 40px">To:</label>
+                    <select id="modalToM" style="flex: 1"></select>
+                    <input type="number" id="modalToY" style="width: 65px" />
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px">
+                    <button class="btn" style="background: #e2e8f0; color: #334155" onclick="closeDirectExportModal()">
+                        Cancel
+                    </button>
+                    <button class="btn btn-success" onclick="executeDirectModalExport()">Generate & Download</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="backupListModal" class="export-modal-overlay">
+            <div class="export-modal-card" style="width: 680px; max-width: 95%">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px">
+                    <h3 style="margin: 0; font-size: 15px; color: #0f172a">Analysis Report Backups</h3>
+                    <button
+                        style="border: none; background: transparent; font-size: 16px; cursor: pointer"
+                        onclick="closeBackupListModal()"
+                    >
+                        ✖
+                    </button>
+                </div>
+                <div style="max-height: 350px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px">
+                    <table style="width: 100%; border-collapse: collapse; min-width: auto">
+                        <thead>
+                            <tr style="background: #f1f5f9; position: sticky; top: 0">
+                                <th
+                                    style="
+                                        padding: 6px;
+                                        font-size: 11px;
+                                        text-align: left;
+                                        border-bottom: 1px solid #cbd5e1;
+                                    "
+                                >
+                                    Backup Name & Date
+                                </th>
+                                <th
+                                    style="
+                                        padding: 6px;
+                                        font-size: 11px;
+                                        text-align: center;
+                                        border-bottom: 1px solid #cbd5e1;
+                                    "
+                                >
+                                    Period
+                                </th>
+                                <th
+                                    style="
+                                        padding: 6px;
+                                        font-size: 11px;
+                                        text-align: center;
+                                        border-bottom: 1px solid #cbd5e1;
+                                    "
+                                >
+                                    Actions
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="backupListTableBody">
+                            <tr>
+                                <td colspan="3" style="padding: 15px; text-align: center; color: #64748b">
+                                    Loading backups...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="deleteBackupModal" class="export-modal-overlay">
+            <div class="export-modal-card" style="width: 320px">
+                <h4 style="margin-top: 0; font-size: 14px; color: #b91c1c">Confirm Delete Backup</h4>
+                <p style="font-size: 11px; color: #64748b; margin-bottom: 12px">
+                    Enter Delete Pass Key to remove this backup:
+                </p>
+                <input
+                    type="password"
+                    id="inputDeletePassKey"
+                    placeholder="Delete Key"
+                    style="width: 100%; box-sizing: border-box; padding: 6px 8px; margin-bottom: 12px"
+                />
+                <div style="display: flex; justify-content: flex-end; gap: 8px">
+                    <button class="btn" style="background: #e2e8f0; color: #334155" onclick="closeDeleteBackupModal()">
+                        Cancel
+                    </button>
+                    <button class="btn" style="background: #ef4444; color: #fff" onclick="submitDeleteBackup()">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="luxuryPromptModal" class="export-modal-overlay">
+            <div class="luxury-prompt-card">
+                <h3 style="margin: 0; font-size: 15px; font-weight: 600">Analysis Report Backup Name</h3>
+                <p style="margin: 6px 0 0; font-size: 11px; color: #94a3b8">
+                    Enter a title to label this analysis report backup:
+                </p>
+                <input
+                    type="text"
+                    id="luxuryPromptInput"
+                    onkeypress="if (event.key === 'Enter') confirmLuxuryPrompt();"
+                />
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px">
+                    <button class="btn" style="background: #334155; color: #cbd5e1" onclick="cancelLuxuryPrompt()">
+                        Cancel
+                    </button>
+                    <button class="btn btn-primary" onclick="confirmLuxuryPrompt()">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="luxuryToast" class="toast-luxury"></div>
+
+        <div id="excelFilterMenu" class="excel-filter-menu" onclick="event.stopPropagation()">
+            <div class="excel-filter-header">
+                <button onclick="applySort('asc')">🔼 Sort A-Z</button>
+                <button onclick="applySort('desc')">🔽 Sort Z-A</button>
+            </div>
+            <div class="excel-filter-search">
+                <input type="text" id="filterSearchInput" placeholder="Search..." onkeyup="filterChecklistItems()" />
+            </div>
+            <div class="filter-item" style="border-bottom: 1px solid #e2e8f0; background: #f8fafc">
+                <input type="checkbox" id="filterSelectAll" checked onchange="toggleSelectAllFilters(this.checked)" />
+                <label for="filterSelectAll" style="font-weight: 700">(Select All)</label>
+            </div>
+            <div class="excel-filter-list" id="filterChecklist"></div>
+            <div class="excel-filter-actions">
+                <button class="btn-apply-filter" onclick="applyExcelFilter()">Apply</button>
+                <button class="btn-clear-filter" onclick="closeExcelFilter()">Cancel</button>
+            </div>
+        </div>
+
+        <script>
+            const monthNames = [
+                'January',
+                'February',
+                'March',
+                'April',
+                'May',
+                'June',
+                'July',
+                'August',
+                'September',
+                'October',
+                'November',
+                'December',
+            ];
+            let monthsDataset = {};
+            let activeMonthKey = '';
+            let headerFilters = {};
+            let currentFilterKey = '';
+            let sortConfig = null;
+            let netSupplierViewMode = 'compact';
+            let netSupplierMonthKeys = [];
+
+            let isAuthorizedSession = false;
+
+            function applySavedReportTheme() {
+                const saved = localStorage.getItem('johns_report_theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', saved);
+                const btn = document.getElementById('themeToggleBtn');
+                if (btn) {
+                    btn.innerText = saved === 'dark' ? '☀️' : '🌙';
+                }
+            }
+
+            function toggleReportTheme() {
+                const current = document.documentElement.getAttribute('data-theme') || 'dark';
+                const next = current === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('johns_report_theme', next);
+                const btn = document.getElementById('themeToggleBtn');
+                if (btn) {
+                    btn.innerText = next === 'dark' ? '☀️' : '🌙';
+                }
+            }
+
+            applySavedReportTheme();
+
+            async function submitSecurityVerification() {
+                const codeInput = document.getElementById('inputSecurityCode');
+                const errDiv = document.getElementById('securityErrorMsg');
+                const code = codeInput.value.trim();
+                if (!code) return;
+
+                try {
+                    const res = await fetch('/py/johns-report/verify-code', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        sessionStorage.setItem('johns_report_auth', 'true');
+                        isAuthorizedSession = true;
+                        document.getElementById('securityPromptModal').style.display = 'none';
+                    } else {
+                        errDiv.style.display = 'block';
+                        codeInput.value = '';
+                        codeInput.focus();
+                    }
+                } catch (err) {
+                    alert('Server error verifying security code.');
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                if (sessionStorage.getItem('johns_report_auth') === 'true') {
+                    isAuthorizedSession = true;
+                    document.getElementById('securityPromptModal').style.display = 'none';
+                } else {
+                    document.getElementById('securityPromptModal').style.display = 'flex';
+                    document.getElementById('inputSecurityCode').focus();
+                }
+
+                const fromSel = document.getElementById('selFromM');
+                const toSel = document.getElementById('selToM');
+                const mFromSel = document.getElementById('modalFromM');
+                const mToSel = document.getElementById('modalToM');
+
+                monthNames.forEach((m) => {
+                    fromSel.innerHTML += `<option value="${m}">${m}</option>`;
+                    toSel.innerHTML += `<option value="${m}">${m}</option>`;
+                    mFromSel.innerHTML += `<option value="${m}">${m}</option>`;
+                    mToSel.innerHTML += `<option value="${m}">${m}</option>`;
+                });
+
+                const now = new Date();
+                const curYear = now.getFullYear();
+                const prevMonthDate = new Date(curYear, now.getMonth() - 1, 1);
+                const prevMonth = monthNames[prevMonthDate.getMonth()];
+                const prevYear = prevMonthDate.getFullYear();
+
+                fromSel.value = 'January';
+                document.getElementById('selFromY').value = curYear;
+                toSel.value = prevMonth;
+                document.getElementById('selToY').value = prevYear;
+
+                mFromSel.value = 'January';
+                document.getElementById('modalFromY').value = curYear;
+                mToSel.value = prevMonth;
+                document.getElementById('modalToY').value = prevYear;
+            });
+
+            function cleanPlate(p) {
+                return String(p || '')
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, '');
+            }
+
+            let specialRulesCache = [];
+
+            async function ensureSpecialRules() {
+                try {
+                    const token = localStorage.getItem('timesheetToken') || localStorage.getItem('invoiceToken') || '';
+                    const srRes = await fetch('/timesheet/api/special-rules', {
+                        headers: { Authorization: 'Bearer ' + token },
+                    });
+                    if (srRes.ok) {
+                        const srData = await srRes.json();
+                        if (srData.success) specialRulesCache = srData.data;
+                    }
+                } catch (err) {
+                    console.warn('Could not fetch special rules', err);
+                }
+            }
+
+            function getDayName(dayNum, monthStr, year) {
+                const dateObj = new Date(`${monthStr} ${dayNum}, ${year}`);
+                return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dateObj.getDay()];
+            }
+
+            function safeDate(dStr, fallback) {
+                if (!dStr || String(dStr).trim() === '' || String(dStr).trim() === '-') return new Date(fallback);
+                let parts = String(dStr).split('T')[0].split('-');
+                if (parts.length === 3) {
+                    return new Date(
+                        parseInt(parts[0], 10),
+                        parseInt(parts[1], 10) - 1,
+                        parseInt(parts[2], 10),
+                        0,
+                        0,
+                        0,
+                        0,
+                    );
+                }
+                let d = new Date(dStr);
+                if (isNaN(d.getTime())) return new Date(fallback);
+                return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+            }
+
+            function formatRateValue(rateVal) {
+                if (!rateVal || rateVal === '-' || rateVal === 'null') return '-';
+                let num = parseFloat(rateVal);
+                if (isNaN(num)) return rateVal;
+                return num % 1 !== 0 ? num.toFixed(2) : num.toString();
+            }
+
+            function getSiteBaseAndRank(site) {
+                let s = (site || '').toUpperCase();
+                let rank = 1;
+                if (s.includes('HAKA')) rank = 2;
+                else if (s.includes('ALJODA') || s.includes('AL JODA')) rank = 3;
+                else if (s.includes('MASAR')) rank = 4;
+                else if (s.includes('WE1')) rank = 5;
+                let base = s
+                    .replace(/HAKA|ALJODA|AL\sJODA|MASAR\s*WHEELS|MASAR|WE1/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                return { base, rank };
+            }
+
+            let activeFetchAbortController = null;
+            let isFetchingReportData = false;
+            let pendingExcelExportAfterLoad = false;
+
+            async function loadAllSelectedMonths() {
+                if (!isAuthorizedSession && sessionStorage.getItem('johns_report_auth') !== 'true') {
+                    document.getElementById('securityPromptModal').style.display = 'flex';
+                    return;
+                }
+                const fromM = document.getElementById('selFromM').value;
+                const fromY = parseInt(document.getElementById('selFromY').value, 10);
+                const toM = document.getElementById('selToM').value;
+                const toY = parseInt(document.getElementById('selToY').value, 10);
+
+                let start = new Date(fromY, monthNames.indexOf(fromM), 1);
+                let end = new Date(toY, monthNames.indexOf(toM), 1);
+                if (start > end) return alert('Invalid date range selected.');
+
+                let monthQueries = [];
+                let cur = new Date(start);
+                while (cur <= end) {
+                    monthQueries.push({
+                        m: monthNames[cur.getMonth()],
+                        y: cur.getFullYear(),
+                    });
+                    cur.setMonth(cur.getMonth() + 1);
+                }
+
+                if (activeFetchAbortController) {
+                    activeFetchAbortController.abort();
+                }
+                activeFetchAbortController = new AbortController();
+                const signal = activeFetchAbortController.signal;
+
+                isFetchingReportData = true;
+                pendingExcelExportAfterLoad = false;
+                monthsDataset = {};
+                activeMonthKey = '';
+                document.getElementById('bottomTabsContainer').innerHTML = '';
+                document.getElementById('reportTableBody').innerHTML =
+                    `<tr><td colspan="41" style="padding: 30px; color: #0ea5e9; font-weight: 600;">⚡ Loading ${monthQueries[0].m.substring(0, 3)} ${String(monthQueries[0].y).slice(-2)}...</td></tr>`;
+
+                const loader = document.getElementById('loader');
+                loader.style.display = 'block';
+                loader.innerText = `Loading (0/${monthQueries.length})...`;
+
+                let loadedCount = 0;
+
+                await ensureSpecialRules();
+
+                for (let i = 0; i < monthQueries.length; i++) {
+                    const mq = monthQueries[i];
+                    const key = `${mq.m.substring(0, 3)} ${String(mq.y).slice(-2)}`;
+
+                    try {
+                        const res = await fetch('/py/johns-report/fetch-data', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ months: [mq] }),
+                            signal: signal,
+                        });
+                        const raw = await res.json();
+                        if (!raw.success) throw new Error(raw.message);
+
+                        monthsDataset[key] = transformData(raw, mq.m, mq.y);
+                        loadedCount++;
+                        loader.innerText = `Loading (${loadedCount}/${monthQueries.length})...`;
+
+                        renderBottomTabs();
+
+                        if (i === 0) {
+                            switchTab(key);
+                        }
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                        console.error(`Error loading ${key}:`, err);
+                    }
+                }
+
+                if (signal.aborted) return;
+
+                generateMasterDataset();
+                renderBottomTabs();
+
+                loader.style.display = 'none';
+                isFetchingReportData = false;
+
+                if (pendingExcelExportAfterLoad) {
+                    pendingExcelExportAfterLoad = false;
+                    exportToExcelWorkbook();
+                }
+            }
+
+            function transformData(raw, monthStr, yearNum) {
+                let rows = [];
+                const mIdx = monthNames.indexOf(monthStr);
+                const monthStart = new Date(yearNum, mIdx, 1, 0, 0, 0, 0);
+                const monthEnd = new Date(yearNum, mIdx + 1, 0, 23, 59, 59, 999);
+                const daysInMonth = monthEnd.getDate();
+                const fullMonth = `${monthStr} ${yearNum}`;
+                const shortMonths = [
+                    'Jan',
+                    'Feb',
+                    'Mar',
+                    'Apr',
+                    'May',
+                    'Jun',
+                    'Jul',
+                    'Aug',
+                    'Sep',
+                    'Oct',
+                    'Nov',
+                    'Dec',
+                ];
+
+                const endDateSuffix = (log) => {
+                    if (!log || !log.work_end_date) return '';
+                    let d = safeDate(log.work_end_date, '');
+                    if (isNaN(d.getTime())) return '';
+                    return ` - ${String(d.getDate()).padStart(2, '0')}-${shortMonths[d.getMonth()]}-${d.getFullYear()}`;
+                };
+
+                const sortedBilling = [...(raw.billing || [])].sort((a, b) => (b.id || 0) - (a.id || 0));
+
+                (raw.vehicles || []).forEach((v) => {
+                    let originalPlate = String(v.plate_no || '').trim();
+                    let pClean = cleanPlate(originalPlate);
+                    let defaultSite = (v.site_name || 'N/A').trim();
+                    let vehicle_type = v.vehicle_type || '-';
+                    if (!pClean) return;
+
+                    // ---- Owner & VAT ----
+                    let vOwners = (raw.owners || []).filter((o) => cleanPlate(o.plate_no) === pClean);
+                    let activeOwners = vOwners.filter((o) => {
+                        let st = safeDate(o.work_start_date, '2000-01-01');
+                        let ed = safeDate(o.work_end_date, '2099-01-01');
+                        st.setHours(0, 0, 0, 0);
+                        ed.setHours(23, 59, 59, 999);
+                        return st <= monthEnd && ed >= monthStart;
+                    });
+                    if (activeOwners.length === 0 && vOwners.length > 0) {
+                        activeOwners = vOwners.filter((o) => o.status === 'Running');
+                        if (activeOwners.length === 0) {
+                            activeOwners = [
+                                [...vOwners].sort(
+                                    (a, b) =>
+                                        safeDate(b.work_start_date || '2000-01-01') -
+                                        safeDate(a.work_start_date || '2000-01-01'),
+                                )[0],
+                            ];
+                        }
+                    }
+                    let owner =
+                        activeOwners.length > 0
+                            ? activeOwners[0].owner_name || v.owner_name || 'N/A'
+                            : v.owner_name || 'N/A';
+                    let vat = activeOwners.length > 0 ? activeOwners[0].vat || v.vat || 'No' : v.vat || 'No';
+
+                    let vSites = (raw.sites || []).filter((s) => cleanPlate(s.plate_no) === pClean);
+                    let strictlyActiveSites = vSites.filter((s) => {
+                        let st = safeDate(s.work_start_date, '2000-01-01');
+                        let ed = safeDate(s.work_end_date, '2099-01-01');
+                        st.setHours(0, 0, 0, 0);
+                        ed.setHours(23, 59, 59, 999);
+                        return st <= monthEnd && ed >= monthStart;
+                    });
+
+                    let vTimesheets = (raw.timesheets || []).filter(
+                        (ts) =>
+                            cleanPlate(ts.plate_no) === pClean &&
+                            ts.month === monthStr &&
+                            Number(ts.year) === Number(yearNum),
+                    );
+                    let vDrivers = (raw.drivers || []).filter((d) => cleanPlate(d.plate_no) === pClean);
+                    let vRates = (raw.rates || []).filter((r) => cleanPlate(r.plate_no) === pClean);
+
+                    let hasMonthTimesheetActivity = vTimesheets.some((ts) => {
+                        let tm = parseFloat(ts.calc_time) || 0;
+                        let bd = String(ts.bd || '')
+                            .trim()
+                            .toUpperCase();
+                        let wrkStart = String(ts.wrk_start || '').trim();
+                        return tm > 0 || bd !== '' || wrkStart !== '';
+                    });
+
+                    if (strictlyActiveSites.length === 0 && !hasMonthTimesheetActivity) return;
+
+                    let activeSites = strictlyActiveSites;
+                    if (activeSites.length === 0 && hasMonthTimesheetActivity) {
+                        let endedPastSites = vSites.filter((s) => {
+                            if (!s.work_end_date) return false;
+                            let ed = safeDate(s.work_end_date, '2099-01-01');
+                            return ed <= monthEnd;
+                        });
+                        let lastSiteLog = [...endedPastSites].sort(
+                            (a, b) =>
+                                safeDate(b.work_end_date || '2000-01-01') - safeDate(a.work_end_date || '2000-01-01'),
+                        )[0];
+
+                        let naLabel = 'N/A';
+                        let statusType = '';
+                        if (lastSiteLog && lastSiteLog.site_name) {
+                            naLabel = `Prev: ${lastSiteLog.site_name.trim()}${endDateSuffix(lastSiteLog)}`;
+                            statusType = String(lastSiteLog.status || '')
+                                .trim()
+                                .toLowerCase();
+                        }
+                        activeSites = [
+                            {
+                                site_name: naLabel,
+                                work_start_date: monthStart.toLocaleDateString('en-CA'),
+                                work_end_date: monthEnd.toLocaleDateString('en-CA'),
+                                rate: lastSiteLog ? lastSiteLog.rate || '-' : '-',
+                                field_co: lastSiteLog ? lastSiteLog.field_co || '-' : '-',
+                                site_co: lastSiteLog ? lastSiteLog.site_co || '-' : '-',
+                                vehicle_type:
+                                    lastSiteLog && lastSiteLog.vehicle_type ? lastSiteLog.vehicle_type : vehicle_type,
+                                siteStatusType: statusType,
+                            },
+                        ];
+                    }
+
+                    // ---- Site map (rate / driver / coordinators) ----
+                    let siteDataMap = {};
+                    activeSites.forEach((s) => {
+                        let sName = (s.site_name || 'N/A').trim();
+                        let siteStart = safeDate(s.work_start_date, '2000-01-01');
+                        let siteEnd = safeDate(s.work_end_date, '2099-01-01');
+                        let overlapStart = new Date(Math.max(monthStart, siteStart));
+                        let overlapEnd = new Date(Math.min(monthEnd, siteEnd));
+
+                        let matchedRates = vRates.filter((r) => {
+                            let rSite = (r.site_name || '').trim().toUpperCase();
+                            if (rSite !== sName.toUpperCase() && rSite !== 'ALL') return false;
+                            let rStart = safeDate(r.work_start_date, '2000-01-01');
+                            let rEnd = safeDate(r.work_end_date, '2099-01-01');
+                            return rStart <= overlapEnd && rEnd >= overlapStart;
+                        });
+                        let finalRate = s.rate || '-';
+                        if (matchedRates.length > 0) finalRate = matchedRates[0].rate || finalRate;
+
+                        let activeDrivers = [];
+                        vDrivers.forEach((d) => {
+                            let dStart = safeDate(d.work_start_date, '2000-01-01');
+                            let dEnd = safeDate(d.work_end_date, '2099-01-01');
+                            if (dStart <= overlapEnd && dEnd >= overlapStart) {
+                                if (d.driver_name && d.driver_name.trim() !== '' && d.driver_name.trim() !== '-')
+                                    activeDrivers.push(d.driver_name.trim());
+                            }
+                        });
+                        let uniqueDrivers = [...new Set(activeDrivers)];
+
+                        if (!siteDataMap[sName]) {
+                            siteDataMap[sName] = {
+                                ts_nr: 0,
+                                ts_ot: 0,
+                                rate: formatRateValue(finalRate),
+                                driver_name: uniqueDrivers.length > 0 ? uniqueDrivers.join(' / ') : '-',
+                                field_co: s.field_co || '-',
+                                site_co: s.site_co || '-',
+                                vehicle_type:
+                                    s.vehicle_type && s.vehicle_type.trim() !== '' && s.vehicle_type !== '-'
+                                        ? s.vehicle_type
+                                        : vehicle_type,
+                            };
+                        }
+                    });
+
+                    const getPreviousSiteBeforeDate = (targetDate) => {
+                        let endedBefore = vSites.filter((s) => {
+                            if (!s.work_end_date) return false;
+                            let ed = safeDate(s.work_end_date, '2099-01-01');
+                            ed.setHours(23, 59, 59, 999);
+                            return ed < targetDate;
+                        });
+                        let lastSiteLog = [...endedBefore].sort(
+                            (a, b) =>
+                                safeDate(b.work_end_date || '2000-01-01') - safeDate(a.work_end_date || '2000-01-01'),
+                        )[0];
+                        if (lastSiteLog && lastSiteLog.site_name) {
+                            return {
+                                name: `Prev: ${lastSiteLog.site_name.trim()}${endDateSuffix(lastSiteLog)}`,
+                                log: lastSiteLog,
+                            };
+                        }
+                        return { name: 'N/A', log: null };
+                    };
+
+                    // ---- Day-by-day logsheet (same as report.html) ----
+                    for (let i = 1; i <= daysInMonth; i++) {
+                        let checkDate = new Date(yearNum, mIdx, i, 0, 0, 0, 0);
+                        let currentSite = 'N/A';
+
+                        if (vSites.length === 0) {
+                            currentSite = defaultSite;
+                        } else {
+                            for (let s of activeSites) {
+                                let st = safeDate(s.work_start_date, '2000-01-01');
+                                let ed = safeDate(s.work_end_date, '2099-01-01');
+                                st.setHours(0, 0, 0, 0);
+                                ed.setHours(23, 59, 59, 999);
+                                if (checkDate >= st && checkDate <= ed) {
+                                    currentSite = (s.site_name || 'N/A').trim();
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (currentSite === 'N/A') {
+                            let prevInfo = getPreviousSiteBeforeDate(checkDate);
+                            currentSite = prevInfo.name;
+                            if (!siteDataMap[currentSite]) {
+                                let lastLog = prevInfo.log;
+                                siteDataMap[currentSite] = {
+                                    ts_nr: 0,
+                                    ts_ot: 0,
+                                    rate: lastLog ? lastLog.rate || '-' : '-',
+                                    driver_name: lastLog ? lastLog.driver_name || '-' : '-',
+                                    field_co: lastLog ? lastLog.field_co || '-' : '-',
+                                    site_co: lastLog ? lastLog.site_co || '-' : '-',
+                                    displayName: currentSite,
+                                    vehicle_type: lastLog && lastLog.vehicle_type ? lastLog.vehicle_type : vehicle_type,
+                                };
+                            }
+                        }
+
+                        let formattedDate = checkDate.toLocaleDateString('en-GB', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                        });
+                        let siteForRule = currentSite.split('&')[0].trim().toUpperCase();
+                        let specialRule = specialRulesCache.find(
+                            (r) =>
+                                r.is_active &&
+                                (r.sites.includes('ALL') || r.sites.includes(siteForRule)) &&
+                                r.dates.includes(formattedDate),
+                        );
+
+                        let ts = vTimesheets.find((r) => parseInt(r.record_date) === i);
+                        let tm = ts ? parseFloat(ts.calc_time) || 0 : 0;
+                        let bd = ts
+                            ? String(ts.bd || '')
+                                  .trim()
+                                  .toUpperCase()
+                            : '';
+                        let hasData = tm > 0 || bd !== '' || (ts && ts.wrk_start);
+
+                        if (!hasData && specialRule && specialRule.rule_type !== 'FULL_OT') {
+                            bd = specialRule.rule_type;
+                            hasData = true;
+                        }
+                        if (!hasData) continue;
+
+                        let dayName = getDayName(i, monthStr, yearNum);
+                        let isFullOT = dayName === 'Fri' || i === 31;
+                        if (specialRule && specialRule.rule_type === 'FULL_OT') isFullOT = true;
+
+                        let nHr = 0,
+                            otHr = 0;
+                        if (bd === 'ID' || bd === 'NP') {
+                            if (isFullOT) otHr = 10;
+                            else nHr = 10;
+                        } else if (bd === 'B' || bd === 'H') {
+                            nHr = 0;
+                            otHr = 0;
+                        } else if (tm > 0) {
+                            if (isFullOT) otHr = tm;
+                            else if (tm > 10) {
+                                nHr = 10;
+                                otHr = tm - 10;
+                            } else nHr = tm;
+                        }
+
+                        if (!siteDataMap[currentSite]) siteDataMap[currentSite] = { ts_nr: 0, ts_ot: 0 };
+                        siteDataMap[currentSite].ts_nr += nHr;
+                        siteDataMap[currentSite].ts_ot += otHr;
+                    }
+
+                    // ---- One row per site ----
+                    Object.keys(siteDataMap).forEach((sName) => {
+                        let sd = siteDataMap[sName];
+                        let ts_nr = parseFloat(sd.ts_nr) || 0;
+                        let ts_ot = parseFloat(sd.ts_ot) || 0;
+                        let displaySiteName = sd.displayName || sName;
+
+                        let totalTsHrs = ts_nr + ts_ot;
+                        if ((sName === 'N/A' || displaySiteName.startsWith('Prev:')) && totalTsHrs === 0) return;
+
+                        // plate aliases (one-hop, same as report)
+                        let relatedCleanPlates = [pClean];
+                        (raw.plateChanges || []).forEach((pl) => {
+                            let oP = cleanPlate(pl.old_plate_no);
+                            let nP = cleanPlate(pl.new_plate_no);
+                            if (oP === pClean && !relatedCleanPlates.includes(nP)) relatedCleanPlates.push(nP);
+                            if (nP === pClean && !relatedCleanPlates.includes(oP)) relatedCleanPlates.push(oP);
+                        });
+                        const matchPlateWithAliases = (targetPlate) => {
+                            let rawP = String(targetPlate || '').toUpperCase();
+                            let parts = rawP
+                                .split(/➔|→|->/)
+                                .map((p) => cleanPlate(p))
+                                .filter(Boolean);
+                            return (
+                                parts.some((cp) => relatedCleanPlates.includes(cp)) ||
+                                relatedCleanPlates.includes(cleanPlate(rawP))
+                            );
+                        };
+
+                        // ---- Bill summary (billing_records) ----
+                        let bill = sortedBilling.find(
+                            (b) => matchPlateWithAliases(b.plate_no) && (b.site_name || '').trim() === sName,
+                        );
+                        if (!bill && sName.startsWith('Prev:'))
+                            bill = sortedBilling.find(
+                                (b) =>
+                                    matchPlateWithAliases(b.plate_no) && (b.site_name || '').trim().startsWith('Prev:'),
+                            );
+                        if (!bill && sName !== 'N/A')
+                            bill = sortedBilling.find(
+                                (b) => matchPlateWithAliases(b.plate_no) && (!b.site_name || b.site_name === 'N/A'),
+                            );
+
+                        // ---- Invoice (invoice_records) ----
+                        let vInvoices = (raw.invoices || []).filter(
+                            (i) => matchPlateWithAliases(i.plate_no) && String(i.month || '').trim() === fullMonth,
+                        );
+                        let inv = vInvoices.find((i) => (i.site_name || '').trim() === sName);
+                        if (!inv && sName.startsWith('Prev:'))
+                            inv = vInvoices.find((i) => (i.site_name || '').trim().startsWith('Prev:'));
+                        if (!inv && sName !== 'N/A') inv = vInvoices.find((i) => !i.site_name || i.site_name === 'N/A');
+
+                        let inv_nr =
+                            inv && inv.bill_nr !== null && inv.bill_nr !== '' ? parseFloat(inv.bill_nr) || 0 : 0;
+                        let inv_ot =
+                            inv && inv.bill_ot !== null && inv.bill_ot !== '' ? parseFloat(inv.bill_ot) || 0 : 0;
+
+                        let bill_nr = bill ? parseFloat(bill.nhr) || 0 : 0;
+                        let bill_ot = bill ? parseFloat(bill.othr) || 0 : 0;
+                        let driver_ot = bill ? parseFloat(bill.driver_ot) || 0 : 0;
+                        let driver_amt = bill ? parseFloat(bill.driver_amount) || 0 : 0;
+
+                        let totalBillHrs = bill_nr + bill_ot;
+                        let totalInvHrs = inv_nr + inv_ot;
+
+                        // ---- Plate display (same as report) ----
+                        let effectivePlate = originalPlate;
+                        let vPlateLogs = (raw.plateChanges || []).filter((pl) => {
+                            let oP = cleanPlate(pl.old_plate_no);
+                            let nP = cleanPlate(pl.new_plate_no);
+                            return oP === pClean || nP === pClean;
+                        });
+                        for (let pl of vPlateLogs) {
+                            if (!pl.change_date) continue;
+                            let [cYear, cMonth, cDay] = pl.change_date.split('-').map(Number);
+                            let cDate = new Date(cYear, cMonth - 1, cDay);
+                            if (cYear === Number(yearNum) && cMonth - 1 === mIdx) {
+                                effectivePlate = `${pl.old_plate_no} ➔ ${pl.new_plate_no}`;
+                            } else if (monthEnd < cDate) {
+                                effectivePlate = pl.old_plate_no;
+                            } else if (monthStart >= cDate) {
+                                effectivePlate = pl.new_plate_no;
+                            }
+                        }
+
+                        // ---- Calculations ----
+                        let cleanUpperSite = displaySiteName.trim().toUpperCase();
+                        let isAfifOrZ = cleanUpperSite.includes('AFIF') || cleanUpperSite.startsWith('Z');
+                        let clientOtMultiplier = isAfifOrZ ? 1.0 : 0.7;
+
+                        let bill_nrate = bill && bill.nrate ? parseFloat(bill.nrate) : 0;
+                        let bill_otrate = bill && bill.otrate ? parseFloat(bill.otrate) : 0;
+
+                        let supplierOtMultiplier = 0.7;
+                        if (bill_nrate > 0 && bill_otrate > 0) {
+                            if (bill_nrate === bill_otrate) {
+                                supplierOtMultiplier = 1.0;
+                            } else {
+                                supplierOtMultiplier = bill_otrate / bill_nrate;
+                            }
+                        } else if (isAfifOrZ) {
+                            supplierOtMultiplier = 1.0;
+                        }
+
+                        let logsheet_cf = totalTsHrs > 0 ? Number((ts_nr + ts_ot * clientOtMultiplier).toFixed(2)) : '';
+                        let bill_cf = totalInvHrs > 0 ? Number((inv_nr + inv_ot * clientOtMultiplier).toFixed(2)) : '';
+                        let supplier_cf =
+                            totalBillHrs > 0 ? Number((bill_nr + bill_ot * supplierOtMultiplier).toFixed(2)) : '';
+
+                        let valLog = typeof logsheet_cf === 'number' ? logsheet_cf : 0;
+                        let valBill = typeof bill_cf === 'number' ? bill_cf : 0;
+                        let valSup = typeof supplier_cf === 'number' ? supplier_cf : 0;
+
+                        let rawDiffLogSup =
+                            logsheet_cf !== '' && supplier_cf !== '' ? Number((valLog - valSup).toFixed(2)) : '';
+                        let rawDiffBillSup =
+                            bill_cf !== '' && supplier_cf !== '' ? Number((valBill - valSup).toFixed(2)) : '';
+                        let rawDiffBillLog =
+                            bill_cf !== '' && logsheet_cf !== '' ? Number((valBill - valLog).toFixed(2)) : '';
+
+                        let bill_rent = bill && bill.rent ? parseFloat(bill.rent) : 0;
+                        let rent_vat = bill && bill.vat_amount ? parseFloat(bill.vat_amount) : 0;
+                        let rent_total = bill && bill.total ? parseFloat(bill.total) : 0;
+                        let net_total = rent_total;
+
+                        let inv_amount = inv && inv.invoice_amount ? parseFloat(inv.invoice_amount) : 0;
+                        let inv_deduct = inv && inv.inv_deduct ? parseFloat(inv.inv_deduct) : 0;
+                        let hasInvCalc = inv_amount > 0 || inv_deduct !== 0;
+                        let inv_net_amount = hasInvCalc ? (inv_amount - inv_deduct).toFixed(2) : '';
+                        let inv_total_num = hasInvCalc ? Number(((inv_amount - inv_deduct) * 1.15).toFixed(2)) : null;
+                        let inv_total = inv_total_num !== null ? inv_total_num.toFixed(2) : '';
+
+                        let hasInvTotal = inv_total_num !== null;
+                        let hasNetTotal = rent_total > 0;
+                        let plStatus = '';
+                        if (hasInvTotal && hasNetTotal) plStatus = Number((inv_total_num - net_total).toFixed(2));
+                        else if (hasInvTotal && !hasNetTotal) plStatus = 'Not given to Supplier';
+                        else if (!hasInvTotal && hasNetTotal) plStatus = 'Issued Adv to Supplier';
+                        else plStatus = 'Bill Summary Not Received';
+
+                        rows.push({
+                            sn: 0,
+                            site: displaySiteName,
+                            rate: sd.rate || '-',
+                            vat: vat,
+                            owner: owner,
+                            driver: sd.driver_name || '-',
+                            site_co: sd.site_co || '-',
+                            field_co: sd.field_co || '-',
+                            v_type: sd.vehicle_type || vehicle_type || '-',
+                            plate: effectivePlate,
+                            ts_nr: ts_nr || '',
+                            ts_ot: ts_ot || '',
+                            inv_nr: inv_nr || '',
+                            inv_ot: inv_ot || '',
+                            bill_nr: bill_nr || '',
+                            bill_ot: bill_ot || '',
+                            driver_ot: driver_ot || '',
+                            driver_amt: driver_amt
+                                ? (() => {
+                                      const r = Math.round(driver_amt * 100) / 100;
+                                      return Number.isInteger(r) ? String(r) : r.toFixed(2);
+                                  })()
+                                : '',
+                            logsheet_cf,
+                            bill_cf,
+                            supplier_cf,
+                            diff_log_sup: rawDiffLogSup === 0 ? '' : rawDiffLogSup,
+                            diff_bill_sup: rawDiffBillSup === 0 ? '' : rawDiffBillSup,
+                            diff_bill_log: rawDiffBillLog === 0 ? '' : rawDiffBillLog,
+                            vbill_notes: bill && bill.remark ? bill.remark.trim() : '-',
+                            bill_nrate: bill_nrate ? bill_nrate.toFixed(2) : '',
+                            bill_otrate: bill_otrate ? bill_otrate.toFixed(2) : '',
+                            bill_rent: bill_rent ? bill_rent.toFixed(2) : '',
+                            rent_vat: rent_vat ? rent_vat.toFixed(2) : '',
+                            rent_total: rent_total ? rent_total.toFixed(2) : '',
+                            net_total: net_total ? net_total.toFixed(2) : '',
+                            inv_subtotal: inv_amount ? inv_amount.toFixed(2) : '',
+                            inv_deduct: inv_deduct ? inv_deduct.toFixed(2) : '',
+                            inv_net_amount: inv_net_amount || '',
+                            inv_total: inv_total || '',
+                            deduct_reason: inv ? inv.deduct_reason || '' : '',
+                            crn_no: inv ? inv.crn_no || '' : '',
+                            inv_no: inv ? inv.invoice_no || '' : '',
+                            bill_no: inv ? inv.bill_no || '' : '',
+                            pl_status: plStatus,
+                        });
+                    });
+                });
+
+                // ---- Same sort order as report.html ----
+                rows.sort((a, b) => {
+                    let infoA = getSiteBaseAndRank(a.site);
+                    let infoB = getSiteBaseAndRank(b.site);
+                    let baseCompare = infoA.base.localeCompare(infoB.base);
+                    if (baseCompare !== 0) return baseCompare;
+                    if (infoA.rank !== infoB.rank) return infoA.rank - infoB.rank;
+                    return (a.plate || '').localeCompare(b.plate || '');
+                });
+                rows.forEach((r, idx) => (r.sn = idx + 1));
+                return rows;
+            }
+
+            function renderBottomTabs() {
+                const bar = document.getElementById('bottomTabsContainer');
+                bar.innerHTML = '';
+                const keys = Object.keys(monthsDataset).filter((k) => k !== 'Master Data' && k !== 'Net Supplier');
+                keys.forEach((key) => {
+                    const btn = document.createElement('button');
+                    btn.className = `tab-btn ${key === activeMonthKey ? 'active' : ''}`;
+                    btn.innerText = `📑 ${key}`;
+                    btn.onclick = () => switchTab(key);
+                    bar.appendChild(btn);
+                });
+                if (keys.length > 0) {
+                    const masterBtn = document.createElement('button');
+                    masterBtn.className = `tab-btn ${activeMonthKey === 'Master Data' ? 'active' : ''}`;
+                    masterBtn.style.cssText =
+                        'background: #0f766e; color: #ffffff; border-color: #14b8a6; font-weight: 700;';
+                    masterBtn.innerText = '⭐ Master Data';
+                    masterBtn.onclick = () => switchTab('Master Data');
+                    bar.appendChild(masterBtn);
+
+                    const netSupBtn = document.createElement('button');
+                    netSupBtn.className = `tab-btn ${activeMonthKey === 'Net Supplier' ? 'active' : ''}`;
+                    netSupBtn.style.cssText =
+                        'background: #1d4ed8; color: #ffffff; border-color: #3b82f6; font-weight: 700;';
+                    netSupBtn.innerText = '🏢 Net Supplier';
+                    netSupBtn.onclick = () => switchTab('Net Supplier');
+                    bar.appendChild(netSupBtn);
+                }
+            }
+
+            function generateMasterDataset() {
+                let masterRows = [];
+                let sn = 1;
+                const keys = Object.keys(monthsDataset).filter((k) => k !== 'Master Data' && k !== 'Net Supplier');
+                keys.forEach((k) => {
+                    (monthsDataset[k] || []).forEach((r) => {
+                        let bCf = parseFloat(r.bill_cf) || 0;
+                        let sCf = parseFloat(r.supplier_cf) || 0;
+                        let diffBillSup =
+                            r.bill_cf !== '' && r.supplier_cf !== '' ? Number((bCf - sCf).toFixed(2)) : '';
+
+                        let supNet = r.net_total !== '' ? parseFloat(r.net_total) : null;
+                        let invTot = r.inv_total !== '' ? parseFloat(r.inv_total) : null;
+
+                        let gainLossVal = '';
+                        let statusVal = '';
+
+                        if (supNet !== null && invTot !== null) {
+                            let diff = Number((invTot - supNet).toFixed(2));
+                            gainLossVal = diff;
+                            statusVal = diff >= 0 ? 'Gain' : 'Loss';
+                        } else if (supNet !== null && invTot === null) {
+                            gainLossVal = 'Invoice Payment not received';
+                            statusVal = 'Pending';
+                        } else if (supNet === null && invTot !== null) {
+                            gainLossVal = 'Supplier Bill Not Generated';
+                            statusVal = 'Pending';
+                        } else {
+                            gainLossVal = 'Pending';
+                            statusVal = 'Pending';
+                        }
+
+                        let hasBothCf =
+                            r.bill_cf !== '' && r.bill_cf !== null && r.supplier_cf !== '' && r.supplier_cf !== null;
+                        let netCfVal = hasBothCf ? Number((bCf - sCf).toFixed(2)) : '';
+                        if (netCfVal === 0) netCfVal = '';
+                        let nRateVal = r.bill_nrate !== '' && r.bill_nrate !== '-' ? parseFloat(r.bill_nrate) : null;
+                        let amtVal =
+                            hasBothCf && typeof netCfVal === 'number' && nRateVal !== null && !isNaN(nRateVal)
+                                ? Number((netCfVal * nRateVal).toFixed(2))
+                                : '';
+                        if (amtVal === 0) amtVal = '';
+
+                        let displayDiffBillSup = diffBillSup === 0 ? '' : diffBillSup;
+
+                        masterRows.push({
+                            sn: 0,
+                            month: k,
+                            site: r.site,
+                            rate: r.rate || '-',
+                            vat: r.vat || 'No',
+                            owner: r.owner,
+                            plate: r.plate,
+                            logsheet_cf: r.logsheet_cf,
+                            bill_cf: r.bill_cf,
+                            supplier_cf: r.supplier_cf,
+                            diff_bill_sup: displayDiffBillSup,
+                            supplier_payment: r.net_total,
+                            invoice_amount: r.inv_total,
+                            gain_loss: gainLossVal,
+                            status: statusVal,
+                            remark: r.vbill_notes || '-',
+                            field_co: r.field_co || '-',
+                            site_co: r.site_co || '-',
+                            net_cf: netCfVal,
+                            sup_nr_rate: nRateVal !== null ? nRateVal.toFixed(2) : '',
+                            net_amt: amtVal !== '' ? amtVal.toFixed(2) : '',
+                        });
+                    });
+                });
+                const shortMonthOrder = [
+                    'Jan',
+                    'Feb',
+                    'Mar',
+                    'Apr',
+                    'May',
+                    'Jun',
+                    'Jul',
+                    'Aug',
+                    'Sep',
+                    'Oct',
+                    'Nov',
+                    'Dec',
+                ];
+                const parseMonthKey = (mKey) => {
+                    const [mStr, yStr] = String(mKey || '')
+                        .trim()
+                        .split(' ');
+                    const yNum = parseInt(yStr, 10) || 0;
+                    const mIdx = shortMonthOrder.findIndex((m) => m.toLowerCase() === (mStr || '').toLowerCase());
+                    return yNum * 12 + (mIdx >= 0 ? mIdx : 0);
+                };
+
+                masterRows.sort((a, b) => {
+                    const ownerCmp = String(a.owner || '').localeCompare(String(b.owner || ''), undefined, {
+                        sensitivity: 'base',
+                    });
+                    if (ownerCmp !== 0) return ownerCmp;
+
+                    const monthCmp = parseMonthKey(a.month) - parseMonthKey(b.month);
+                    if (monthCmp !== 0) return monthCmp;
+
+                    return String(a.plate || '').localeCompare(String(b.plate || ''));
+                });
+                masterRows.forEach((r, idx) => {
+                    r.sn = idx + 1;
+                });
+                monthsDataset['Master Data'] = masterRows;
+
+                netSupplierMonthKeys = [...keys].sort((a, b) => parseMonthKey(a) - parseMonthKey(b));
+
+                const supplierMap = new Map();
+                masterRows.forEach((r) => {
+                    const rawOwner = String(r.owner || 'N/A').trim() || 'N/A';
+                    const normKey = rawOwner.toUpperCase();
+                    if (!supplierMap.has(normKey)) {
+                        const mObj = {};
+                        netSupplierMonthKeys.forEach((mk) => {
+                            mObj[mk] = { sup: 0, inv: 0, net: 0, hasData: false };
+                        });
+                        supplierMap.set(normKey, {
+                            owner: rawOwner,
+                            months: mObj,
+                            total_sup: 0,
+                            total_inv: 0,
+                            net_cf: 0,
+                        });
+                    }
+                    const entry = supplierMap.get(normKey);
+                    const supVal = parseFloat(r.supplier_payment);
+                    const invVal = parseFloat(r.invoice_amount);
+                    const validSup = !isNaN(supVal) ? supVal : 0;
+                    const validInv = !isNaN(invVal) ? invVal : 0;
+
+                    if (entry.months[r.month]) {
+                        entry.months[r.month].sup += validSup;
+                        entry.months[r.month].inv += validInv;
+                        if (!isNaN(supVal) || !isNaN(invVal)) {
+                            entry.months[r.month].hasData = true;
+                        }
+                    }
+                    entry.total_sup += validSup;
+                    entry.total_inv += validInv;
+                });
+
+                const netSupplierRows = Array.from(supplierMap.values()).sort((a, b) =>
+                    a.owner.localeCompare(b.owner, undefined, { sensitivity: 'base' }),
+                );
+
+                netSupplierRows.forEach((item, idx) => {
+                    item.sn = idx + 1;
+                    item.total_sup = Number(item.total_sup.toFixed(2));
+                    item.total_inv = Number(item.total_inv.toFixed(2));
+                    item.net_cf = Number((item.total_inv - item.total_sup).toFixed(2));
+
+                    netSupplierMonthKeys.forEach((mk) => {
+                        const mData = item.months[mk];
+                        mData.sup = Number(mData.sup.toFixed(2));
+                        mData.inv = Number(mData.inv.toFixed(2));
+                        mData.net = Number((mData.inv - mData.sup).toFixed(2));
+                        item[`m_${mk}_sup`] = mData.sup;
+                        item[`m_${mk}_inv`] = mData.inv;
+                        item[`m_${mk}_net`] = mData.net;
+                    });
+                });
+
+                monthsDataset['Net Supplier'] = netSupplierRows;
+            }
+
+            function setNetSupplierViewMode(mode) {
+                netSupplierViewMode = mode;
+                const btnC = document.getElementById('btnNsCompact');
+                const btnD = document.getElementById('btnNsDetailed');
+                if (btnC && btnD) {
+                    if (mode === 'compact') {
+                        btnC.style.background = '#0f172a';
+                        btnC.style.color = '#fff';
+                        btnD.style.background = 'transparent';
+                        btnD.style.color = '#334155';
+                    } else {
+                        btnD.style.background = '#0f172a';
+                        btnD.style.color = '#fff';
+                        btnC.style.background = 'transparent';
+                        btnC.style.color = '#334155';
+                    }
+                }
+                updateTableHeadersForActiveTab();
+                applyAllFilters();
+            }
+
+            function switchTab(key) {
+                activeMonthKey = key;
+                headerFilters = {};
+                sortConfig = null;
+                const toggleDiv = document.getElementById('netSupplierModeToggle');
+                if (toggleDiv) {
+                    toggleDiv.style.display = key === 'Net Supplier' ? 'flex' : 'none';
+                }
+                renderBottomTabs();
+                updateTableHeadersForActiveTab();
+                const tbody = document.getElementById('reportTableBody');
+                const colSpan =
+                    activeMonthKey === 'Master Data'
+                        ? 21
+                        : activeMonthKey === 'Net Supplier'
+                          ? netSupplierViewMode === 'compact'
+                              ? 5
+                              : 5 + netSupplierMonthKeys.length * 3
+                          : 41;
+                tbody.innerHTML = `<tr><td colspan="${colSpan}" style="padding: 35px; text-align: center;"><div style="display:inline-flex; align-items:center; gap:8px; font-weight:600; color:#0ea5e9;"><div class="equalizer" style="height:20px; display:inline-flex;"><div class="equalizer-bar" style="width:4px;"></div><div class="equalizer-bar" style="width:4px;"></div><div class="equalizer-bar" style="width:4px;"></div></div> Loading ${key}...</div></td></tr>`;
+                setTimeout(() => {
+                    applyAllFilters();
+                }, 40);
+            }
+
+            function updateTableHeadersForActiveTab() {
+                const thead = document.querySelector('table thead');
+                const tbl = document.querySelector('.table-wrapper table');
+                if (tbl) {
+                    tbl.classList.toggle('net-supplier-table', activeMonthKey === 'Net Supplier');
+                    tbl.style.minWidth =
+                        activeMonthKey === 'Net Supplier' && netSupplierViewMode === 'compact' ? '780px' : '1650px';
+                }
+                if (activeMonthKey === 'Net Supplier') {
+                    if (netSupplierViewMode === 'compact') {
+                        thead.innerHTML = `
+              <tr>
+                <th colspan="2" style="background:#1e293b; color:#fff;">SUPPLIER INFO</th>
+                <th colspan="3" style="background:#047857; color:#fff;">NET SUPPLIER SUMMARY</th>
+              </tr>
+              <tr>
+                <th style="width: 50px;">SN</th>
+                <th style="width: 240px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'owner')">Supplier Name <span class="filter-icon" data-key="owner">▼</span></th>
+                <th style="width: 140px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'total_sup')">Supplier Total <span class="filter-icon" data-key="total_sup">▼</span></th>
+                <th style="width: 140px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'total_inv')">Invoice Total <span class="filter-icon" data-key="total_inv">▼</span></th>
+                <th style="width: 140px; background:#0f766e; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'net_cf')">Net C/F <span class="filter-icon" data-key="net_cf">▼</span></th>
+              </tr>
+            `;
+                    } else {
+                        let topMonthHdrs = '';
+                        let subMonthHdrs = '';
+                        netSupplierMonthKeys.forEach((mk, idx) => {
+                            const fmtM = mk.replace(' ', '-');
+                            const bgTop = idx % 2 === 0 ? '#0f766e' : '#115e59';
+                            topMonthHdrs += `<th colspan="3" style="background:${bgTop}; color:#fff;">${fmtM}</th>`;
+                            subMonthHdrs += `
+                <th style="width: 95px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'm_${mk}_sup')">Supplier <span class="filter-icon" data-key="m_${mk}_sup">▼</span></th>
+                <th style="width: 95px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'm_${mk}_inv')">Invoice <span class="filter-icon" data-key="m_${mk}_inv">▼</span></th>
+                <th style="width: 95px; background:#1e293b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'm_${mk}_net')">Net C/F <span class="filter-icon" data-key="m_${mk}_net">▼</span></th>
+              `;
+                        });
+                        thead.innerHTML = `
+              <tr>
+                <th colspan="2" style="background:#1e293b; color:#fff;">SUPPLIER INFO</th>
+                ${topMonthHdrs}
+                <th colspan="3" style="background:#4338ca; color:#fff;">OVERALL TOTAL</th>
+              </tr>
+              <tr>
+                <th style="width: 50px;">SN</th>
+                <th style="width: 220px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'owner')">Supplier Name <span class="filter-icon" data-key="owner">▼</span></th>
+                ${subMonthHdrs}
+                <th style="width: 115px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'total_sup')">Total Supplier <span class="filter-icon" data-key="total_sup">▼</span></th>
+                <th style="width: 115px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'total_inv')">Total Invoice <span class="filter-icon" data-key="total_inv">▼</span></th>
+                <th style="width: 115px; background:#3730a3; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'net_cf')">Net C/F <span class="filter-icon" data-key="net_cf">▼</span></th>
+              </tr>
+            `;
+                    }
+                    return;
+                }
+                if (activeMonthKey === 'Master Data') {
+                    thead.innerHTML = `
+            <tr>
+              <th colspan="7" style="background:#1e293b; color:#fff;">BASIC INFO</th>
+              <th colspan="4" class="th-calc">CALCULATIONS</th>
+              <th colspan="5" style="background:#047857; color:#fff;">FINANCIAL CALCULATIONS</th>
+              <th colspan="2" style="background:#334155; color:#fff;">COORDINATORS</th>
+              <th colspan="3" style="background:#0f766e; color:#fff;">NET DIFFERENCE</th>
+            </tr>
+            <tr>
+              <th style="width: 45px;">SN</th>
+              <th style="width: 80px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'month')">Month <span class="filter-icon" data-key="month">▼</span></th>
+              <th style="width: 140px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'site')">Site Name <span class="filter-icon" data-key="site">▼</span></th>
+              <th style="width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'rate')">Rate <span class="filter-icon" data-key="rate">▼</span></th>
+              <th style="width: 50px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'vat')">VAT <span class="filter-icon" data-key="vat">▼</span></th>
+              <th style="width: 140px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'owner')">Owner Name <span class="filter-icon" data-key="owner">▼</span></th>
+              <th style="width: 90px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'plate')">Plate No <span class="filter-icon" data-key="plate">▼</span></th>
+              <th style="width: 85px; cursor: pointer;" class="th-calc" onclick="openExcelFilterMenu(event, 'logsheet_cf')">Logsheet CF <span class="filter-icon" data-key="logsheet_cf">▼</span></th>
+              <th style="width: 85px; cursor: pointer;" class="th-calc" onclick="openExcelFilterMenu(event, 'bill_cf')">Bill Summary CF <span class="filter-icon" data-key="bill_cf">▼</span></th>
+              <th style="width: 85px; cursor: pointer;" class="th-calc" onclick="openExcelFilterMenu(event, 'supplier_cf')">Supplier CF <span class="filter-icon" data-key="supplier_cf">▼</span></th>
+              <th style="width: 135px; min-width: 135px; background:#9f1239; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'diff_bill_sup')">Bill Summary - Supplier <span class="filter-icon" data-key="diff_bill_sup">▼</span></th>
+              <th style="width: 90px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'supplier_payment')">Supplier <span class="filter-icon" data-key="supplier_payment">▼</span></th>
+              <th style="width: 85px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'invoice_amount')">Invoices <span class="filter-icon" data-key="invoice_amount">▼</span></th>
+              <th style="width: 140px; background:#4338ca; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'gain_loss')">Gain / Loss <span class="filter-icon" data-key="gain_loss">▼</span></th>
+              <th style="width: 80px; background:#334155; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'status')">Status <span class="filter-icon" data-key="status">▼</span></th>
+              <th style="width: 250px; max-width: 250px; background:#475569; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'remark')">Remark <span class="filter-icon" data-key="remark">▼</span></th>
+              <th style="width: 100px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'field_co')">Field Co <span class="filter-icon" data-key="field_co">▼</span></th>
+              <th style="width: 100px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'site_co')">Site Co <span class="filter-icon" data-key="site_co">▼</span></th>
+              <th style="width: 85px; background:#0f766e; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'net_cf')">Net CF <span class="filter-icon" data-key="net_cf">▼</span></th>
+              <th style="width: 75px; background:#0f766e; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'sup_nr_rate')">Rate <span class="filter-icon" data-key="sup_nr_rate">▼</span></th>
+              <th style="width: 90px; background:#0f766e; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'net_amt')">AMT <span class="filter-icon" data-key="net_amt">▼</span></th>
+            </tr>
+          `;
+                } else {
+                    thead.innerHTML = `
+            <tr>
+              <th colspan="10">VEHICLE INFO</th>
+              <th colspan="2">Logsheet Collected</th>
+              <th colspan="2">Bill Summary</th>
+              <th colspan="2">Supplier</th>
+              <th colspan="2">For Driver</th>
+              <th colspan="3" class="th-calc">CALCULATIONS</th>
+              <th colspan="4" style="background:#be123c !important;">DIFFERENCE</th>
+              <th colspan="6" style="background:#059669 !important;">SUPPLIER PAYMENTS</th>
+              <th colspan="8" style="background:#b91c1c !important;">INVOICE AMOUNT</th>
+              <th colspan="1" style="background:#4338ca !important;">P&L</th>
+            </tr>
+            <tr>
+              <th style="width: 45px;">SN</th>
+              <th style="width: 140px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'site')">Site <span class="filter-icon" data-key="site">▼</span></th>
+              <th style="width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'rate')">Rate <span class="filter-icon" data-key="rate">▼</span></th>
+              <th style="width: 50px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'vat')">VAT <span class="filter-icon" data-key="vat">▼</span></th>
+              <th style="width: 140px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'owner')">Owner Name <span class="filter-icon" data-key="owner">▼</span></th>
+              <th style="width: 120px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'driver')">Driver Name <span class="filter-icon" data-key="driver">▼</span></th>
+              <th style="width: 100px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'site_co')">Site Co <span class="filter-icon" data-key="site_co">▼</span></th>
+              <th style="width: 100px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'field_co')">Field Co <span class="filter-icon" data-key="field_co">▼</span></th>
+              <th style="width: 110px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'v_type')">Vehicle Type <span class="filter-icon" data-key="v_type">▼</span></th>
+              <th style="width: 90px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'plate')">Plate No <span class="filter-icon" data-key="plate">▼</span></th>
+              <th style="width: 70px; min-width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'ts_nr')">NR <span class="filter-icon" data-key="ts_nr">▼</span></th>
+              <th style="width: 70px; min-width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'ts_ot')">OT <span class="filter-icon" data-key="ts_ot">▼</span></th>
+              <th style="width: 70px; min-width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'inv_nr')">NR <span class="filter-icon" data-key="inv_nr">▼</span></th>
+              <th style="width: 70px; min-width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'inv_ot')">OT <span class="filter-icon" data-key="inv_ot">▼</span></th>
+              <th style="width: 70px; min-width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'bill_nr')">NR <span class="filter-icon" data-key="bill_nr">▼</span></th>
+              <th style="width: 70px; min-width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'bill_ot')">OT <span class="filter-icon" data-key="bill_ot">▼</span></th>
+              <th style="width: 70px; min-width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'driver_ot')">OT <span class="filter-icon" data-key="driver_ot">▼</span></th>
+              <th style="width: 70px; min-width: 70px; cursor: pointer;" onclick="openExcelFilterMenu(event, 'driver_amt')">AMT <span class="filter-icon" data-key="driver_amt">▼</span></th>
+              <th style="width: 85px; cursor: pointer;" class="th-calc" onclick="openExcelFilterMenu(event, 'logsheet_cf')">Logsheet CF <span class="filter-icon" data-key="logsheet_cf">▼</span></th>
+              <th style="width: 85px; cursor: pointer;" class="th-calc" onclick="openExcelFilterMenu(event, 'bill_cf')">Bill Summary CF <span class="filter-icon" data-key="bill_cf">▼</span></th>
+              <th style="width: 85px; cursor: pointer;" class="th-calc" onclick="openExcelFilterMenu(event, 'supplier_cf')">Supplier CF <span class="filter-icon" data-key="supplier_cf">▼</span></th>
+              <th style="width: 145px; min-width: 145px; background:#9f1239; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'diff_log_sup')">Log - Supplier <span class="filter-icon" data-key="diff_log_sup">▼</span></th>
+              <th style="width: 145px; min-width: 145px; background:#9f1239; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'diff_bill_sup')">Bill - Supplier <span class="filter-icon" data-key="diff_bill_sup">▼</span></th>
+              <th style="width: 145px; min-width: 145px; background:#9f1239; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'diff_bill_log')">Bill - Log <span class="filter-icon" data-key="diff_bill_log">▼</span></th>
+              <th style="width: 140px; background:#9f1239; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'vbill_notes')">Notes <span class="filter-icon" data-key="vbill_notes">▼</span></th>
+              <th style="width: 75px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'bill_nrate')">NR Rate <span class="filter-icon" data-key="bill_nrate">▼</span></th>
+              <th style="width: 75px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'bill_otrate')">OT Rate <span class="filter-icon" data-key="bill_otrate">▼</span></th>
+              <th style="width: 85px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'bill_rent')">Rent <span class="filter-icon" data-key="bill_rent">▼</span></th>
+              <th style="width: 75px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'rent_vat')">VAT <span class="filter-icon" data-key="rent_vat">▼</span></th>
+              <th style="width: 85px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'rent_total')">Total <span class="filter-icon" data-key="rent_total">▼</span></th>
+              <th style="width: 90px; background:#047857; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'net_total')">Net Total <span class="filter-icon" data-key="net_total">▼</span></th>
+              <th style="width: 85px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'inv_subtotal')">Subtotal <span class="filter-icon" data-key="inv_subtotal">▼</span></th>
+              <th style="width: 105px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'inv_deduct')">Deduction / Addition <span class="filter-icon" data-key="inv_deduct">▼</span></th>
+              <th style="width: 90px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'inv_net_amount')">Net Inv Amt <span class="filter-icon" data-key="inv_net_amount">▼</span></th>
+              <th style="width: 85px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'inv_total')">Total <span class="filter-icon" data-key="inv_total">▼</span></th>
+              <th style="width: 120px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'deduct_reason')">Reason <span class="filter-icon" data-key="deduct_reason">▼</span></th>
+              <th style="width: 90px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'crn_no')">CRN No <span class="filter-icon" data-key="crn_no">▼</span></th>
+              <th style="width: 95px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'inv_no')">Invoice No <span class="filter-icon" data-key="inv_no">▼</span></th>
+              <th style="width: 95px; background:#991b1b; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'bill_no')">Bill No <span class="filter-icon" data-key="bill_no">▼</span></th>
+              <th style="width: 140px; background:#3730a3; color:#fff; cursor: pointer;" onclick="openExcelFilterMenu(event, 'pl_status')">Profit / Loss <span class="filter-icon" data-key="pl_status">▼</span></th>
+            </tr>
+          `;
+                }
+            }
+
+            function renderTableRows(data) {
+                const tbody = document.getElementById('reportTableBody');
+                const tfoot = document.getElementById('reportTableFoot');
+                tbody.innerHTML = '';
+                if (tfoot) tfoot.innerHTML = '';
+                const colSpan =
+                    activeMonthKey === 'Master Data'
+                        ? 21
+                        : activeMonthKey === 'Net Supplier'
+                          ? netSupplierViewMode === 'compact'
+                              ? 5
+                              : 5 + netSupplierMonthKeys.length * 3
+                          : 41;
+                const badgeContainer = document.getElementById('diffSummaryBadges');
+                if (data.length === 0) {
+                    if (badgeContainer) badgeContainer.innerHTML = '';
+                    tbody.innerHTML = `<tr><td colspan="${colSpan}" style="padding: 20px;">No records available for this view.</td></tr>`;
+                    return;
+                }
+
+                if (activeMonthKey === 'Net Supplier') {
+                    let grandSup = 0;
+                    let grandInv = 0;
+                    let grandNetCf = 0;
+                    data.forEach((r) => {
+                        grandSup += Number(r.total_sup) || 0;
+                        grandInv += Number(r.total_inv) || 0;
+                        grandNetCf += Number(r.net_cf) || 0;
+                    });
+
+                    const visibleOwners = new Set(
+                        data.map((r) =>
+                            String(r.owner || 'N/A')
+                                .trim()
+                                .toUpperCase(),
+                        ),
+                    );
+                    let masterMatchedProfit = 0;
+                    (monthsDataset['Master Data'] || []).forEach((mr) => {
+                        const mOwner = String(mr.owner || 'N/A')
+                            .trim()
+                            .toUpperCase();
+                        if (visibleOwners.has(mOwner) && typeof mr.gain_loss === 'number') {
+                            masterMatchedProfit += mr.gain_loss;
+                        }
+                    });
+                    const cfDiff = Number((grandNetCf - masterMatchedProfit).toFixed(2));
+
+                    if (badgeContainer) {
+                        const isProfit = grandNetCf >= 0;
+                        const plBg = isProfit ? '#dcfce7' : '#fee2e2';
+                        const plBorder = isProfit ? '#86efac' : '#fca5a5';
+                        const plColor = isProfit ? '#15803d' : '#b91c1c';
+                        const plLabel = isProfit ? 'Overall Profit (Net C/F)' : 'Overall Loss (Net C/F)';
+
+                        const isMasterProfit = masterMatchedProfit >= 0;
+                        const mBg = isMasterProfit ? '#eff6ff' : '#fff1f2';
+                        const mBorder = isMasterProfit ? '#93c5fd' : '#fda4af';
+                        const mColor = isMasterProfit ? '#1d4ed8' : '#be123c';
+                        const mLabel = isMasterProfit ? 'Master Net Profit' : 'Master Net Loss';
+
+                        const diffBg = cfDiff >= 0 ? '#fefce8' : '#fff7ed';
+                        const diffBorder = cfDiff >= 0 ? '#fde047' : '#fdba74';
+                        const diffColor = cfDiff >= 0 ? '#854d0e' : '#c2410c';
+
+                        badgeContainer.innerHTML = `
+              <div style="background: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; white-space: nowrap;">
+                <div>Total Supplier</div>
+                <div style="font-size: 10.5px; font-weight: 800; margin-top: 1px;">${grandSup.toFixed(2)}</div>
+              </div>
+              <div style="background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; white-space: nowrap;">
+                <div>Total Invoice</div>
+                <div style="font-size: 10.5px; font-weight: 800; margin-top: 1px;">${grandInv.toFixed(2)}</div>
+              </div>
+              <div style="background: ${plBg}; border: 1px solid ${plBorder}; color: ${plColor}; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; white-space: nowrap;">
+                <div>${plLabel}</div>
+                <div style="font-size: 10.5px; font-weight: 800; margin-top: 1px;">${grandNetCf.toFixed(2)}</div>
+              </div>
+              <div style="background: ${mBg}; border: 1px solid ${mBorder}; color: ${mColor}; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; white-space: nowrap;">
+                <div>${mLabel}</div>
+                <div style="font-size: 10.5px; font-weight: 800; margin-top: 1px;">${masterMatchedProfit.toFixed(2)}</div>
+              </div>
+              <div style="background: ${diffBg}; border: 1px solid ${diffBorder}; color: ${diffColor}; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; white-space: nowrap;">
+                <div>C/F (Net - Master)</div>
+                <div style="font-size: 10.5px; font-weight: 800; margin-top: 1px;">${cfDiff.toFixed(2)}</div>
+              </div>
+            `;
+                    }
+
+                    const frag = document.createDocumentFragment();
+                    data.forEach((r, idx) => {
+                        const netBg = r.net_cf > 0 ? '#dcfce7' : r.net_cf < 0 ? '#fee2e2' : 'transparent';
+                        const netColor = r.net_cf > 0 ? '#15803d' : r.net_cf < 0 ? '#b91c1c' : '#0f172a';
+
+                        const tr = document.createElement('tr');
+                        if (netSupplierViewMode === 'compact') {
+                            tr.innerHTML = `
+                <td>${idx + 1}</td>
+                <td style="text-align: left; font-weight: 600;" class="col-owner-name">${r.owner}</td>
+                <td style="font-weight: 700; color: #059669;">${r.total_sup ? r.total_sup.toFixed(2) : '0.00'}</td>
+                <td style="font-weight: 700; color: #b91c1c;">${r.total_inv ? r.total_inv.toFixed(2) : '0.00'}</td>
+                <td style="font-weight: 800; background-color: ${netBg}; color: ${netColor};">${r.net_cf.toFixed(2)}</td>
+              `;
+                        } else {
+                            let monthCells = '';
+                            netSupplierMonthKeys.forEach((mk) => {
+                                const mObj = (r.months && r.months[mk]) || {
+                                    sup: 0,
+                                    inv: 0,
+                                    net: 0,
+                                    hasData: false,
+                                };
+                                const mNetBg = mObj.net > 0 ? '#dcfce7' : mObj.net < 0 ? '#fee2e2' : 'transparent';
+                                const mNetColor = mObj.net > 0 ? '#15803d' : mObj.net < 0 ? '#b91c1c' : '#0f172a';
+
+                                monthCells += `
+                  <td style="color:#059669; font-weight:600;">${mObj.sup ? mObj.sup.toFixed(2) : ''}</td>
+                  <td style="color:#b91c1c; font-weight:600;">${mObj.inv ? mObj.inv.toFixed(2) : ''}</td>
+                  <td style="font-weight:700; background-color:${mNetBg}; color:${mNetColor};">${mObj.hasData || mObj.net !== 0 ? mObj.net.toFixed(2) : ''}</td>
+                `;
+                            });
+
+                            tr.innerHTML = `
+                <td>${idx + 1}</td>
+                <td style="text-align: left; font-weight: 600;" class="col-owner-name">${r.owner}</td>
+                ${monthCells}
+                <td style="font-weight: 700; color: #059669; background: #f0fdf4;">${r.total_sup.toFixed(2)}</td>
+                <td style="font-weight: 700; color: #b91c1c; background: #fef2f2;">${r.total_inv.toFixed(2)}</td>
+                <td style="font-weight: 800; background-color: ${netBg}; color: ${netColor};">${r.net_cf.toFixed(2)}</td>
+              `;
+                        }
+                        frag.appendChild(tr);
+                    });
+                    tbody.appendChild(frag);
+                    return;
+                }
+
+                if (activeMonthKey === 'Master Data') {
+                    let totGainLoss = 0;
+                    let totNetAmt = 0;
+                    data.forEach((r) => {
+                        if (typeof r.gain_loss === 'number') totGainLoss += r.gain_loss;
+                        let nAmt = parseFloat(r.net_amt);
+                        if (!isNaN(nAmt)) totNetAmt += nAmt;
+                    });
+                    if (badgeContainer) {
+                        const isProfit = totGainLoss >= 0;
+                        const plBg = isProfit ? '#dcfce7' : '#fee2e2';
+                        const plBorder = isProfit ? '#86efac' : '#fca5a5';
+                        const plColor = isProfit ? '#15803d' : '#b91c1c';
+                        const plLabel = isProfit ? 'Master Net Profit' : 'Master Net Loss';
+                        const netAmtBadge = `<div style="background: #f0fdfa; border: 1px solid #5eead4; color: #0f766e; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; white-space: nowrap;">
+              <div style="font-size: 10px;">Net AMT Total</div>
+              <div style="font-size: 10.5px; font-weight: 800; margin-top: 1px;">${totNetAmt.toFixed(2)}</div>
+            </div>`;
+                        const plBadge = `<div style="background: ${plBg}; border: 1px solid ${plBorder}; color: ${plColor}; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; white-space: nowrap;">
+              <div style="font-size: 10px;">${plLabel}</div>
+              <div style="font-size: 10.5px; font-weight: 800; margin-top: 1px;">${totGainLoss.toFixed(2)}</div>
+            </div>`;
+                        badgeContainer.innerHTML = netAmtBadge + plBadge;
+                    }
+
+                    const frag = document.createDocumentFragment();
+                    data.forEach((r) => {
+                        let statusBg = '#f1f5f9';
+                        let statusColor = '#475569';
+                        if (r.status === 'Gain') {
+                            statusBg = '#dcfce7';
+                            statusColor = '#15803d';
+                        } else if (r.status === 'Loss') {
+                            statusBg = '#fee2e2';
+                            statusColor = '#b91c1c';
+                        } else if (r.status === 'Pending') {
+                            statusBg = '#fef9c3';
+                            statusColor = '#854d0e';
+                        }
+
+                        let glBg =
+                            typeof r.gain_loss === 'number' ? (r.gain_loss >= 0 ? '#dcfce7' : '#fee2e2') : '#fffbeb';
+                        let glColor =
+                            typeof r.gain_loss === 'number' ? (r.gain_loss >= 0 ? '#15803d' : '#b91c1c') : '#b45309';
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+              <td>${r.sn}</td>
+              <td style="font-weight: 600; color: #0284c7;">${r.month}</td>
+              <td style="text-align: left;">${r.site}</td>
+              <td>${r.rate || '-'}</td>
+              <td>${r.vat || 'No'}</td>
+              <td style="text-align: left;" class="col-owner-name">${r.owner}</td>
+              <td style="font-weight: 700;">${r.plate}</td>
+              <td class="col-calc">${r.logsheet_cf || ''}</td>
+              <td class="col-calc">${r.bill_cf || ''}</td>
+              <td class="col-calc">${r.supplier_cf || ''}</td>
+              <td style="color:#000; font-weight:600; background-color: ${r.diff_bill_sup !== '' && Number(r.diff_bill_sup) !== 0 ? (Number(r.diff_bill_sup) > 0 ? '#dcfce7' : '#fee2e2') : 'transparent'};">${r.diff_bill_sup !== '' && Number(r.diff_bill_sup) !== 0 ? r.diff_bill_sup : ''}</td>
+              <td style="font-weight:700; color:#059669;">${r.supplier_payment || ''}</td>
+              <td style="font-weight:700; color:#b91c1c;">${r.invoice_amount || ''}</td>
+              <td style="font-weight:700; background-color:${glBg}; color:${glColor}; font-size:11px;">${typeof r.gain_loss === 'number' ? r.gain_loss.toFixed(2) : r.gain_loss}</td>
+              <td style="font-weight:700; background-color:${statusBg}; color:${statusColor}; font-size:10px;">${r.status}</td>
+              <td style="text-align:left; font-size:11px; max-width: 250px; width: 250px; white-space: normal; word-break: break-word;">${r.remark || '-'}</td>
+              <td>${r.field_co || '-'}</td>
+              <td>${r.site_co || '-'}</td>
+              <td style="font-weight:600; color:#0f766e;">${r.net_cf !== '' ? r.net_cf : ''}</td>
+              <td>${r.sup_nr_rate || ''}</td>
+              <td style="font-weight:700; color:#0f766e;">${r.net_amt || ''}</td>
+            `;
+                        frag.appendChild(tr);
+                    });
+                    tbody.appendChild(frag);
+                    return;
+                }
+
+                let logNeg = 0,
+                    logPos = 0,
+                    logTot = 0;
+                let billSupNeg = 0,
+                    billSupPos = 0,
+                    billSupTot = 0;
+                let billLogNeg = 0,
+                    billLogPos = 0,
+                    billLogTot = 0;
+                let plTot = 0;
+
+                data.forEach((r) => {
+                    let v1 = parseFloat(r.diff_log_sup);
+                    if (!isNaN(v1) && v1 !== 0) {
+                        logTot += v1;
+                        if (v1 < 0) logNeg += v1;
+                        else logPos += v1;
+                    }
+                    let v2 = parseFloat(r.diff_bill_sup);
+                    if (!isNaN(v2) && v2 !== 0) {
+                        billSupTot += v2;
+                        if (v2 < 0) billSupNeg += v2;
+                        else billSupPos += v2;
+                    }
+                    let v3 = parseFloat(r.diff_bill_log);
+                    if (!isNaN(v3) && v3 !== 0) {
+                        billLogTot += v3;
+                        if (v3 < 0) billLogNeg += v3;
+                        else billLogPos += v3;
+                    }
+                    if (typeof r.pl_status === 'number') {
+                        plTot += r.pl_status;
+                    }
+                });
+
+                if (badgeContainer) {
+                    const createPlainBadge = (label, neg, pos, tot) => {
+                        let absNeg = Math.abs(neg);
+                        return `<div style="background: transparent; border: 1px solid #cbd5e1; color: #0f172a; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; white-space: nowrap;">
+              <div style="font-weight: 700; font-size: 10px; color: #334155;">${label}</div>
+              <div style="font-size: 9px; font-weight: 500; color: #64748b; margin-top: 1px;">(${absNeg.toFixed(2)}) - ${pos.toFixed(2)} = <b style="color: #0f172a;">${tot.toFixed(2)}</b></div>
+            </div>`;
+                    };
+
+                    const isProfit = plTot >= 0;
+                    const plBg = isProfit ? '#dcfce7' : '#fee2e2';
+                    const plBorder = isProfit ? '#86efac' : '#fca5a5';
+                    const plColor = isProfit ? '#15803d' : '#b91c1c';
+                    const plLabel = isProfit ? 'Net Profit' : 'Net Loss';
+
+                    const plBadge = `<div style="background: ${plBg}; border: 1px solid ${plBorder}; color: ${plColor}; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; white-space: nowrap;">
+            <div style="font-size: 10px;">${plLabel}</div>
+            <div style="font-size: 10.5px; font-weight: 800; margin-top: 1px;">${plTot.toFixed(2)}</div>
+          </div>`;
+
+                    badgeContainer.innerHTML =
+                        createPlainBadge('Log - Supplier', logNeg, logPos, logTot) +
+                        createPlainBadge('Bill - Supplier', billSupNeg, billSupPos, billSupTot) +
+                        createPlainBadge('Bill - Log', billLogNeg, billLogPos, billLogTot) +
+                        plBadge;
+                }
+                if (tfoot) tfoot.innerHTML = '';
+
+                const frag = document.createDocumentFragment();
+                data.forEach((r) => {
+                    let plBg = 'transparent';
+                    let plColor = '#0f172a';
+                    if (typeof r.pl_status === 'number') {
+                        plBg = r.pl_status >= 0 ? '#dcfce7' : '#fee2e2';
+                        plColor = r.pl_status >= 0 ? '#15803d' : '#b91c1c';
+                    } else if (r.pl_status === 'Issued Adv to Supplier') {
+                        plBg = '#ffedd5';
+                        plColor = '#c2410c';
+                    } else if (r.pl_status === 'Not given to Supplier') {
+                        plBg = '#fef9c3';
+                        plColor = '#854d0e';
+                    } else {
+                        plColor = '#64748b';
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+            <td>${r.sn}</td>
+            <td style="text-align: left;">${r.site}</td>
+            <td>${r.rate}</td>
+            <td>${r.vat}</td>
+            <td style="text-align: left;" class="col-owner-name">${r.owner}</td>
+            <td style="text-align: left;" class="col-driver-name">${r.driver}</td>
+            <td>${r.site_co}</td>
+            <td>${r.field_co}</td>
+            <td>${r.v_type}</td>
+            <td style="font-weight: 700;">${r.plate}</td>
+            <td>${r.ts_nr || ''}</td>
+            <td>${r.ts_ot || ''}</td>
+            <td>${r.inv_nr || ''}</td>
+            <td>${r.inv_ot || ''}</td>
+            <td>${r.bill_nr || ''}</td>
+            <td>${r.bill_ot || ''}</td>
+            <td>${r.driver_ot || ''}</td>
+            <td>${r.driver_amt || ''}</td>
+            <td class="col-calc">${r.logsheet_cf || ''}</td>
+            <td class="col-calc">${r.bill_cf || ''}</td>
+            <td class="col-calc">${r.supplier_cf || ''}</td>
+            <td style="color:#000; font-weight:600; background-color: ${r.diff_log_sup !== '' ? (Number(r.diff_log_sup) > 0 ? '#dcfce7' : Number(r.diff_log_sup) < 0 ? '#fee2e2' : 'transparent') : 'transparent'};">${r.diff_log_sup !== '' ? r.diff_log_sup : ''}</td>
+            <td style="color:#000; font-weight:600; background-color: ${r.diff_bill_sup !== '' ? (Number(r.diff_bill_sup) > 0 ? '#dcfce7' : Number(r.diff_bill_sup) < 0 ? '#fee2e2' : 'transparent') : 'transparent'};">${r.diff_bill_sup !== '' ? r.diff_bill_sup : ''}</td>
+            <td style="color:#000; font-weight:600; background-color: ${r.diff_bill_log !== '' ? (Number(r.diff_bill_log) > 0 ? '#dcfce7' : Number(r.diff_bill_log) < 0 ? '#fee2e2' : 'transparent') : 'transparent'};">${r.diff_bill_log !== '' ? r.diff_bill_log : ''}</td>
+            <td style="text-align:left; font-size:11px;">${r.vbill_notes || '-'}</td>
+            <td>${r.bill_nrate || ''}</td>
+            <td>${r.bill_otrate || ''}</td>
+            <td style="font-weight:600;">${r.bill_rent || ''}</td>
+            <td style="font-weight:600;">${r.rent_vat || ''}</td>
+            <td style="font-weight:700;">${r.rent_total || ''}</td>
+            <td style="font-weight:700; color:#059669;">${r.net_total || ''}</td>
+            <td style="font-weight:600;">${r.inv_subtotal || ''}</td>
+            <td style="font-weight:600; color:${r.inv_deduct ? (parseFloat(r.inv_deduct) < 0 ? '#16a34a' : '#dc2626') : '#dc2626'};">${r.inv_deduct ? Math.abs(parseFloat(r.inv_deduct)).toFixed(2) : ''}</td>
+            <td style="font-weight:600; color:#0ea5e9;">${r.inv_net_amount || ''}</td>
+            <td style="font-weight:700; color:#b91c1c;">${r.inv_total || ''}</td>
+            <td style="text-align:left; font-size:11px;">${r.deduct_reason || ''}</td>
+            <td style="color:#0f766e; font-weight:600;">${r.crn_no || ''}</td>
+            <td style="color:#1e40af; font-weight:600;">${r.inv_no || ''}</td>
+            <td>${r.bill_no || ''}</td>
+            <td style="font-weight:700; background-color:${plBg}; color:${plColor}; font-size:11px;">${typeof r.pl_status === 'number' ? r.pl_status.toFixed(2) : r.pl_status !== '' ? r.pl_status : ''}</td>
+          `;
+                    frag.appendChild(tr);
+                });
+                tbody.appendChild(frag);
+            }
+
+            function applySearchFilter() {
+                applyAllFilters();
+            }
+
+            function applyAllFilters() {
+                let list = monthsDataset[activeMonthKey] || [];
+                const q = (document.getElementById('tableSearch').value || '').trim().toUpperCase();
+
+                let filtered = list.filter((r) => {
+                    if (q) {
+                        let rowText = Object.values(r).join(' ').toUpperCase();
+                        if (!rowText.includes(q)) return false;
+                    }
+                    for (let key in headerFilters) {
+                        let allowed = headerFilters[key];
+                        if (allowed && allowed.length > 0) {
+                            let val = String(r[key] !== undefined && r[key] !== null ? r[key] : '');
+                            if (!allowed.includes(val)) return false;
+                        }
+                    }
+                    return true;
+                });
+
+                if (sortConfig) {
+                    const shortMonthsRef = [
+                        'Jan',
+                        'Feb',
+                        'Mar',
+                        'Apr',
+                        'May',
+                        'Jun',
+                        'Jul',
+                        'Aug',
+                        'Sep',
+                        'Oct',
+                        'Nov',
+                        'Dec',
+                    ];
+                    const monthRank = (str) => {
+                        const [mPart, yPart] = String(str || '')
+                            .trim()
+                            .split(' ');
+                        const mIdx = shortMonthsRef.findIndex((m) => m.toLowerCase() === (mPart || '').toLowerCase());
+                        return (parseInt(yPart, 10) || 0) * 12 + (mIdx >= 0 ? mIdx : 0);
+                    };
+
+                    filtered.sort((a, b) => {
+                        if (sortConfig.key === 'month') {
+                            const diff = monthRank(a.month) - monthRank(b.month);
+                            return sortConfig.dir === 'asc' ? diff : -diff;
+                        }
+                        let valA = String(a[sortConfig.key] || '');
+                        let valB = String(b[sortConfig.key] || '');
+                        let numA = parseFloat(valA);
+                        let numB = parseFloat(valB);
+                        if (!isNaN(numA) && !isNaN(numB)) {
+                            return sortConfig.dir === 'asc' ? numA - numB : numB - numA;
+                        }
+                        return sortConfig.dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                    });
+                }
+
+                renderTableRows(filtered);
+            }
+
+            function openExcelFilterMenu(event, key) {
+                event.stopPropagation();
+                currentFilterKey = key;
+                const menu = document.getElementById('excelFilterMenu');
+                const listContainer = document.getElementById('filterChecklist');
+                listContainer.innerHTML = '';
+
+                let curMonthRows = monthsDataset[activeMonthKey] || [];
+                const q = (document.getElementById('tableSearch').value || '').trim().toUpperCase();
+
+                let visibleFilteredRows = curMonthRows.filter((r) => {
+                    if (q) {
+                        let rowText = Object.values(r).join(' ').toUpperCase();
+                        if (!rowText.includes(q)) return false;
+                    }
+                    for (let fKey in headerFilters) {
+                        if (fKey === key) continue;
+                        let allowed = headerFilters[fKey];
+                        if (allowed && allowed.length > 0) {
+                            let val = String(r[fKey] !== undefined && r[fKey] !== null ? r[fKey] : '');
+                            if (!allowed.includes(val)) return false;
+                        }
+                    }
+                    return true;
+                });
+
+                let allOptions = new Set();
+                visibleFilteredRows.forEach((r) => {
+                    let val = r[key] !== undefined && r[key] !== null ? String(r[key]) : '';
+                    allOptions.add(val);
+                });
+
+                let sorted = Array.from(allOptions).sort((a, b) =>
+                    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
+                );
+
+                let previouslySelected = headerFilters[key] || [];
+                let isAllSelected = previouslySelected.length === 0;
+                document.getElementById('filterSelectAll').checked = isAllSelected;
+
+                sorted.forEach((val) => {
+                    let labelText = val === '' ? '(Blank)' : val;
+                    let isChecked = isAllSelected || previouslySelected.includes(val);
+                    let safeVal = val.replace(/"/g, '&quot;');
+                    listContainer.insertAdjacentHTML(
+                        'beforeend',
+                        `<div class="filter-item filter-row-item">
+              <input type="checkbox" value="${safeVal}" ${isChecked ? 'checked' : ''} class="col-filter-cb" />
+              <label onclick="this.previousElementSibling.click()">${labelText}</label>
+            </div>`,
+                    );
+                });
+
+                let rect = event.target.getBoundingClientRect();
+                let top = rect.bottom + 4;
+                let left = rect.left;
+                if (left + 240 > window.innerWidth) left = window.innerWidth - 245;
+                menu.style.top = `${top}px`;
+                menu.style.left = `${left}px`;
+                menu.style.display = 'block';
+                document.getElementById('filterSearchInput').value = '';
+            }
+
+            function filterChecklistItems() {
+                let kw = document.getElementById('filterSearchInput').value.toLowerCase();
+                document.querySelectorAll('.filter-row-item').forEach((item) => {
+                    item.style.display = item.textContent.toLowerCase().includes(kw) ? '' : 'none';
+                });
+            }
+
+            function toggleSelectAllFilters(checked) {
+                document.querySelectorAll('.col-filter-cb').forEach((cb) => {
+                    if (cb.closest('.filter-row-item').style.display !== 'none') {
+                        cb.checked = checked;
+                    }
+                });
+            }
+
+            function closeExcelFilter() {
+                document.getElementById('excelFilterMenu').style.display = 'none';
+            }
+
+            function applyExcelFilter() {
+                let selected = [];
+                let total = 0;
+                let checkedCount = 0;
+                document.querySelectorAll('.col-filter-cb').forEach((cb) => {
+                    total++;
+                    if (cb.checked) {
+                        selected.push(cb.value);
+                        checkedCount++;
+                    }
+                });
+
+                const icon = document.querySelector(`.filter-icon[data-key="${currentFilterKey}"]`);
+                if (checkedCount === total || checkedCount === 0) {
+                    delete headerFilters[currentFilterKey];
+                    if (icon) icon.classList.remove('filter-active');
+                } else {
+                    headerFilters[currentFilterKey] = selected;
+                    if (icon) icon.classList.add('filter-active');
+                }
+
+                closeExcelFilter();
+                applyAllFilters();
+            }
+
+            function applySort(dir) {
+                sortConfig = { key: currentFilterKey, dir: dir };
+                closeExcelFilter();
+                applyAllFilters();
+            }
+
+            function toggleRibbonMenu(event) {
+                event.stopPropagation();
+                const list = document.getElementById('ribbonActionsList');
+                if (list) list.classList.toggle('open');
+            }
+
+            function closeRibbonMenu() {
+                const list = document.getElementById('ribbonActionsList');
+                if (list) list.classList.remove('open');
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#excelFilterMenu')) {
+                    closeExcelFilter();
+                }
+                if (!e.target.closest('#ribbonActionsWrap')) {
+                    closeRibbonMenu();
+                }
+            });
+
+            function showEqualizer(msg) {
+                document.getElementById('equalizerMsg').innerText = msg || 'Processing Data...';
+                document.getElementById('equalizerLoader').style.display = 'flex';
+            }
+
+            function hideEqualizer() {
+                document.getElementById('equalizerLoader').style.display = 'none';
+            }
+
+            function openDirectExportModal() {
+                document.getElementById('directExportModal').style.display = 'flex';
+            }
+
+            function closeDirectExportModal() {
+                document.getElementById('directExportModal').style.display = 'none';
+            }
+
+            async function executeDirectModalExport() {
+                const fromM = document.getElementById('modalFromM').value;
+                const fromY = parseInt(document.getElementById('modalFromY').value, 10);
+                const toM = document.getElementById('modalToM').value;
+                const toY = parseInt(document.getElementById('modalToY').value, 10);
+
+                let start = new Date(fromY, monthNames.indexOf(fromM), 1);
+                let end = new Date(toY, monthNames.indexOf(toM), 1);
+                if (start > end) return alert('Invalid date range selected.');
+
+                let queries = [];
+                let cur = new Date(start);
+                while (cur <= end) {
+                    queries.push({ m: monthNames[cur.getMonth()], y: cur.getFullYear() });
+                    cur.setMonth(cur.getMonth() + 1);
+                }
+
+                closeDirectExportModal();
+                showEqualizer('Generating Direct Excel Export...');
+
+                await ensureSpecialRules();
+
+                try {
+                    const res = await fetch('/py/johns-report/fetch-data', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ months: queries }),
+                    });
+                    const raw = await res.json();
+                    if (!raw.success) throw new Error(raw.message);
+
+                    const monthMapForSummary = {};
+                    const sheets = queries.map((q) => {
+                        const label = `${q.m.substring(0, 3)} ${String(q.y).slice(-2)}`;
+                        const list = transformData(raw, q.m, q.y);
+                        monthMapForSummary[label] = list;
+                        const rows = list.map((r) => [
+                            r.sn,
+                            r.site,
+                            formatRateValue(r.rate),
+                            r.vat,
+                            r.owner,
+                            r.driver,
+                            r.site_co,
+                            r.field_co,
+                            r.v_type,
+                            r.plate,
+                            r.ts_nr,
+                            r.ts_ot,
+                            r.inv_nr,
+                            r.inv_ot,
+                            r.bill_nr,
+                            r.bill_ot,
+                            r.driver_ot,
+                            r.driver_amt,
+                            r.logsheet_cf,
+                            r.bill_cf,
+                            r.supplier_cf,
+                            r.diff_log_sup,
+                            r.diff_bill_sup,
+                            r.diff_bill_log,
+                            r.vbill_notes,
+                            r.bill_nrate,
+                            r.bill_otrate,
+                            r.bill_rent,
+                            r.rent_vat,
+                            r.rent_total,
+                            r.net_total,
+                            r.inv_subtotal,
+                            r.inv_deduct,
+                            r.inv_net_amount || '',
+                            r.inv_total,
+                            r.deduct_reason,
+                            r.crn_no,
+                            r.inv_no,
+                            r.bill_no,
+                            r.pl_status,
+                        ]);
+                        return { sheet_name: label, rows: rows };
+                    });
+
+                    sheets.unshift(buildSummarisedViewSheet(monthMapForSummary));
+                    await sendExcelBlobRequest(sheets);
+                } catch (err) {
+                    alert('Export Error: ' + err.message);
+                } finally {
+                    hideEqualizer();
+                }
+            }
+
+            function buildSummarisedViewSheet(monthMap) {
+                const rows = [];
+                let totRows = 0,
+                    totSup = 0,
+                    totInv = 0,
+                    totPL = 0,
+                    totLogSup = 0,
+                    totBillSup = 0,
+                    totBillLog = 0,
+                    totNotGivenSup = 0,
+                    totIssuedAdv = 0,
+                    totBillNotRec = 0;
+
+                Object.keys(monthMap).forEach((mKey) => {
+                    const list = monthMap[mKey] || [];
+                    let mSup = 0,
+                        mInv = 0,
+                        mPL = 0,
+                        mLogSup = 0,
+                        mBillSup = 0,
+                        mBillLog = 0,
+                        mNotGivenSup = 0,
+                        mIssuedAdv = 0,
+                        mBillNotRec = 0;
+
+                    list.forEach((r) => {
+                        const sVal = parseFloat(r.net_total);
+                        if (!isNaN(sVal)) mSup += sVal;
+                        const iVal = parseFloat(r.inv_total);
+                        if (!isNaN(iVal)) mInv += iVal;
+
+                        if (typeof r.pl_status === 'number') {
+                            mPL += r.pl_status;
+                        } else if (r.pl_status !== '' && r.pl_status !== null && !isNaN(Number(r.pl_status))) {
+                            mPL += Number(r.pl_status);
+                        } else if (r.pl_status === 'Not given to Supplier') {
+                            mNotGivenSup++;
+                        } else if (r.pl_status === 'Issued Adv to Supplier') {
+                            mIssuedAdv++;
+                        } else {
+                            mBillNotRec++;
+                        }
+
+                        const d1 = parseFloat(r.diff_log_sup);
+                        if (!isNaN(d1)) mLogSup += d1;
+                        const d2 = parseFloat(r.diff_bill_sup);
+                        if (!isNaN(d2)) mBillSup += d2;
+                        const d3 = parseFloat(r.diff_bill_log);
+                        if (!isNaN(d3)) mBillLog += d3;
+                    });
+
+                    totRows += list.length;
+                    totSup += mSup;
+                    totInv += mInv;
+                    totPL += mPL;
+                    totLogSup += mLogSup;
+                    totBillSup += mBillSup;
+                    totBillLog += mBillLog;
+                    totNotGivenSup += mNotGivenSup;
+                    totIssuedAdv += mIssuedAdv;
+                    totBillNotRec += mBillNotRec;
+
+                    rows.push([
+                        mKey,
+                        list.length,
+                        Number(mSup.toFixed(2)),
+                        Number(mInv.toFixed(2)),
+                        Number(mPL.toFixed(2)),
+                        Number(mLogSup.toFixed(2)),
+                        Number(mBillSup.toFixed(2)),
+                        Number(mBillLog.toFixed(2)),
+                        mNotGivenSup,
+                        mIssuedAdv,
+                        mBillNotRec,
+                    ]);
+                });
+
+                rows.push([
+                    'TOTAL / OVERALL',
+                    totRows,
+                    Number(totSup.toFixed(2)),
+                    Number(totInv.toFixed(2)),
+                    Number(totPL.toFixed(2)),
+                    Number(totLogSup.toFixed(2)),
+                    Number(totBillSup.toFixed(2)),
+                    Number(totBillLog.toFixed(2)),
+                    totNotGivenSup,
+                    totIssuedAdv,
+                    totBillNotRec,
+                ]);
+
+                return {
+                    sheet_name: 'Summarised View',
+                    rows: rows,
+                    is_summary: true,
+                };
+            }
+
+            function getFormattedExportDate() {
+                const d = new Date();
+                const shortMonths = [
+                    'Jan',
+                    'Feb',
+                    'Mar',
+                    'Apr',
+                    'May',
+                    'Jun',
+                    'Jul',
+                    'Aug',
+                    'Sep',
+                    'Oct',
+                    'Nov',
+                    'Dec',
+                ];
+                const dd = String(d.getDate()).padStart(2, '0');
+                const mmm = shortMonths[d.getMonth()];
+                const yy = String(d.getFullYear()).slice(-2);
+                return `${dd}-${mmm}-${yy}`;
+            }
+
+            async function sendExcelBlobRequest(sheets) {
+                const exportFileName = `Johns_Intelligence_Report_${getFormattedExportDate()}.xlsx`;
+                const res = await fetch('/py/johns-report/export-excel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        file_name: exportFileName,
+                        sheets,
+                    }),
+                });
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = exportFileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
+
+            async function exportToExcelWorkbook() {
+                if (isFetchingReportData) {
+                    pendingExcelExportAfterLoad = true;
+                    showEqualizer('Data is still loading, please wait... Excel will export automatically.');
+                    return;
+                }
+                const keys = Object.keys(monthsDataset);
+                if (keys.length === 0) {
+                    openDirectExportModal();
+                    return;
+                }
+                showEqualizer('Building Excel Sheets...');
+                try {
+                    const sheets = keys.map((k) => {
+                        const list = monthsDataset[k] || [];
+
+                        const cleanRateForExcel = (val) => {
+                            if (!val || val === '-' || val === 'null') return '-';
+                            let num = parseFloat(val);
+                            if (isNaN(num)) return val;
+                            return num % 1 !== 0 ? num : Math.round(num);
+                        };
+
+                        if (k === 'Net Supplier') {
+                            const isDetailed = netSupplierViewMode === 'detailed';
+                            const mKeys = [...netSupplierMonthKeys];
+                            const rows = list.map((r, idx) => {
+                                if (!isDetailed) {
+                                    return [
+                                        idx + 1,
+                                        r.owner,
+                                        Number(r.total_sup || 0),
+                                        Number(r.total_inv || 0),
+                                        Number(r.net_cf || 0),
+                                    ];
+                                }
+                                const mVals = [];
+                                mKeys.forEach((mk) => {
+                                    const mObj = (r.months && r.months[mk]) || {
+                                        sup: 0,
+                                        inv: 0,
+                                        net: 0,
+                                        hasData: false,
+                                    };
+                                    mVals.push(mObj.sup ? Number(mObj.sup) : '');
+                                    mVals.push(mObj.inv ? Number(mObj.inv) : '');
+                                    mVals.push(mObj.hasData || mObj.net !== 0 ? Number(mObj.net) : '');
+                                });
+                                return [
+                                    idx + 1,
+                                    r.owner,
+                                    ...mVals,
+                                    Number(r.total_sup || 0),
+                                    Number(r.total_inv || 0),
+                                    Number(r.net_cf || 0),
+                                ];
+                            });
+
+                            return {
+                                sheet_name: k,
+                                rows: rows,
+                                is_net_supplier: true,
+                                ns_detailed: isDetailed,
+                                ns_months: mKeys.map((mk) => mk.replace(' ', '-')),
+                            };
+                        }
+
+                        if (k === 'Master Data') {
+                            const rows = list.map((r) => [
+                                r.month,
+                                r.site,
+                                cleanRateForExcel(r.rate),
+                                r.vat,
+                                r.owner,
+                                r.plate,
+                                r.logsheet_cf,
+                                r.bill_cf,
+                                r.supplier_cf,
+                                r.diff_bill_sup,
+                                r.supplier_payment,
+                                r.invoice_amount,
+                                r.gain_loss,
+                                r.status,
+                                r.remark,
+                                r.field_co,
+                                r.site_co,
+                                r.net_cf,
+                                cleanRateForExcel(r.sup_nr_rate),
+                                r.net_amt,
+                            ]);
+                            return { sheet_name: k, rows: rows, is_master: true };
+                        }
+
+                        let logNeg = 0,
+                            logPos = 0,
+                            logTot = 0;
+                        let billSupNeg = 0,
+                            billSupPos = 0,
+                            billSupTot = 0;
+                        let billLogNeg = 0,
+                            billLogPos = 0,
+                            billLogTot = 0;
+
+                        list.forEach((r) => {
+                            let v1 = parseFloat(r.diff_log_sup);
+                            if (!isNaN(v1) && v1 !== 0) {
+                                logTot += v1;
+                                if (v1 < 0) logNeg += v1;
+                                else logPos += v1;
+                            }
+                            let v2 = parseFloat(r.diff_bill_sup);
+                            if (!isNaN(v2) && v2 !== 0) {
+                                billSupTot += v2;
+                                if (v2 < 0) billSupNeg += v2;
+                                else billSupPos += v2;
+                            }
+                            let v3 = parseFloat(r.diff_bill_log);
+                            if (!isNaN(v3) && v3 !== 0) {
+                                billLogTot += v3;
+                                if (v3 < 0) billLogNeg += v3;
+                                else billLogPos += v3;
+                            }
+                        });
+
+                        const rows = list.map((r) => [
+                            r.sn,
+                            r.site,
+                            cleanRateForExcel(r.rate),
+                            r.vat,
+                            r.owner,
+                            r.driver,
+                            r.site_co,
+                            r.field_co,
+                            r.v_type,
+                            r.plate,
+                            r.ts_nr,
+                            r.ts_ot,
+                            r.inv_nr,
+                            r.inv_ot,
+                            r.bill_nr,
+                            r.bill_ot,
+                            r.driver_ot,
+                            r.driver_amt,
+                            r.logsheet_cf,
+                            r.bill_cf,
+                            r.supplier_cf,
+                            r.diff_log_sup,
+                            r.diff_bill_sup,
+                            r.diff_bill_log,
+                            r.vbill_notes,
+                            r.bill_nrate,
+                            r.bill_otrate,
+                            r.bill_rent,
+                            r.rent_vat,
+                            r.rent_total,
+                            r.net_total,
+                            r.inv_subtotal,
+                            r.inv_deduct,
+                            r.inv_net_amount || '',
+                            r.inv_total,
+                            r.deduct_reason,
+                            r.crn_no,
+                            r.inv_no,
+                            r.bill_no,
+                            r.pl_status,
+                        ]);
+
+                        const fmtHdrDiff = (title, neg, pos, tot) => {
+                            if (neg === 0 && pos === 0 && tot === 0) return title;
+                            let absNeg = Math.abs(neg);
+                            return `${title}\n(${absNeg.toFixed(2)}) - ${pos.toFixed(2)} = ${tot.toFixed(2)}`;
+                        };
+
+                        let customHeaders = {
+                            diff_log_sup: fmtHdrDiff('Log - Supplier', logNeg, logPos, logTot),
+                            diff_bill_sup: fmtHdrDiff('Bill - Supplier', billSupNeg, billSupPos, billSupTot),
+                            diff_bill_log: fmtHdrDiff('Bill - Log', billLogNeg, billLogPos, billLogTot),
+                        };
+
+                        return { sheet_name: k, rows: rows, custom_headers: customHeaders };
+                    });
+                    const summaryMonthMap = {};
+                    keys.filter((k) => k !== 'Master Data' && k !== 'Net Supplier').forEach((k) => {
+                        summaryMonthMap[k] = monthsDataset[k] || [];
+                    });
+                    if (Object.keys(summaryMonthMap).length > 0) {
+                        sheets.unshift(buildSummarisedViewSheet(summaryMonthMap));
+                    }
+                    await sendExcelBlobRequest(sheets);
+                } catch (e) {
+                    alert('Export failed: ' + e.message);
+                } finally {
+                    hideEqualizer();
+                }
+            }
+
+            let targetDeleteBackupId = null;
+
+            function showToastMessage(msg) {
+                const toast = document.getElementById('luxuryToast');
+                toast.innerText = msg;
+                toast.style.display = 'block';
+                setTimeout(() => {
+                    toast.style.display = 'none';
+                }, 3500);
+            }
+
+            let luxuryPromptResolver = null;
+
+            function openLuxuryPrompt(defaultValue) {
+                return new Promise((resolve) => {
+                    luxuryPromptResolver = resolve;
+                    const input = document.getElementById('luxuryPromptInput');
+                    input.value = defaultValue;
+                    document.getElementById('luxuryPromptModal').style.display = 'flex';
+                    setTimeout(() => {
+                        input.focus();
+                        input.select();
+                    }, 50);
+                });
+            }
+
+            function confirmLuxuryPrompt() {
+                const input = document.getElementById('luxuryPromptInput');
+                const val = input.value.trim();
+                document.getElementById('luxuryPromptModal').style.display = 'none';
+                if (luxuryPromptResolver) luxuryPromptResolver(val);
+            }
+
+            function cancelLuxuryPrompt() {
+                document.getElementById('luxuryPromptModal').style.display = 'none';
+                if (luxuryPromptResolver) luxuryPromptResolver(null);
+            }
+
+            async function createCurrentDataBackup() {
+                const keys = Object.keys(monthsDataset);
+                if (keys.length === 0) {
+                    showToastMessage('⚠️ Please fetch report data before backing up.');
+                    return;
+                }
+
+                const fromM = document.getElementById('selFromM').value.substring(0, 3);
+                const fromY = document.getElementById('selFromY').value;
+                const toM = document.getElementById('selToM').value.substring(0, 3);
+                const toY = document.getElementById('selToY').value;
+                const periodRange = `${fromM} ${fromY} - ${toM} ${toY}`;
+
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                });
+                const timeStr = now.toLocaleTimeString('en-GB', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                });
+                const defaultName = `Analysis Report Backup - ${dateStr} ${timeStr}`;
+
+                const backupName = await openLuxuryPrompt(defaultName);
+                if (!backupName) return;
+
+                showEqualizer('Saving Analysis Report Backup to Database...');
+                try {
+                    const res = await fetch('/py/johns-report/create-backup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            backup_name: backupName,
+                            period_range: periodRange,
+                            report_data: monthsDataset,
+                        }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        showToastMessage('✓ Analysis Report Backup saved successfully!');
+                    } else {
+                        showToastMessage('⚠️ Backup failed: ' + data.message);
+                    }
+                } catch (err) {
+                    showToastMessage('⚠️ Network error while saving backup.');
+                } finally {
+                    hideEqualizer();
+                }
+            }
+
+            function openBackupListModal() {
+                document.getElementById('backupListModal').style.display = 'flex';
+                loadBackupsList();
+            }
+
+            function closeBackupListModal() {
+                document.getElementById('backupListModal').style.display = 'none';
+            }
+
+            async function loadBackupsList() {
+                const tbody = document.getElementById('backupListTableBody');
+                tbody.innerHTML = `<tr><td colspan="3" style="padding:15px; text-align:center; color:#64748b;">Loading backups...</td></tr>`;
+
+                try {
+                    const res = await fetch('/py/johns-report/list-backups');
+                    const resData = await res.json();
+                    if (!resData.success) throw new Error(resData.message);
+
+                    if (!resData.data || resData.data.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="3" style="padding:20px; text-align:center; color:#64748b;">No saved backups found.</td></tr>`;
+                        return;
+                    }
+
+                    tbody.innerHTML = '';
+                    resData.data.forEach((b) => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+              <td style="padding:6px 8px; text-align:left; border-bottom:1px solid #e2e8f0;">
+                <div style="font-weight:600; color:#0f172a;">${b.backup_name}</div>
+                <div style="font-size:10px; color:#64748b;">Saved: ${b.created_at}</div>
+              </td>
+              <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; font-size:11px;">${b.period_range}</td>
+              <td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; white-space:nowrap;">
+                <button class="btn" style="background:#0ea5e9; color:#fff; padding:4px 8px; font-size:10px;" onclick="viewBackupInUI(${b.id})">👁️ View</button>
+                <button class="btn" style="background:#16a34a; color:#fff; padding:4px 8px; font-size:10px;" onclick="exportBackupDirectExcel(${b.id}, '${b.backup_name}')">📊 Excel</button>
+                <button class="btn" style="background:#ef4444; color:#fff; padding:4px 8px; font-size:10px;" onclick="promptDeleteBackup(${b.id})">🗑️ Delete</button>
+              </td>
+            `;
+                        tbody.appendChild(tr);
+                    });
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="3" style="padding:15px; text-align:center; color:#ef4444;">Error loading backups: ${err.message}</td></tr>`;
+                }
+            }
+
+            async function viewBackupInUI(backupId) {
+                showEqualizer('Loading Analysis Report Backup into UI...');
+                try {
+                    const res = await fetch(`/py/johns-report/get-backup/${backupId}`);
+                    const resData = await res.json();
+                    if (!resData.success) throw new Error(resData.message);
+
+                    monthsDataset = resData.data.report_data || {};
+                    if (monthsDataset['Master Data'] && !monthsDataset['Net Supplier']) {
+                        generateMasterDataset();
+                    }
+                    closeBackupListModal();
+
+                    const keys = Object.keys(monthsDataset);
+                    renderBottomTabs();
+                    if (keys.length > 0) {
+                        switchTab(keys[0]);
+                    }
+                } catch (err) {
+                    alert('Error opening backup: ' + err.message);
+                } finally {
+                    hideEqualizer();
+                }
+            }
+
+            async function exportBackupDirectExcel(backupId, backupName) {
+                showEqualizer('Generating Excel from Backup...');
+                try {
+                    const res = await fetch(`/py/johns-report/get-backup/${backupId}`);
+                    const resData = await res.json();
+                    if (!resData.success) throw new Error(resData.message);
+
+                    const bData = resData.data.report_data || {};
+                    const keys = Object.keys(bData);
+                    if (keys.length === 0) throw new Error('Backup contains no data.');
+
+                    const monthKeys = keys.filter((k) => k !== 'Master Data' && k !== 'Net Supplier');
+                    const summaryMap = {};
+                    const sheets = monthKeys.map((k) => {
+                        const list = bData[k] || [];
+                        summaryMap[k] = list;
+                        const rows = list.map((r) => [
+                            r.sn,
+                            r.site,
+                            r.rate,
+                            r.vat,
+                            r.owner,
+                            r.driver,
+                            r.site_co,
+                            r.field_co,
+                            r.v_type,
+                            r.plate,
+                            r.ts_nr,
+                            r.ts_ot,
+                            r.inv_nr,
+                            r.inv_ot,
+                            r.bill_nr,
+                            r.bill_ot,
+                            r.driver_ot,
+                            r.driver_amt,
+                            r.logsheet_cf,
+                            r.bill_cf,
+                            r.supplier_cf,
+                            r.diff_log_sup,
+                            r.diff_bill_sup,
+                            r.diff_bill_log,
+                            r.vbill_notes,
+                            r.bill_nrate,
+                            r.bill_otrate,
+                            r.bill_rent,
+                            r.rent_vat,
+                            r.rent_total,
+                            r.net_total,
+                            r.inv_subtotal,
+                            r.inv_deduct,
+                            r.inv_net_amount || '',
+                            r.inv_total,
+                            r.deduct_reason,
+                            r.crn_no,
+                            r.inv_no,
+                            r.bill_no,
+                            r.pl_status,
+                        ]);
+                        return { sheet_name: k, rows: rows };
+                    });
+
+                    if (bData['Master Data']) {
+                        sheets.push({
+                            sheet_name: 'Master Data',
+                            is_master: true,
+                            rows: bData['Master Data'].map((r) => [
+                                r.month,
+                                r.site,
+                                r.rate,
+                                r.vat,
+                                r.owner,
+                                r.plate,
+                                r.logsheet_cf,
+                                r.bill_cf,
+                                r.supplier_cf,
+                                r.diff_bill_sup,
+                                r.supplier_payment,
+                                r.invoice_amount,
+                                r.gain_loss,
+                                r.status,
+                                r.remark,
+                                r.field_co,
+                                r.site_co,
+                                r.net_cf,
+                                r.sup_nr_rate,
+                                r.net_amt,
+                            ]),
+                        });
+                    }
+
+                    if (monthKeys.length > 0) {
+                        sheets.unshift(buildSummarisedViewSheet(summaryMap));
+                    }
+
+                    const safeFileName = `${backupName.replace(/[^a-zA-Z0-9_\-]/g, '_')}_${getFormattedExportDate()}.xlsx`;
+                    const expRes = await fetch('/py/johns-report/export-excel', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ file_name: safeFileName, sheets }),
+                    });
+                    const blob = await expRes.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = safeFileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                } catch (err) {
+                    alert('Export Error: ' + err.message);
+                } finally {
+                    hideEqualizer();
+                }
+            }
+
+            function promptDeleteBackup(backupId) {
+                targetDeleteBackupId = backupId;
+                document.getElementById('inputDeletePassKey').value = '';
+                document.getElementById('deleteBackupModal').style.display = 'flex';
+                document.getElementById('inputDeletePassKey').focus();
+            }
+
+            function closeDeleteBackupModal() {
+                document.getElementById('deleteBackupModal').style.display = 'none';
+                targetDeleteBackupId = null;
+            }
+
+            async function submitDeleteBackup() {
+                const passKey = document.getElementById('inputDeletePassKey').value.trim();
+                if (!passKey) return alert('Please enter the delete pass key.');
+
+                try {
+                    const res = await fetch(`/py/johns-report/delete-backup/${targetDeleteBackupId}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ pass_key: passKey }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        closeDeleteBackupModal();
+                        loadBackupsList();
+                    } else {
+                        alert(data.message);
+                    }
+                } catch (err) {
+                    alert('Network error deleting backup.');
+                }
+            }
+        </script>
+    </body>
+</html>

@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Debit Notes — Approval Queue</title>
+        <script>
+            (function () {
+                const saved = localStorage.getItem('debitNoteTheme') || 'dark';
+                document.documentElement.setAttribute('data-theme', saved);
+            })();
+        </script>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                --bg: #f1f5f9;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --text: #0f172a;
+                --muted: #64748b;
+                --border: #e2e8f0;
+                --thead: #0f172a;
+            }
+            [data-theme='dark'] {
+                --bg: #0b1329;
+                --surface: #131f37;
+                --surface-alt: #192846;
+                --text: #f8fafc;
+                --muted: #94a3b8;
+                --border: #233554;
+                --thead: #080e1d;
+            }
+            * {
+                box-sizing: border-box;
+                font-family:
+                    'Inter',
+                    -apple-system,
+                    sans-serif;
+            }
+            body {
+                margin: 0;
+                padding: 8px 12px;
+                background: var(--bg);
+                color: var(--text);
+            }
+            .header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+                padding: 7px 12px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                margin-bottom: 8px;
+            }
+            .title {
+                margin: 0;
+                font-size: 14px;
+                font-weight: 700;
+            }
+            .pills {
+                display: flex;
+                gap: 8px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .pill {
+                padding: 4px 10px;
+                border-radius: 999px;
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+            }
+            .btn {
+                padding: 4px 10px;
+                border-radius: 7px;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                border: 1px solid var(--border);
+                background: var(--surface-alt);
+                color: var(--text);
+                text-decoration: none;
+            }
+            .btn-primary {
+                background: #0284c7;
+                color: #fff;
+                border-color: #0284c7;
+            }
+            .btn-danger {
+                background: #dc2626;
+                color: #fff;
+                border-color: #dc2626;
+            }
+            .section-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin: 14px 0 8px;
+            }
+            .section-head h3 {
+                margin: 0;
+                font-size: 14px;
+                font-weight: 700;
+            }
+            .view-toggle {
+                display: inline-flex;
+                gap: 4px;
+                padding: 4px;
+                border-radius: 10px;
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+            }
+            .toggle-btn {
+                border: none;
+                background: transparent;
+                color: var(--muted);
+                padding: 4px 10px;
+                border-radius: 6px;
+                font-size: 11.5px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: 0.15s;
+            }
+            .toggle-btn.active-pending {
+                background: #f59e0b;
+                color: #0f172a;
+            }
+            .toggle-btn.active-mine {
+                background: #10b981;
+                color: #0f172a;
+            }
+            .card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                overflow: auto;
+                max-height: calc(100vh - 78px);
+                margin-bottom: 0;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12.5px;
+                white-space: nowrap;
+            }
+            th {
+                position: sticky;
+                top: 0;
+                background: var(--thead);
+                color: #f8fafc;
+                padding: 9px 10px;
+                text-align: left;
+                font-size: 11px;
+                text-transform: uppercase;
+            }
+            td {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--border);
+                cursor: context-menu;
+            }
+            tr:hover td {
+                background: var(--surface-alt);
+            }
+            .modal-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(5, 10, 22, 0.72);
+                backdrop-filter: blur(4px);
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+            }
+            .modal-box {
+                width: 92%;
+                max-width: 440px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                padding: 20px;
+            }
+            .modal-box textarea {
+                width: 100%;
+                min-height: 82px;
+                border-radius: 8px;
+                border: 1px solid var(--border);
+                background: var(--surface-alt);
+                color: var(--text);
+                padding: 9px 10px;
+                font-size: 13px;
+                margin-top: 6px;
+            }
+            .modal-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                margin-top: 14px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+                <h1 class="title">✅ Debit Notes — Approval Queue</h1>
+                <div class="view-toggle">
+                    <button
+                        type="button"
+                        class="toggle-btn active-pending"
+                        id="btnTabPending"
+                        onclick="switchApprovalTab('pending')"
+                    >
+                        ⏳ Pending (<span id="cntPending">0</span>)
+                    </button>
+                    <button type="button" class="toggle-btn" id="btnTabMine" onclick="switchApprovalTab('mine')">
+                        ✔ Approved by Me (<span id="cntMine">0</span>)
+                    </button>
+                </div>
+                <div class="pills">
+                    <span class="pill" id="meBadge"></span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center">
+                <a href="../index.html" class="btn">Debit Notes</a>
+                <a href="../Dashboard/index.html" class="btn">📊 Dashboard</a>
+                <a href="../admin/index.html" id="adminLink" class="btn" style="display: none">🛡️ Admin</a>
+                <button class="btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+                <button class="btn btn-danger" onclick="logout()">Logout</button>
+            </div>
+        </div>
+
+        <!-- PENDING TABLE -->
+        <div id="pendingSection">
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SN</th>
+                            <th>Date</th>
+                            <th>Month</th>
+                            <th>Plate No</th>
+                            <th>Particulars</th>
+                            <th>Site</th>
+                            <th style="text-align: right">Total (SAR)</th>
+                            <th>Owner</th>
+                            <th>Ref No</th>
+                            <th>Remark</th>
+                            <th>Admin Remark</th>
+                            <th>Doc</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pendingBody">
+                        <tr>
+                            <td colspan="12" style="text-align: center; padding: 20px; color: var(--muted)">
+                                Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- APPROVED BY ME TABLE -->
+        <div id="mineSection" style="display: none">
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SN</th>
+                            <th>Date</th>
+                            <th>Month</th>
+                            <th>Plate No</th>
+                            <th>Particulars</th>
+                            <th>Site</th>
+                            <th style="text-align: right">Total (SAR)</th>
+                            <th>Owner</th>
+                            <th>Ref No</th>
+                            <th>Remark</th>
+                            <th>Admin Remark</th>
+                            <th>Doc</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mineBody">
+                        <tr>
+                            <td colspan="12" style="text-align: center; padding: 20px; color: var(--muted)">
+                                Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- APPROVAL POPUP MODAL -->
+        <div id="approvalModal" class="modal-overlay">
+            <div class="modal-box">
+                <h3 id="apTitle" style="margin: 0 0 6px; font-size: 16px">Approval Granted</h3>
+                <p id="apMeta" style="margin: 0 0 10px; font-size: 12px; color: var(--muted)"></p>
+                <label id="apRemarkLabel" style="font-size: 12px; font-weight: 600">Remark (Optional)</label>
+                <textarea id="apRemark" placeholder="Enter remark..."></textarea>
+                <p id="apErr" style="color: #ef4444; font-size: 12px; margin: 6px 0 0; display: none"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn" onclick="closeApprovalModal()">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="apConfirmBtn" onclick="confirmApprovalAction()">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DOC VIEWER -->
+        <div id="docModal" class="modal-overlay" onclick="if (event.target === this) closeDocModal();">
+            <div
+                class="modal-box"
+                style="max-width: 900px; width: 92%; height: 85vh; display: flex; flex-direction: column"
+            >
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px">
+                    <b>Document Preview</b>
+                    <button class="btn" onclick="closeDocModal()">✕ Close</button>
+                </div>
+                <iframe
+                    id="docFrame"
+                    style="flex: 1; border: 1px solid var(--border); border-radius: 8px; background: #fff"
+                ></iframe>
+            </div>
+        </div>
+
+        <script>
+            const API = '/debit-notes/auth';
+            const token = localStorage.getItem('dnAuthToken') || '';
+            let currentAction = null;
+
+            function authHeaders() {
+                return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+            }
+            function redirectToLogin() {
+                window.location.href = `../login.html?next=${encodeURIComponent(window.location.pathname)}`;
+            }
+            function toggleTheme() {
+                const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('debitNoteTheme', next);
+                document.getElementById('themeBtn').innerText = next === 'dark' ? '☀️' : '🌙';
+            }
+            document.getElementById('themeBtn').innerText =
+                document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+            function logout() {
+                localStorage.removeItem('dnAuthToken');
+                localStorage.removeItem('dnAuthUser');
+                redirectToLogin();
+            }
+            function esc(s) {
+                return String(s || '').replace(
+                    /[&<>'"]/g,
+                    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[c],
+                );
+            }
+            function fmtDate(d) {
+                if (!d) return '';
+                const dt = new Date(d);
+                if (isNaN(dt.getTime())) return d;
+                return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+
+            async function init() {
+                if (!token) return redirectToLogin();
+                const me = await fetch(`${API}/me`, { headers: authHeaders() }).then((r) => r.json());
+                if (!me.success) return redirectToLogin();
+                if (!['admin', 'super_admin'].includes(me.user.role)) {
+                    document.body.innerHTML = `<div style="max-width:460px;margin:100px auto;padding:28px;border-radius:14px;background:var(--surface);border:1px solid var(--border);text-align:center;">
+                        <h2 style="margin:0 0 8px;color:#ef4444;">Access Denied</h2>
+                        <p style="color:var(--muted);margin:0 0 16px;">Only <b>Admin</b> or <b>Super Admin</b> can access Approval Queue.</p>
+                        <a href="../index.html" class="btn">Back to Debit Notes</a>
+                    </div>`;
+                    return;
+                }
+                document.getElementById('meBadge').innerText = `👤 ${me.user.full_name} (${me.user.role})`;
+                if (me.user.role === 'super_admin') document.getElementById('adminLink').style.display = 'inline-block';
+                loadLists();
+            }
+
+            function switchApprovalTab(tab) {
+                const isPending = tab === 'pending';
+                document.getElementById('pendingSection').style.display = isPending ? 'block' : 'none';
+                document.getElementById('mineSection').style.display = isPending ? 'none' : 'block';
+                document.getElementById('btnTabPending').className =
+                    'toggle-btn' + (isPending ? ' active-pending' : '');
+                document.getElementById('btnTabMine').className = 'toggle-btn' + (!isPending ? ' active-mine' : '');
+            }
+
+            function renderRows(list, bodyId, mode) {
+                const tbody = document.getElementById(bodyId);
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:20px;color:var(--muted);">No records found.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = list
+                    .map((r, i) => {
+                        const tot = (parseFloat(r.total_amount) || parseFloat(r.amount) || 0).toFixed(2);
+                        const meta = esc(
+                            [r.plate_no, r.month_year, r.ref_no, `SAR ${tot}`].filter(Boolean).join(' • '),
+                        );
+                        const rowRemark = r.remark || '';
+                        const adminRemark = r.approval_remark || '';
+                        const safeDocUrl = r.attachment_path ? esc(r.attachment_path) : '';
+                        const doc = r.attachment_path
+                            ? `<button type="button" class="btn" style="padding:3px 8px;font-size:11px;" data-doc="${safeDocUrl}" onclick="openDoc(this.dataset.doc)">📄 View</button>`
+                            : '-';
+                        return `<tr data-mode="${mode}" data-id="${Number(r.id)}" data-meta="${meta}" oncontextmenu="openApprovalModal(event, this.dataset.mode, Number(this.dataset.id), this.dataset.meta)">
+                            <td>${i + 1}</td>
+                            <td>${esc(fmtDate(r.received_date))}</td>
+                            <td style="color:#38bdf8;font-weight:600;">${esc(r.month_year)}</td>
+                            <td><b>${esc(r.plate_no)}</b></td>
+                            <td>${esc(r.particulars)}</td>
+                            <td>${esc(r.site)}</td>
+                            <td style="text-align:right;font-weight:700;">${tot}</td>
+                            <td>${esc(r.owner_name)}</td>
+                            <td>${esc(r.ref_no)}</td>
+                            <td>${esc(rowRemark)}</td>
+                            <td style="color:${adminRemark ? '#f59e0b' : 'var(--muted)'};font-weight:${adminRemark ? '600' : '400'};">${esc(adminRemark || '-')}</td>
+                            <td>${doc}</td>
+                        </tr>`;
+                    })
+                    .join('');
+            }
+
+            async function loadLists() {
+                const res = await fetch(`${API}/approval/list`, { headers: authHeaders() }).then((r) => r.json());
+                if (!res.success) return alert(res.message);
+                document.getElementById('cntPending').innerText = res.pending.length;
+                document.getElementById('cntMine').innerText = res.mine.length;
+                renderRows(res.pending, 'pendingBody', 'grant');
+                renderRows(res.mine, 'mineBody', 'revoke');
+            }
+
+            function openApprovalModal(e, mode, id, meta) {
+                e.preventDefault();
+                currentAction = { mode, id };
+                document.getElementById('apErr').style.display = 'none';
+                document.getElementById('apRemark').value = '';
+                document.getElementById('apMeta').innerText = meta;
+                if (mode === 'grant') {
+                    document.getElementById('apTitle').innerText = '✅ Approval Granted';
+                    document.getElementById('apRemarkLabel').innerText = 'Remark (Optional)';
+                    document.getElementById('apConfirmBtn').className = 'btn btn-primary';
+                    document.getElementById('apConfirmBtn').innerText = 'OK — Approve';
+                } else {
+                    document.getElementById('apTitle').innerText = '↩ Remove Approval';
+                    document.getElementById('apRemarkLabel').innerText = 'Remark (Mandatory)';
+                    document.getElementById('apConfirmBtn').className = 'btn btn-danger';
+                    document.getElementById('apConfirmBtn').innerText = 'OK — Remove';
+                }
+                document.getElementById('approvalModal').style.display = 'flex';
+                setTimeout(() => document.getElementById('apRemark').focus(), 50);
+            }
+
+            function closeApprovalModal() {
+                document.getElementById('approvalModal').style.display = 'none';
+                currentAction = null;
+            }
+
+            async function confirmApprovalAction() {
+                if (!currentAction) return;
+                const remark = document.getElementById('apRemark').value.trim();
+                const errEl = document.getElementById('apErr');
+                if (currentAction.mode === 'revoke' && !remark) {
+                    errEl.innerText = 'Remark is mandatory when removing an approval.';
+                    errEl.style.display = 'block';
+                    return;
+                }
+                const endpoint = currentAction.mode === 'grant' ? `${API}/approval/grant` : `${API}/approval/revoke`;
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ id: currentAction.id, remark }),
+                }).then((r) => r.json());
+                if (!res.success) {
+                    errEl.innerText = res.message || 'Action failed.';
+                    errEl.style.display = 'block';
+                    return;
+                }
+                closeApprovalModal();
+                loadLists();
+            }
+
+            function openDoc(url) {
+                document.getElementById('docFrame').src = url;
+                document.getElementById('docModal').style.display = 'flex';
+            }
+            function closeDocModal() {
+                document.getElementById('docFrame').src = '';
+                document.getElementById('docModal').style.display = 'none';
+            }
+
+            init();
+        </script>
+    </body>
+</html>

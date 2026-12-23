@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Material Shifting — Financial Statements</title>
+        <script>
+            (function () {
+                const saved =
+                    localStorage.getItem('materialShiftingTheme') ||
+                    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', saved);
+            })();
+        </script>
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap.min.css" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <script src="/node_xlsx_scripts/html2canvas.min.js"></script>
+        <script src="/node_xlsx_scripts/exceljs.min.js"></script>
+        <style>
+            :root {
+                --bg: #f1f5f9;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --text: #0f172a;
+                --text-muted: #64748b;
+                --border: #cbd5e1;
+                --table-header-bg: #0f172a;
+                --table-header-color: #ffffff;
+                --accent: #2563eb;
+                --debit-color: #dc2626;
+                --credit-color: #16a34a;
+            }
+            [data-theme='dark'] {
+                --bg: #0b1329;
+                --surface: #131f37;
+                --surface-alt: #1a2947;
+                --text: #f8fafc;
+                --text-muted: #94a3b8;
+                --border: #233554;
+                --table-header-bg: #080d1a;
+                --table-header-color: #f8fafc;
+                --accent: #3b82f6;
+                --debit-color: #f87171;
+                --credit-color: #4ade80;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .top-ribbon {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 10px 16px;
+                background: var(--surface);
+                border-bottom: 1px solid var(--border);
+                flex-shrink: 0;
+            }
+            .top-ribbon input {
+                background: var(--surface-alt);
+                color: var(--text);
+                border: 1px solid var(--border);
+            }
+            .top-ribbon input::placeholder {
+                color: var(--text-muted);
+            }
+            .ribbon-title {
+                font-size: 16px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .stat-pill {
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                color: var(--text);
+                padding: 4px 10px;
+                border-radius: 8px;
+                font-size: 12.5px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .val-debit {
+                color: var(--debit-color);
+            }
+            .val-credit {
+                color: var(--credit-color);
+            }
+            .mode-toggle {
+                display: inline-flex;
+                border: 1px solid var(--border);
+                border-radius: 7px;
+                overflow: hidden;
+                background: var(--surface-alt);
+            }
+            .mode-toggle button {
+                border: 0;
+                background: transparent;
+                color: var(--text);
+                font-size: 12px;
+                font-weight: 600;
+                padding: 4px 11px;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+            .mode-toggle button + button {
+                border-left: 1px solid var(--border);
+            }
+            .mode-toggle button.active {
+                background: var(--accent);
+                color: #ffffff;
+            }
+            .theme-toggle-btn {
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                color: var(--text);
+                padding: 4px 10px;
+                border-radius: 8px;
+                cursor: pointer;
+                height: 31px;
+            }
+            .main-content {
+                flex: 1;
+                padding: 12px 16px;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+            }
+            .table-scroll-wrap {
+                flex: 1;
+                overflow: auto;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+            }
+            table.stmt-table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                font-size: 13px;
+            }
+            table.stmt-table thead th {
+                position: sticky;
+                top: 0;
+                z-index: 10;
+                background: var(--table-header-bg);
+                color: var(--table-header-color);
+                padding: 10px 12px;
+                border-bottom: 1px solid var(--border);
+                border-right: 1px solid rgba(255, 255, 255, 0.12);
+                text-align: center;
+                white-space: nowrap;
+            }
+            table.stmt-table tbody td {
+                padding: 8px 12px;
+                border-bottom: 1px solid var(--border);
+                border-right: 1px solid var(--border);
+                vertical-align: middle;
+            }
+            table.stmt-table tbody tr:hover {
+                background: var(--surface-alt);
+            }
+            .grp-header {
+                font-weight: 700;
+                margin-bottom: 4px;
+            }
+            .grp-sub-list {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                padding-left: 12px;
+                border-left: 2px solid var(--border);
+            }
+            .grp-sub-item {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                gap: 16px;
+                font-size: 12.2px;
+                color: var(--text-muted);
+                line-height: 1.35;
+            }
+            .grp-sub-item .sub-amt {
+                font-variant-numeric: tabular-nums;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+            table.stmt-table tfoot td {
+                position: sticky;
+                bottom: 0;
+                z-index: 9;
+                background: var(--surface-alt);
+                color: var(--text);
+                font-weight: 700;
+                padding: 10px 12px;
+                border-top: 2px solid var(--border);
+                border-right: 1px solid var(--border);
+                white-space: nowrap;
+            }
+            .ms-um-wrap {
+                position: relative;
+                display: inline-block;
+            }
+            .ms-um-menu {
+                position: absolute;
+                right: 0;
+                left: auto;
+                top: 38px;
+                min-width: 185px;
+                z-index: 9500;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+                padding: 4px;
+                display: none;
+            }
+            .ms-um-menu button {
+                width: 100%;
+                text-align: left;
+                border: none;
+                background: transparent;
+                color: var(--text);
+                padding: 7px 10px;
+                border-radius: 6px;
+                font-size: 12.5px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .ms-um-menu button:hover {
+                background: var(--surface-alt);
+            }
+        </style>
+    </head>
+    <body>
+        <div class="top-ribbon">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="ribbon-title me-1">
+                    <i class="fa-solid fa-file-lines text-primary"></i>
+                    <span>Financial Statements</span>
+                </div>
+
+                <div id="dateModeToggle" class="mode-toggle" role="group" aria-label="Filter Mode">
+                    <button type="button" data-mode="month" onclick="setDateMode('month', this)">Month</button>
+                    <button type="button" data-mode="period" onclick="setDateMode('period', this)">Period</button>
+                    <button type="button" class="active" data-mode="all" onclick="setDateMode('all', this)">All</button>
+                </div>
+
+                <div id="calcModeToggle" class="mode-toggle" role="group" aria-label="Calculation Mode">
+                    <button
+                        type="button"
+                        class="active"
+                        data-calc="actual"
+                        onclick="setCalcMode('actual', this)"
+                        title="Use Amount Received as Credit"
+                    >
+                        Actual
+                    </button>
+                    <button
+                        type="button"
+                        data-calc="soft"
+                        onclick="setCalcMode('soft', this)"
+                        title="Use Invoice Amount as Credit"
+                    >
+                        Soft
+                    </button>
+                </div>
+
+                <span id="monthFilterWrap" class="d-none align-items-center gap-1">
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm px-2"
+                        style="height: 31px"
+                        onclick="shiftMonth(-1)"
+                        title="Previous Month"
+                    >
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <input
+                        type="month"
+                        id="monthInput"
+                        class="form-control form-control-sm"
+                        style="width: 145px"
+                        onchange="renderStatement()"
+                    />
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm px-2"
+                        style="height: 31px"
+                        onclick="shiftMonth(1)"
+                        title="Next Month"
+                    >
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </span>
+
+                <span id="periodFilterWrap" class="d-none align-items-center gap-1">
+                    <input
+                        type="date"
+                        id="fromDateInput"
+                        class="form-control form-control-sm"
+                        style="width: 138px"
+                        onchange="renderStatement()"
+                    />
+                    <span class="small text-muted">–</span>
+                    <input
+                        type="date"
+                        id="toDateInput"
+                        class="form-control form-control-sm"
+                        style="width: 138px"
+                        onchange="renderStatement()"
+                    />
+                </span>
+
+                <input
+                    type="text"
+                    id="searchInput"
+                    class="form-control form-control-sm"
+                    style="width: 190px"
+                    placeholder="Search particulars..."
+                    oninput="renderStatement()"
+                />
+
+                <div class="stat-pill">Debit: <span id="pillDebit" class="val-debit">0.00</span></div>
+                <div class="stat-pill">Credit: <span id="pillCredit" class="val-credit">0.00</span></div>
+                <div class="stat-pill">Balance: <span id="pillBalance">0.00</span></div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button
+                    type="button"
+                    class="theme-toggle-btn"
+                    id="copyImgBtn"
+                    onclick="copyStatementImage()"
+                    title="Copy High Quality Image"
+                >
+                    📸
+                </button>
+                <button
+                    type="button"
+                    class="theme-toggle-btn"
+                    id="exportExcelBtn"
+                    onclick="exportStatementExcel()"
+                    title="Export as Excel"
+                >
+                    📊
+                </button>
+                <a href="/Office/Material_Shifting/index.html" class="btn btn-outline-primary btn-sm">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
+                <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+                    <span id="themeIcon">🌙</span>
+                </button>
+                <div class="ms-um-wrap">
+                    <button type="button" class="theme-toggle-btn" onclick="toggleMsUserMenu(event)" title="User Menu">
+                        👤
+                    </button>
+                    <div id="msUserMenuDropdown" class="ms-um-menu">
+                        <div
+                            id="msUserMenuName"
+                            class="px-2 py-1 small fw-bold border-bottom mb-1"
+                            style="opacity: 0.75"
+                        ></div>
+                        <button type="button" onclick="window.location.href = './index.html'">
+                            <i class="fa-solid fa-truck-ramp-box text-primary"></i> Material Shifting
+                        </button>
+                        <button type="button" onclick="window.location.href = './Dashboard.html'">
+                            <i class="fa-solid fa-chart-line text-primary"></i> Dashboard
+                        </button>
+                        <button type="button" onclick="window.location.href = './Clint.html'">
+                            <i class="fa-solid fa-file-invoice-dollar text-success"></i> Client Statement
+                        </button>
+                        <button type="button" onclick="window.location.href = './expense.html'">
+                            <i class="fa-solid fa-receipt text-info"></i> Expenses
+                        </button>
+                        <button type="button" onclick="window.location.href = './Statements.html'">
+                            <i class="fa-solid fa-file-lines text-secondary"></i> Statements
+                        </button>
+                        <button
+                            type="button"
+                            id="msAdminNavBtn"
+                            style="display: none"
+                            onclick="window.location.href = './admin/index.html'"
+                        >
+                            <i class="fa-solid fa-user-shield text-warning"></i> Admin
+                        </button>
+                        <button type="button" onclick="msMenuLogout()">
+                            <i class="fa-solid fa-right-from-bracket text-danger"></i> Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="table-scroll-wrap">
+                <table class="stmt-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 130px">Date</th>
+                            <th>Particulars</th>
+                            <th style="width: 160px">Debit</th>
+                            <th style="width: 160px">Credit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statementBody">
+                        <tr>
+                            <td colspan="4" class="text-center py-4">Loading...</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2" class="text-end">
+                                Total (<span id="rowCount">0</span> entries) — Net Balance:
+                                <span id="footerBalance">0.00</span>
+                            </td>
+                            <td class="text-end val-debit" id="footerDebit">0.00</td>
+                            <td class="text-end val-credit" id="footerCredit">0.00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div
+            id="stmtToast"
+            class="alert alert-success py-2 px-3 small shadow-lg m-0"
+            style="display: none; position: fixed; right: 18px; bottom: 18px; z-index: 9950"
+        ></div>
+
+        <script>
+            const TOKEN_KEY = 'materialShiftingToken';
+            const ENTRIES_API = '/py/material-shifting/entries';
+            const EXPENSES_API = '/py/material-shifting/expenses';
+            let loadedEntries = [];
+            let loadedExpenses = [];
+            let allRows = [];
+            let dateMode = 'all';
+            let calcMode = 'actual';
+
+            function round2(n) {
+                return Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+            }
+
+            function escHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function authHeaders() {
+                const token = localStorage.getItem(TOKEN_KEY) || '';
+                return { Authorization: 'Bearer ' + token };
+            }
+
+            function syncThemeIcon() {
+                const cur = document.documentElement.getAttribute('data-theme') || 'light';
+                document.getElementById('themeIcon').textContent = cur === 'dark' ? '☀' : '🌙';
+            }
+
+            function toggleTheme() {
+                const cur = document.documentElement.getAttribute('data-theme') || 'light';
+                const next = cur === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('materialShiftingTheme', next);
+                syncThemeIcon();
+            }
+            syncThemeIcon();
+
+            function initDateInputs() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                document.getElementById('monthInput').value = `${y}-${m}`;
+            }
+
+            function shiftMonth(delta) {
+                const inp = document.getElementById('monthInput');
+                const val = inp.value;
+                const d = val
+                    ? new Date(Number(val.split('-')[0]), Number(val.split('-')[1]) - 1 + delta, 1)
+                    : new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                inp.value = `${y}-${m}`;
+                renderStatement();
+            }
+
+            function setDateMode(mode, btn) {
+                dateMode = mode;
+                document.querySelectorAll('#dateModeToggle button').forEach((b) => b.classList.remove('active'));
+                if (btn) btn.classList.add('active');
+
+                const mWrap = document.getElementById('monthFilterWrap');
+                const pWrap = document.getElementById('periodFilterWrap');
+
+                mWrap.classList.toggle('d-none', mode !== 'month');
+                mWrap.classList.toggle('d-inline-flex', mode === 'month');
+
+                pWrap.classList.toggle('d-none', mode !== 'period');
+                pWrap.classList.toggle('d-inline-flex', mode === 'period');
+
+                renderStatement();
+            }
+
+            function setCalcMode(mode, btn) {
+                calcMode = mode === 'soft' ? 'soft' : 'actual';
+                document.querySelectorAll('#calcModeToggle button').forEach((b) => b.classList.remove('active'));
+                if (btn) btn.classList.add('active');
+                allRows = buildLedgerRows(loadedEntries, loadedExpenses);
+                renderStatement();
+            }
+
+            function getActiveDateRange() {
+                if (dateMode === 'all') return { from: '', to: '' };
+                if (dateMode === 'month') {
+                    const val = document.getElementById('monthInput').value;
+                    if (!val) return { from: '', to: '' };
+                    const [yy, mm] = val.split('-').map(Number);
+                    const lastDay = new Date(yy, mm, 0).getDate();
+                    return {
+                        from: `${yy}-${String(mm).padStart(2, '0')}-01`,
+                        to: `${yy}-${String(mm).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+                    };
+                }
+                return {
+                    from: document.getElementById('fromDateInput').value,
+                    to: document.getElementById('toDateInput').value,
+                };
+            }
+
+            function sumItemsAmt(items) {
+                return round2(
+                    (items || []).reduce((s, r) => {
+                        const qty = Number(r.quantity || 0);
+                        const rate = Number(r.rate || 0);
+                        const vp = Number(r.vat_percent ?? 15);
+                        if (qty > 0 && rate > 0) {
+                            const base = round2(qty * rate);
+                            const vat = round2(base * (vp / 100));
+                            return s + round2(base + vat);
+                        }
+                        return s + Number(r.amount || 0);
+                    }, 0),
+                );
+            }
+
+            function normalizeDate(val) {
+                if (!val) return '';
+                return String(val).trim().slice(0, 10);
+            }
+
+            function buildLedgerRows(entries, expenses) {
+                const rows = [];
+
+                (entries || []).forEach((e) => {
+                    const qNo = (e.quote_no || '').trim();
+                    const clientName = (e.client_name_en || '').trim();
+                    const ref = [qNo, clientName].filter(Boolean).join(' — ');
+                    const gKey = qNo || `entry_${e.id}`;
+                    const gTitle = ref || qNo || `Entry #${e.id}`;
+                    const fallbackDate = normalizeDate(e.delivery_date || e.payment_date || e.created_at);
+
+                    // Credits: Soft mode uses Invoice Amount as a separate bold row
+                    if (calcMode === 'soft') {
+                        const deliveries = Array.isArray(e.deliveries_data) ? e.deliveries_data : [];
+                        deliveries.forEach((d) => {
+                            const invNo = String(d.delivery_note_no || '').trim();
+                            if (!invNo) return;
+                            const invAmt = d.items && d.items.length ? sumItemsAmt(d.items) : round2(d.total_amount);
+                            if (invAmt <= 0) return;
+                            const qtTag = qNo && invNo.toLowerCase() !== qNo.toLowerCase() ? ` (${qNo})` : '';
+                            const invTitle = clientName
+                                ? `Invoice #${invNo} — ${clientName}${qtTag}`
+                                : `Invoice #${invNo}${qtTag}`;
+                            rows.push({
+                                date: normalizeDate(d.delivery_date) || fallbackDate,
+                                isInvoiceRow: true,
+                                parentGroupKey: gKey,
+                                particulars: invTitle,
+                                debit: 0,
+                                credit: invAmt,
+                            });
+                        });
+                    } else {
+                        const payRecs = Array.isArray(e.payment_records) ? e.payment_records : [];
+                        if (payRecs.length) {
+                            payRecs.forEach((p) => {
+                                const amt = round2(p.amount);
+                                if (amt <= 0) return;
+                                const desc = (p.description || 'Payment Received').trim();
+                                rows.push({
+                                    date: normalizeDate(p.date) || fallbackDate,
+                                    groupKey: gKey,
+                                    groupTitle: gTitle,
+                                    particulars: desc,
+                                    debit: 0,
+                                    credit: amt,
+                                });
+                            });
+                        } else {
+                            const amtRec = round2(e.amount_received);
+                            if (amtRec > 0) {
+                                rows.push({
+                                    date: fallbackDate,
+                                    groupKey: gKey,
+                                    groupTitle: gTitle,
+                                    particulars: 'Payment Received',
+                                    debit: 0,
+                                    credit: amtRec,
+                                });
+                            }
+                        }
+                    }
+
+                    // Debits: Purchase Bills
+                    (Array.isArray(e.purchase_bills) ? e.purchase_bills : []).forEach((b) => {
+                        const bAmt = b.items && b.items.length ? sumItemsAmt(b.items) : round2(b.total_amount);
+                        if (bAmt <= 0) return;
+                        const labelParts = ['Purchase Bill'];
+                        if (b.bill_no) labelParts.push(`#${b.bill_no}`);
+                        if (b.payment_made_by) labelParts.push(b.payment_made_by);
+                        rows.push({
+                            date: normalizeDate(b.bill_date) || fallbackDate,
+                            groupKey: gKey,
+                            groupTitle: gTitle,
+                            particulars: labelParts.join(' — '),
+                            debit: bAmt,
+                            credit: 0,
+                        });
+                    });
+
+                    // Debits: Direct entry costs
+                    const fuel = round2(e.fuel_cost);
+                    if (fuel > 0) {
+                        rows.push({
+                            date: fallbackDate,
+                            groupKey: gKey,
+                            groupTitle: gTitle,
+                            particulars: 'Fuel Cost',
+                            debit: fuel,
+                            credit: 0,
+                        });
+                    }
+                    const delChg = round2(e.delivery_charge);
+                    if (delChg > 0) {
+                        rows.push({
+                            date: fallbackDate,
+                            groupKey: gKey,
+                            groupTitle: gTitle,
+                            particulars: 'Delivery Charge',
+                            debit: delChg,
+                            credit: 0,
+                        });
+                    }
+                    const trans = round2(e.transportation_charge);
+                    if (trans > 0) {
+                        rows.push({
+                            date: fallbackDate,
+                            groupKey: gKey,
+                            groupTitle: gTitle,
+                            particulars: 'Transportation Charge',
+                            debit: trans,
+                            credit: 0,
+                        });
+                    }
+
+                    (Array.isArray(e.other_expenses) ? e.other_expenses : []).forEach((ox) => {
+                        const oAmt = round2(ox.total || Number(ox.amount || 0) + Number(ox.vat_amount || 0));
+                        if (oAmt <= 0) return;
+                        rows.push({
+                            date: fallbackDate,
+                            groupKey: gKey,
+                            groupTitle: gTitle,
+                            particulars: (ox.description || 'Other Expense').trim(),
+                            debit: oAmt,
+                            credit: 0,
+                        });
+                    });
+                });
+
+                // Debits: General Material Shifting Expenses (expense.html)
+                (expenses || []).forEach((ex) => {
+                    const amt = round2(ex.amount);
+                    if (amt <= 0) return;
+                    const parts = [ex.particulars || 'Expense'];
+                    if (ex.staff_name) parts.push(`Staff: ${ex.staff_name}`);
+                    if (ex.remark) parts.push(ex.remark);
+                    rows.push({
+                        date: normalizeDate(ex.expense_date),
+                        particulars: parts.join(' — '),
+                        debit: amt,
+                        credit: 0,
+                    });
+                });
+
+                rows.sort((a, b) => {
+                    if (!a.date && !b.date) return 0;
+                    if (!a.date) return 1;
+                    if (!b.date) return -1;
+                    return b.date.localeCompare(a.date);
+                });
+                return rows;
+            }
+
+            function renderStatement() {
+                const grouped = getCurrentGroupedRows();
+
+                const totDebit = round2(grouped.reduce((s, g) => s + g.debit, 0));
+                const totCredit = round2(grouped.reduce((s, g) => s + g.credit, 0));
+                const balance = round2(totCredit - totDebit);
+
+                document.getElementById('pillDebit').textContent = totDebit.toFixed(2);
+                document.getElementById('pillCredit').textContent = totCredit.toFixed(2);
+                const pillBal = document.getElementById('pillBalance');
+                pillBal.textContent = balance.toFixed(2);
+                pillBal.className = balance >= 0 ? 'val-credit' : 'val-debit';
+
+                document.getElementById('footerDebit').textContent = totDebit.toFixed(2);
+                document.getElementById('footerCredit').textContent = totCredit.toFixed(2);
+                const fBal = document.getElementById('footerBalance');
+                fBal.textContent = balance.toFixed(2);
+                fBal.className = balance >= 0 ? 'val-credit' : 'val-debit';
+                document.getElementById('rowCount').textContent = grouped.length;
+
+                const tbody = document.getElementById('statementBody');
+                if (!grouped.length) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="4" class="text-center py-4 text-muted">No financial entries found for this selection.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = grouped
+                    .map((g) => {
+                        const isMulti = g.items.length > 1;
+                        if (!isMulti) {
+                            const single = g.items[0];
+                            const label = single.groupKey ? `${g.title} — ${single.particulars}` : g.title;
+                            const isInv = Boolean(single.isInvoiceRow);
+                            return `
+                                <tr>
+                                    <td class="text-center${isInv ? ' fw-bold' : ''}">${escHtml(g.date || '-')}</td>
+                                    <td class="${isInv ? 'fw-bold' : ''}">${escHtml(label)}</td>
+                                    <td class="text-end fw-semibold val-debit">${g.debit > 0 ? g.debit.toFixed(2) : ''}</td>
+                                    <td class="text-end ${isInv ? 'fw-bold' : 'fw-semibold'} val-credit">${g.credit > 0 ? g.credit.toFixed(2) : ''}</td>
+                                </tr>`;
+                        }
+                        const distinctDates = new Set(g.items.map((it) => it.date || '').filter(Boolean));
+                        const showSubDates = distinctDates.size > 1;
+                        const subItemsHtml = g.items
+                            .map((it) => {
+                                const isCr = it.credit > 0;
+                                const amtVal = isCr ? it.credit : it.debit;
+                                const cls = isCr ? 'val-credit' : 'val-debit';
+                                const tag = isCr ? ' Cr' : '';
+                                const dtPrefix =
+                                    showSubDates && it.date
+                                        ? `<span class="me-1" style="opacity:0.75">[${escHtml(it.date)}]</span>`
+                                        : '';
+                                return `
+                                    <div class="grp-sub-item">
+                                        <span>${dtPrefix}${escHtml(it.particulars)}</span>
+                                        <span class="sub-amt ${cls}">${amtVal.toFixed(2)}${tag}</span>
+                                    </div>`;
+                            })
+                            .join('');
+                        return `
+                            <tr>
+                                <td class="text-center align-top">${escHtml(g.date || '-')}</td>
+                                <td>
+                                    <div class="grp-header">${escHtml(g.title)}</div>
+                                    <div class="grp-sub-list">${subItemsHtml}</div>
+                                </td>
+                                <td class="text-end align-top fw-bold val-debit">${g.debit > 0 ? g.debit.toFixed(2) : ''}</td>
+                                <td class="text-end align-top fw-bold val-credit">${g.credit > 0 ? g.credit.toFixed(2) : ''}</td>
+                            </tr>`;
+                    })
+                    .join('');
+            }
+
+            async function loadStatements() {
+                const token = localStorage.getItem(TOKEN_KEY);
+                if (!token) {
+                    window.location.href = '/Office/Material_Shifting/index.html';
+                    return;
+                }
+                try {
+                    const [entriesRes, expensesRes] = await Promise.all([
+                        fetch(ENTRIES_API, { headers: authHeaders() }),
+                        fetch(EXPENSES_API, { headers: authHeaders() }),
+                    ]);
+                    if (entriesRes.status === 401 || entriesRes.status === 403) {
+                        window.location.href = '/Office/Material_Shifting/index.html';
+                        return;
+                    }
+                    const entriesData = entriesRes.ok ? await entriesRes.json() : { entries: [] };
+                    const expensesData = expensesRes.ok ? await expensesRes.json() : { expenses: [] };
+
+                    loadedEntries = entriesData.entries || [];
+                    loadedExpenses = expensesData.expenses || [];
+                    allRows = buildLedgerRows(loadedEntries, loadedExpenses);
+                    renderStatement();
+                } catch {
+                    document.getElementById('statementBody').innerHTML =
+                        '<tr><td colspan="4" class="text-center text-danger py-4">Failed to load statements.</td></tr>';
+                }
+            }
+
+            let stmtToastTimer = null;
+            function showStmtToast(msg, type = 'success') {
+                const el = document.getElementById('stmtToast');
+                el.className = `alert alert-${type} py-2 px-3 small shadow-lg m-0`;
+                el.textContent = msg;
+                el.style.display = 'block';
+                clearTimeout(stmtToastTimer);
+                stmtToastTimer = setTimeout(() => {
+                    el.style.display = 'none';
+                }, 3200);
+            }
+
+            function getExportLabel() {
+                const modeTag = calcMode === 'soft' ? 'Soft' : 'Actual';
+                if (dateMode === 'month') {
+                    return `${document.getElementById('monthInput').value || 'Month'}_${modeTag}`;
+                }
+                if (dateMode === 'period') {
+                    const f = document.getElementById('fromDateInput').value || 'Start';
+                    const t = document.getElementById('toDateInput').value || 'End';
+                    return `${f}_to_${t}_${modeTag}`;
+                }
+                return `All_${modeTag}`;
+            }
+
+            function getCurrentGroupedRows() {
+                const { from, to } = getActiveDateRange();
+                const q = document.getElementById('searchInput').value.trim().toLowerCase();
+
+                // 1) Group rows sharing the same QT/RFQ first, and hold Invoice rows to place directly below their QT
+                const allGrouped = [];
+                const groupMap = new Map();
+                const invByParent = new Map();
+
+                allRows.forEach((r) => {
+                    if (r.isInvoiceRow && r.parentGroupKey) {
+                        if (!invByParent.has(r.parentGroupKey)) invByParent.set(r.parentGroupKey, []);
+                        invByParent.get(r.parentGroupKey).push({
+                            date: r.date,
+                            title: r.particulars,
+                            debit: 0,
+                            credit: r.credit,
+                            items: [r],
+                            isInvoiceRow: true,
+                        });
+                    } else if (r.groupKey) {
+                        const k = r.groupKey;
+                        if (!groupMap.has(k)) {
+                            const g = {
+                                groupKey: k,
+                                date: r.date,
+                                title: r.groupTitle || r.groupKey,
+                                debit: 0,
+                                credit: 0,
+                                items: [],
+                                _invoices: [],
+                            };
+                            groupMap.set(k, g);
+                            allGrouped.push(g);
+                        }
+                        const g = groupMap.get(k);
+                        if (r.date && (!g.date || r.date > g.date)) g.date = r.date;
+                        g.debit = round2(g.debit + r.debit);
+                        g.credit = round2(g.credit + r.credit);
+                        g.items.push(r);
+                    } else {
+                        allGrouped.push({
+                            date: r.date,
+                            title: r.particulars,
+                            debit: r.debit,
+                            credit: r.credit,
+                            items: [r],
+                            _invoices: [],
+                        });
+                    }
+                });
+
+                // Attach invoices to their parent QT (or keep standalone if QT has no debit rows)
+                invByParent.forEach((invList, pKey) => {
+                    invList.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                    if (groupMap.has(pKey)) {
+                        const g = groupMap.get(pKey);
+                        g._invoices = invList;
+                        invList.forEach((inv) => {
+                            if (inv.date && (!g.date || inv.date > g.date)) g.date = inv.date;
+                        });
+                    } else {
+                        invList.forEach((inv) => allGrouped.push(inv));
+                    }
+                });
+
+                // 2) Filter at the group level by date range & search query
+                const filteredBase = allGrouped.filter((g) => {
+                    if (from && (!g.date || g.date < from)) return false;
+                    if (to && (!g.date || g.date > to)) return false;
+                    if (q) {
+                        const subText = g.items.map((it) => `${it.date || ''} ${it.particulars || ''}`).join(' ');
+                        const invText = (g._invoices || []).map((iv) => `${iv.date || ''} ${iv.title || ''}`).join(' ');
+                        const hay = `${g.date || ''} ${g.title || ''} ${subText} ${invText}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    return true;
+                });
+
+                // 3) Sort QT/expense rows by latest date descending, then place each QT's Invoice(s) right below it
+                filteredBase.sort((a, b) => {
+                    if (!a.date && !b.date) return 0;
+                    if (!a.date) return 1;
+                    if (!b.date) return -1;
+                    return b.date.localeCompare(a.date);
+                });
+
+                const grouped = [];
+                filteredBase.forEach((g) => {
+                    grouped.push(g);
+                    if (g._invoices && g._invoices.length) {
+                        g._invoices.forEach((inv) => grouped.push(inv));
+                    }
+                });
+                return grouped;
+            }
+
+            async function copyStatementImage() {
+                const table = document.querySelector('table.stmt-table');
+                if (!table || typeof html2canvas !== 'function') {
+                    return showStmtToast('Image library not available.', 'danger');
+                }
+                const btn = document.getElementById('copyImgBtn');
+                btn.disabled = true;
+                try {
+                    const isDark = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark';
+                    const wrap = document.createElement('div');
+                    wrap.style.cssText = `
+                        position: fixed; left: -99999px; top: 0; padding: 20px;
+                        background: ${isDark ? '#0b1329' : '#ffffff'};
+                        color: ${isDark ? '#f8fafc' : '#0f172a'};
+                        width: 1100px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    `;
+                    const title = document.createElement('div');
+                    title.style.cssText = 'font-size: 18px; font-weight: 700; margin-bottom: 10px;';
+                    title.textContent = `Material Shifting — Financial Statement (${getExportLabel()})`;
+                    wrap.appendChild(title);
+
+                    const clone = table.cloneNode(true);
+                    clone.querySelectorAll('thead th, tfoot td').forEach((el) => {
+                        el.style.position = 'static';
+                    });
+                    wrap.appendChild(clone);
+                    document.body.appendChild(wrap);
+
+                    const canvas = await html2canvas(wrap, {
+                        scale: 3,
+                        backgroundColor: isDark ? '#0b1329' : '#ffffff',
+                        useCORS: true,
+                    });
+                    document.body.removeChild(wrap);
+
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    if (navigator.clipboard && window.ClipboardItem) {
+                        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                        showStmtToast('High quality image copied to clipboard!');
+                    } else {
+                        const a = document.createElement('a');
+                        a.href = canvas.toDataURL('image/png');
+                        a.download = `Material_Shifting_Statement_${getExportLabel()}.png`;
+                        a.click();
+                        showStmtToast('Image downloaded (clipboard not supported).', 'info');
+                    }
+                } catch (err) {
+                    showStmtToast('Failed to copy image: ' + (err?.message || err), 'danger');
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            async function exportStatementExcel() {
+                if (typeof ExcelJS === 'undefined') {
+                    return showStmtToast('Excel library not available.', 'danger');
+                }
+                const grouped = getCurrentGroupedRows();
+                if (!grouped.length) {
+                    return showStmtToast('No entries to export.', 'warning');
+                }
+
+                const wb = new ExcelJS.Workbook();
+                const ws = wb.addWorksheet('Financial Statement');
+
+                ws.columns = [
+                    { header: 'Date', key: 'date', width: 14 },
+                    { header: 'Particulars', key: 'particulars', width: 62 },
+                    { header: 'Debit', key: 'debit', width: 16 },
+                    { header: 'Credit', key: 'credit', width: 16 },
+                ];
+
+                const headerRow = ws.getRow(1);
+                headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+                headerRow.alignment = { horizontal: 'center', vertical: 'middle' };
+                headerRow.height = 24;
+
+                let totDebit = 0;
+                let totCredit = 0;
+                grouped.forEach((g) => {
+                    totDebit = round2(totDebit + g.debit);
+                    totCredit = round2(totCredit + g.credit);
+                    let particularsText = g.title;
+                    if (g.items.length > 1) {
+                        const details = g.items.map((it) => {
+                            const isCr = it.credit > 0;
+                            const val = (isCr ? it.credit : it.debit).toFixed(2);
+                            return `  • ${it.particulars} — ${val}${isCr ? ' Cr' : ''}`;
+                        });
+                        particularsText = `${g.title}\n${details.join('\n')}`;
+                    } else if (g.items[0]?.groupKey) {
+                        particularsText = `${g.title} — ${g.items[0].particulars}`;
+                    }
+                    const row = ws.addRow({
+                        date: g.date || '-',
+                        particulars: particularsText,
+                        debit: g.debit > 0 ? g.debit : null,
+                        credit: g.credit > 0 ? g.credit : null,
+                    });
+                    row.getCell('date').alignment = { horizontal: 'center', vertical: 'top' };
+                    row.getCell('particulars').alignment = { wrapText: true, vertical: 'top' };
+                    row.getCell('debit').numFmt = '#,##0.00';
+                    row.getCell('credit').numFmt = '#,##0.00';
+                    row.getCell('debit').alignment = { horizontal: 'right', vertical: 'top' };
+                    row.getCell('credit').alignment = { horizontal: 'right', vertical: 'top' };
+                });
+
+                const bal = round2(totCredit - totDebit);
+                const foot = ws.addRow({
+                    date: '',
+                    particulars: `TOTAL (Net Balance: ${bal.toFixed(2)})`,
+                    debit: totDebit,
+                    credit: totCredit,
+                });
+                foot.font = { bold: true };
+                foot.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+                foot.getCell('particulars').alignment = { horizontal: 'right' };
+                foot.getCell('debit').numFmt = '#,##0.00';
+                foot.getCell('credit').numFmt = '#,##0.00';
+
+                const buf = await wb.xlsx.writeBuffer();
+                const blob = new Blob([buf], {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `Material_Shifting_Statement_${getExportLabel()}.xlsx`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                showStmtToast('Excel exported successfully!');
+            }
+
+            function toggleMsUserMenu(e) {
+                e.stopPropagation();
+                const m = document.getElementById('msUserMenuDropdown');
+                if (m) m.style.display = m.style.display === 'block' ? 'none' : 'block';
+            }
+
+            function msMenuLogout() {
+                localStorage.removeItem(TOKEN_KEY);
+                window.location.href = './index.html';
+            }
+
+            document.addEventListener('click', () => {
+                const m = document.getElementById('msUserMenuDropdown');
+                if (m) m.style.display = 'none';
+            });
+
+            (async function initMsUserMenu() {
+                const token = localStorage.getItem(TOKEN_KEY);
+                if (!token) return;
+                try {
+                    const res = await fetch('/py/material-shifting/auth/me', {
+                        headers: { Authorization: 'Bearer ' + token },
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const u = data.user || {};
+                    const nameEl = document.getElementById('msUserMenuName');
+                    const adminBtn = document.getElementById('msAdminNavBtn');
+                    if (nameEl) nameEl.textContent = u.full_name || u.username || '';
+                    if (adminBtn) adminBtn.style.display = u.role === 'super_admin' ? 'flex' : 'none';
+                } catch {}
+            })();
+
+            initDateInputs();
+            loadStatements();
+        </script>
+    </body>
+</html>

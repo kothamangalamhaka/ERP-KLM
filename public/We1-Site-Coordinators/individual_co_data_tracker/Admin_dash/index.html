@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Coordinator Data Dashboard — Admin</title>
+        <meta name="theme-color" content="#0b1329" />
+        <style>
+            @font-face {
+                font-family: 'Inter';
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Inter-Regular.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Inter';
+                font-weight: 600;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Inter-SemiBold.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Montserrat';
+                font-weight: 700;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Montserrat-Bold.woff2') format('woff2');
+            }
+
+            :root {
+                --bg-dark: #0b1329;
+                --bg-deep: #070d1d;
+                --accent: #38bdf8;
+                --success: #22c55e;
+                --text: #f8fafc;
+                --muted: #94a3b8;
+            }
+
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                min-height: 100vh;
+                background:
+                    radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 42%),
+                    radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.12), transparent 45%),
+                    linear-gradient(160deg, var(--bg-dark) 0%, var(--bg-deep) 100%);
+                color: var(--text);
+                font-family:
+                    'Inter',
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+                padding: 18px 18px 40px;
+            }
+
+            .container {
+                max-width: 1120px;
+                margin: 0 auto;
+            }
+
+            .top-nav {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-bottom: 18px;
+            }
+
+            .nav-left {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+
+            .back-pill {
+                display: inline-flex;
+                align-items: center;
+                border: 1px solid rgba(255, 255, 255, 0.25);
+                background: rgba(255, 255, 255, 0.08);
+                color: #f8fafc;
+                text-decoration: none;
+                font-size: 13px;
+                font-weight: 600;
+                padding: 7px 14px;
+                border-radius: 999px;
+            }
+
+            .back-pill:hover {
+                border-color: var(--accent);
+            }
+
+            .page-title {
+                font-family: 'Montserrat', sans-serif;
+                font-size: 20px;
+                font-weight: 700;
+                color: #ffffff;
+            }
+
+            .live-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 12px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 600;
+                border: 1px solid rgba(34, 197, 94, 0.45);
+                background: rgba(34, 197, 94, 0.14);
+                color: #86efac;
+            }
+
+            .live-badge.offline {
+                border-color: rgba(245, 158, 11, 0.5);
+                background: rgba(245, 158, 11, 0.16);
+                color: #fde68a;
+            }
+
+            .live-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: currentColor;
+            }
+
+            .profile-banner {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                flex-wrap: wrap;
+                padding: 18px 20px;
+                border-radius: 18px;
+                background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.7));
+                border: 1px solid rgba(56, 189, 248, 0.35);
+                margin-bottom: 22px;
+            }
+
+            .profile-left {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+
+            .avatar {
+                width: 52px;
+                height: 52px;
+                border-radius: 15px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Montserrat', sans-serif;
+                font-size: 18px;
+                font-weight: 700;
+                background: rgba(56, 189, 248, 0.2);
+                border: 1px solid rgba(56, 189, 248, 0.45);
+                color: #bae6fd;
+                flex-shrink: 0;
+            }
+
+            .profile-left h2 {
+                font-family: 'Montserrat', sans-serif;
+                font-size: 19px;
+                color: #ffffff;
+            }
+
+            .profile-meta {
+                font-size: 13px;
+                color: var(--muted);
+                margin-top: 3px;
+            }
+
+            .profile-meta strong {
+                color: #e2e8f0;
+            }
+
+            .status-pill {
+                padding: 5px 12px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+                background: rgba(34, 197, 94, 0.16);
+                border: 1px solid rgba(34, 197, 94, 0.45);
+                color: #86efac;
+            }
+
+            .section-label {
+                font-size: 12px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: #7dd3fc;
+                margin-bottom: 12px;
+            }
+
+            .dash-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+                gap: 16px;
+            }
+
+            .module-card {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                gap: 14px;
+                padding: 20px;
+                border-radius: 18px;
+                text-decoration: none;
+                color: var(--text);
+                background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                transition:
+                    transform 0.16s ease,
+                    border-color 0.16s ease,
+                    box-shadow 0.16s ease;
+            }
+
+            .module-card:hover {
+                transform: translateY(-2px);
+                border-color: rgba(56, 189, 248, 0.55);
+                box-shadow: 0 14px 32px rgba(2, 6, 23, 0.45);
+            }
+
+            .module-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .module-icon {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 22px;
+                background: rgba(56, 189, 248, 0.16);
+                border: 1px solid rgba(56, 189, 248, 0.35);
+            }
+
+            .module-badge {
+                font-size: 11px;
+                font-weight: 700;
+                padding: 4px 10px;
+                border-radius: 999px;
+                background: rgba(56, 189, 248, 0.15);
+                color: #bae6fd;
+                border: 1px solid rgba(56, 189, 248, 0.35);
+            }
+
+            .module-card h3 {
+                font-family: 'Montserrat', sans-serif;
+                font-size: 17px;
+                color: #ffffff;
+                margin-bottom: 4px;
+            }
+
+            .module-card p {
+                font-size: 13px;
+                color: var(--muted);
+                line-height: 1.45;
+            }
+
+            .module-stat {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                padding-top: 12px;
+                border-top: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            .module-stat .amt {
+                font-family: 'Montserrat', sans-serif;
+                font-size: 19px;
+                font-weight: 700;
+                color: #38bdf8;
+            }
+
+            .module-stat .open-txt {
+                font-size: 12.5px;
+                font-weight: 600;
+                color: #bae6fd;
+            }
+
+            .error-box {
+                padding: 28px;
+                border-radius: 16px;
+                text-align: center;
+                background: rgba(239, 68, 68, 0.12);
+                border: 1px solid rgba(239, 68, 68, 0.4);
+                color: #fecaca;
+            }
+
+            .hidden {
+                display: none !important;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <nav class="top-nav">
+                <div class="nav-left">
+                    <a href="../index.html" class="back-pill">← Back to Coordinators</a>
+                    <h1 class="page-title">Coordinator Data Dashboard</h1>
+                </div>
+                <div id="liveBadge" class="live-badge offline">
+                    <span class="live-dot"></span>
+                    <span id="liveText">Connecting...</span>
+                </div>
+            </nav>
+
+            <div id="errorBox" class="error-box hidden"></div>
+
+            <section id="profileBanner" class="profile-banner">
+                <div class="profile-left">
+                    <div id="avatarInitials" class="avatar">--</div>
+                    <div>
+                        <h2 id="coordName">Loading...</h2>
+                        <div class="profile-meta">
+                            Phone/ID: <strong id="coordPhone">—</strong> · Site: <strong id="coordSite">—</strong>
+                        </div>
+                    </div>
+                </div>
+                <span id="coordStatus" class="status-pill">—</span>
+            </section>
+
+            <div class="section-label">Submitted Modules</div>
+            <main class="dash-grid">
+                <a id="expenseCardLink" href="#" class="module-card">
+                    <div>
+                        <div class="module-top">
+                            <div class="module-icon">💸</div>
+                            <span class="module-badge" id="expCountBadge">0 Entries</span>
+                        </div>
+                        <div style="margin-top: 14px">
+                            <h3>Expenses</h3>
+                            <p>Verify all bills and payment splits submitted by this coordinator.</p>
+                        </div>
+                    </div>
+                    <div class="module-stat">
+                        <span class="amt" id="expTotalVal">0.00</span>
+                        <span class="open-txt">View Statement →</span>
+                    </div>
+                </a>
+            </main>
+        </div>
+
+        <script>
+            (function () {
+                const params = new URLSearchParams(window.location.search);
+                const coordId = parseInt(params.get('id'), 10);
+
+                function showError(msg) {
+                    const box = document.getElementById('errorBox');
+                    box.textContent = msg;
+                    box.classList.remove('hidden');
+                }
+
+                function getInitials(name) {
+                    const parts = String(name || '?')
+                        .trim()
+                        .split(/\s+/);
+                    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+                    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+                }
+
+                function formatAmount(num) {
+                    return Number(num || 0).toLocaleString('en-IN', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                    });
+                }
+
+                async function loadSummary() {
+                    if (!Number.isInteger(coordId) || coordId <= 0) {
+                        showError('Invalid coordinator ID. Please go back and select a coordinator.');
+                        return;
+                    }
+
+                    try {
+                        const res = await fetch(`/api/site-coordinator/admin-data/${coordId}/summary`);
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            showError(data.message || 'Failed to load coordinator data.');
+                            return;
+                        }
+
+                        const c = data.coordinator;
+                        const s = data.stats || {};
+
+                        document.title = `${c.full_name} — Admin Data Dashboard`;
+                        document.getElementById('avatarInitials').textContent = getInitials(c.full_name);
+                        document.getElementById('coordName').textContent = c.full_name;
+                        document.getElementById('coordPhone').textContent = c.phone;
+                        document.getElementById('coordSite').textContent = c.requested_site;
+                        document.getElementById('coordStatus').textContent = String(
+                            c.approval_status || '',
+                        ).toUpperCase();
+
+                        const cnt = Number(s.expense_count || 0);
+                        document.getElementById('expCountBadge').textContent =
+                            `${cnt} ${cnt === 1 ? 'Entry' : 'Entries'}`;
+                        document.getElementById('expTotalVal').textContent = formatAmount(s.expense_total);
+                        document.getElementById('expenseCardLink').href = `expense.html?id=${encodeURIComponent(c.id)}`;
+                    } catch {
+                        showError('Server connection error.');
+                    }
+                }
+
+                function connectLive() {
+                    const badge = document.getElementById('liveBadge');
+                    const txt = document.getElementById('liveText');
+                    try {
+                        const es = new EventSource('/api/live/stream');
+                        es.onopen = () => {
+                            badge.classList.remove('offline');
+                            txt.textContent = 'Live';
+                        };
+                        es.onerror = () => {
+                            badge.classList.add('offline');
+                            txt.textContent = 'Reconnecting...';
+                        };
+                        es.onmessage = (evt) => {
+                            try {
+                                const payload = JSON.parse(evt.data);
+                                if (
+                                    payload &&
+                                    payload.ch === 'site_coordinator_expense' &&
+                                    Number(payload.data?.coordinator_id) === coordId
+                                ) {
+                                    loadSummary();
+                                }
+                            } catch {
+                                // ignore pings
+                            }
+                        };
+                    } catch {
+                        badge.classList.add('offline');
+                        txt.textContent = 'Offline';
+                    }
+                }
+
+                loadSummary();
+                connectLive();
+            })();
+        </script>
+    </body>
+</html>

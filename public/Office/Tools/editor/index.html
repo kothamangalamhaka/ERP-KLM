@@ -1,0 +1,1115 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>PDF Viewer & Stamp Editor | Haka ERP</title>
+        <link href="/node_xlsx_scripts/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
+        <script src="/node_xlsx_scripts/pdf.min.js"></script>
+        <script src="/node_xlsx_scripts/pdf-lib.min.js"></script>
+        <script src="/node_xlsx_scripts/FileSaver.min.js"></script>
+
+        <style>
+            :root {
+                --bg-color: #090e1a;
+                --panel-bg: #131c2e;
+                --sidebar-bg: #0d1526;
+                --surface-bg: #1a263c;
+                --border-color: #27354d;
+                --text-main: #f1f5f9;
+                --text-muted: #94a3b8;
+                --accent: #3b82f6;
+                --accent-hover: #2563eb;
+            }
+            body {
+                background-color: var(--bg-color);
+                color: var(--text-main);
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                margin: 0;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                -webkit-font-smoothing: antialiased;
+            }
+
+            /* Custom dark scrollbars */
+            .thumb-sidebar::-webkit-scrollbar,
+            .viewport-area::-webkit-scrollbar {
+                width: 8px;
+                height: 8px;
+            }
+            .thumb-sidebar::-webkit-scrollbar-track,
+            .viewport-area::-webkit-scrollbar-track {
+                background: var(--bg-color);
+            }
+            .thumb-sidebar::-webkit-scrollbar-thumb,
+            .viewport-area::-webkit-scrollbar-thumb {
+                background: #334155;
+                border-radius: 4px;
+            }
+            .thumb-sidebar::-webkit-scrollbar-thumb:hover,
+            .viewport-area::-webkit-scrollbar-thumb:hover {
+                background: #475569;
+            }
+
+            .editor-toolbar {
+                background: var(--panel-bg);
+                border-bottom: 1px solid var(--border-color);
+                padding: 8px 16px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 10px;
+                z-index: 100;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+            }
+            .editor-toolbar .btn-outline-secondary {
+                color: #cbd5e1;
+                border-color: #3b4d6b;
+            }
+            .editor-toolbar .btn-outline-secondary:hover {
+                background: #27354d;
+                color: #f8fafc;
+                border-color: #4f6488;
+            }
+
+            .editor-workspace {
+                display: flex;
+                flex: 1;
+                overflow: hidden;
+                position: relative;
+            }
+
+            .thumb-sidebar {
+                width: 230px;
+                background: var(--sidebar-bg);
+                border-right: 1px solid var(--border-color);
+                overflow-y: auto;
+                padding: 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .thumb-card {
+                border: 2px solid var(--border-color);
+                border-radius: 8px;
+                cursor: pointer;
+                background: var(--surface-bg);
+                padding: 6px;
+                text-align: center;
+                overflow: hidden;
+                box-sizing: border-box;
+                transition:
+                    border-color 0.2s,
+                    transform 0.15s,
+                    box-shadow 0.2s;
+            }
+            .thumb-card:hover {
+                border-color: #64748b;
+                transform: translateY(-2px);
+            }
+            .thumb-card.active {
+                border-color: var(--accent);
+                box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
+            }
+            .thumb-card canvas {
+                width: 100%;
+                max-width: 100%;
+                height: auto;
+                border-radius: 4px;
+                display: block;
+                margin: 0 auto;
+                background: #ffffff;
+            }
+            .thumb-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-top: 6px;
+                padding: 0 2px;
+            }
+            .thumb-label {
+                color: #cbd5e1;
+                font-size: 11px;
+                font-weight: 600;
+            }
+            .thumb-rotate-actions {
+                display: flex;
+                gap: 4px;
+            }
+            .thumb-rotate-btn {
+                background: #0f172a;
+                color: #94a3b8;
+                border: 1px solid #334155;
+                border-radius: 4px;
+                width: 22px;
+                height: 22px;
+                font-size: 10px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition:
+                    background 0.15s,
+                    color 0.15s,
+                    border-color 0.15s;
+            }
+            .thumb-rotate-btn:hover {
+                background: var(--accent);
+                color: #ffffff;
+                border-color: var(--accent);
+            }
+
+            .viewport-area {
+                flex: 1;
+                overflow: auto;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                padding: 24px;
+                background: radial-gradient(circle at top, #111a2e 0%, #070b14 70%);
+                position: relative;
+            }
+
+            .empty-drop-state {
+                margin: auto;
+                max-width: 440px;
+                width: 100%;
+                padding: 48px 32px;
+                border: 2px dashed #334155;
+                border-radius: 14px;
+                background: rgba(19, 28, 46, 0.7);
+                text-align: center;
+                color: var(--text-muted);
+                cursor: pointer;
+                transition:
+                    border-color 0.2s,
+                    background 0.2s;
+            }
+            .empty-drop-state:hover {
+                border-color: var(--accent);
+                background: rgba(30, 41, 59, 0.85);
+            }
+            .empty-drop-state i {
+                font-size: 42px;
+                color: var(--accent);
+                margin-bottom: 14px;
+            }
+
+            .drop-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(9, 14, 26, 0.82);
+                backdrop-filter: blur(4px);
+                border: 3px dashed var(--accent);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 2500;
+                pointer-events: none;
+            }
+            .drop-overlay.active {
+                display: flex;
+            }
+            .drop-overlay-card {
+                background: var(--panel-bg);
+                border: 1px solid var(--border-color);
+                border-radius: 14px;
+                padding: 28px 40px;
+                text-align: center;
+                color: var(--text-main);
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            }
+            .sidebar-empty {
+                color: var(--text-muted);
+                font-size: 12px;
+                text-align: center;
+                padding: 24px 8px;
+            }
+
+            .saved-stamps-bar {
+                background: #0f172a;
+                border-bottom: 1px solid var(--border-color);
+                padding: 6px 16px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                overflow-x: auto;
+                white-space: nowrap;
+                z-index: 95;
+            }
+            .saved-stamps-bar::-webkit-scrollbar {
+                height: 6px;
+            }
+            .saved-stamps-bar::-webkit-scrollbar-thumb {
+                background: #334155;
+                border-radius: 3px;
+            }
+            .saved-stamps-label {
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--text-muted);
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+                margin-right: 4px;
+            }
+            .saved-stamp-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                background: var(--surface-bg);
+                color: var(--text-main);
+                border: 1px solid var(--border-color);
+                border-radius: 6px;
+                padding: 4px 8px;
+                font-size: 12px;
+                cursor: pointer;
+                transition:
+                    border-color 0.15s,
+                    background 0.15s,
+                    transform 0.1s;
+            }
+            .saved-stamp-btn:hover {
+                border-color: var(--accent);
+                background: #23334f;
+                transform: translateY(-1px);
+            }
+            .saved-stamp-btn img {
+                height: 22px;
+                width: auto;
+                max-width: 48px;
+                object-fit: contain;
+                background: #ffffff;
+                border-radius: 3px;
+                padding: 1px 2px;
+            }
+            .saved-stamp-name {
+                max-width: 120px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .saved-stamp-remove {
+                color: #94a3b8;
+                font-size: 11px;
+                margin-left: 2px;
+                padding: 0 2px;
+            }
+            .saved-stamp-remove:hover {
+                color: #f87171;
+            }
+
+            .page-container {
+                position: relative;
+                box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+                background: white;
+            }
+
+            .pdf-render-canvas {
+                display: block;
+                background: white;
+            }
+
+            .interactive-layer {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+            }
+
+            .overlay-element {
+                position: absolute;
+                border: 1.5px dashed #2563eb;
+                cursor: move;
+                user-select: none;
+                pointer-events: auto;
+            }
+            .overlay-element img {
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                display: block;
+            }
+            .resize-handle {
+                position: absolute;
+                width: 12px;
+                height: 12px;
+                background: #2563eb;
+                border: 2px solid #ffffff;
+                border-radius: 50%;
+                right: -6px;
+                bottom: -6px;
+                cursor: nwse-resize;
+            }
+            .delete-btn {
+                position: absolute;
+                top: -10px;
+                right: -10px;
+                background: #ef4444;
+                color: white;
+                border-radius: 50%;
+                width: 22px;
+                height: 22px;
+                font-size: 11px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                border: 2px solid white;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+            }
+
+            #toastContainer {
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                z-index: 3000;
+            }
+            .custom-toast {
+                background: #1e293b;
+                color: #fff;
+                border: 1px solid #334155;
+                padding: 10px 16px;
+                border-radius: 8px;
+                font-size: 13px;
+                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="editor-toolbar">
+            <div class="d-flex align-items-center gap-3">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-file-pdf text-danger me-2"></i> PDF Viewer & Stamp</h5>
+                <span
+                    class="badge text-bg-dark border border-secondary-subtle text-truncate"
+                    style="max-width: 220px"
+                    id="fileBadge"
+                    >No File Loaded</span
+                >
+            </div>
+
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <input
+                    type="file"
+                    id="pdfUploadInput"
+                    accept="application/pdf"
+                    class="d-none"
+                    onchange="loadPdfFile(this.files[0])"
+                />
+                <button
+                    class="btn btn-sm btn-outline-light"
+                    onclick="document.getElementById('pdfUploadInput').click()"
+                >
+                    <i class="fa-solid fa-folder-open me-1"></i> Open PDF
+                </button>
+
+                <button class="btn btn-sm btn-outline-danger" onclick="closeCurrentPdf()">
+                    <i class="fa-solid fa-xmark me-1"></i> Close
+                </button>
+
+                <div class="vr bg-secondary mx-1"></div>
+
+                <input
+                    type="file"
+                    id="imageUploadInput"
+                    accept="image/png,image/jpeg,image/webp"
+                    class="d-none"
+                    onchange="addSealOrSign(this.files[0])"
+                />
+                <button
+                    class="btn btn-sm btn-outline-success fw-semibold"
+                    onclick="document.getElementById('imageUploadInput').click()"
+                >
+                    <i class="fa-solid fa-stamp me-1"></i> Add Seal / Sign
+                </button>
+
+                <div class="vr bg-secondary mx-1"></div>
+
+                <button
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Rotate page left 90°"
+                    onclick="rotatePage(currentPageNum, -90)"
+                >
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Rotate page right 90°"
+                    onclick="rotatePage(currentPageNum, 90)"
+                >
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+
+                <div class="vr bg-secondary mx-1"></div>
+
+                <button class="btn btn-sm btn-outline-secondary" title="Zoom out" onclick="zoomChange(-0.15)">
+                    <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <span class="small px-2 fw-semibold" id="zoomLevelText">120%</span>
+                <button class="btn btn-sm btn-outline-secondary" title="Zoom in" onclick="zoomChange(0.15)">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+            </div>
+
+            <button class="btn btn-sm btn-primary fw-semibold px-3" onclick="saveAndExportPdf()" id="btnSavePdf">
+                <i class="fa-solid fa-floppy-disk me-1"></i> Save PDF
+            </button>
+        </div>
+
+        <div class="saved-stamps-bar d-none" id="savedStampsBar">
+            <span class="saved-stamps-label"> <i class="fa-solid fa-bookmark me-1 text-primary"></i>Saved Seals: </span>
+            <div class="d-flex align-items-center gap-2" id="savedStampsList"></div>
+        </div>
+
+        <div class="editor-workspace">
+            <div class="thumb-sidebar" id="thumbSidebar">
+                <div class="sidebar-empty">No PDF loaded</div>
+            </div>
+
+            <div class="viewport-area" id="viewportArea">
+                <div
+                    id="emptyDropState"
+                    class="empty-drop-state"
+                    onclick="document.getElementById('pdfUploadInput').click()"
+                >
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <h6 class="text-light fw-semibold mb-1">Drag & Drop a PDF here</h6>
+                    <p class="small mb-0">
+                        or click to browse from your computer.<br />You can also drop Seal / Sign images directly onto a
+                        loaded page.
+                    </p>
+                </div>
+
+                <div id="pageContainer" class="page-container d-none">
+                    <canvas id="pdfRenderCanvas" class="pdf-render-canvas"></canvas>
+                    <div id="interactiveLayer" class="interactive-layer"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="drop-overlay" id="dropOverlay">
+            <div class="drop-overlay-card">
+                <i class="fa-solid fa-file-arrow-down fa-2x text-primary mb-2"></i>
+                <h5 class="mb-1 fw-bold">Drop file here</h5>
+                <p class="small text-secondary mb-0">PDF to open, or PNG / JPG / WebP image to place as Seal / Sign</p>
+            </div>
+        </div>
+
+        <div id="toastContainer"></div>
+
+        <script>
+            pdfjsLib.GlobalWorkerOptions.workerSrc = '/node_xlsx_scripts/pdf.worker.min.js';
+
+            let currentFile = null;
+            let currentRawBuffer = null;
+            let pdfDocObj = null;
+            let totalPagesCount = 0;
+            let currentPageNum = 1;
+            let currentScale = 1.2;
+            let originalPdfDimensions = { width: 0, height: 0 };
+            let pageOverlays = {};
+            let pageRotations = {};
+            let savedStamps = [];
+
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = 'custom-toast';
+                const icon = type === 'error' ? 'fa-circle-xmark text-danger' : 'fa-circle-check text-success';
+                toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            }
+
+            async function loadPdfFile(file) {
+                if (!file) return;
+                currentFile = file;
+                document.getElementById('fileBadge').innerText = file.name;
+
+                currentRawBuffer = await file.arrayBuffer();
+                pdfDocObj = await pdfjsLib.getDocument({
+                    data: currentRawBuffer.slice(0),
+                }).promise;
+                totalPagesCount = pdfDocObj.numPages;
+                currentPageNum = 1;
+                pageOverlays = {};
+                pageRotations = {};
+                document.getElementById('emptyDropState').classList.add('d-none');
+
+                renderThumbnails();
+                await renderActivePage(currentPageNum);
+                showToast(`Loaded ${file.name}`, 'success');
+            }
+
+            function getEffectiveRotation(page, pNum) {
+                const extra = pageRotations[pNum] || 0;
+                return ((page.rotate || 0) + extra + 360) % 360;
+            }
+
+            async function renderSingleThumbnail(p) {
+                if (!pdfDocObj) return null;
+                const page = await pdfDocObj.getPage(p);
+                const rotation = getEffectiveRotation(page, p);
+
+                const thumbDpr = 1.5;
+                const viewport = page.getViewport({ scale: 0.25 * thumbDpr, rotation });
+
+                const card = document.createElement('div');
+                card.className = `thumb-card ${p === currentPageNum ? 'active' : ''}`;
+                card.dataset.pageNum = p;
+                card.onclick = () => switchPage(p);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+
+                const ctx = canvas.getContext('2d', { alpha: false });
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+
+                await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+                const footer = document.createElement('div');
+                footer.className = 'thumb-footer';
+
+                const label = document.createElement('div');
+                label.className = 'thumb-label';
+                const extraDeg = pageRotations[p] || 0;
+                label.innerText = extraDeg ? `Page ${p} (${extraDeg}°)` : `Page ${p}`;
+
+                const actions = document.createElement('div');
+                actions.className = 'thumb-rotate-actions';
+
+                const rotLeftBtn = document.createElement('button');
+                rotLeftBtn.type = 'button';
+                rotLeftBtn.className = 'thumb-rotate-btn';
+                rotLeftBtn.title = 'Rotate left 90°';
+                rotLeftBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i>';
+                rotLeftBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    rotatePage(p, -90);
+                };
+
+                const rotRightBtn = document.createElement('button');
+                rotRightBtn.type = 'button';
+                rotRightBtn.className = 'thumb-rotate-btn';
+                rotRightBtn.title = 'Rotate right 90°';
+                rotRightBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i>';
+                rotRightBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    rotatePage(p, 90);
+                };
+
+                actions.appendChild(rotLeftBtn);
+                actions.appendChild(rotRightBtn);
+                footer.appendChild(label);
+                footer.appendChild(actions);
+
+                card.appendChild(canvas);
+                card.appendChild(footer);
+                return card;
+            }
+
+            async function renderThumbnails() {
+                const sidebar = document.getElementById('thumbSidebar');
+                sidebar.innerHTML = '';
+
+                for (let p = 1; p <= totalPagesCount; p++) {
+                    const card = await renderSingleThumbnail(p);
+                    if (card) sidebar.appendChild(card);
+                }
+            }
+
+            async function rotatePage(pNum, deltaDeg) {
+                if (!pdfDocObj) return showToast('Open a PDF file first!', 'error');
+                if (pNum === currentPageNum) {
+                    saveCurrentPageDOMToStore();
+                }
+
+                pageRotations[pNum] = ((pageRotations[pNum] || 0) + deltaDeg + 360) % 360;
+
+                const oldCard = document.querySelector(`.thumb-card[data-page-num="${pNum}"]`);
+                const newCard = await renderSingleThumbnail(pNum);
+                if (oldCard && newCard) {
+                    oldCard.replaceWith(newCard);
+                }
+
+                if (pNum === currentPageNum) {
+                    await renderActivePage(pNum);
+                }
+
+                showToast(`Page ${pNum} rotated to ${pageRotations[pNum]}°`, 'info');
+            }
+
+            function switchPage(p) {
+                if (p === currentPageNum) return;
+                saveCurrentPageDOMToStore();
+                currentPageNum = p;
+
+                document.querySelectorAll('.thumb-card').forEach((c) => {
+                    c.classList.toggle('active', parseInt(c.dataset.pageNum) === p);
+                });
+
+                renderActivePage(p);
+            }
+
+            async function renderActivePage(p) {
+                document.getElementById('pageContainer').classList.remove('d-none');
+                const page = await pdfDocObj.getPage(p);
+
+                // Retina High-DPI 2.0x crystal sharp crisp vector rendering
+                const dpr = 2.0;
+                const rotation = getEffectiveRotation(page, p);
+                const renderViewport = page.getViewport({ scale: currentScale * dpr, rotation });
+                const displayViewport = page.getViewport({ scale: currentScale, rotation });
+
+                originalPdfDimensions.width = displayViewport.width / currentScale;
+                originalPdfDimensions.height = displayViewport.height / currentScale;
+
+                const canvas = document.getElementById('pdfRenderCanvas');
+                canvas.width = renderViewport.width;
+                canvas.height = renderViewport.height;
+                canvas.style.width = `${Math.floor(displayViewport.width)}px`;
+                canvas.style.height = `${Math.floor(displayViewport.height)}px`;
+
+                const ctx = canvas.getContext('2d', { alpha: false });
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+
+                await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+
+                const layer = document.getElementById('interactiveLayer');
+                layer.style.width = `${displayViewport.width}px`;
+                layer.style.height = `${displayViewport.height}px`;
+                layer.innerHTML = '';
+
+                const items = pageOverlays[p] || [];
+                items.forEach((item) => restoreOverlayDOM(item));
+            }
+
+            function zoomChange(delta) {
+                const newScale = Math.min(Math.max(currentScale + delta, 0.6), 2.5);
+                if (newScale === currentScale) return;
+                saveCurrentPageDOMToStore();
+                currentScale = newScale;
+                document.getElementById('zoomLevelText').innerText = `${Math.round(currentScale * 100)}%`;
+                renderActivePage(currentPageNum);
+            }
+
+            function closeCurrentPdf() {
+                if (!currentFile) return;
+                currentFile = null;
+                currentRawBuffer = null;
+                pdfDocObj = null;
+                pageOverlays = {};
+                pageRotations = {};
+                document.getElementById('fileBadge').innerText = 'No File Loaded';
+                document.getElementById('pageContainer').classList.add('d-none');
+                document.getElementById('emptyDropState').classList.remove('d-none');
+                document.getElementById('thumbSidebar').innerHTML = '<div class="sidebar-empty">No PDF loaded</div>';
+                document.getElementById('pdfUploadInput').value = '';
+                showToast('Closed document', 'info');
+            }
+
+            async function addSealOrSign(file, dropX = null, dropY = null) {
+                if (!file) return;
+                if (!currentFile) return showToast('Open a PDF file first!', 'error');
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const dataUrl = e.target.result;
+                    const img = new Image();
+                    img.onload = function () {
+                        let w = img.width > 180 ? 150 : img.width;
+                        let h = (img.height / img.width) * w;
+                        const layer = document.getElementById('interactiveLayer');
+                        const maxX = Math.max(0, layer.clientWidth - w);
+                        const maxY = Math.max(0, layer.clientHeight - h);
+                        const x = dropX !== null ? Math.min(Math.max(0, dropX - w / 2), maxX) : 80;
+                        const y = dropY !== null ? Math.min(Math.max(0, dropY - h / 2), maxY) : 80;
+                        saveStampToSession(file.name, dataUrl, w, h);
+
+                        const id = `seal_${Date.now()}`;
+                        const item = {
+                            id,
+                            dataUrl,
+                            x,
+                            y,
+                            width: w,
+                            height: h,
+                        };
+                        restoreOverlayDOM(item);
+                        saveCurrentPageDOMToStore();
+                        showToast('Seal / Sign placed & saved for this session.', 'success');
+                    };
+                    img.src = dataUrl;
+                };
+                reader.readAsDataURL(file);
+                document.getElementById('imageUploadInput').value = '';
+            }
+
+            function saveStampToSession(name, dataUrl, width, height) {
+                const exists = savedStamps.some((s) => s.dataUrl === dataUrl);
+                if (exists) return;
+
+                savedStamps.push({
+                    id: `saved_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+                    name: name || `Seal ${savedStamps.length + 1}`,
+                    dataUrl,
+                    width,
+                    height,
+                });
+                renderSavedStampsBar();
+            }
+
+            function renderSavedStampsBar() {
+                const bar = document.getElementById('savedStampsBar');
+                const list = document.getElementById('savedStampsList');
+                list.innerHTML = '';
+
+                if (savedStamps.length === 0) {
+                    bar.classList.add('d-none');
+                    return;
+                }
+
+                bar.classList.remove('d-none');
+                savedStamps.forEach((stamp) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'saved-stamp-btn';
+                    btn.title = `Click to add "${stamp.name}" to current page`;
+                    btn.onclick = () => placeSavedStamp(stamp.id);
+
+                    const img = document.createElement('img');
+                    img.src = stamp.dataUrl;
+                    img.alt = stamp.name;
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'saved-stamp-name';
+                    nameSpan.innerText = stamp.name;
+
+                    const removeBtn = document.createElement('span');
+                    removeBtn.className = 'saved-stamp-remove';
+                    removeBtn.title = 'Remove from saved list';
+                    removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    removeBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        savedStamps = savedStamps.filter((s) => s.id !== stamp.id);
+                        renderSavedStampsBar();
+                    };
+
+                    btn.appendChild(img);
+                    btn.appendChild(nameSpan);
+                    btn.appendChild(removeBtn);
+                    list.appendChild(btn);
+                });
+            }
+
+            function placeSavedStamp(stampId) {
+                if (!currentFile) return showToast('Open a PDF file first!', 'error');
+                const stamp = savedStamps.find((s) => s.id === stampId);
+                if (!stamp) return;
+
+                const item = {
+                    id: `seal_${Date.now()}`,
+                    dataUrl: stamp.dataUrl,
+                    x: 80,
+                    y: 80,
+                    width: stamp.width,
+                    height: stamp.height,
+                };
+                restoreOverlayDOM(item);
+                saveCurrentPageDOMToStore();
+                showToast(`Added "${stamp.name}" to Page ${currentPageNum}`, 'success');
+            }
+
+            function restoreOverlayDOM(item) {
+                const layer = document.getElementById('interactiveLayer');
+                const el = document.createElement('div');
+                el.className = 'overlay-element';
+                el.id = item.id;
+                el.style.left = `${item.x}px`;
+                el.style.top = `${item.y}px`;
+                el.style.width = `${item.width}px`;
+                el.style.height = `${item.height}px`;
+
+                const delBtn = document.createElement('div');
+                delBtn.className = 'delete-btn';
+                delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                delBtn.onclick = () => {
+                    el.remove();
+                    saveCurrentPageDOMToStore();
+                };
+                el.appendChild(delBtn);
+
+                const img = document.createElement('img');
+                img.src = item.dataUrl;
+                el.appendChild(img);
+
+                const handle = document.createElement('div');
+                handle.className = 'resize-handle';
+                handle.title = 'Drag to resize (Hold Ctrl for proportional center zoom)';
+                el.appendChild(handle);
+
+                layer.appendChild(el);
+                makeElementDraggable(el);
+                makeElementResizable(el, handle);
+            }
+
+            function makeElementDraggable(el) {
+                let isDragging = false;
+                let startX, startY, initLeft, initTop;
+
+                el.addEventListener('mousedown', (e) => {
+                    if (e.target.classList.contains('delete-btn') || e.target.classList.contains('resize-handle'))
+                        return;
+                    isDragging = true;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    initLeft = el.offsetLeft;
+                    initTop = el.offsetTop;
+
+                    function onMouseMove(ev) {
+                        if (!isDragging) return;
+                        el.style.left = `${initLeft + (ev.clientX - startX)}px`;
+                        el.style.top = `${initTop + (ev.clientY - startY)}px`;
+                    }
+
+                    function onMouseUp() {
+                        isDragging = false;
+                        window.removeEventListener('mousemove', onMouseMove);
+                        window.removeEventListener('mouseup', onMouseUp);
+                        saveCurrentPageDOMToStore();
+                    }
+
+                    window.addEventListener('mousemove', onMouseMove);
+                    window.addEventListener('mouseup', onMouseUp);
+                });
+            }
+
+            function makeElementResizable(el, handle) {
+                let isResizing = false;
+                let startX, startY, startW, startH, startLeft, startTop;
+
+                handle.addEventListener('mousedown', function (e) {
+                    e.stopPropagation();
+                    isResizing = true;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    startW = el.offsetWidth;
+                    startH = el.offsetHeight;
+                    startLeft = el.offsetLeft;
+                    startTop = el.offsetTop;
+
+                    function onMouseMove(ev) {
+                        if (!isResizing) return;
+                        const dx = ev.clientX - startX;
+                        const dy = ev.clientY - startY;
+
+                        if (ev.ctrlKey) {
+                            // Hold Ctrl: uniform aspect-ratio zoom from center (all corners equal)
+                            const centerX = startLeft + startW / 2;
+                            const centerY = startTop + startH / 2;
+                            const rawScale =
+                                Math.abs(dx / startW) >= Math.abs(dy / startH)
+                                    ? (startW + dx * 2) / startW
+                                    : (startH + dy * 2) / startH;
+                            const minScale = Math.max(30 / startW, 30 / startH);
+                            const scale = Math.max(minScale, rawScale);
+
+                            const newW = startW * scale;
+                            const newH = startH * scale;
+                            el.style.width = `${newW}px`;
+                            el.style.height = `${newH}px`;
+                            el.style.left = `${centerX - newW / 2}px`;
+                            el.style.top = `${centerY - newH / 2}px`;
+                        } else {
+                            el.style.left = `${startLeft}px`;
+                            el.style.top = `${startTop}px`;
+                            el.style.width = `${Math.max(30, startW + dx)}px`;
+                            el.style.height = `${Math.max(30, startH + dy)}px`;
+                        }
+                    }
+
+                    function onMouseUp() {
+                        isResizing = false;
+                        window.removeEventListener('mousemove', onMouseMove);
+                        window.removeEventListener('mouseup', onMouseUp);
+                        saveCurrentPageDOMToStore();
+                    }
+
+                    window.addEventListener('mousemove', onMouseMove);
+                    window.addEventListener('mouseup', onMouseUp);
+                });
+            }
+
+            function saveCurrentPageDOMToStore() {
+                const layer = document.getElementById('interactiveLayer');
+                const elements = layer.querySelectorAll('.overlay-element');
+                const list = [];
+
+                elements.forEach((el) => {
+                    list.push({
+                        id: el.id,
+                        dataUrl: el.querySelector('img').src,
+                        x: parseFloat(el.style.left) || 0,
+                        y: parseFloat(el.style.top) || 0,
+                        width: el.offsetWidth,
+                        height: el.offsetHeight,
+                    });
+                });
+
+                pageOverlays[currentPageNum] = list;
+            }
+
+            async function saveAndExportPdf() {
+                if (!currentFile || !currentRawBuffer) return showToast('No PDF to save!', 'error');
+                saveCurrentPageDOMToStore();
+
+                const btn = document.getElementById('btnSavePdf');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving...';
+
+                try {
+                    const pdfDoc = await PDFLib.PDFDocument.load(currentRawBuffer);
+                    const pages = pdfDoc.getPages();
+
+                    for (let pNum = 1; pNum <= pages.length; pNum++) {
+                        const page = pages[pNum - 1];
+                        const extraRot = pageRotations[pNum] || 0;
+                        const existingRot = page.getRotation().angle || 0;
+                        const finalRot = (existingRot + extraRot + 360) % 360;
+
+                        if (extraRot !== 0) {
+                            page.setRotation(PDFLib.degrees(finalRot));
+                        }
+
+                        const overlays = pageOverlays[pNum] || [];
+                        if (overlays.length === 0) continue;
+
+                        const { width, height } = page.getSize();
+                        const scaleFactor = 1 / currentScale;
+
+                        for (const item of overlays) {
+                            const vx = item.x * scaleFactor;
+                            const vy = item.y * scaleFactor;
+                            const vw = item.width * scaleFactor;
+                            const vh = item.height * scaleFactor;
+
+                            let pdfX = vx;
+                            let pdfY = height - vy - vh;
+                            let drawOpts = {};
+
+                            if (finalRot === 90) {
+                                pdfX = vy + vh;
+                                pdfY = vx;
+                                drawOpts.rotate = PDFLib.degrees(90);
+                            } else if (finalRot === 180) {
+                                pdfX = width - vx;
+                                pdfY = vy + vh;
+                                drawOpts.rotate = PDFLib.degrees(180);
+                            } else if (finalRot === 270) {
+                                pdfX = width - vy - vh;
+                                pdfY = height - vx;
+                                drawOpts.rotate = PDFLib.degrees(270);
+                            }
+
+                            let embeddedImg;
+                            if (item.dataUrl.startsWith('data:image/png')) {
+                                const base64 = item.dataUrl.split(',')[1];
+                                const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+                                embeddedImg = await pdfDoc.embedPng(bytes);
+                            } else {
+                                const base64 = item.dataUrl.split(',')[1];
+                                const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+                                embeddedImg = await pdfDoc.embedJpg(bytes);
+                            }
+
+                            page.drawImage(embeddedImg, {
+                                x: pdfX,
+                                y: pdfY,
+                                width: vw,
+                                height: vh,
+                                ...drawOpts,
+                            });
+                        }
+                    }
+
+                    const savedBytes = await pdfDoc.save();
+                    const blob = new Blob([savedBytes], { type: 'application/pdf' });
+                    saveAs(blob, currentFile.name);
+                    showToast(`Saved as ${currentFile.name}`, 'success');
+                } catch (err) {
+                    showToast('Error saving: ' + err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> Save PDF';
+                }
+            }
+
+            // Drag & Drop support for PDF files and Seal/Sign images
+            (function initDragAndDrop() {
+                const overlay = document.getElementById('dropOverlay');
+                let dragDepth = 0;
+
+                window.addEventListener('dragenter', (e) => {
+                    e.preventDefault();
+                    if (!e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+                    dragDepth++;
+                    overlay.classList.add('active');
+                });
+
+                window.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+                });
+
+                window.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    dragDepth = Math.max(0, dragDepth - 1);
+                    if (dragDepth === 0) overlay.classList.remove('active');
+                });
+
+                window.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dragDepth = 0;
+                    overlay.classList.remove('active');
+
+                    const files = e.dataTransfer?.files;
+                    if (!files || files.length === 0) return;
+
+                    const file = files[0];
+                    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+                    const isImg =
+                        ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
+                        /\.(png|jpe?g|webp)$/i.test(file.name);
+
+                    if (isPdf) {
+                        loadPdfFile(file);
+                    } else if (isImg) {
+                        const layer = document.getElementById('interactiveLayer');
+                        const rect = layer.getBoundingClientRect();
+                        const insidePage =
+                            e.clientX >= rect.left &&
+                            e.clientX <= rect.right &&
+                            e.clientY >= rect.top &&
+                            e.clientY <= rect.bottom;
+                        const dropX = insidePage ? e.clientX - rect.left : null;
+                        const dropY = insidePage ? e.clientY - rect.top : null;
+                        addSealOrSign(file, dropX, dropY);
+                    } else {
+                        showToast('Drop a PDF or PNG/JPG/WebP image file.', 'error');
+                    }
+                });
+            })();
+        </script>
+    </body>
+</html>

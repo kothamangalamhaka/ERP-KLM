@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Material Shifting — Expenses</title>
+        <script>
+            (function () {
+                const saved =
+                    localStorage.getItem('materialShiftingTheme') ||
+                    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', saved);
+            })();
+        </script>
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap.min.css" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <style>
+            :root {
+                --bg: #f1f5f9;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --text: #0f172a;
+                --text-muted: #64748b;
+                --border: #cbd5e1;
+                --table-header-bg: #0f172a;
+                --table-header-color: #ffffff;
+                --accent: #2563eb;
+            }
+            [data-theme='dark'] {
+                --bg: #0b1329;
+                --surface: #131f37;
+                --surface-alt: #1a2947;
+                --text: #f8fafc;
+                --text-muted: #94a3b8;
+                --border: #233554;
+                --table-header-bg: #080d1a;
+                --table-header-color: #f8fafc;
+                --accent: #3b82f6;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .top-ribbon {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 10px 16px;
+                background: var(--surface);
+                border-bottom: 1px solid var(--border);
+                flex-shrink: 0;
+            }
+            .top-ribbon input {
+                background: var(--surface-alt);
+                color: var(--text);
+                border: 1px solid var(--border);
+            }
+            .top-ribbon input::placeholder {
+                color: var(--text-muted);
+            }
+            .mode-toggle {
+                display: inline-flex;
+                border: 1px solid var(--border);
+                border-radius: 7px;
+                overflow: hidden;
+                background: var(--surface-alt);
+            }
+            .mode-toggle button {
+                border: 0;
+                background: transparent;
+                color: var(--text);
+                font-size: 12px;
+                font-weight: 600;
+                padding: 4px 10px;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+            .mode-toggle button + button {
+                border-left: 1px solid var(--border);
+            }
+            .mode-toggle button.active {
+                background: var(--accent);
+                color: #ffffff;
+            }
+            .ribbon-title {
+                font-size: 16px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .total-badge {
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                color: var(--text);
+                padding: 4px 12px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 700;
+            }
+            .theme-toggle-btn {
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                color: var(--text);
+                padding: 4px 10px;
+                border-radius: 8px;
+                cursor: pointer;
+                height: 31px;
+            }
+            .main-content {
+                flex: 1;
+                padding: 12px 16px;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .filter-bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 8px 12px;
+                flex-shrink: 0;
+            }
+            .filter-bar input {
+                background: var(--surface-alt);
+                color: var(--text);
+                border: 1px solid var(--border);
+            }
+            .filter-bar input::placeholder {
+                color: var(--text-muted);
+            }
+            .table-scroll-wrap {
+                flex: 1;
+                overflow: auto;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+            }
+            table.exp-table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                font-size: 13px;
+            }
+            table.exp-table thead th {
+                position: sticky;
+                top: 0;
+                z-index: 10;
+                background: var(--table-header-bg);
+                color: var(--table-header-color);
+                padding: 10px;
+                border-bottom: 1px solid var(--border);
+                border-right: 1px solid rgba(255, 255, 255, 0.12);
+                text-align: center;
+                white-space: nowrap;
+            }
+            table.exp-table tbody td {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--border);
+                border-right: 1px solid var(--border);
+                vertical-align: middle;
+                white-space: nowrap;
+            }
+            table.exp-table tbody tr:hover {
+                background: var(--surface-alt);
+            }
+            .ms-modal-backdrop {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(2, 6, 23, 0.62);
+                z-index: 5000;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+            }
+            .ms-modal-backdrop.show {
+                display: flex;
+            }
+            .ms-modal-card {
+                width: 100%;
+                max-width: 520px;
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+                overflow: hidden;
+            }
+            .ms-modal-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--border);
+                background: var(--surface-alt);
+            }
+            .ms-modal-body {
+                padding: 16px;
+            }
+            .ms-modal-footer {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                padding: 10px 16px;
+                border-top: 1px solid var(--border);
+                background: var(--surface-alt);
+            }
+            .ms-modal-card .form-control {
+                background: var(--surface-alt);
+                color: var(--text);
+                border: 1px solid var(--border);
+            }
+            .ms-modal-card .form-control:focus {
+                background: var(--surface);
+                color: var(--text);
+                border-color: var(--accent);
+                box-shadow: 0 0 0 0.15rem rgba(59, 130, 246, 0.25);
+            }
+            [data-theme='dark'] .btn-close {
+                filter: invert(1) grayscale(100%) brightness(200%);
+            }
+            #toastBox {
+                position: fixed;
+                right: 18px;
+                bottom: 18px;
+                z-index: 9950;
+                min-width: 240px;
+                max-width: 420px;
+                display: none;
+            }
+            .ms-um-wrap {
+                position: relative;
+                display: inline-block;
+            }
+            .ms-um-menu {
+                position: absolute;
+                right: 0;
+                left: auto;
+                top: 38px;
+                min-width: 185px;
+                z-index: 9500;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+                padding: 4px;
+                display: none;
+            }
+            .ms-um-menu button {
+                width: 100%;
+                text-align: left;
+                border: none;
+                background: transparent;
+                color: var(--text);
+                padding: 7px 10px;
+                border-radius: 6px;
+                font-size: 12.5px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .ms-um-menu button:hover {
+                background: var(--surface-alt);
+            }
+        </style>
+    </head>
+    <body>
+        <div class="top-ribbon">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="ribbon-title me-1">
+                    <i class="fa-solid fa-receipt text-info"></i>
+                    <span>Expenses</span>
+                </div>
+                <div class="total-badge">Total: <span id="totalAmountDisplay" class="text-primary">0.00</span></div>
+                <div class="small text-muted fw-semibold me-1">(<span id="totalCountDisplay">0</span>)</div>
+
+                <input
+                    type="text"
+                    id="searchInput"
+                    class="form-control form-control-sm"
+                    style="width: 210px"
+                    placeholder="Search particulars, staff..."
+                    oninput="debouncedLoad()"
+                />
+
+                <div class="mode-toggle" role="group" aria-label="Filter Mode">
+                    <button type="button" class="active" data-mode="month" onclick="setDateMode('month', this)">
+                        Month
+                    </button>
+                    <button type="button" data-mode="year" onclick="setDateMode('year', this)">Year</button>
+                    <button type="button" data-mode="period" onclick="setDateMode('period', this)">Period</button>
+                </div>
+
+                <span id="monthFilterWrap" class="d-inline-flex align-items-center">
+                    <input
+                        type="month"
+                        id="monthInput"
+                        class="form-control form-control-sm"
+                        style="width: 145px"
+                        onchange="loadExpenses()"
+                    />
+                </span>
+
+                <span id="yearFilterWrap" class="d-none align-items-center">
+                    <input
+                        type="number"
+                        id="yearInput"
+                        class="form-control form-control-sm"
+                        style="width: 90px"
+                        min="2000"
+                        max="2100"
+                        onchange="loadExpenses()"
+                    />
+                </span>
+
+                <span id="periodFilterWrap" class="d-none align-items-center gap-1">
+                    <input
+                        type="date"
+                        id="fromDateInput"
+                        class="form-control form-control-sm"
+                        style="width: 138px"
+                        onchange="loadExpenses()"
+                    />
+                    <span class="small text-muted">–</span>
+                    <input
+                        type="date"
+                        id="toDateInput"
+                        class="form-control form-control-sm"
+                        style="width: 138px"
+                        onchange="loadExpenses()"
+                    />
+                </span>
+
+                <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    onclick="clearFilters()"
+                    title="Reset Filters"
+                >
+                    Clear
+                </button>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openAddExpenseModal()">
+                    <i class="fa-solid fa-plus me-1"></i> Add Expense
+                </button>
+                <a href="/Office/Material_Shifting/index.html" class="btn btn-outline-primary btn-sm">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
+                <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+                    <span id="themeIcon">🌙</span>
+                </button>
+                <div class="ms-um-wrap">
+                    <button type="button" class="theme-toggle-btn" onclick="toggleMsUserMenu(event)" title="User Menu">
+                        👤
+                    </button>
+                    <div id="msUserMenuDropdown" class="ms-um-menu">
+                        <div
+                            id="msUserMenuName"
+                            class="px-2 py-1 small fw-bold border-bottom mb-1"
+                            style="opacity: 0.75"
+                        ></div>
+                        <button type="button" onclick="window.location.href = './index.html'">
+                            <i class="fa-solid fa-truck-ramp-box text-primary"></i> Material Shifting
+                        </button>
+                        <button type="button" onclick="window.location.href = './Dashboard.html'">
+                            <i class="fa-solid fa-chart-line text-primary"></i> Dashboard
+                        </button>
+                        <button type="button" onclick="window.location.href = './Clint.html'">
+                            <i class="fa-solid fa-file-invoice-dollar text-success"></i> Client Statement
+                        </button>
+                        <button type="button" onclick="window.location.href = './expense.html'">
+                            <i class="fa-solid fa-receipt text-info"></i> Expenses
+                        </button>
+                        <button type="button" onclick="window.location.href = './Statements.html'">
+                            <i class="fa-solid fa-file-lines text-secondary"></i> Statements
+                        </button>
+                        <button
+                            type="button"
+                            id="msAdminNavBtn"
+                            style="display: none"
+                            onclick="window.location.href = './admin/index.html'"
+                        >
+                            <i class="fa-solid fa-user-shield text-warning"></i> Admin
+                        </button>
+                        <button type="button" onclick="msMenuLogout()">
+                            <i class="fa-solid fa-right-from-bracket text-danger"></i> Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="table-scroll-wrap">
+                <table class="exp-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 55px">#</th>
+                            <th style="width: 120px">Date</th>
+                            <th>Particulars</th>
+                            <th style="width: 130px">Amount</th>
+                            <th style="width: 180px">Staff Name</th>
+                            <th>Remark</th>
+                            <th style="width: 100px">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expensesBody">
+                        <tr>
+                            <td colspan="7" class="text-center py-4">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Add / Edit Expense Modal -->
+        <div id="expenseModal" class="ms-modal-backdrop" onclick="if (event.target === this) closeExpenseModal();">
+            <div class="ms-modal-card">
+                <div class="ms-modal-header">
+                    <h6 class="m-0 fw-bold" id="expenseModalTitle">Add Expense</h6>
+                    <button type="button" class="btn-close" onclick="closeExpenseModal()"></button>
+                </div>
+                <form id="expenseForm" onsubmit="saveExpense(event)">
+                    <div class="ms-modal-body">
+                        <input type="hidden" id="editExpenseId" value="" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Date *</label>
+                                <input type="date" id="expDate" class="form-control form-control-sm" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Amount *</label>
+                                <input
+                                    type="number"
+                                    id="expAmount"
+                                    class="form-control form-control-sm"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="0.00"
+                                    required
+                                />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold mb-1">Particulars *</label>
+                                <input
+                                    type="text"
+                                    id="expParticulars"
+                                    class="form-control form-control-sm"
+                                    list="particularsSuggestions"
+                                    placeholder="Enter or select particular..."
+                                    autocomplete="off"
+                                    required
+                                />
+                                <datalist id="particularsSuggestions"></datalist>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold mb-1">Staff Name</label>
+                                <input
+                                    type="text"
+                                    id="expStaffName"
+                                    class="form-control form-control-sm"
+                                    list="staffSuggestions"
+                                    placeholder="Enter or select staff name..."
+                                    autocomplete="off"
+                                />
+                                <datalist id="staffSuggestions"></datalist>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold mb-1">Remark</label>
+                                <textarea
+                                    id="expRemark"
+                                    class="form-control form-control-sm"
+                                    rows="2"
+                                    placeholder="Optional remark..."
+                                ></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ms-modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="closeExpenseModal()">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="saveExpenseBtn">Save Expense</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Confirm Modal -->
+        <div id="confirmDeleteModal" class="ms-modal-backdrop" style="z-index: 6000">
+            <div class="ms-modal-card" style="max-width: 390px">
+                <div class="ms-modal-header">
+                    <h6 class="m-0 fw-bold text-danger">
+                        <i class="fa-solid fa-triangle-exclamation me-1"></i> Confirm Delete
+                    </h6>
+                    <button type="button" class="btn-close" onclick="closeConfirmDelete()"></button>
+                </div>
+                <div class="ms-modal-body small">Are you sure you want to delete this expense record?</div>
+                <div class="ms-modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="closeConfirmDelete()">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn" onclick="executeDelete()">
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toastBox" class="alert py-2 px-3 small shadow-lg m-0"></div>
+
+        <script>
+            const TOKEN_KEY = 'materialShiftingToken';
+            const API_URL = '/py/material-shifting/expenses';
+            let allExpenses = [];
+            let deleteTargetId = null;
+            let searchTimer = null;
+            let toastTimer = null;
+
+            function escHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function authHeaders() {
+                const token = localStorage.getItem(TOKEN_KEY) || '';
+                return {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + token,
+                };
+            }
+
+            function syncThemeIcon() {
+                const cur = document.documentElement.getAttribute('data-theme') || 'light';
+                document.getElementById('themeIcon').textContent = cur === 'dark' ? '☀' : '🌙';
+            }
+
+            function toggleTheme() {
+                const cur = document.documentElement.getAttribute('data-theme') || 'light';
+                const next = cur === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('materialShiftingTheme', next);
+                syncThemeIcon();
+            }
+            syncThemeIcon();
+
+            function showToast(msg, type = 'success') {
+                const box = document.getElementById('toastBox');
+                box.className = `alert alert-${type} py-2 px-3 small shadow-lg m-0`;
+                box.textContent = msg;
+                box.style.display = 'block';
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    box.style.display = 'none';
+                }, 3000);
+            }
+
+            function debouncedLoad() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(loadExpenses, 250);
+            }
+
+            let dateMode = 'month';
+
+            function initDateInputs() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                document.getElementById('monthInput').value = `${y}-${m}`;
+                document.getElementById('yearInput').value = String(y);
+            }
+
+            function setDateMode(mode, btn) {
+                dateMode = mode;
+                document.querySelectorAll('.mode-toggle button').forEach((b) => b.classList.remove('active'));
+                if (btn) btn.classList.add('active');
+
+                const mWrap = document.getElementById('monthFilterWrap');
+                const yWrap = document.getElementById('yearFilterWrap');
+                const pWrap = document.getElementById('periodFilterWrap');
+
+                mWrap.classList.toggle('d-none', mode !== 'month');
+                mWrap.classList.toggle('d-inline-flex', mode === 'month');
+
+                yWrap.classList.toggle('d-none', mode !== 'year');
+                yWrap.classList.toggle('d-inline-flex', mode === 'year');
+
+                pWrap.classList.toggle('d-none', mode !== 'period');
+                pWrap.classList.toggle('d-inline-flex', mode === 'period');
+
+                loadExpenses();
+            }
+
+            function getActiveDateRange() {
+                if (dateMode === 'month') {
+                    const val = document.getElementById('monthInput').value;
+                    if (!val) return { from: '', to: '' };
+                    const [yy, mm] = val.split('-').map(Number);
+                    const lastDay = new Date(yy, mm, 0).getDate();
+                    return {
+                        from: `${yy}-${String(mm).padStart(2, '0')}-01`,
+                        to: `${yy}-${String(mm).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+                    };
+                }
+                if (dateMode === 'year') {
+                    const yy = parseInt(document.getElementById('yearInput').value, 10);
+                    if (!yy) return { from: '', to: '' };
+                    return { from: `${yy}-01-01`, to: `${yy}-12-31` };
+                }
+                return {
+                    from: document.getElementById('fromDateInput').value,
+                    to: document.getElementById('toDateInput').value,
+                };
+            }
+
+            function clearFilters() {
+                document.getElementById('searchInput').value = '';
+                document.getElementById('fromDateInput').value = '';
+                document.getElementById('toDateInput').value = '';
+                initDateInputs();
+                loadExpenses();
+            }
+
+            function populateDatalist(id, items) {
+                const dl = document.getElementById(id);
+                dl.innerHTML = (items || []).map((v) => `<option value="${escHtml(v)}"></option>`).join('');
+            }
+
+            function renderTable(rows, totalAmount) {
+                document.getElementById('totalAmountDisplay').textContent = Number(totalAmount || 0).toFixed(2);
+                document.getElementById('totalCountDisplay').textContent = rows.length;
+
+                const tbody = document.getElementById('expensesBody');
+                if (!rows.length) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="7" class="text-center py-4 text-muted">No expense records found.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = rows
+                    .map(
+                        (r, idx) => `
+                        <tr>
+                            <td class="text-center">${idx + 1}</td>
+                            <td class="text-center">${escHtml(r.expense_date)}</td>
+                            <td class="fw-semibold">${escHtml(r.particulars)}</td>
+                            <td class="text-end fw-bold">${Number(r.amount || 0).toFixed(2)}</td>
+                            <td>${escHtml(r.staff_name || '-')}</td>
+                            <td style="white-space: normal; min-width: 180px;">${escHtml(r.remark || '-')}</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-light btn-sm py-0 px-2 me-1" onclick="openEditExpenseModal(${r.id})" title="Edit">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" class="btn btn-light btn-sm py-0 px-2 text-danger" onclick="openConfirmDelete(${r.id})" title="Delete">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>`,
+                    )
+                    .join('');
+            }
+
+            async function loadExpenses() {
+                const token = localStorage.getItem(TOKEN_KEY);
+                if (!token) {
+                    window.location.href = '/Office/Material_Shifting/index.html';
+                    return;
+                }
+
+                const params = new URLSearchParams();
+                const q = document.getElementById('searchInput').value.trim();
+                const { from: f, to: t } = getActiveDateRange();
+                if (q) params.set('q', q);
+                if (f) params.set('from_date', f);
+                if (t) params.set('to_date', t);
+
+                try {
+                    const url = params.toString() ? `${API_URL}?${params.toString()}` : API_URL;
+                    const res = await fetch(url, { headers: authHeaders() });
+                    if (res.status === 401 || res.status === 403) {
+                        window.location.href = '/Office/Material_Shifting/index.html';
+                        return;
+                    }
+                    const data = await res.json();
+                    if (!res.ok) {
+                        showToast(data.detail || 'Failed to load expenses', 'danger');
+                        return;
+                    }
+                    allExpenses = data.expenses || [];
+                    populateDatalist('particularsSuggestions', data.particular_suggestions || []);
+                    populateDatalist('staffSuggestions', data.staff_suggestions || []);
+                    renderTable(allExpenses, data.total_amount || 0);
+                } catch {
+                    document.getElementById('expensesBody').innerHTML =
+                        '<tr><td colspan="7" class="text-center text-danger py-4">Failed to load expenses.</td></tr>';
+                }
+            }
+
+            function openAddExpenseModal() {
+                document.getElementById('expenseModalTitle').textContent = 'Add Expense';
+                document.getElementById('editExpenseId').value = '';
+                document.getElementById('expDate').value = new Date().toLocaleDateString('en-CA');
+                document.getElementById('expParticulars').value = '';
+                document.getElementById('expAmount').value = '';
+                document.getElementById('expStaffName').value = '';
+                document.getElementById('expRemark').value = '';
+                document.getElementById('expenseModal').classList.add('show');
+                setTimeout(() => document.getElementById('expParticulars').focus(), 80);
+            }
+
+            function openEditExpenseModal(id) {
+                const row = allExpenses.find((x) => x.id === id);
+                if (!row) return;
+                document.getElementById('expenseModalTitle').textContent = 'Edit Expense';
+                document.getElementById('editExpenseId').value = String(row.id);
+                document.getElementById('expDate').value = row.expense_date || '';
+                document.getElementById('expParticulars').value = row.particulars || '';
+                document.getElementById('expAmount').value = Number(row.amount || 0).toFixed(2);
+                document.getElementById('expStaffName').value = row.staff_name || '';
+                document.getElementById('expRemark').value = row.remark || '';
+                document.getElementById('expenseModal').classList.add('show');
+            }
+
+            function closeExpenseModal() {
+                document.getElementById('expenseModal').classList.remove('show');
+            }
+
+            async function saveExpense(e) {
+                e.preventDefault();
+                const editId = document.getElementById('editExpenseId').value;
+                const payload = {
+                    expense_date: document.getElementById('expDate').value,
+                    particulars: document.getElementById('expParticulars').value.trim(),
+                    amount: parseFloat(document.getElementById('expAmount').value || '0'),
+                    staff_name: document.getElementById('expStaffName').value.trim(),
+                    remark: document.getElementById('expRemark').value.trim(),
+                };
+
+                const btn = document.getElementById('saveExpenseBtn');
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+
+                try {
+                    const url = editId ? `${API_URL}/${editId}` : API_URL;
+                    const method = editId ? 'PUT' : 'POST';
+                    const res = await fetch(url, {
+                        method,
+                        headers: authHeaders(),
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        showToast(data.detail || 'Failed to save expense', 'danger');
+                        return;
+                    }
+                    closeExpenseModal();
+                    await loadExpenses();
+                    showToast(editId ? 'Expense updated.' : 'Expense added.');
+                } catch {
+                    showToast('Error saving expense', 'danger');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save Expense';
+                }
+            }
+
+            function openConfirmDelete(id) {
+                deleteTargetId = id;
+                document.getElementById('confirmDeleteModal').classList.add('show');
+            }
+
+            function closeConfirmDelete() {
+                deleteTargetId = null;
+                document.getElementById('confirmDeleteModal').classList.remove('show');
+            }
+
+            async function executeDelete() {
+                if (!deleteTargetId) return;
+                const btn = document.getElementById('confirmDeleteBtn');
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`${API_URL}/${deleteTargetId}`, {
+                        method: 'DELETE',
+                        headers: authHeaders(),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        showToast(data.detail || 'Delete failed', 'danger');
+                        return;
+                    }
+                    closeConfirmDelete();
+                    await loadExpenses();
+                    showToast('Expense deleted.');
+                } catch {
+                    showToast('Error deleting expense', 'danger');
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            function toggleMsUserMenu(e) {
+                e.stopPropagation();
+                const m = document.getElementById('msUserMenuDropdown');
+                if (m) m.style.display = m.style.display === 'block' ? 'none' : 'block';
+            }
+
+            function msMenuLogout() {
+                localStorage.removeItem(TOKEN_KEY);
+                window.location.href = './index.html';
+            }
+
+            document.addEventListener('click', () => {
+                const m = document.getElementById('msUserMenuDropdown');
+                if (m) m.style.display = 'none';
+            });
+
+            (async function initMsUserMenu() {
+                const token = localStorage.getItem(TOKEN_KEY);
+                if (!token) return;
+                try {
+                    const res = await fetch('/py/material-shifting/auth/me', {
+                        headers: { Authorization: 'Bearer ' + token },
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const u = data.user || {};
+                    const nameEl = document.getElementById('msUserMenuName');
+                    const adminBtn = document.getElementById('msAdminNavBtn');
+                    if (nameEl) nameEl.textContent = u.full_name || u.username || '';
+                    if (adminBtn) adminBtn.style.display = u.role === 'super_admin' ? 'flex' : 'none';
+                } catch {}
+            })();
+
+            initDateInputs();
+            loadExpenses();
+        </script>
+    </body>
+</html>

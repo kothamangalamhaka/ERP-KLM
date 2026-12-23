@@ -1,0 +1,1595 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Debit Notes Portal — Sign In</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                --bg-deep: #060913;
+                --card-bg: rgba(13, 19, 34, 0.78);
+                --card-border: rgba(255, 255, 255, 0.08);
+                --card-highlight: rgba(212, 175, 99, 0.22);
+                --text-primary: #f8fafc;
+                --text-secondary: #94a3b8;
+                --text-muted: #64748b;
+                --input-bg: rgba(8, 12, 24, 0.72);
+                --input-border: rgba(255, 255, 255, 0.1);
+                --gold: #d4af63;
+                --gold-light: #e7c98a;
+                --gold-dark: #b68d40;
+                --gold-glow: rgba(212, 175, 99, 0.2);
+                --emerald: #34d399;
+                --emerald-bg: rgba(16, 185, 129, 0.12);
+                --danger: #fb7185;
+                --danger-bg: rgba(244, 63, 94, 0.12);
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 24px 16px;
+                font-family:
+                    'Inter',
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+                background-color: var(--bg-deep);
+                background-image:
+                    radial-gradient(circle at 18% 12%, rgba(212, 175, 99, 0.11) 0%, transparent 42%),
+                    radial-gradient(circle at 82% 85%, rgba(56, 120, 210, 0.14) 0%, transparent 45%),
+                    radial-gradient(circle at 50% 0%, rgba(23, 38, 72, 0.65) 0%, transparent 60%);
+                color: var(--text-primary);
+                overflow-x: hidden;
+                position: relative;
+            }
+
+            /* Subtle luxury grid texture */
+            body::before {
+                content: '';
+                position: fixed;
+                inset: 0;
+                background-image:
+                    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+                background-size: 52px 52px;
+                mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.75) 0%, transparent 78%);
+                -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.75) 0%, transparent 78%);
+                pointer-events: none;
+                z-index: 0;
+            }
+
+            .card-wrapper {
+                position: relative;
+                z-index: 1;
+                width: 100%;
+                max-width: 430px;
+                transition: max-width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            .card-wrapper.wide {
+                max-width: 520px;
+            }
+
+            .card {
+                position: relative;
+                background: var(--card-bg);
+                border: 1px solid var(--card-border);
+                border-radius: 24px;
+                padding: 36px 32px 30px;
+                box-shadow:
+                    0 32px 80px rgba(0, 0, 0, 0.65),
+                    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+                    0 1px 0 rgba(255, 255, 255, 0.12) inset;
+                backdrop-filter: blur(26px);
+                -webkit-backdrop-filter: blur(26px);
+                overflow: hidden;
+            }
+
+            /* Subtle top champagne hairline sheen */
+            .card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 16%;
+                right: 16%;
+                height: 1px;
+                background: linear-gradient(90deg, transparent, rgba(212, 175, 99, 0.55), transparent);
+                pointer-events: none;
+            }
+
+            /* Top-right Camera Icon Button */
+            .face-cam-btn {
+                position: absolute;
+                top: 24px;
+                right: 24px;
+                width: 42px;
+                height: 42px;
+                border-radius: 13px;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                background: rgba(255, 255, 255, 0.04);
+                color: var(--text-secondary);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: all 0.22s ease;
+                z-index: 3;
+            }
+
+            .home-nav-btn {
+                position: absolute;
+                top: 76px;
+                right: 24px;
+                width: 42px;
+                height: 42px;
+                border-radius: 13px;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                background: rgba(255, 255, 255, 0.04);
+                color: var(--text-secondary);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                text-decoration: none;
+                transition: all 0.22s ease;
+                z-index: 3;
+            }
+
+            .home-nav-btn:hover {
+                border-color: rgba(212, 175, 99, 0.55);
+                background: rgba(212, 175, 99, 0.14);
+                color: var(--gold-light);
+            }
+
+            .home-nav-btn svg {
+                width: 19px;
+                height: 19px;
+            }
+
+            .face-cam-btn:hover {
+                color: var(--gold-light);
+                border-color: rgba(212, 175, 99, 0.45);
+                background: rgba(212, 175, 99, 0.1);
+                box-shadow: 0 0 20px rgba(212, 175, 99, 0.18);
+                transform: translateY(-1px);
+            }
+
+            .face-cam-btn:active {
+                transform: translateY(0);
+            }
+
+            .face-cam-btn svg {
+                width: 20px;
+                height: 20px;
+            }
+
+            /* Tiny status dot when face is already configured on device */
+            .face-cam-btn .status-dot {
+                position: absolute;
+                top: 7px;
+                right: 7px;
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: var(--emerald);
+                box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+                opacity: 0;
+                transform: scale(0.6);
+                transition: all 0.2s ease;
+            }
+
+            .face-cam-btn.configured .status-dot {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            /* Hover Tooltip */
+            .face-cam-btn::after {
+                content: attr(data-tooltip);
+                position: absolute;
+                top: calc(100% + 8px);
+                right: 0;
+                background: rgba(15, 23, 42, 0.95);
+                color: var(--text-primary);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                font-size: 11px;
+                font-weight: 500;
+                white-space: nowrap;
+                padding: 5px 9px;
+                border-radius: 7px;
+                pointer-events: none;
+                opacity: 0;
+                transform: translateY(-4px);
+                transition: all 0.18s ease;
+                box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+            }
+
+            .face-cam-btn:hover::after {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            .brand-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 18px;
+                padding-right: 48px;
+            }
+
+            .brand-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 5px 12px;
+                border-radius: 999px;
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                font-size: 10.5px;
+                font-weight: 700;
+                letter-spacing: 0.9px;
+                text-transform: uppercase;
+                background: rgba(212, 175, 99, 0.09);
+                color: var(--gold-light);
+                border: 1px solid rgba(212, 175, 99, 0.28);
+                text-decoration: none;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+
+            .brand-badge:hover {
+                background: rgba(212, 175, 99, 0.18);
+                border-color: rgba(212, 175, 99, 0.55);
+            }
+
+            .brand-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--gold);
+                box-shadow: 0 0 8px rgba(212, 175, 99, 0.8);
+            }
+
+            h2 {
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                font-size: 27px;
+                font-weight: 700;
+                letter-spacing: -0.5px;
+                color: var(--text-primary);
+                margin-bottom: 6px;
+                padding-right: 48px;
+            }
+
+            .sub {
+                font-size: 13.5px;
+                color: var(--text-secondary);
+                line-height: 1.45;
+                margin-bottom: 24px;
+            }
+
+            /* Tabs */
+            .tabs {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 5px;
+                background: rgba(5, 8, 17, 0.72);
+                border: 1px solid rgba(255, 255, 255, 0.06);
+                padding: 5px;
+                border-radius: 13px;
+                margin-bottom: 22px;
+            }
+
+            .tab-btn {
+                border: none;
+                background: transparent;
+                color: var(--text-secondary);
+                padding: 10px 12px;
+                border-radius: 9px;
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.22s ease;
+            }
+
+            .tab-btn:hover:not(.active) {
+                color: var(--text-primary);
+            }
+
+            .tab-btn.active {
+                background: linear-gradient(135deg, rgba(212, 175, 99, 0.2), rgba(212, 175, 99, 0.08));
+                color: var(--gold-light);
+                box-shadow:
+                    0 0 0 1px rgba(212, 175, 99, 0.35) inset,
+                    0 4px 12px rgba(0, 0, 0, 0.28);
+            }
+
+            .grid-2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+
+            @media (max-width: 520px) {
+                .card {
+                    padding: 30px 22px 26px;
+                    border-radius: 20px;
+                }
+                .face-cam-btn {
+                    top: 20px;
+                    right: 20px;
+                }
+                .grid-2 {
+                    grid-template-columns: 1fr;
+                    gap: 0;
+                }
+            }
+
+            /* Fields */
+            .field {
+                margin-bottom: 16px;
+            }
+
+            .field label {
+                display: block;
+                font-size: 11.5px;
+                font-weight: 600;
+                letter-spacing: 0.35px;
+                color: #cbd5e1;
+                margin-bottom: 7px;
+            }
+
+            .input-wrap {
+                position: relative;
+                display: flex;
+                align-items: center;
+            }
+
+            .input-wrap .input-icon {
+                position: absolute;
+                left: 14px;
+                width: 17px;
+                height: 17px;
+                color: var(--text-muted);
+                pointer-events: none;
+                transition: color 0.2s ease;
+            }
+
+            .field input {
+                width: 100%;
+                padding: 13px 14px;
+                border-radius: 12px;
+                border: 1px solid var(--input-border);
+                background: var(--input-bg);
+                color: var(--text-primary);
+                font-size: 14px;
+                outline: none;
+                transition: all 0.2s ease;
+            }
+
+            .input-wrap.has-icon input {
+                padding-left: 42px;
+            }
+
+            .input-wrap.has-toggle input {
+                padding-right: 42px;
+            }
+
+            .field input::placeholder {
+                color: #475569;
+            }
+
+            .field input:hover {
+                border-color: rgba(255, 255, 255, 0.18);
+            }
+
+            .field input:focus {
+                border-color: rgba(212, 175, 99, 0.65);
+                background: rgba(10, 16, 32, 0.92);
+                box-shadow: 0 0 0 3px var(--gold-glow);
+            }
+
+            .input-wrap:focus-within .input-icon {
+                color: var(--gold-light);
+            }
+
+            .toggle-pass {
+                position: absolute;
+                right: 12px;
+                background: none;
+                border: none;
+                color: var(--text-muted);
+                cursor: pointer;
+                padding: 4px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: color 0.18s ease;
+            }
+
+            .toggle-pass:hover {
+                color: var(--text-primary);
+            }
+
+            .toggle-pass svg {
+                width: 17px;
+                height: 17px;
+            }
+
+            /* Buttons */
+            .btn {
+                width: 100%;
+                border: none;
+                border-radius: 12px;
+                padding: 13.5px 18px;
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                font-size: 14px;
+                font-weight: 700;
+                letter-spacing: 0.2px;
+                cursor: pointer;
+                transition: all 0.22s ease;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+            }
+
+            .btn:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+                transform: none !important;
+            }
+
+            .btn-primary {
+                margin-top: 6px;
+                background: linear-gradient(135deg, #e5c685 0%, #c89d4e 100%);
+                color: #0b101d;
+                box-shadow:
+                    0 10px 26px rgba(212, 175, 99, 0.24),
+                    0 1px 0 rgba(255, 255, 255, 0.45) inset;
+            }
+
+            .btn-primary:hover:not(:disabled) {
+                background: linear-gradient(135deg, #edd399 0%, #d4ab5c 100%);
+                box-shadow:
+                    0 14px 32px rgba(212, 175, 99, 0.34),
+                    0 1px 0 rgba(255, 255, 255, 0.55) inset;
+                transform: translateY(-1px);
+            }
+
+            .btn-primary:active:not(:disabled) {
+                transform: translateY(0);
+            }
+
+            .btn-subtle {
+                background: rgba(255, 255, 255, 0.05);
+                color: var(--text-primary);
+                border: 1px solid rgba(255, 255, 255, 0.12);
+            }
+
+            .btn-subtle:hover:not(:disabled) {
+                background: rgba(255, 255, 255, 0.09);
+                border-color: rgba(255, 255, 255, 0.2);
+            }
+
+            .btn-emerald {
+                background: rgba(16, 185, 129, 0.14);
+                color: var(--emerald);
+                border: 1px solid rgba(52, 211, 153, 0.35);
+            }
+
+            .btn-emerald:hover:not(:disabled) {
+                background: rgba(16, 185, 129, 0.22);
+            }
+
+            .btn-danger-ghost {
+                background: rgba(244, 63, 94, 0.1);
+                color: #fda4af;
+                border: 1px solid rgba(244, 63, 94, 0.26);
+            }
+
+            .btn-danger-ghost:hover:not(:disabled) {
+                background: rgba(244, 63, 94, 0.18);
+            }
+
+            .links {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                margin-top: 20px;
+            }
+
+            .link-btn {
+                background: none;
+                border: none;
+                color: var(--text-secondary);
+                font-size: 12.5px;
+                font-weight: 500;
+                cursor: pointer;
+                padding: 2px 4px;
+                transition: color 0.18s ease;
+            }
+
+            .link-btn:hover {
+                color: var(--gold-light);
+            }
+
+            /* Alert Messages */
+            .msg {
+                margin-bottom: 18px;
+                padding: 11px 14px;
+                border-radius: 11px;
+                font-size: 12.5px;
+                font-weight: 500;
+                line-height: 1.4;
+                display: none;
+            }
+
+            .msg.err {
+                display: block;
+                background: var(--danger-bg);
+                border: 1px solid rgba(244, 63, 94, 0.35);
+                color: #fda4af;
+            }
+
+            .msg.ok {
+                display: block;
+                background: var(--emerald-bg);
+                border: 1px solid rgba(52, 211, 153, 0.35);
+                color: #6ee7b7;
+            }
+
+            /* Footer security line */
+            .footer-note {
+                text-align: center;
+                margin-top: 18px;
+                font-size: 11.5px;
+                color: var(--text-muted);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+            }
+
+            .footer-note svg {
+                width: 13px;
+                height: 13px;
+                color: rgba(212, 175, 99, 0.7);
+            }
+
+            /* Modals */
+            .modal-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(3, 6, 14, 0.82);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                align-items: center;
+                justify-content: center;
+                padding: 18px;
+                z-index: 9999;
+                animation: fadeIn 0.2s ease;
+            }
+
+            .modal-card {
+                width: 100%;
+                max-width: 390px;
+                background: rgba(13, 19, 34, 0.96);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 22px;
+                padding: 28px 26px 24px;
+                box-shadow:
+                    0 32px 80px rgba(0, 0, 0, 0.75),
+                    0 1px 0 rgba(255, 255, 255, 0.12) inset;
+                position: relative;
+                animation: scaleIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+
+            .modal-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 20%;
+                right: 20%;
+                height: 1px;
+                background: linear-gradient(90deg, transparent, rgba(212, 175, 99, 0.55), transparent);
+            }
+
+            .modal-close {
+                position: absolute;
+                top: 18px;
+                right: 18px;
+                width: 32px;
+                height: 32px;
+                border-radius: 9px;
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                background: rgba(255, 255, 255, 0.04);
+                color: var(--text-secondary);
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.18s ease;
+            }
+
+            .modal-close:hover {
+                color: var(--text-primary);
+                background: rgba(255, 255, 255, 0.1);
+            }
+
+            .modal-icon {
+                width: 44px;
+                height: 44px;
+                border-radius: 13px;
+                background: rgba(212, 175, 99, 0.1);
+                border: 1px solid rgba(212, 175, 99, 0.28);
+                color: var(--gold-light);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-bottom: 14px;
+            }
+
+            .modal-title {
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                font-size: 19px;
+                font-weight: 700;
+                color: var(--text-primary);
+                margin-bottom: 5px;
+            }
+
+            .modal-sub {
+                font-size: 12.5px;
+                color: var(--text-secondary);
+                line-height: 1.45;
+                margin-bottom: 18px;
+            }
+
+            /* Face Scanner Viewport */
+            .face-modal-card {
+                text-align: center;
+                max-width: 380px;
+            }
+
+            .face-status {
+                font-size: 13px;
+                font-weight: 500;
+                color: var(--gold-light);
+                margin-bottom: 18px;
+                min-height: 19px;
+                transition: color 0.2s ease;
+            }
+
+            .face-status.ok {
+                color: var(--emerald);
+            }
+
+            .face-status.err {
+                color: #fda4af;
+            }
+
+            .scanner-frame {
+                position: relative;
+                width: 248px;
+                height: 248px;
+                margin: 0 auto 20px;
+                border-radius: 50%;
+                padding: 5px;
+                background: conic-gradient(
+                    from 0deg,
+                    rgba(212, 175, 99, 0.65),
+                    rgba(212, 175, 99, 0.08),
+                    rgba(212, 175, 99, 0.65)
+                );
+                box-shadow: 0 0 38px rgba(212, 175, 99, 0.14);
+                transition: all 0.3s ease;
+            }
+
+            .scanner-frame.scanning {
+                animation: ringGlow 1.8s ease-in-out infinite;
+            }
+
+            .scanner-frame.success {
+                background: var(--emerald);
+                box-shadow: 0 0 38px rgba(52, 211, 153, 0.35);
+            }
+
+            .scanner-frame.error {
+                background: var(--danger);
+                box-shadow: 0 0 32px rgba(244, 63, 94, 0.28);
+            }
+
+            .scanner-inner {
+                position: relative;
+                width: 100%;
+                height: 100%;
+                border-radius: 50%;
+                overflow: hidden;
+                background: #04070f;
+            }
+
+            .scanner-inner video {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                transform: scaleX(-1);
+                display: block;
+            }
+
+            .scan-line {
+                position: absolute;
+                left: 0;
+                right: 0;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
+                box-shadow: 0 0 12px var(--gold);
+                top: 0;
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            .scanner-frame.scanning .scan-line {
+                opacity: 1;
+                animation: scanMove 2s ease-in-out infinite;
+            }
+
+            .modal-actions {
+                display: flex;
+                gap: 10px;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .modal-actions .btn {
+                padding: 10px 18px;
+                font-size: 13px;
+                width: auto;
+                min-width: 112px;
+            }
+
+            @keyframes scanMove {
+                0% {
+                    top: 12%;
+                    opacity: 0;
+                }
+                15% {
+                    opacity: 1;
+                }
+                85% {
+                    opacity: 1;
+                }
+                100% {
+                    top: 88%;
+                    opacity: 0;
+                }
+            }
+
+            @keyframes ringGlow {
+                0%,
+                100% {
+                    box-shadow: 0 0 28px rgba(212, 175, 99, 0.16);
+                }
+                50% {
+                    box-shadow: 0 0 44px rgba(212, 175, 99, 0.32);
+                }
+            }
+
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                }
+                to {
+                    opacity: 1;
+                }
+            }
+
+            @keyframes scaleIn {
+                from {
+                    opacity: 0;
+                    transform: scale(0.95) translateY(8px);
+                }
+                to {
+                    opacity: 1;
+                    transform: scale(1) translateY(0);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="card-wrapper" id="cardWrapper">
+            <div class="card">
+                <!-- TOP-RIGHT CAMERA ICON FOR FACE UNLOCK / SETUP -->
+                <button
+                    type="button"
+                    class="face-cam-btn"
+                    id="topFaceCamBtn"
+                    data-tooltip="Face Unlock"
+                    aria-label="Face Unlock"
+                    onclick="handleTopCamClick()"
+                >
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path
+                            d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+                        />
+                        <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                </button>
+
+                <!-- HOME ICON TO MAIN PORTAL -->
+                <a
+                    href="/"
+                    class="home-nav-btn"
+                    title="Main Portal"
+                    aria-label="Main Portal"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M3 10.5L12 3l9 7.5" />
+                        <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5" />
+                    </svg>
+                </a>
+
+                <div class="brand-row">
+                    <a href="/Debit_Notes/Approval/index.html" class="brand-badge" title="Open Approval Panel">
+                        <span class="brand-dot"></span>
+                        Debit Notes Portal
+                    </a>
+                </div>
+
+                <h2 id="formTitle">Welcome back</h2>
+                <p class="sub" id="formSub">Sign in with your credentials to continue</p>
+
+                <div id="msgBox" class="msg"></div>
+
+                <div class="tabs" id="mainTabs">
+                    <button type="button" class="tab-btn active" id="tabLogin" onclick="switchView('login')">
+                        Login
+                    </button>
+                    <button type="button" class="tab-btn" id="tabSignup" onclick="switchView('signup')">
+                        Request Access
+                    </button>
+                </div>
+
+                <!-- LOGIN FORM -->
+                <form id="loginForm" onsubmit="handleLogin(event)">
+                    <div class="field">
+                        <label for="l_username">Username</label>
+                        <div class="input-wrap has-icon">
+                            <svg
+                                class="input-icon"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                            <input
+                                type="text"
+                                id="l_username"
+                                required
+                                autocomplete="username"
+                                placeholder="Enter your username"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="l_password">Password</label>
+                        <div class="input-wrap has-icon has-toggle">
+                            <svg
+                                class="input-icon"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            <input
+                                type="password"
+                                id="l_password"
+                                required
+                                autocomplete="current-password"
+                                placeholder="Enter your password"
+                            />
+                            <button
+                                type="button"
+                                class="toggle-pass"
+                                aria-label="Toggle password visibility"
+                                onclick="togglePassword('l_password', this)"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="loginBtn">Sign In</button>
+
+                    <div class="links">
+                        <button type="button" class="link-btn" onclick="switchView('forgot')">Forgot Password?</button>
+                    </div>
+                </form>
+
+                <!-- SIGNUP FORM -->
+                <form id="signupForm" style="display: none" onsubmit="handleSignup(event)">
+                    <div class="field">
+                        <label for="s_username">Username</label>
+                        <input
+                            type="text"
+                            id="s_username"
+                            required
+                            autocomplete="username"
+                            placeholder="Choose a username"
+                        />
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="s_fullname">Full Name</label>
+                            <input type="text" id="s_fullname" required placeholder="Your full name" />
+                        </div>
+                        <div class="field">
+                            <label for="s_email">Email</label>
+                            <input type="email" id="s_email" required placeholder="name@company.com" />
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="s_password">Password</label>
+                            <input
+                                type="password"
+                                id="s_password"
+                                required
+                                minlength="6"
+                                autocomplete="new-password"
+                                placeholder="Create password"
+                            />
+                        </div>
+                        <div class="field">
+                            <label for="s_confirm_password">Confirm Password</label>
+                            <input
+                                type="password"
+                                id="s_confirm_password"
+                                required
+                                minlength="6"
+                                autocomplete="new-password"
+                                placeholder="Confirm password"
+                            />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="signupBtn">Submit Access Request</button>
+                </form>
+
+                <!-- FORGOT PASSWORD FORM -->
+                <form id="forgotForm" style="display: none" onsubmit="handleResetPassword(event)">
+                    <div class="field">
+                        <label for="f_username">Username</label>
+                        <input type="text" id="f_username" required placeholder="Your username" />
+                    </div>
+                    <div class="field">
+                        <label for="f_email">Registered Email</label>
+                        <input type="email" id="f_email" required placeholder="you@company.com" />
+                    </div>
+                    <button
+                        type="button"
+                        class="btn btn-subtle"
+                        style="margin-bottom: 14px"
+                        id="sendOtpBtn"
+                        onclick="handleSendOtp()"
+                    >
+                        Send OTP to Email
+                    </button>
+                    <div id="otpStep" style="display: none">
+                        <div class="field">
+                            <label for="f_otp">6-Digit OTP</label>
+                            <input type="text" id="f_otp" placeholder="Enter OTP from email" />
+                        </div>
+                        <div class="field">
+                            <label for="f_newpass">New Password</label>
+                            <input type="password" id="f_newpass" minlength="6" placeholder="Min 6 characters" />
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="resetBtn">Reset Password</button>
+                    </div>
+                    <div class="links">
+                        <button type="button" class="link-btn" onclick="switchView('login')">← Back to Sign In</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="footer-note">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <span>Protected Enterprise Access</span>
+            </div>
+        </div>
+
+        <!-- FACE SETUP CREDENTIAL VERIFICATION MODAL -->
+        <div
+            id="faceSetupModal"
+            class="modal-overlay"
+            onclick="handleOverlayClick(event, 'faceSetupModal', closeFaceSetupModal)"
+        >
+            <div class="modal-card">
+                <button type="button" class="modal-close" aria-label="Close" onclick="closeFaceSetupModal()">
+                    <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    >
+                        <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                </button>
+                <div class="modal-icon">
+                    <svg
+                        width="21"
+                        height="21"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path
+                            d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+                        />
+                        <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                </div>
+                <div class="modal-title">Setup Face Unlock</div>
+                <p class="modal-sub">Verify your username and password to open the camera and record your face.</p>
+
+                <div id="setupMsgBox" class="msg"></div>
+
+                <form onsubmit="handleVerifyForFaceSetup(event)">
+                    <div class="field">
+                        <label for="setup_username">Username</label>
+                        <input
+                            type="text"
+                            id="setup_username"
+                            required
+                            autocomplete="username"
+                            placeholder="Enter your username"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="setup_password">Password</label>
+                        <div class="input-wrap has-toggle">
+                            <input
+                                type="password"
+                                id="setup_password"
+                                required
+                                autocomplete="current-password"
+                                placeholder="Enter your password"
+                            />
+                            <button
+                                type="button"
+                                class="toggle-pass"
+                                aria-label="Toggle password visibility"
+                                onclick="togglePassword('setup_password', this)"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="verifySetupBtn">Verify &amp; Open Camera</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- FACE SCAN CAMERA MODAL -->
+        <div id="faceModal" class="modal-overlay" onclick="handleOverlayClick(event, 'faceModal', closeFaceModal)">
+            <div class="modal-card face-modal-card">
+                <button type="button" class="modal-close" aria-label="Close" onclick="closeFaceModal()">
+                    <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    >
+                        <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                </button>
+                <div class="modal-title" id="faceTitle">Face Unlock</div>
+                <p class="face-status" id="faceStatus">Initializing camera...</p>
+
+                <div class="scanner-frame" id="scannerFrame">
+                    <div class="scanner-inner">
+                        <video id="faceVideo" autoplay playsinline muted></video>
+                        <div class="scan-line"></div>
+                    </div>
+                </div>
+                <canvas id="faceCanvas" width="320" height="240" style="display: none"></canvas>
+
+                <div class="modal-actions" id="faceActions">
+                    <button
+                        type="button"
+                        class="btn btn-emerald"
+                        id="faceSetupTriggerBtn"
+                        style="display: none"
+                        onclick="switchToFaceSetup()"
+                    >
+                        Setup Face
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-subtle"
+                        id="faceRetryBtn"
+                        style="display: none"
+                        onclick="retryFaceScan()"
+                    >
+                        Try Again
+                    </button>
+                    <button type="button" class="btn btn-danger-ghost" onclick="closeFaceModal()">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const API = '/debit-notes/auth';
+            const FACE_FLAG_KEY = 'dnFaceEnabled';
+            const params = new URLSearchParams(window.location.search);
+            const nextUrl = params.get('next') || '/Debit_Notes/index.html';
+
+            let faceStream = null;
+            let faceTimer = null;
+            let lastFaceMode = 'verify';
+            let verifiedSetupCreds = { username: '', password: '' };
+
+            function updateTopCamState() {
+                const btn = document.getElementById('topFaceCamBtn');
+                const isSet = localStorage.getItem(FACE_FLAG_KEY) === 'true';
+                btn.classList.toggle('configured', isSet);
+                btn.setAttribute('data-tooltip', isSet ? 'Face Unlock' : 'Setup Face Unlock');
+            }
+            updateTopCamState();
+
+            function showMsg(text, type = 'err', targetId = 'msgBox') {
+                const box = document.getElementById(targetId);
+                box.className = 'msg ' + type;
+                box.innerText = text;
+            }
+
+            function clearMsg(targetId = 'msgBox') {
+                const box = document.getElementById(targetId);
+                box.className = 'msg';
+                box.innerText = '';
+            }
+
+            function togglePassword(inputId, btn) {
+                const input = document.getElementById(inputId);
+                const isPass = input.type === 'password';
+                input.type = isPass ? 'text' : 'password';
+                btn.innerHTML = isPass
+                    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`
+                    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+            }
+
+            function handleOverlayClick(e, overlayId, closeFn) {
+                if (e.target.id === overlayId) closeFn();
+            }
+
+            function switchView(view) {
+                clearMsg();
+                document.getElementById('loginForm').style.display = view === 'login' ? 'block' : 'none';
+                document.getElementById('signupForm').style.display = view === 'signup' ? 'block' : 'none';
+                document.getElementById('forgotForm').style.display = view === 'forgot' ? 'block' : 'none';
+                document.getElementById('mainTabs').style.display = view === 'forgot' ? 'none' : 'grid';
+                document.getElementById('tabLogin').classList.toggle('active', view === 'login');
+                document.getElementById('tabSignup').classList.toggle('active', view === 'signup');
+                document.getElementById('cardWrapper').classList.toggle('wide', view === 'signup');
+
+                if (view === 'login') {
+                    document.getElementById('formTitle').innerText = 'Welcome back';
+                    document.getElementById('formSub').innerText = 'Sign in with your credentials to continue';
+                } else if (view === 'signup') {
+                    document.getElementById('formTitle').innerText = 'Request Access';
+                    document.getElementById('formSub').innerText = 'Super Admin will verify and assign your role';
+                } else {
+                    document.getElementById('formTitle').innerText = 'Reset Password';
+                    document.getElementById('formSub').innerText = 'Verify via 6-digit OTP sent to your email';
+                }
+            }
+
+            function saveSessionAndRedirect(token, user) {
+                localStorage.setItem('dnAuthToken', token);
+                localStorage.setItem('dnAuthUser', JSON.stringify(user));
+                if (user && user.has_face) {
+                    localStorage.setItem(FACE_FLAG_KEY, 'true');
+                }
+                let safeRedirect = '/Debit_Notes/index.html';
+                try {
+                    if (
+                        typeof nextUrl === 'string' &&
+                        nextUrl.startsWith('/') &&
+                        !nextUrl.startsWith('//') &&
+                        !nextUrl.startsWith('/\\')
+                    ) {
+                        const parsed = new URL(nextUrl, window.location.origin);
+                        if (parsed.origin === window.location.origin) {
+                            safeRedirect = parsed.pathname + parsed.search + parsed.hash;
+                        }
+                    }
+                } catch (e) {}
+                window.location.href = safeRedirect;
+            }
+
+            async function handleLogin(e) {
+                e.preventDefault();
+                clearMsg();
+                const btn = document.getElementById('loginBtn');
+                btn.disabled = true;
+                btn.innerText = 'Signing in...';
+                try {
+                    const res = await fetch(`${API}/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: document.getElementById('l_username').value.trim(),
+                            password: document.getElementById('l_password').value,
+                        }),
+                    }).then((r) => r.json());
+                    if (!res.success) return showMsg(res.message || 'Login failed');
+                    saveSessionAndRedirect(res.token, res.user);
+                } catch (err) {
+                    showMsg('Server error: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = 'Sign In';
+                }
+            }
+
+            async function handleSignup(e) {
+                e.preventDefault();
+                clearMsg();
+                const pass = document.getElementById('s_password').value;
+                const confirmPass = document.getElementById('s_confirm_password').value;
+                if (pass !== confirmPass) {
+                    return showMsg('Passwords do not match.');
+                }
+                const btn = document.getElementById('signupBtn');
+                btn.disabled = true;
+                btn.innerText = 'Submitting...';
+                try {
+                    const res = await fetch(`${API}/signup`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: document.getElementById('s_username').value.trim(),
+                            full_name: document.getElementById('s_fullname').value.trim(),
+                            email: document.getElementById('s_email').value.trim(),
+                            password: document.getElementById('s_password').value,
+                        }),
+                    }).then((r) => r.json());
+                    if (!res.success) return showMsg(res.message || 'Signup failed');
+                    showMsg(res.message, 'ok');
+                    document.getElementById('signupForm').reset();
+                } catch (err) {
+                    showMsg('Server error: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = 'Submit Access Request';
+                }
+            }
+
+            async function handleSendOtp() {
+                clearMsg();
+                const username = document.getElementById('f_username').value.trim();
+                const email = document.getElementById('f_email').value.trim();
+                if (!username || !email) return showMsg('Enter username and registered email first.');
+                const btn = document.getElementById('sendOtpBtn');
+                btn.disabled = true;
+                btn.innerText = 'Sending...';
+                try {
+                    const res = await fetch(`${API}/forgot-password`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, email }),
+                    }).then((r) => r.json());
+                    if (!res.success) return showMsg(res.message || 'Failed to send OTP');
+                    showMsg(res.message, 'ok');
+                    document.getElementById('otpStep').style.display = 'block';
+                } catch (err) {
+                    showMsg('Server error: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = 'Send OTP to Email';
+                }
+            }
+
+            async function handleResetPassword(e) {
+                e.preventDefault();
+                clearMsg();
+                const btn = document.getElementById('resetBtn');
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`${API}/reset-password`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: document.getElementById('f_username').value.trim(),
+                            otp: document.getElementById('f_otp').value.trim(),
+                            new_password: document.getElementById('f_newpass').value,
+                        }),
+                    }).then((r) => r.json());
+                    if (!res.success) return showMsg(res.message || 'Reset failed');
+                    switchView('login');
+                    showMsg(res.message, 'ok');
+                } catch (err) {
+                    showMsg('Server error: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            // ---------- TOP-RIGHT CAMERA ICON FLOW ----------
+            function handleTopCamClick() {
+                clearMsg();
+                const isFaceConfigured = localStorage.getItem(FACE_FLAG_KEY) === 'true';
+                if (isFaceConfigured) {
+                    startFaceScan('verify');
+                } else {
+                    openFaceSetupModal();
+                }
+            }
+
+            function openFaceSetupModal() {
+                clearMsg('setupMsgBox');
+                const mainUser = document.getElementById('l_username').value.trim();
+                const mainPass = document.getElementById('l_password').value;
+                document.getElementById('setup_username').value = mainUser;
+                document.getElementById('setup_password').value = mainPass;
+                document.getElementById('faceSetupModal').style.display = 'flex';
+                setTimeout(() => {
+                    document.getElementById(mainUser ? 'setup_password' : 'setup_username').focus();
+                }, 120);
+            }
+
+            function closeFaceSetupModal() {
+                document.getElementById('faceSetupModal').style.display = 'none';
+                clearMsg('setupMsgBox');
+            }
+
+            function switchToFaceSetup() {
+                closeFaceModal();
+                openFaceSetupModal();
+            }
+
+            async function handleVerifyForFaceSetup(e) {
+                e.preventDefault();
+                clearMsg('setupMsgBox');
+                const username = document.getElementById('setup_username').value.trim();
+                const password = document.getElementById('setup_password').value;
+                const btn = document.getElementById('verifySetupBtn');
+                btn.disabled = true;
+                btn.innerText = 'Verifying...';
+
+                try {
+                    const res = await fetch(`${API}/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password }),
+                    }).then((r) => r.json());
+
+                    if (!res.success) {
+                        return showMsg(res.message || 'Invalid username or password.', 'err', 'setupMsgBox');
+                    }
+
+                    // Credentials verified -> open camera popup to record face
+                    verifiedSetupCreds = { username, password };
+                    closeFaceSetupModal();
+                    startFaceScan('register', username, password);
+                } catch (err) {
+                    showMsg('Server error: ' + err.message, 'err', 'setupMsgBox');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = 'Verify & Open Camera';
+                }
+            }
+
+            // ---------- FACE SCAN / RECORD MODAL ----------
+            function stopCameraStream() {
+                if (faceTimer) {
+                    clearTimeout(faceTimer);
+                    faceTimer = null;
+                }
+                if (faceStream) {
+                    faceStream.getTracks().forEach((t) => t.stop());
+                    faceStream = null;
+                }
+            }
+
+            function closeFaceModal() {
+                document.getElementById('faceModal').style.display = 'none';
+                stopCameraStream();
+                const frame = document.getElementById('scannerFrame');
+                frame.className = 'scanner-frame';
+            }
+
+            function setFaceStatus(text, state = '') {
+                const status = document.getElementById('faceStatus');
+                status.innerText = text;
+                status.className = 'face-status' + (state ? ' ' + state : '');
+            }
+
+            function retryFaceScan() {
+                if (lastFaceMode === 'register') {
+                    startFaceScan('register', verifiedSetupCreds.username, verifiedSetupCreds.password);
+                } else {
+                    startFaceScan('verify');
+                }
+            }
+
+            async function startFaceScan(mode, username = '', password = '') {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    return showMsg('Camera blocked. Please open this page over HTTPS.');
+                }
+
+                lastFaceMode = mode;
+                stopCameraStream();
+
+                const modal = document.getElementById('faceModal');
+                const frame = document.getElementById('scannerFrame');
+                const video = document.getElementById('faceVideo');
+                const setupBtn = document.getElementById('faceSetupTriggerBtn');
+                const retryBtn = document.getElementById('faceRetryBtn');
+
+                document.getElementById('faceTitle').innerText =
+                    mode === 'register' ? 'Record Your Face' : 'Face Unlock';
+                setupBtn.style.display = 'none';
+                retryBtn.style.display = 'none';
+                frame.className = 'scanner-frame scanning';
+                setFaceStatus('Opening camera...');
+                modal.style.display = 'flex';
+
+                try {
+                    faceStream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: { ideal: 480 }, height: { ideal: 480 }, facingMode: 'user' },
+                        audio: false,
+                    });
+                    video.srcObject = faceStream;
+                    await video.play();
+                    setFaceStatus(
+                        mode === 'register' ? 'Hold still — recording your face...' : 'Look straight at the camera...',
+                    );
+
+                    faceTimer = setTimeout(async () => {
+                        try {
+                            const canvas = document.getElementById('faceCanvas');
+                            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                            const imageData = canvas.toDataURL('image/jpeg', 0.9);
+
+                            setFaceStatus(mode === 'register' ? 'Encoding face data...' : 'Verifying identity...');
+
+                            const encRes = await fetch('/py/face-encode', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ image: imageData }),
+                            }).then((r) => r.json());
+
+                            if (!encRes.success || !encRes.descriptor) {
+                                stopCameraStream();
+                                frame.className = 'scanner-frame error';
+                                setFaceStatus(encRes.message || 'Face not detected. Try better lighting.', 'err');
+                                retryBtn.style.display = 'inline-flex';
+                                return;
+                            }
+
+                            const endpoint = mode === 'register' ? `${API}/face/register` : `${API}/face/verify`;
+                            const payload =
+                                mode === 'register'
+                                    ? { username, password, faceDescriptor: encRes.descriptor }
+                                    : { faceDescriptor: encRes.descriptor };
+
+                            const verRes = await fetch(endpoint, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload),
+                            }).then((r) => r.json());
+
+                            if (!verRes.success) {
+                                stopCameraStream();
+                                frame.className = 'scanner-frame error';
+                                setFaceStatus(verRes.message || 'Face not recognized.', 'err');
+                                retryBtn.style.display = 'inline-flex';
+                                if (mode === 'verify') {
+                                    setupBtn.style.display = 'inline-flex';
+                                }
+                                return;
+                            }
+
+                            stopCameraStream();
+                            localStorage.setItem(FACE_FLAG_KEY, 'true');
+                            updateTopCamState();
+                            frame.className = 'scanner-frame success';
+                            setFaceStatus(mode === 'register' ? 'Face Unlock activated!' : 'Identity verified!', 'ok');
+
+                            setTimeout(() => {
+                                saveSessionAndRedirect(verRes.token, verRes.user);
+                            }, 750);
+                        } catch (err) {
+                            stopCameraStream();
+                            frame.className = 'scanner-frame error';
+                            setFaceStatus('Scan error: ' + err.message, 'err');
+                            retryBtn.style.display = 'inline-flex';
+                        }
+                    }, 1100);
+                } catch (err) {
+                    stopCameraStream();
+                    frame.className = 'scanner-frame error';
+                    setFaceStatus('Camera access denied. Please allow permission.', 'err');
+                }
+            }
+        </script>
+    </body>
+</html>

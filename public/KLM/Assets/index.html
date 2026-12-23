@@ -1,0 +1,2485 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>KLM Branch Asset Register - Haka Rentals (P) Ltd</title>
+        <meta name="theme-color" content="#0b1329" />
+        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+        <style>
+            @font-face {
+                font-family: 'Inter';
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Inter-Regular.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Inter';
+                font-weight: 600;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Inter-SemiBold.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Montserrat';
+                font-weight: 700;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Montserrat-Bold.woff2') format('woff2');
+            }
+
+            :root {
+                --klm-bg: #0b1329;
+                --klm-card-bg: rgba(15, 23, 42, 0.82);
+                --klm-card-border: rgba(56, 189, 248, 0.22);
+                --klm-accent: #38bdf8;
+                --klm-accent-hover: #0ea5e9;
+                --klm-text: #f8fafc;
+                --klm-muted: #94a3b8;
+                --klm-success: #34d399;
+                --klm-warn: #fbbf24;
+                --klm-danger: #f87171;
+                --klm-info: #60a5fa;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                background-color: var(--klm-bg);
+                background-image:
+                    linear-gradient(180deg, rgba(6, 11, 25, 0.82) 0%, rgba(10, 18, 38, 0.88) 100%),
+                    url('../../icons/bg.png');
+                background-size: cover;
+                background-position: center;
+                background-repeat: no-repeat;
+                background-attachment: fixed;
+                color: var(--klm-text);
+                font-family:
+                    'Inter',
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+                margin: 0;
+                padding: 0.75rem 1.25rem 1.5rem;
+                min-height: 100vh;
+            }
+
+            .wrap {
+                max-width: 1480px;
+                margin: 0 auto;
+            }
+
+            .topbar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 0.6rem;
+            }
+
+            .nav-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 5px 12px;
+                border-radius: 999px;
+                background: rgba(15, 23, 42, 0.78);
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                color: #e2e8f0;
+                text-decoration: none;
+                font-size: 11.5px;
+                font-weight: 600;
+                cursor: pointer;
+                backdrop-filter: blur(8px);
+                transition: all 0.2s ease;
+            }
+
+            .nav-pill:hover {
+                border-color: var(--klm-accent);
+                color: #fff;
+            }
+
+            .page-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 0.7rem;
+            }
+
+            .page-header h1 {
+                font-family: 'Montserrat', 'Inter', sans-serif;
+                font-size: 1.25rem;
+                margin: 0;
+                letter-spacing: -0.02em;
+            }
+
+            .page-header p {
+                margin: 2px 0 0;
+                font-size: 0.78rem;
+                color: var(--klm-muted);
+            }
+
+            .kpi-grid {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 10px;
+                margin-bottom: 0.75rem;
+            }
+
+            .kpi-card {
+                position: relative;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(17, 29, 52, 0.78));
+                border: 1px solid rgba(148, 163, 184, 0.18);
+                border-radius: 12px;
+                padding: 10px 14px;
+                backdrop-filter: blur(14px);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+                overflow: hidden;
+                transition:
+                    transform 0.18s ease,
+                    border-color 0.18s ease;
+            }
+
+            .kpi-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 2px;
+                background: var(--kpi-accent, var(--klm-accent));
+                opacity: 0.9;
+            }
+
+            .kpi-card:hover {
+                transform: translateY(-1px);
+                border-color: rgba(56, 189, 248, 0.35);
+            }
+
+            .kpi-icon {
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+                flex-shrink: 0;
+            }
+
+            .kpi-label {
+                font-size: 10.5px;
+                color: var(--klm-muted);
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+            }
+
+            .kpi-value {
+                font-family: 'Montserrat', 'Inter', sans-serif;
+                font-size: 1.25rem;
+                font-weight: 700;
+                margin-top: 2px;
+                color: var(--klm-text);
+            }
+
+            @media (max-width: 980px) {
+                .kpi-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+
+            @media (max-width: 560px) {
+                .kpi-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            .kpi-value.accent {
+                color: var(--klm-accent);
+            }
+
+            .kpi-value.success {
+                color: var(--klm-success);
+            }
+
+            .kpi-value.warn {
+                color: var(--klm-warn);
+            }
+
+            .panel {
+                background: rgba(15, 23, 42, 0.88);
+                border: 1px solid rgba(148, 163, 184, 0.2);
+                border-radius: 18px;
+                backdrop-filter: blur(16px);
+                box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+                overflow: hidden;
+            }
+
+            .toolbar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 10px 14px;
+                background: rgba(15, 23, 42, 0.55);
+                border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            }
+
+            .toolbar .input,
+            .toolbar .select,
+            .toolbar .btn {
+                height: 32px;
+                padding: 5px 10px;
+                font-size: 12.5px;
+            }
+
+            .btn-excel {
+                background: rgba(16, 185, 129, 0.18);
+                border-color: rgba(52, 211, 153, 0.45);
+                color: #a7f3d0;
+            }
+
+            .btn-excel:hover {
+                background: rgba(16, 185, 129, 0.32);
+                border-color: #34d399;
+                color: #fff;
+            }
+
+            .filters {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                flex: 1;
+                min-width: 240px;
+            }
+
+            .input,
+            .select {
+                background: rgba(15, 23, 42, 0.9);
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                color: var(--klm-text);
+                border-radius: 9px;
+                padding: 8px 12px;
+                font-size: 13px;
+                font-family: inherit;
+                outline: none;
+            }
+
+            .input:focus,
+            .select:focus {
+                border-color: var(--klm-accent);
+            }
+
+            input[type='date'] {
+                color-scheme: dark;
+            }
+
+            input[type='date']::-webkit-calendar-picker-indicator {
+                cursor: pointer;
+                opacity: 0.95;
+                filter: none;
+            }
+
+            input[type='date']::-webkit-calendar-picker-indicator:hover {
+                opacity: 1;
+            }
+
+            .search-input {
+                flex: 1;
+                min-width: 210px;
+                max-width: 340px;
+            }
+
+            .actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .btn {
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                background: rgba(30, 41, 59, 0.9);
+                color: #f8fafc;
+                padding: 8px 14px;
+                border-radius: 9px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.18s ease;
+                font-family: inherit;
+            }
+
+            .btn:hover {
+                border-color: var(--klm-accent);
+                background: rgba(30, 58, 95, 0.95);
+            }
+
+            .btn-primary {
+                background: #0284c7;
+                border-color: #38bdf8;
+                color: #fff;
+            }
+
+            .btn-primary:hover {
+                background: #0369a1;
+            }
+
+            .btn-danger {
+                background: rgba(185, 28, 28, 0.25);
+                border-color: rgba(248, 113, 113, 0.45);
+                color: #fecaca;
+            }
+
+            .btn-danger:hover {
+                background: rgba(185, 28, 28, 0.45);
+            }
+
+            .btn-sm {
+                padding: 4px 9px;
+                font-size: 12px;
+                border-radius: 7px;
+            }
+
+            .table-wrap {
+                overflow-x: auto;
+                max-height: 62vh;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                min-width: 1020px;
+            }
+
+            thead th {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                background: rgba(15, 23, 42, 0.97);
+                color: #cbd5e1;
+                font-size: 11.5px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                text-align: left;
+                padding: 11px 12px;
+                border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+                white-space: nowrap;
+            }
+
+            tbody td {
+                padding: 10px 12px;
+                font-size: 13px;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+                vertical-align: middle;
+            }
+
+            tbody tr:hover {
+                background: rgba(30, 41, 59, 0.55);
+            }
+
+            .tag-code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--klm-accent);
+                background: rgba(56, 189, 248, 0.12);
+                padding: 3px 7px;
+                border-radius: 6px;
+                white-space: nowrap;
+            }
+
+            .sub-text {
+                font-size: 11.5px;
+                color: var(--klm-muted);
+                margin-top: 2px;
+            }
+
+            .badge {
+                display: inline-block;
+                padding: 3px 9px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+            .badge-active {
+                background: rgba(16, 185, 129, 0.18);
+                color: #6ee7b7;
+                border: 1px solid rgba(16, 185, 129, 0.35);
+            }
+
+            .badge-storage {
+                background: rgba(59, 130, 246, 0.18);
+                color: #93c5fd;
+                border: 1px solid rgba(59, 130, 246, 0.35);
+            }
+
+            .badge-maint {
+                background: rgba(245, 158, 11, 0.18);
+                color: #fde68a;
+                border: 1px solid rgba(245, 158, 11, 0.35);
+            }
+
+            .badge-disposed {
+                background: rgba(239, 68, 68, 0.18);
+                color: #fca5a5;
+                border: 1px solid rgba(239, 68, 68, 0.35);
+            }
+
+            .empty-state {
+                text-align: center;
+                padding: 46px 16px;
+                color: var(--klm-muted);
+            }
+
+            .empty-state strong {
+                display: block;
+                color: var(--klm-text);
+                font-size: 15px;
+                margin-bottom: 6px;
+            }
+
+            /* Modal */
+            .modal-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(2, 6, 23, 0.78);
+                backdrop-filter: blur(6px);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                z-index: 1000;
+            }
+
+            .modal-overlay.open {
+                display: flex;
+            }
+
+            .modal {
+                width: 100%;
+                max-width: 720px;
+                max-height: 92vh;
+                overflow-y: auto;
+                background: #0f172a;
+                border: 1px solid var(--klm-card-border);
+                border-radius: 16px;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+            }
+
+            .modal-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 14px 18px;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            }
+
+            .modal-head h2 {
+                margin: 0;
+                font-size: 1.05rem;
+            }
+
+            .modal-body {
+                padding: 18px;
+            }
+
+            .form-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .form-group {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .form-group.full {
+                grid-column: 1 / -1;
+            }
+
+            .form-group label {
+                font-size: 12px;
+                font-weight: 600;
+                color: #cbd5e1;
+            }
+
+            .form-group textarea {
+                resize: vertical;
+                min-height: 68px;
+            }
+
+            .modal-foot {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                padding: 14px 18px;
+                border-top: 1px solid rgba(148, 163, 184, 0.16);
+            }
+
+            .toast-wrap {
+                position: fixed;
+                top: 18px;
+                right: 18px;
+                z-index: 2000;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                pointer-events: none;
+            }
+
+            .toast {
+                pointer-events: auto;
+                min-width: 240px;
+                max-width: 360px;
+                padding: 11px 14px;
+                border-radius: 11px;
+                background: rgba(15, 23, 42, 0.96);
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                border-left: 4px solid var(--klm-accent);
+                color: #f8fafc;
+                font-size: 13px;
+                font-weight: 600;
+                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+                backdrop-filter: blur(10px);
+                opacity: 0;
+                transform: translateY(-8px);
+                transition: all 0.22s ease;
+            }
+
+            .toast.show {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            .toast.success {
+                border-left-color: var(--klm-success);
+            }
+
+            .toast.error {
+                border-left-color: var(--klm-danger);
+            }
+
+            .modal-sm {
+                max-width: 420px;
+            }
+
+            /* Luxury Security Vault Modal */
+            .vault-overlay {
+                background:
+                    radial-gradient(circle at 25% 20%, rgba(212, 175, 55, 0.14), transparent 42%),
+                    radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.12), transparent 45%), rgba(3, 7, 18, 0.92);
+                backdrop-filter: blur(18px);
+                -webkit-backdrop-filter: blur(18px);
+            }
+
+            .vault-card {
+                position: relative;
+                width: 100%;
+                max-width: 390px;
+                padding: 34px 30px 26px;
+                border-radius: 22px;
+                background: linear-gradient(160deg, rgba(17, 24, 39, 0.92) 0%, rgba(9, 13, 24, 0.96) 100%);
+                border: 1px solid rgba(212, 175, 55, 0.34);
+                box-shadow:
+                    0 30px 80px rgba(0, 0, 0, 0.72),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                    0 0 40px rgba(212, 175, 55, 0.08);
+                text-align: center;
+                overflow: hidden;
+            }
+
+            .vault-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 15%;
+                right: 15%;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, #f3d27a, #d4af37, #f3d27a, transparent);
+            }
+
+            .vault-badge {
+                display: inline-block;
+                padding: 4px 12px;
+                border-radius: 999px;
+                background: rgba(212, 175, 55, 0.1);
+                border: 1px solid rgba(212, 175, 55, 0.32);
+                color: #f3d27a;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.16em;
+                text-transform: uppercase;
+                margin-bottom: 16px;
+            }
+
+            .vault-icon {
+                width: 58px;
+                height: 58px;
+                margin: 0 auto 14px;
+                border-radius: 18px;
+                background: linear-gradient(145deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.05));
+                border: 1px solid rgba(243, 210, 122, 0.42);
+                box-shadow: 0 8px 24px rgba(212, 175, 55, 0.18);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 26px;
+            }
+
+            .vault-title {
+                font-family: 'Montserrat', 'Inter', sans-serif;
+                font-size: 1.35rem;
+                font-weight: 700;
+                margin: 0;
+                letter-spacing: -0.01em;
+                background: linear-gradient(135deg, #fff9e6 0%, #f3d27a 55%, #c9a227 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+            }
+
+            .vault-sub {
+                margin: 6px 0 22px;
+                font-size: 12.5px;
+                color: #94a3b8;
+                line-height: 1.45;
+            }
+
+            .vault-input {
+                width: 100%;
+                height: 46px;
+                padding: 0 16px;
+                border-radius: 12px;
+                background: rgba(2, 6, 23, 0.72);
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                color: #f8fafc;
+                font-size: 15px;
+                letter-spacing: 0.24em;
+                text-align: center;
+                outline: none;
+                transition: all 0.2s ease;
+            }
+
+            .vault-input::placeholder {
+                letter-spacing: 0.04em;
+                font-size: 12.5px;
+                color: #64748b;
+            }
+
+            .vault-input:focus {
+                border-color: #d4af37;
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+            }
+
+            .vault-error {
+                display: none;
+                margin-top: 10px;
+                padding: 7px 10px;
+                border-radius: 8px;
+                background: rgba(239, 68, 68, 0.12);
+                border: 1px solid rgba(248, 113, 113, 0.3);
+                color: #fca5a5;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            .vault-btn {
+                width: 100%;
+                height: 44px;
+                margin-top: 16px;
+                border: none;
+                border-radius: 12px;
+                background: linear-gradient(135deg, #f3d27a 0%, #d4af37 52%, #b58d1f 100%);
+                color: #111827;
+                font-family: 'Montserrat', 'Inter', sans-serif;
+                font-size: 13px;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                cursor: pointer;
+                box-shadow: 0 10px 24px rgba(212, 175, 55, 0.28);
+                transition:
+                    transform 0.16s ease,
+                    box-shadow 0.16s ease,
+                    filter 0.16s ease;
+            }
+
+            .vault-btn:hover {
+                transform: translateY(-1px);
+                filter: brightness(1.06);
+                box-shadow: 0 14px 28px rgba(212, 175, 55, 0.36);
+            }
+
+            .vault-close {
+                position: absolute;
+                top: 14px;
+                right: 14px;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                background: rgba(239, 68, 68, 0.16);
+                border: 1px solid rgba(248, 113, 113, 0.45);
+                color: #f87171;
+                font-size: 14px;
+                font-weight: 700;
+                line-height: 1;
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.18s ease;
+            }
+
+            .vault-close:hover {
+                background: #ef4444;
+                border-color: #f87171;
+                color: #ffffff;
+                transform: scale(1.06);
+            }
+
+            /* Date Mode Segmented Toggler (All / Year / Date Range) */
+            .topbar-right {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+            .date-mode-bar {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .date-mode-bar .input,
+            .date-mode-bar .select {
+                height: 30px;
+                padding: 3px 9px;
+                font-size: 12px;
+                border-radius: 999px;
+            }
+            .date-mode-bar .date-mode-toggle {
+                height: 30px;
+                border-radius: 999px;
+            }
+            .date-mode-bar .date-mode-btn {
+                height: 24px;
+                padding: 2px 10px;
+                border-radius: 999px;
+            }
+            .date-mode-toggle {
+                display: inline-flex;
+                align-items: center;
+                background: rgba(15, 23, 42, 0.9);
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                border-radius: 9px;
+                padding: 2px;
+                height: 32px;
+            }
+            .date-mode-btn {
+                border: none;
+                background: transparent;
+                color: var(--klm-muted);
+                font-family: inherit;
+                font-size: 11.5px;
+                font-weight: 600;
+                padding: 4px 10px;
+                height: 26px;
+                border-radius: 7px;
+                cursor: pointer;
+                transition: all 0.16s ease;
+                white-space: nowrap;
+            }
+            .date-mode-btn:hover {
+                color: #f8fafc;
+            }
+            .date-mode-btn.active {
+                background: #0284c7;
+                color: #ffffff;
+                box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);
+            }
+            .date-range-inputs {
+                display: none;
+                align-items: center;
+                gap: 6px;
+            }
+            .date-range-inputs.show {
+                display: inline-flex;
+            }
+            .date-range-sep {
+                font-size: 11.5px;
+                color: var(--klm-muted);
+            }
+            .btn-reset-filters {
+                display: none;
+                align-items: center;
+                justify-content: center;
+                width: 30px;
+                height: 30px;
+                padding: 0;
+                border-radius: 50%;
+                font-size: 13px;
+                font-weight: 700;
+                line-height: 1;
+                cursor: pointer;
+                border: 1px solid rgba(251, 191, 36, 0.5);
+                background: rgba(245, 158, 11, 0.18);
+                color: #fde68a;
+                transition: all 0.18s ease;
+            }
+            .btn-reset-filters:hover {
+                background: rgba(245, 158, 11, 0.28);
+                border-color: #fbbf24;
+                color: #fff;
+            }
+
+            /* Excel-style Table Header Filter & Date Tree */
+            .th-filter-wrap {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .th-filter-btn {
+                border: 1px solid transparent;
+                background: transparent;
+                color: rgba(203, 213, 225, 0.65);
+                width: 20px;
+                height: 20px;
+                padding: 0;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 10px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.15s ease;
+            }
+            .th-filter-btn:hover {
+                background: rgba(56, 189, 248, 0.2);
+                color: #fff;
+            }
+            .th-filter-btn.active {
+                background: #facc15;
+                color: #0f172a;
+                border-color: #eab308;
+            }
+            .klm-filter-popup {
+                position: fixed;
+                z-index: 1600;
+                width: 280px;
+                display: none;
+                background: #0f172a;
+                color: #f8fafc;
+                border: 1px solid rgba(56, 189, 248, 0.35);
+                border-radius: 12px;
+                padding: 10px;
+                box-shadow: 0 18px 42px rgba(2, 6, 23, 0.72);
+                backdrop-filter: blur(12px);
+            }
+            .klm-filter-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--klm-accent);
+                margin-bottom: 8px;
+            }
+            .klm-filter-close {
+                border: none;
+                background: transparent;
+                color: var(--klm-muted);
+                cursor: pointer;
+                font-size: 14px;
+                line-height: 1;
+            }
+            .klm-filter-close:hover {
+                color: #f87171;
+            }
+            .klm-sort-row {
+                display: flex;
+                gap: 6px;
+                margin-bottom: 8px;
+            }
+            .klm-sort-btn {
+                flex: 1;
+                font-family: inherit;
+                font-size: 11px;
+                font-weight: 600;
+                padding: 5px 6px;
+                border-radius: 7px;
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                background: rgba(30, 41, 59, 0.85);
+                color: #e2e8f0;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .klm-sort-btn:hover {
+                border-color: var(--klm-accent);
+            }
+            .klm-sort-btn.active {
+                background: #0284c7;
+                border-color: #38bdf8;
+                color: #ffffff;
+            }
+            .klm-filter-search {
+                width: 100%;
+                height: 30px;
+                padding: 4px 9px;
+                font-size: 12px;
+                border-radius: 7px;
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                background: rgba(2, 6, 23, 0.65);
+                color: #f8fafc;
+                outline: none;
+                margin-bottom: 7px;
+            }
+            .klm-filter-search:focus {
+                border-color: var(--klm-accent);
+            }
+            .klm-select-all-row {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                font-weight: 600;
+                padding: 0 2px 6px;
+                color: #e2e8f0;
+            }
+            .klm-filter-list {
+                border: 1px solid rgba(148, 163, 184, 0.2);
+                background: rgba(2, 6, 23, 0.55);
+                border-radius: 8px;
+                padding: 7px 8px;
+                margin-bottom: 9px;
+                max-height: 225px;
+                overflow-y: auto;
+                font-size: 12px;
+            }
+            .klm-tree-row {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 2px 0;
+                cursor: pointer;
+            }
+            .klm-tree-toggle {
+                width: 15px;
+                height: 15px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 4px;
+                border: 1px solid rgba(56, 189, 248, 0.35);
+                color: var(--klm-accent);
+                font-size: 11px;
+                font-weight: 700;
+                line-height: 1;
+                user-select: none;
+                flex-shrink: 0;
+            }
+            .klm-tree-children {
+                display: none;
+                margin-left: 19px;
+                padding-left: 6px;
+                border-left: 1px dashed rgba(148, 163, 184, 0.22);
+            }
+            .klm-tree-children.open {
+                display: block;
+            }
+            .klm-filter-foot {
+                display: flex;
+                justify-content: space-between;
+                gap: 6px;
+            }
+            .klm-filter-foot .btn {
+                padding: 5px 10px;
+                font-size: 11.5px;
+            }
+            .klm-filter-empty {
+                text-align: center;
+                color: var(--klm-muted);
+                padding: 12px 4px;
+                font-size: 11.5px;
+            }
+
+            @media (max-width: 640px) {
+                body {
+                    padding: 1rem 0.75rem 2.5rem;
+                }
+                .form-grid {
+                    grid-template-columns: 1fr;
+                }
+                .search-input {
+                    max-width: 100%;
+                }
+            }
+
+            @media print {
+                body {
+                    background: #fff !important;
+                    color: #000 !important;
+                    padding: 0;
+                }
+                .topbar,
+                .toolbar,
+                .actions,
+                .col-actions,
+                .modal-overlay {
+                    display: none !important;
+                }
+                .kpi-card,
+                .panel {
+                    background: #fff !important;
+                    border: 1px solid #cbd5e1 !important;
+                    color: #000 !important;
+                }
+                .kpi-value,
+                thead th,
+                tbody td {
+                    color: #000 !important;
+                }
+                thead th {
+                    background: #f1f5f9 !important;
+                }
+                .table-wrap {
+                    max-height: none;
+                    overflow: visible;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <nav class="topbar">
+                <a href="../index.html" class="nav-pill">← KLM Dashboard</a>
+                <div class="topbar-right">
+                    <div class="date-mode-bar">
+                        <div class="date-mode-toggle" role="group" aria-label="Purchase Date Filter Mode">
+                            <button
+                                type="button"
+                                class="date-mode-btn active"
+                                data-mode="all"
+                                onclick="setDateFilterMode('all')"
+                            >
+                                All
+                            </button>
+                            <button
+                                type="button"
+                                class="date-mode-btn"
+                                data-mode="year"
+                                onclick="setDateFilterMode('year')"
+                            >
+                                Year
+                            </button>
+                            <button
+                                type="button"
+                                class="date-mode-btn"
+                                data-mode="range"
+                                onclick="setDateFilterMode('range')"
+                            >
+                                Date Range
+                            </button>
+                        </div>
+                        <select
+                            id="yearFilter"
+                            class="select"
+                            style="display: none"
+                            onchange="renderTable()"
+                            aria-label="Filter by Purchase Year"
+                        >
+                            <option value="">All Years</option>
+                        </select>
+                        <div id="dateRangeInputs" class="date-range-inputs">
+                            <input
+                                type="date"
+                                id="dateFromFilter"
+                                class="input"
+                                onchange="renderTable()"
+                                title="Purchase Date From"
+                            />
+                            <span class="date-range-sep">to</span>
+                            <input
+                                type="date"
+                                id="dateToFilter"
+                                class="input"
+                                onchange="renderTable()"
+                                title="Purchase Date To"
+                            />
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        id="resetFiltersBtn"
+                        class="btn-reset-filters"
+                        onclick="resetAllFilters()"
+                        title="Reset all filters"
+                        aria-label="Reset all filters"
+                    >
+                        ✕
+                    </button>
+                    <button
+                        type="button"
+                        class="nav-pill"
+                        onclick="logoutAssets()"
+                        title="Logout & return to KLM Dashboard"
+                    >
+                        🏢 KLM Branch Assets · Logout
+                    </button>
+                </div>
+            </nav>
+
+            <header class="page-header">
+                <div>
+                    <h1>KLM Asset Register</h1>
+                    <p>
+                        Track, assign, and audit all KLM branch office assets, serial numbers, warranties, and status.
+                    </p>
+                </div>
+            </header>
+
+            <section class="kpi-grid">
+                <div class="kpi-card" style="--kpi-accent: #38bdf8">
+                    <div>
+                        <div class="kpi-label">Total Assets</div>
+                        <div class="kpi-value accent" id="kpiTotal">0</div>
+                    </div>
+                    <div class="kpi-icon">📦</div>
+                </div>
+                <div class="kpi-card" style="--kpi-accent: #34d399">
+                    <div>
+                        <div class="kpi-label">Active In Use</div>
+                        <div class="kpi-value success" id="kpiActive">0</div>
+                    </div>
+                    <div class="kpi-icon">✅</div>
+                </div>
+                <div class="kpi-card" style="--kpi-accent: #fbbf24">
+                    <div>
+                        <div class="kpi-label">Under Maintenance</div>
+                        <div class="kpi-value warn" id="kpiMaint">0</div>
+                    </div>
+                    <div class="kpi-icon">🛠️</div>
+                </div>
+                <div class="kpi-card" style="--kpi-accent: #a78bfa">
+                    <div>
+                        <div class="kpi-label">Total Asset Value</div>
+                        <div class="kpi-value" id="kpiValue">₹0.00</div>
+                    </div>
+                    <div class="kpi-icon">💰</div>
+                </div>
+            </section>
+
+            <main class="panel">
+                <div class="toolbar">
+                    <div class="filters">
+                        <input
+                            type="text"
+                            id="searchInput"
+                            class="input search-input"
+                            placeholder="Search tag, name, serial no, staff, invoice no..."
+                            oninput="renderTable()"
+                        />
+                        <select id="categoryFilter" class="select" onchange="renderTable()">
+                            <option value="">All Categories</option>
+                        </select>
+                        <select id="statusFilter" class="select" onchange="renderTable()">
+                            <option value="">All Status</option>
+                            <option value="Active">Active</option>
+                            <option value="In Storage">In Storage</option>
+                            <option value="Under Maintenance">Under Maintenance</option>
+                            <option value="Disposed / Retired">Disposed / Retired</option>
+                        </select>
+                    </div>
+                    <div class="actions">
+                        <button type="button" class="btn btn-excel" onclick="exportExcel()">📊 Export Excel</button>
+                        <button type="button" class="btn" onclick="window.print()">Print</button>
+                        <button type="button" class="btn btn-primary" onclick="openAssetModal()">+ Add Asset</button>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Asset Tag</th>
+                                <th>Asset Name</th>
+                                <th>Category</th>
+                                <th>Brand / Serial No</th>
+                                <th>Assigned To / Invoice No</th>
+                                <th>Purchase / Warranty</th>
+                                <th>Value (₹)</th>
+                                <th>Condition</th>
+                                <th>Status</th>
+                                <th class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assetTableBody"></tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+
+        <!-- Add / Edit Asset Modal -->
+        <div id="assetModal" class="modal-overlay" onclick="if (event.target === this) closeAssetModal();">
+            <div class="modal">
+                <div class="modal-head">
+                    <h2 id="modalTitle">Add New Asset</h2>
+                    <button type="button" class="btn btn-sm" onclick="closeAssetModal()">✕</button>
+                </div>
+                <form id="assetForm" onsubmit="saveAsset(event)">
+                    <input type="hidden" id="editId" />
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="assetTag">Asset Tag / ID *</label>
+                                <input id="assetTag" class="input" required placeholder="e.g. KLM-AST-001" />
+                            </div>
+                            <div class="form-group">
+                                <label for="assetName">Asset Name *</label>
+                                <input
+                                    id="assetName"
+                                    class="input"
+                                    required
+                                    placeholder="e.g. Dell Latitude 5420 Laptop"
+                                />
+                            </div>
+                            <div class="form-group">
+                                <label for="category">Category *</label>
+                                <select
+                                    id="category"
+                                    class="select"
+                                    required
+                                    onchange="handleCategoryChange(this)"
+                                ></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="status">Status *</label>
+                                <select id="status" class="select" required>
+                                    <option value="Active">Active</option>
+                                    <option value="In Storage">In Storage</option>
+                                    <option value="Under Maintenance">Under Maintenance</option>
+                                    <option value="Disposed / Retired">Disposed / Retired</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="brandModel">Brand / Model</label>
+                                <input id="brandModel" class="input" placeholder="e.g. Dell / HP / Godrej" />
+                            </div>
+                            <div class="form-group">
+                                <label for="serialNo">Serial Number</label>
+                                <input id="serialNo" class="input" placeholder="e.g. SN-12345678" />
+                            </div>
+                            <div class="form-group">
+                                <label for="assignedTo">Assigned To (Staff)</label>
+                                <select id="assignedTo" class="select"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="invoiceNo">Invoice No</label>
+                                <input id="invoiceNo" class="input" placeholder="e.g. INV-2026-001" />
+                            </div>
+                            <div class="form-group">
+                                <label for="purchaseDate">Purchase Date</label>
+                                <input id="purchaseDate" type="date" class="input" />
+                            </div>
+                            <div class="form-group">
+                                <label for="warrantyExpiry">Warranty Expiry</label>
+                                <input id="warrantyExpiry" type="date" class="input" />
+                            </div>
+                            <div class="form-group">
+                                <label for="purchaseValue">Purchase Value (₹)</label>
+                                <input
+                                    id="purchaseValue"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    class="input"
+                                    placeholder="0.00"
+                                />
+                            </div>
+                            <div class="form-group">
+                                <label for="condition">Condition</label>
+                                <select id="condition" class="select">
+                                    <option value="Good">Good</option>
+                                    <option value="Fair">Fair</option>
+                                    <option value="Needs Repair">Needs Repair</option>
+                                    <option value="Damaged">Damaged</option>
+                                </select>
+                            </div>
+                            <div class="form-group full">
+                                <label for="notes">Notes / Remarks</label>
+                                <textarea
+                                    id="notes"
+                                    class="input"
+                                    placeholder="Supplier name, invoice ref, maintenance details..."
+                                ></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-foot">
+                        <button type="button" class="btn" onclick="closeAssetModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Asset</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Custom Add Category Modal -->
+        <div
+            id="categoryModal"
+            class="modal-overlay"
+            style="z-index: 1100"
+            onclick="if (event.target === this) closeCategoryModal();"
+        >
+            <div class="modal modal-sm">
+                <div class="modal-head">
+                    <h2>Add New Category</h2>
+                    <button type="button" class="btn btn-sm" onclick="closeCategoryModal()">✕</button>
+                </div>
+                <form onsubmit="submitNewCategory(event)">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="newCategoryName">Category Name *</label>
+                            <input
+                                id="newCategoryName"
+                                class="input"
+                                required
+                                maxlength="100"
+                                placeholder="e.g. Networking, CCTV, UPS"
+                            />
+                        </div>
+                    </div>
+                    <div class="modal-foot">
+                        <button type="button" class="btn" onclick="closeCategoryModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Add Category</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Custom Confirm Modal -->
+        <div
+            id="confirmModal"
+            class="modal-overlay"
+            style="z-index: 1150"
+            onclick="if (event.target === this) closeConfirmModal(false);"
+        >
+            <div class="modal modal-sm">
+                <div class="modal-head">
+                    <h2 id="confirmTitle">Confirm Delete</h2>
+                    <button type="button" class="btn btn-sm" onclick="closeConfirmModal(false)">✕</button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmMessage" style="margin: 0; font-size: 13.5px; color: #cbd5e1; line-height: 1.5"></p>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn" onclick="closeConfirmModal(false)">Cancel</button>
+                    <button type="button" class="btn btn-danger" onclick="closeConfirmModal(true)">Delete</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Code Unlock Modal -->
+        <div id="authModal" class="modal-overlay vault-overlay" style="z-index: 1500">
+            <div class="vault-card">
+                <a href="../index.html" class="vault-close" title="Back to KLM Dashboard" aria-label="Close">✕</a>
+                <div class="vault-badge">Haka Rentals • KLM</div>
+                <div class="vault-icon">🔐</div>
+                <h2 class="vault-title">KLM Asset Register</h2>
+                <p class="vault-sub">
+                    Authorized access only. Enter your security code to unlock the KLM Branch Asset Register.
+                </p>
+                <form onsubmit="submitSecurityCode(event)">
+                    <input
+                        id="securityCodeInput"
+                        type="password"
+                        class="vault-input"
+                        autocomplete="off"
+                        autofocus
+                        required
+                        placeholder="Enter access code"
+                    />
+                    <div id="authError" class="vault-error">Invalid security code.</div>
+                    <button type="submit" class="vault-btn">Unlock Register</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Excel-style Column Filter Popup -->
+        <div id="klmFilterPopup" class="klm-filter-popup" role="dialog" aria-label="Column Filter">
+            <div class="klm-filter-head">
+                <span id="klmFilterTitle">Filter</span>
+                <button type="button" class="klm-filter-close" onclick="hideKlmFilterPopup()" title="Close">✕</button>
+            </div>
+            <div class="klm-sort-row">
+                <button type="button" id="klmSortAscBtn" class="klm-sort-btn" onclick="applyKlmSort('asc')">
+                    ↑ Sort A–Z
+                </button>
+                <button type="button" id="klmSortDescBtn" class="klm-sort-btn" onclick="applyKlmSort('desc')">
+                    ↓ Sort Z–A
+                </button>
+            </div>
+            <input
+                type="text"
+                id="klmFilterSearchInput"
+                class="klm-filter-search"
+                placeholder="Search values..."
+                oninput="renderKlmFilterOptions(this.value)"
+            />
+            <label class="klm-select-all-row">
+                <input type="checkbox" id="klmSelectAllChk" checked />
+                <span>(Select All)</span>
+            </label>
+            <div id="klmFilterOptionsBox" class="klm-filter-list"></div>
+            <div class="klm-filter-foot">
+                <button type="button" class="btn btn-danger" onclick="clearSingleKlmFilter()">Clear</button>
+                <div style="display: flex; gap: 6px">
+                    <button type="button" class="btn" onclick="hideKlmFilterPopup()">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="applyKlmFilter()">Apply</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toastWrap" class="toast-wrap"></div>
+
+        <script>
+            const API_BASE = '/py/klm/assets';
+            const AUTH_KEY = 'klmAssetsCode';
+            let accessCode = sessionStorage.getItem(AUTH_KEY) || '';
+
+            function logoutAssets() {
+                accessCode = '';
+                sessionStorage.removeItem(AUTH_KEY);
+                window.location.href = '../index.html';
+            }
+
+            function showAuthModal(showError = false) {
+                document.getElementById('authError').style.display = showError ? 'block' : 'none';
+                document.getElementById('authModal').classList.add('open');
+                setTimeout(() => {
+                    const inp = document.getElementById('securityCodeInput');
+                    if (inp) inp.focus();
+                }, 50);
+            }
+
+            async function apiFetch(url, options = {}) {
+                const headers = {
+                    ...(options.headers || {}),
+                    Authorization: `Bearer ${accessCode}`,
+                    'X-KLM-Assets-Code': accessCode,
+                };
+                const res = await fetch(url, { ...options, headers });
+                if (res.status === 401) {
+                    accessCode = '';
+                    sessionStorage.removeItem(AUTH_KEY);
+                    showAuthModal(true);
+                }
+                return res;
+            }
+
+            async function submitSecurityCode(event) {
+                event.preventDefault();
+                const code = document.getElementById('securityCodeInput').value.trim();
+                if (!code) return;
+                try {
+                    const res = await fetch(`${API_BASE}/verify-code`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        document.getElementById('authError').textContent = data.detail || 'Invalid security code.';
+                        showAuthModal(true);
+                        return;
+                    }
+                    accessCode = code;
+                    sessionStorage.setItem(AUTH_KEY, code);
+                    document.getElementById('securityCodeInput').value = '';
+                    document.getElementById('authError').style.display = 'none';
+                    document.getElementById('authModal').classList.remove('open');
+                    await loadOptions();
+                    await loadAssetsFromServer();
+                } catch (err) {
+                    showToast('Server error: ' + err.message, 'error');
+                }
+            }
+            const ADD_NEW_CAT_VAL = '__ADD_NEW_CATEGORY__';
+            const KLM_MONTH_NAMES = [
+                'January',
+                'February',
+                'March',
+                'April',
+                'May',
+                'June',
+                'July',
+                'August',
+                'September',
+                'October',
+                'November',
+                'December',
+            ];
+            const KLM_MONTH_SHORT = [
+                'Jan',
+                'Feb',
+                'Mar',
+                'Apr',
+                'May',
+                'Jun',
+                'Jul',
+                'Aug',
+                'Sep',
+                'Oct',
+                'Nov',
+                'Dec',
+            ];
+            const KLM_COL_META = {
+                0: { label: 'Asset Tag', type: 'text' },
+                1: { label: 'Asset Name', type: 'text' },
+                2: { label: 'Category', type: 'text' },
+                3: { label: 'Brand / Serial No', type: 'text' },
+                4: { label: 'Assigned To / Invoice No', type: 'text' },
+                5: { label: 'Purchase Date', type: 'date' },
+                6: { label: 'Value (₹)', type: 'number' },
+                7: { label: 'Condition', type: 'text' },
+                8: { label: 'Status', type: 'text' },
+            };
+            let assets = [];
+            let staffOptions = [];
+            let categoryOptions = [];
+            let lastValidCategory = '';
+            let dateFilterMode = 'all'; // 'all' | 'year' | 'range'
+            let klmActiveFilters = {}; // { colIdx: Set<string> }
+            let klmSortState = { colIdx: 5, dir: 'asc' }; // default: Purchase Date order
+            let klmCurrentFilterCol = null;
+            let klmUniqueValsForCol = [];
+
+            function populateCategoryDropdowns(selectedValue = '') {
+                const filterEl = document.getElementById('categoryFilter');
+                const currentFilter = filterEl.value;
+                filterEl.innerHTML =
+                    `<option value="">All Categories</option>` +
+                    categoryOptions.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+                if (categoryOptions.includes(currentFilter)) filterEl.value = currentFilter;
+
+                const catEl = document.getElementById('category');
+                catEl.innerHTML =
+                    categoryOptions.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+                    `<option value="${ADD_NEW_CAT_VAL}">+ Add New Category...</option>`;
+
+                if (selectedValue && categoryOptions.includes(selectedValue)) {
+                    catEl.value = selectedValue;
+                } else if (categoryOptions.length) {
+                    catEl.value = categoryOptions[0];
+                }
+                lastValidCategory = catEl.value === ADD_NEW_CAT_VAL ? '' : catEl.value;
+            }
+
+            function populateStaffDropdown(selectedValue = 'General') {
+                const el = document.getElementById('assignedTo');
+                const list = ['General', ...staffOptions.filter((s) => s !== 'General')];
+                if (selectedValue && !list.includes(selectedValue)) {
+                    list.push(selectedValue);
+                }
+                el.innerHTML = list.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join('');
+                el.value = selectedValue || 'General';
+            }
+
+            let confirmResolver = null;
+
+            function showToast(message, type = 'info') {
+                const wrap = document.getElementById('toastWrap');
+                const el = document.createElement('div');
+                el.className = `toast ${type}`;
+                el.textContent = message;
+                wrap.appendChild(el);
+                requestAnimationFrame(() => el.classList.add('show'));
+                setTimeout(() => {
+                    el.classList.remove('show');
+                    setTimeout(() => el.remove(), 240);
+                }, 3000);
+            }
+
+            function openConfirmModal(title, message) {
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                document.getElementById('confirmModal').classList.add('open');
+                return new Promise((resolve) => {
+                    confirmResolver = resolve;
+                });
+            }
+
+            function closeConfirmModal(result) {
+                document.getElementById('confirmModal').classList.remove('open');
+                if (confirmResolver) {
+                    const fn = confirmResolver;
+                    confirmResolver = null;
+                    fn(Boolean(result));
+                }
+            }
+
+            function handleCategoryChange(selectEl) {
+                if (selectEl.value !== ADD_NEW_CAT_VAL) {
+                    lastValidCategory = selectEl.value;
+                    return;
+                }
+                const input = document.getElementById('newCategoryName');
+                input.value = '';
+                document.getElementById('categoryModal').classList.add('open');
+                setTimeout(() => input.focus(), 50);
+            }
+
+            function closeCategoryModal() {
+                document.getElementById('categoryModal').classList.remove('open');
+                const catEl = document.getElementById('category');
+                if (catEl.value === ADD_NEW_CAT_VAL) {
+                    catEl.value = lastValidCategory || categoryOptions[0] || '';
+                }
+            }
+
+            async function submitNewCategory(event) {
+                event.preventDefault();
+                const newName = document.getElementById('newCategoryName').value.trim();
+                if (!newName) {
+                    showToast('Please enter a category name.', 'error');
+                    return;
+                }
+                try {
+                    const res = await apiFetch(`${API_BASE}/categories`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: newName }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.detail || 'Failed to add category');
+                    }
+                    const savedName = data.name || newName;
+                    if (!categoryOptions.includes(savedName)) {
+                        categoryOptions.push(savedName);
+                        categoryOptions.sort((a, b) => a.localeCompare(b));
+                    }
+                    document.getElementById('categoryModal').classList.remove('open');
+                    populateCategoryDropdowns(savedName);
+                    showToast(`Category "${savedName}" added.`, 'success');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            }
+
+            async function loadOptions() {
+                try {
+                    const res = await apiFetch(`${API_BASE}/options`);
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.detail || 'Failed to load options');
+                    }
+                    staffOptions = Array.isArray(data.staff) ? data.staff : [];
+                    categoryOptions = Array.isArray(data.categories) ? data.categories : [];
+                    populateCategoryDropdowns();
+                    populateStaffDropdown('General');
+                } catch (err) {
+                    console.error('Error loading options:', err);
+                }
+            }
+
+            async function loadAssetsFromServer() {
+                try {
+                    const res = await apiFetch(API_BASE);
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.detail || 'Failed to load assets');
+                    }
+                    assets = Array.isArray(data.assets) ? data.assets : [];
+                    populateYearFilter();
+                    renderTable();
+                } catch (err) {
+                    showToast('Error loading assets: ' + err.message, 'error');
+                }
+            }
+
+            function esc(s) {
+                return String(s ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function formatCurrency(val) {
+                const n = Number(val || 0);
+                return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function getStatusBadgeClass(status) {
+                if (status === 'Active') return 'badge-active';
+                if (status === 'In Storage') return 'badge-storage';
+                if (status === 'Under Maintenance') return 'badge-maint';
+                return 'badge-disposed';
+            }
+
+            function suggestNextTag() {
+                let maxNum = 0;
+                assets.forEach((a) => {
+                    const m = String(a.assetTag || '').match(/KLM-AST-(\d+)/i);
+                    if (m) maxNum = Math.max(maxNum, Number(m[1]));
+                });
+                return 'KLM-AST-' + String(maxNum + 1).padStart(3, '0');
+            }
+
+            function formatDisplayDate(iso) {
+                const s = String(iso || '').trim();
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+                const [y, m, d] = s.split('-');
+                const mName = KLM_MONTH_SHORT[Number(m) - 1] || m;
+                return `${d}-${mName}-${y}`;
+            }
+
+            function getAssetColValue(a, colIdx) {
+                switch (colIdx) {
+                    case 0:
+                        return a.assetTag || '(Blanks)';
+                    case 1:
+                        return a.assetName || '(Blanks)';
+                    case 2:
+                        return a.category || '(Blanks)';
+                    case 3:
+                        return (
+                            [a.brandModel, a.serialNo ? 'S/N: ' + a.serialNo : ''].filter(Boolean).join(' · ') ||
+                            '(Blanks)'
+                        );
+                    case 4:
+                        return [a.assignedTo || 'General', a.invoiceNo ? 'Inv: ' + a.invoiceNo : '']
+                            .filter(Boolean)
+                            .join(' · ');
+                    case 5:
+                        return /^\d{4}-\d{2}-\d{2}$/.test(String(a.purchaseDate || '').trim())
+                            ? String(a.purchaseDate).trim()
+                            : '(Blanks)';
+                    case 6:
+                        return Number(a.purchaseValue || 0).toFixed(2);
+                    case 7:
+                        return a.condition || 'Good';
+                    case 8:
+                        return a.status || '(Blanks)';
+                    default:
+                        return '(Blanks)';
+                }
+            }
+
+            function setDateFilterMode(mode) {
+                dateFilterMode = mode;
+                document.querySelectorAll('.date-mode-btn').forEach((btn) => {
+                    btn.classList.toggle('active', btn.dataset.mode === mode);
+                });
+                const yearSel = document.getElementById('yearFilter');
+                const rangeBox = document.getElementById('dateRangeInputs');
+                yearSel.style.display = mode === 'year' ? '' : 'none';
+                rangeBox.classList.toggle('show', mode === 'range');
+                if (mode === 'all') {
+                    yearSel.value = '';
+                    document.getElementById('dateFromFilter').value = '';
+                    document.getElementById('dateToFilter').value = '';
+                }
+                renderTable();
+            }
+
+            function populateYearFilter() {
+                const yearSel = document.getElementById('yearFilter');
+                const prev = yearSel.value;
+                const yearsSet = new Set();
+                assets.forEach((a) => {
+                    const pd = String(a.purchaseDate || '').trim();
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(pd)) {
+                        yearsSet.add(pd.slice(0, 4));
+                    }
+                });
+                const years = Array.from(yearsSet).sort((a, b) => Number(a) - Number(b));
+                yearSel.innerHTML =
+                    `<option value="">All Years</option>` +
+                    years.map((y) => `<option value="${esc(y)}">${esc(y)}</option>`).join('') +
+                    `<option value="__BLANK__">(No Date)</option>`;
+                if (prev && (prev === '__BLANK__' || years.includes(prev))) {
+                    yearSel.value = prev;
+                }
+            }
+
+            function getFilteredAssets() {
+                const q = document.getElementById('searchInput').value.trim().toLowerCase();
+                const cat = document.getElementById('categoryFilter').value;
+                const st = document.getElementById('statusFilter').value;
+                const yr = document.getElementById('yearFilter').value;
+                const dFrom = document.getElementById('dateFromFilter').value;
+                const dTo = document.getElementById('dateToFilter').value;
+
+                const filtered = assets.filter((a) => {
+                    if (cat && a.category !== cat) return false;
+                    if (st && a.status !== st) return false;
+
+                    const pd = String(a.purchaseDate || '').trim();
+                    const isIso = /^\d{4}-\d{2}-\d{2}$/.test(pd);
+
+                    if (dateFilterMode === 'year' && yr) {
+                        if (yr === '__BLANK__') {
+                            if (isIso) return false;
+                        } else if (!isIso || pd.slice(0, 4) !== yr) {
+                            return false;
+                        }
+                    } else if (dateFilterMode === 'range' && (dFrom || dTo)) {
+                        if (!isIso) return false;
+                        if (dFrom && pd < dFrom) return false;
+                        if (dTo && pd > dTo) return false;
+                    }
+
+                    for (const [colIdxStr, allowedSet] of Object.entries(klmActiveFilters)) {
+                        const colIdx = Number(colIdxStr);
+                        const val = getAssetColValue(a, colIdx);
+                        if (!allowedSet.has(val)) return false;
+                    }
+
+                    if (!q) return true;
+                    const hay = [
+                        a.assetTag,
+                        a.assetName,
+                        a.category,
+                        a.brandModel,
+                        a.serialNo,
+                        a.assignedTo,
+                        a.invoiceNo,
+                        a.purchaseDate,
+                        formatDisplayDate(a.purchaseDate),
+                        a.warrantyExpiry,
+                        formatDisplayDate(a.warrantyExpiry),
+                        a.notes,
+                    ]
+                        .join(' ')
+                        .toLowerCase();
+                    return hay.includes(q);
+                });
+
+                const sortCol = klmSortState.colIdx ?? 5;
+                const dirMul = klmSortState.dir === 'desc' ? -1 : 1;
+                const meta = KLM_COL_META[sortCol] || { type: 'text' };
+
+                filtered.sort((a, b) => {
+                    const va = getAssetColValue(a, sortCol);
+                    const vb = getAssetColValue(b, sortCol);
+
+                    if (va === '(Blanks)' && vb !== '(Blanks)') return 1;
+                    if (vb === '(Blanks)' && va !== '(Blanks)') return -1;
+
+                    let cmp = 0;
+                    if (meta.type === 'number') {
+                        cmp = (Number(va) - Number(vb)) * dirMul;
+                    } else if (meta.type === 'date') {
+                        cmp = va.localeCompare(vb) * dirMul;
+                    } else {
+                        cmp = va.localeCompare(vb, undefined, { numeric: true, sensitivity: 'base' }) * dirMul;
+                    }
+                    if (cmp !== 0) return cmp;
+                    return (Number(a.id) || 0) - (Number(b.id) || 0);
+                });
+
+                return filtered;
+            }
+
+            function initKlmHeaderFilters() {
+                const ths = document.querySelectorAll('table thead th');
+                ths.forEach((th, idx) => {
+                    if (!KLM_COL_META[idx] || th.dataset.filterReady === '1') return;
+                    th.dataset.filterReady = '1';
+                    const title = th.textContent.trim();
+                    th.innerHTML = `<span class="th-filter-wrap"><span>${esc(title)}</span><button type="button" class="th-filter-btn" data-col-idx="${idx}" title="Filter / Sort ${esc(title)}" onclick="openKlmFilterPopup(event, ${idx})">▼</button></span>`;
+                    th.addEventListener('contextmenu', (ev) => openKlmFilterPopup(ev, idx));
+                });
+            }
+
+            function updateFilterIndicators() {
+                document.querySelectorAll('table thead .th-filter-btn').forEach((btn) => {
+                    const idx = Number(btn.dataset.colIdx);
+                    const isDefaultDateSort = idx === 5 && klmSortState.colIdx === 5 && klmSortState.dir === 'asc';
+                    const isActive =
+                        Boolean(klmActiveFilters[idx]) ||
+                        (klmSortState.colIdx === idx && Boolean(klmSortState.dir) && !isDefaultDateSort);
+                    btn.classList.toggle('active', isActive);
+                });
+                const resetBtn = document.getElementById('resetFiltersBtn');
+                if (resetBtn) {
+                    const hasAny =
+                        Object.keys(klmActiveFilters).length > 0 ||
+                        dateFilterMode !== 'all' ||
+                        document.getElementById('searchInput').value.trim() !== '' ||
+                        document.getElementById('categoryFilter').value !== '' ||
+                        document.getElementById('statusFilter').value !== '' ||
+                        klmSortState.colIdx !== 5 ||
+                        klmSortState.dir !== 'asc';
+                    resetBtn.style.display = hasAny ? 'inline-flex' : 'none';
+                }
+            }
+
+            function openKlmFilterPopup(e, colIdx) {
+                e.preventDefault();
+                e.stopPropagation();
+                const meta = KLM_COL_META[colIdx];
+                if (!meta) return;
+                klmCurrentFilterCol = { colIdx, ...meta };
+
+                const popup = document.getElementById('klmFilterPopup');
+                document.getElementById('klmFilterTitle').textContent = `Filter: ${meta.label}`;
+                document.getElementById('klmFilterSearchInput').value = '';
+
+                const ascBtn = document.getElementById('klmSortAscBtn');
+                const descBtn = document.getElementById('klmSortDescBtn');
+                if (meta.type === 'date') {
+                    ascBtn.textContent = '↑ Oldest → Newest';
+                    descBtn.textContent = '↓ Newest → Oldest';
+                } else if (meta.type === 'number') {
+                    ascBtn.textContent = '↑ Low → High';
+                    descBtn.textContent = '↓ High → Low';
+                } else {
+                    ascBtn.textContent = '↑ Sort A–Z';
+                    descBtn.textContent = '↓ Sort Z–A';
+                }
+                ascBtn.classList.toggle('active', klmSortState.colIdx === colIdx && klmSortState.dir === 'asc');
+                descBtn.classList.toggle('active', klmSortState.colIdx === colIdx && klmSortState.dir === 'desc');
+
+                const valSet = new Set();
+                assets.forEach((row) => valSet.add(getAssetColValue(row, colIdx)));
+                klmUniqueValsForCol = Array.from(valSet).sort((a, b) => {
+                    if (a === '(Blanks)') return 1;
+                    if (b === '(Blanks)') return -1;
+                    if (meta.type === 'number') return Number(a) - Number(b);
+                    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+                });
+
+                renderKlmFilterOptions('');
+
+                popup.style.display = 'block';
+                const anchor = e.currentTarget.getBoundingClientRect
+                    ? e.currentTarget.getBoundingClientRect()
+                    : { left: e.clientX, bottom: e.clientY };
+                const popW = popup.offsetWidth || 280;
+                const popH = popup.offsetHeight || 360;
+                const posX = Math.min(
+                    e.type === 'contextmenu' ? e.clientX : anchor.left,
+                    window.innerWidth - popW - 12,
+                );
+                const posY = Math.min(
+                    e.type === 'contextmenu' ? e.clientY : anchor.bottom + 6,
+                    window.innerHeight - popH - 12,
+                );
+                popup.style.left = `${Math.max(10, posX)}px`;
+                popup.style.top = `${Math.max(10, posY)}px`;
+                document.getElementById('klmFilterSearchInput').focus();
+            }
+
+            function hideKlmFilterPopup() {
+                const popup = document.getElementById('klmFilterPopup');
+                if (popup) popup.style.display = 'none';
+            }
+
+            function toggleKlmTreeNode(el) {
+                const children = el.parentElement.nextElementSibling;
+                if (!children) return;
+                const isOpen = children.classList.toggle('open');
+                el.textContent = isOpen ? '−' : '+';
+            }
+
+            function renderKlmFilterOptions(searchStr) {
+                const box = document.getElementById('klmFilterOptionsBox');
+                const selectAll = document.getElementById('klmSelectAllChk');
+                const q = (searchStr || '').trim().toLowerCase();
+                const existingSet = klmActiveFilters[klmCurrentFilterCol.colIdx];
+                const vals = klmUniqueValsForCol.filter((v) => {
+                    if (!q) return true;
+                    return v.toLowerCase().includes(q) || formatDisplayDate(v).toLowerCase().includes(q);
+                });
+
+                if (klmCurrentFilterCol.type === 'date') {
+                    const tree = {};
+                    const nonDates = [];
+                    vals.forEach((v) => {
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+                            const [y, m] = v.split('-');
+                            if (!tree[y]) tree[y] = {};
+                            if (!tree[y][m]) tree[y][m] = [];
+                            tree[y][m].push(v);
+                        } else {
+                            nonDates.push(v);
+                        }
+                    });
+
+                    let html = '';
+                    Object.keys(tree)
+                        .sort((a, b) => Number(a) - Number(b))
+                        .forEach((y) => {
+                            const yearOpen = q ? ' open' : '';
+                            const yearToggle = q ? '−' : '+';
+                            html += `
+                                <div>
+                                    <div class="klm-tree-row">
+                                        <span class="klm-tree-toggle" onclick="toggleKlmTreeNode(this)">${yearToggle}</span>
+                                        <input class="klm-tree-year-chk" type="checkbox" data-year="${y}" checked />
+                                        <span style="font-weight:700">${y}</span>
+                                    </div>
+                                    <div class="klm-tree-children${yearOpen}">
+                                        ${Object.keys(tree[y])
+                                            .sort((a, b) => Number(a) - Number(b))
+                                            .map((m) => {
+                                                const mLabel = KLM_MONTH_NAMES[Number(m) - 1] || m;
+                                                return `
+                                                    <div>
+                                                        <div class="klm-tree-row">
+                                                            <span class="klm-tree-toggle" onclick="toggleKlmTreeNode(this)">${yearToggle}</span>
+                                                            <input class="klm-tree-month-chk" type="checkbox" data-year="${y}" data-month="${m}" checked />
+                                                            <span>${mLabel}</span>
+                                                        </div>
+                                                        <div class="klm-tree-children${yearOpen}">
+                                                            ${tree[y][m]
+                                                                .sort()
+                                                                .map((dStr) => {
+                                                                    const chk = !existingSet || existingSet.has(dStr);
+                                                                    return `
+                                                                        <label class="klm-tree-row">
+                                                                            <input class="klm-leaf-chk" type="checkbox" value="${esc(dStr)}" data-year="${y}" data-month="${m}" ${chk ? 'checked' : ''} />
+                                                                            <span>${esc(formatDisplayDate(dStr))}</span>
+                                                                        </label>
+                                                                    `;
+                                                                })
+                                                                .join('')}
+                                                        </div>
+                                                    </div>
+                                                `;
+                                            })
+                                            .join('')}
+                                    </div>
+                                </div>
+                            `;
+                        });
+
+                    nonDates.forEach((nd) => {
+                        const chk = !existingSet || existingSet.has(nd);
+                        html += `
+                            <label class="klm-tree-row">
+                                <input class="klm-leaf-chk" type="checkbox" value="${esc(nd)}" ${chk ? 'checked' : ''} />
+                                <span>${esc(nd)}</span>
+                            </label>
+                        `;
+                    });
+
+                    box.innerHTML = html || '<div class="klm-filter-empty">No matches</div>';
+                    bindKlmTreeCheckboxes();
+                    syncKlmTreeParents();
+                } else {
+                    box.innerHTML =
+                        vals
+                            .map((v) => {
+                                const chk = !existingSet || existingSet.has(v);
+                                const label =
+                                    klmCurrentFilterCol.type === 'number' && v !== '(Blanks)' ? formatCurrency(v) : v;
+                                return `
+                                    <label class="klm-tree-row">
+                                        <input class="klm-leaf-chk" type="checkbox" value="${esc(v)}" ${chk ? 'checked' : ''} />
+                                        <span style="word-break:break-word">${esc(label)}</span>
+                                    </label>
+                                `;
+                            })
+                            .join('') || '<div class="klm-filter-empty">No matches</div>';
+                    box.querySelectorAll('.klm-leaf-chk').forEach((chk) => {
+                        chk.addEventListener('change', syncKlmSelectAllState);
+                    });
+                    syncKlmSelectAllState();
+                }
+
+                selectAll.onchange = function () {
+                    const checked = this.checked;
+                    box.querySelectorAll('.klm-leaf-chk, .klm-tree-year-chk, .klm-tree-month-chk').forEach((c) => {
+                        c.checked = checked;
+                        c.indeterminate = false;
+                    });
+                };
+            }
+
+            function bindKlmTreeCheckboxes() {
+                const box = document.getElementById('klmFilterOptionsBox');
+                box.querySelectorAll('.klm-tree-year-chk').forEach((yChk) => {
+                    yChk.addEventListener('change', () => {
+                        const y = yChk.dataset.year;
+                        box.querySelectorAll(
+                            `.klm-tree-month-chk[data-year="${y}"], .klm-leaf-chk[data-year="${y}"]`,
+                        ).forEach((c) => {
+                            c.checked = yChk.checked;
+                            c.indeterminate = false;
+                        });
+                        syncKlmSelectAllState();
+                    });
+                });
+                box.querySelectorAll('.klm-tree-month-chk').forEach((mChk) => {
+                    mChk.addEventListener('change', () => {
+                        const y = mChk.dataset.year;
+                        const m = mChk.dataset.month;
+                        box.querySelectorAll(`.klm-leaf-chk[data-year="${y}"][data-month="${m}"]`).forEach((c) => {
+                            c.checked = mChk.checked;
+                        });
+                        syncKlmTreeParents();
+                    });
+                });
+                box.querySelectorAll('.klm-leaf-chk').forEach((lChk) => {
+                    lChk.addEventListener('change', syncKlmTreeParents);
+                });
+            }
+
+            function syncKlmTreeParents() {
+                const box = document.getElementById('klmFilterOptionsBox');
+                box.querySelectorAll('.klm-tree-month-chk').forEach((mChk) => {
+                    const leaves = Array.from(
+                        box.querySelectorAll(
+                            `.klm-leaf-chk[data-year="${mChk.dataset.year}"][data-month="${mChk.dataset.month}"]`,
+                        ),
+                    );
+                    const cnt = leaves.filter((c) => c.checked).length;
+                    mChk.checked = cnt === leaves.length && leaves.length > 0;
+                    mChk.indeterminate = cnt > 0 && cnt < leaves.length;
+                });
+                box.querySelectorAll('.klm-tree-year-chk').forEach((yChk) => {
+                    const leaves = Array.from(box.querySelectorAll(`.klm-leaf-chk[data-year="${yChk.dataset.year}"]`));
+                    const cnt = leaves.filter((c) => c.checked).length;
+                    yChk.checked = cnt === leaves.length && leaves.length > 0;
+                    yChk.indeterminate = cnt > 0 && cnt < leaves.length;
+                });
+                syncKlmSelectAllState();
+            }
+
+            function syncKlmSelectAllState() {
+                const selectAll = document.getElementById('klmSelectAllChk');
+                const leaves = Array.from(document.querySelectorAll('#klmFilterOptionsBox .klm-leaf-chk'));
+                if (!leaves.length) {
+                    selectAll.checked = false;
+                    selectAll.indeterminate = false;
+                    return;
+                }
+                const cnt = leaves.filter((c) => c.checked).length;
+                selectAll.checked = cnt === leaves.length;
+                selectAll.indeterminate = cnt > 0 && cnt < leaves.length;
+            }
+
+            function applyKlmSort(dir) {
+                if (!klmCurrentFilterCol) return;
+                klmSortState = { colIdx: klmCurrentFilterCol.colIdx, dir };
+                hideKlmFilterPopup();
+                renderTable();
+            }
+
+            function applyKlmFilter() {
+                if (!klmCurrentFilterCol) return;
+                const leaves = Array.from(document.querySelectorAll('#klmFilterOptionsBox .klm-leaf-chk'));
+                const checkedVals = new Set(leaves.filter((c) => c.checked).map((c) => c.value));
+                if (checkedVals.size === klmUniqueValsForCol.length) {
+                    delete klmActiveFilters[klmCurrentFilterCol.colIdx];
+                } else {
+                    klmActiveFilters[klmCurrentFilterCol.colIdx] = checkedVals;
+                }
+                hideKlmFilterPopup();
+                renderTable();
+            }
+
+            function clearSingleKlmFilter() {
+                if (!klmCurrentFilterCol) return;
+                delete klmActiveFilters[klmCurrentFilterCol.colIdx];
+                if (klmSortState.colIdx === klmCurrentFilterCol.colIdx) {
+                    klmSortState = { colIdx: 5, dir: 'asc' };
+                }
+                hideKlmFilterPopup();
+                renderTable();
+            }
+
+            function resetAllFilters() {
+                klmActiveFilters = {};
+                klmSortState = { colIdx: 5, dir: 'asc' };
+                document.getElementById('searchInput').value = '';
+                document.getElementById('categoryFilter').value = '';
+                document.getElementById('statusFilter').value = '';
+                setDateFilterMode('all');
+            }
+
+            document.addEventListener('click', (e) => {
+                const popup = document.getElementById('klmFilterPopup');
+                if (
+                    popup &&
+                    popup.style.display === 'block' &&
+                    !popup.contains(e.target) &&
+                    !e.target.closest('.th-filter-btn')
+                ) {
+                    hideKlmFilterPopup();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') hideKlmFilterPopup();
+            });
+
+            function updateKPIs(rows = assets) {
+                const total = rows.length;
+                const active = rows.filter((a) => a.status === 'Active').length;
+                const maint = rows.filter((a) => a.status === 'Under Maintenance').length;
+                const value = rows
+                    .filter((a) => a.status !== 'Disposed / Retired')
+                    .reduce((sum, a) => sum + Number(a.purchaseValue || 0), 0);
+
+                document.getElementById('kpiTotal').textContent = total;
+                document.getElementById('kpiActive').textContent = active;
+                document.getElementById('kpiMaint').textContent = maint;
+                document.getElementById('kpiValue').textContent = formatCurrency(value);
+            }
+
+            function renderTable() {
+                const rows = getFilteredAssets();
+                updateKPIs(rows);
+                updateFilterIndicators();
+                const tbody = document.getElementById('assetTableBody');
+
+                if (!rows.length) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="10">
+                                <div class="empty-state">
+                                    <strong>${assets.length ? 'No matching assets found' : 'No assets registered yet'}</strong>
+                                    <span>${assets.length ? 'Try changing your search or filters.' : 'Click "+ Add Asset" to register your first KLM branch asset.'}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = rows
+                    .map(
+                        (a) => `
+                    <tr>
+                        <td><span class="tag-code">${esc(a.assetTag)}</span></td>
+                        <td>
+                            <div><strong>${esc(a.assetName)}</strong></div>
+                            ${a.notes ? `<div class="sub-text">${esc(a.notes)}</div>` : ''}
+                        </td>
+                        <td>${esc(a.category)}</td>
+                        <td>
+                            <div>${esc(a.brandModel || '-')}</div>
+                            <div class="sub-text">${esc(a.serialNo ? 'S/N: ' + a.serialNo : '-')}</div>
+                        </td>
+                        <td>
+                            <div>${esc(a.assignedTo || 'General')}</div>
+                            <div class="sub-text">${esc(a.invoiceNo ? 'Inv: ' + a.invoiceNo : '-')}</div>
+                        </td>
+                        <td>
+                            <div>${esc(formatDisplayDate(a.purchaseDate) || '-')}</div>
+                            <div class="sub-text">${esc(a.warrantyExpiry ? 'War: ' + formatDisplayDate(a.warrantyExpiry) : '-')}</div>
+                        </td>
+                        <td style="white-space:nowrap;">${formatCurrency(a.purchaseValue)}</td>
+                        <td>${esc(a.condition || 'Good')}</td>
+                        <td><span class="badge ${getStatusBadgeClass(a.status)}">${esc(a.status)}</span></td>
+                        <td class="col-actions" style="white-space:nowrap;">
+                            <button type="button" class="btn btn-sm" onclick="editAsset('${esc(a.id)}')">Edit</button>
+                            <button type="button" class="btn btn-sm btn-danger" onclick="deleteAsset('${esc(a.id)}')">Delete</button>
+                        </td>
+                    </tr>`,
+                    )
+                    .join('');
+            }
+
+            function openAssetModal(item = null) {
+                const form = document.getElementById('assetForm');
+                form.reset();
+                document.getElementById('editId').value = item ? item.id : '';
+                document.getElementById('modalTitle').textContent = item ? 'Edit Asset' : 'Add New Asset';
+                document.getElementById('assetTag').value = item ? item.assetTag : suggestNextTag();
+
+                if (item) {
+                    if (item.category && !categoryOptions.includes(item.category)) {
+                        categoryOptions.push(item.category);
+                        categoryOptions.sort((a, b) => a.localeCompare(b));
+                    }
+                    populateCategoryDropdowns(item.category || '');
+                    populateStaffDropdown(item.assignedTo || 'General');
+                    document.getElementById('assetName').value = item.assetName || '';
+                    document.getElementById('status').value = item.status || 'Active';
+                    document.getElementById('brandModel').value = item.brandModel || '';
+                    document.getElementById('serialNo').value = item.serialNo || '';
+                    document.getElementById('invoiceNo').value = item.invoiceNo || '';
+                    document.getElementById('purchaseDate').value = item.purchaseDate || '';
+                    document.getElementById('warrantyExpiry').value = item.warrantyExpiry || '';
+                    document.getElementById('purchaseValue').value = item.purchaseValue ?? '';
+                    document.getElementById('condition').value = item.condition || 'Good';
+                    document.getElementById('notes').value = item.notes || '';
+                } else {
+                    populateCategoryDropdowns();
+                    populateStaffDropdown('General');
+                }
+
+                document.getElementById('assetModal').classList.add('open');
+                setTimeout(() => document.getElementById('assetName').focus(), 50);
+            }
+
+            function closeAssetModal() {
+                document.getElementById('assetModal').classList.remove('open');
+            }
+
+            async function saveAsset(event) {
+                event.preventDefault();
+                const editId = document.getElementById('editId').value;
+                const payload = {
+                    asset_tag: document.getElementById('assetTag').value.trim(),
+                    asset_name: document.getElementById('assetName').value.trim(),
+                    category: document.getElementById('category').value,
+                    status: document.getElementById('status').value,
+                    brand_model: document.getElementById('brandModel').value.trim(),
+                    serial_no: document.getElementById('serialNo').value.trim(),
+                    assigned_to: document.getElementById('assignedTo').value.trim() || 'General',
+                    invoice_no: document.getElementById('invoiceNo').value.trim(),
+                    purchase_date: document.getElementById('purchaseDate').value || null,
+                    warranty_expiry: document.getElementById('warrantyExpiry').value || null,
+                    purchase_value: Number(document.getElementById('purchaseValue').value || 0),
+                    condition: document.getElementById('condition').value,
+                    notes: document.getElementById('notes').value.trim(),
+                };
+
+                try {
+                    const url = editId ? `${API_BASE}/${encodeURIComponent(editId)}` : API_BASE;
+                    const method = editId ? 'PUT' : 'POST';
+                    const res = await apiFetch(url, {
+                        method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.detail || 'Failed to save asset');
+                    }
+                    closeAssetModal();
+                    showToast(editId ? 'Asset updated successfully.' : 'Asset added successfully.', 'success');
+                    await loadAssetsFromServer();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            }
+
+            function editAsset(id) {
+                const item = assets.find((a) => String(a.id) === String(id));
+                if (item) openAssetModal(item);
+            }
+
+            async function deleteAsset(id) {
+                const item = assets.find((a) => String(a.id) === String(id));
+                if (!item) return;
+                const ok = await openConfirmModal(
+                    'Delete Asset',
+                    `Delete asset "${item.assetTag} - ${item.assetName}"?`,
+                );
+                if (!ok) return;
+                try {
+                    const res = await apiFetch(`${API_BASE}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.detail || 'Failed to delete asset');
+                    }
+                    showToast('Asset deleted.', 'success');
+                    await loadAssetsFromServer();
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            }
+
+            async function exportExcel() {
+                const rows = getFilteredAssets();
+                if (!rows.length) {
+                    showToast('No assets to export.', 'error');
+                    return;
+                }
+                const headers = [
+                    'Asset Tag',
+                    'Asset Name',
+                    'Category',
+                    'Brand / Model',
+                    'Serial No',
+                    'Assigned To',
+                    'Invoice No',
+                    'Purchase Date',
+                    'Warranty Expiry',
+                    'Purchase Value (INR)',
+                    'Condition',
+                    'Status',
+                    'Notes',
+                ];
+                const dataRows = rows.map((a) => [
+                    a.assetTag || '',
+                    a.assetName || '',
+                    a.category || '',
+                    a.brandModel || '',
+                    a.serialNo || '',
+                    a.assignedTo || 'General',
+                    a.invoiceNo || '',
+                    formatDisplayDate(a.purchaseDate) || '',
+                    formatDisplayDate(a.warrantyExpiry) || '',
+                    Number(a.purchaseValue || 0),
+                    a.condition || 'Good',
+                    a.status || '',
+                    a.notes || '',
+                ]);
+
+                try {
+                    const res = await fetch('/py/export-excel', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            headers,
+                            rows: dataRows,
+                            sheet_name: 'KLM Assets',
+                        }),
+                    });
+                    if (!res.ok) {
+                        const errData = await res.json().catch(() => ({}));
+                        throw new Error(errData.detail || 'Excel export failed');
+                    }
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `KLM_Asset_Register_${new Date().toISOString().slice(0, 10)}.xlsx`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    showToast('Excel file downloaded.', 'success');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            }
+
+            initKlmHeaderFilters();
+            (async () => {
+                if (!accessCode) {
+                    showAuthModal(false);
+                    return;
+                }
+                await loadOptions();
+                await loadAssetsFromServer();
+            })();
+        </script>
+    </body>
+</html>

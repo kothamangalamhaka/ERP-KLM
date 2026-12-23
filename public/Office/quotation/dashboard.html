@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Quotations Dashboard</title>
+        <script src="script/qt-session.js"></script>
+        <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <script>
+            (function () {
+                try {
+                    const saved = localStorage.getItem('qt_theme');
+                    const theme =
+                        saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                    document.documentElement.setAttribute('data-theme', theme);
+                } catch (e) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            })();
+        </script>
+        <style>
+            :root {
+                --bg: #f1f5f9;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --text: #0f172a;
+                --text-muted: #475569;
+                --border: #e2e8f0;
+                --th-bg: #1e293b;
+                --th-text: #ffffff;
+                --primary: #2563eb;
+                --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+            }
+
+            [data-theme='dark'] {
+                --bg: #0f172a;
+                --surface: #1e293b;
+                --surface-alt: #0f172a;
+                --text: #f8fafc;
+                --text-muted: #cbd5e1;
+                --border: #334155;
+                --th-bg: #020617;
+                --th-text: #f8fafc;
+                --primary: #3b82f6;
+                --shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Segoe UI', Tahoma, sans-serif;
+                background: var(--bg);
+                padding: 22px;
+                margin: 0;
+                color: var(--text);
+                transition:
+                    background 0.2s ease,
+                    color 0.2s ease;
+            }
+
+            .container {
+                width: 100%;
+                max-width: 100%;
+                margin: 0 auto;
+                background: var(--surface);
+                padding: 20px;
+                border-radius: 12px;
+                border: 1px solid var(--border);
+                box-shadow: var(--shadow);
+            }
+
+            .header-bar {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                border-bottom: 2px solid var(--border);
+                padding-bottom: 15px;
+            }
+
+            .header-actions {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .search-input {
+                padding: 8px 12px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface-alt);
+                color: var(--text);
+                font-size: 13px;
+                outline: none;
+                width: 240px;
+            }
+
+            .search-input:focus {
+                border-color: var(--primary);
+            }
+
+            .table-wrap {
+                width: 100%;
+                overflow-x: auto;
+                margin-top: 16px;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+
+            th,
+            td {
+                border: 1px solid var(--border);
+                padding: 9px 10px;
+                text-align: left;
+                vertical-align: middle;
+                white-space: normal;
+                word-break: break-word;
+            }
+
+            th:nth-child(1),
+            td:nth-child(1),
+            th:nth-child(4),
+            td:nth-child(4),
+            th:nth-child(6),
+            td:nth-child(6),
+            th:nth-child(7),
+            td:nth-child(7) {
+                white-space: nowrap;
+            }
+
+            th {
+                background: var(--th-bg);
+                color: var(--th-text);
+            }
+
+            tbody tr:hover {
+                background: var(--surface-alt);
+            }
+
+            .btn {
+                padding: 7px 12px;
+                border-radius: 6px;
+                text-decoration: none;
+                font-weight: 700;
+                font-size: 12px;
+                cursor: pointer;
+                border: none;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+            }
+
+            .btn-primary {
+                background: var(--primary);
+                color: #ffffff;
+            }
+
+            .btn-view {
+                background: #0284c7;
+                color: #ffffff;
+            }
+
+            .btn-edit {
+                background: #f59e0b;
+                color: #000000;
+            }
+
+            .btn-pdf {
+                background: #10b981;
+                color: #ffffff;
+            }
+
+            .btn-theme {
+                background: var(--surface-alt);
+                color: var(--text);
+                border: 1px solid var(--border);
+            }
+
+            .btn-logout {
+                background: #ef4444;
+                color: #ffffff;
+            }
+
+            .qt-no-cell {
+                color: #0284c7;
+                font-family: monospace;
+                cursor: context-menu;
+                user-select: none;
+            }
+
+            #qtCtxMenu {
+                position: fixed;
+                display: none;
+                min-width: 150px;
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                box-shadow: var(--shadow);
+                padding: 5px;
+                z-index: 99990;
+            }
+
+            #qtCtxMenu button {
+                width: 100%;
+                border: none;
+                background: transparent;
+                color: var(--text);
+                padding: 8px 10px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                text-align: left;
+            }
+
+            #qtCtxMenu button:hover {
+                background: var(--surface-alt);
+            }
+
+            #qtCtxMenu button.ctx-del {
+                color: #ef4444;
+            }
+
+            #qtCtxMenu button.ctx-del:hover {
+                background: rgba(239, 68, 68, 0.12);
+            }
+
+            #qtCtxMenu hr {
+                border: none;
+                border-top: 1px solid var(--border);
+                margin: 4px 0;
+            }
+
+            #delModal {
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.6);
+                backdrop-filter: blur(2px);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                z-index: 99995;
+            }
+
+            #delModal.open {
+                display: flex;
+            }
+
+            .del-card {
+                position: relative;
+                width: 100%;
+                max-width: 390px;
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 18px 20px;
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+            }
+
+            .del-close {
+                position: absolute;
+                top: 12px;
+                right: 12px;
+                width: 28px;
+                height: 28px;
+                border: none;
+                border-radius: 6px;
+                background: transparent;
+                color: var(--text);
+                opacity: 0.65;
+                font-size: 18px;
+                cursor: pointer;
+            }
+
+            .del-close:hover {
+                opacity: 1;
+                background: var(--surface-alt);
+            }
+
+            .del-card h3 {
+                margin: 0 28px 8px 0;
+                font-size: 16px;
+                color: #ef4444;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .del-card p {
+                margin: 0 0 12px;
+                font-size: 13px;
+                color: var(--text-muted);
+                line-height: 1.45;
+            }
+
+            .del-input {
+                width: 100%;
+                padding: 9px 11px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface-alt);
+                color: var(--text);
+                font-size: 13px;
+                outline: none;
+            }
+
+            .del-input:focus {
+                border-color: #ef4444;
+            }
+
+            .del-err {
+                margin-top: 6px;
+                font-size: 12px;
+                color: #ef4444;
+                font-weight: 600;
+                min-height: 16px;
+            }
+
+            .del-acts {
+                display: flex;
+                gap: 10px;
+                margin-top: 12px;
+            }
+
+            .del-acts .btn {
+                flex: 1;
+                justify-content: center;
+                height: 36px;
+                font-size: 13px;
+            }
+
+            .btn-del-confirm {
+                background: #ef4444;
+                color: #ffffff;
+            }
+
+            #dashToast {
+                position: fixed;
+                bottom: 26px;
+                right: 26px;
+                background: #0f172a;
+                color: #ffffff;
+                padding: 13px 20px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 700;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+                border-left: 4px solid #10b981;
+                display: none;
+                align-items: center;
+                gap: 10px;
+                z-index: 999999;
+            }
+
+            .toast-spinner {
+                width: 15px;
+                height: 15px;
+                border: 2px solid #ffffff;
+                border-top-color: transparent;
+                border-radius: 50%;
+                animation: spin 0.8s linear infinite;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div id="dashToast">
+            <div id="dashToastSpinner" class="toast-spinner"></div>
+            <span id="dashToastMsg">Processing...</span>
+        </div>
+
+        <div id="qtCtxMenu">
+            <button onclick="ctxAction('view')"><i class="fas fa-eye" style="color: #0284c7"></i> View</button>
+            <button onclick="ctxAction('edit')"><i class="fas fa-edit" style="color: #f59e0b"></i> Edit</button>
+            <button onclick="ctxAction('pdf')"><i class="fas fa-file-pdf" style="color: #10b981"></i> PDF</button>
+            <hr />
+            <button class="ctx-del" onclick="ctxAction('delete')"><i class="fas fa-trash"></i> Delete</button>
+        </div>
+
+        <div id="delModal" onclick="if (event.target === this) closeDeleteModal();">
+            <div class="del-card">
+                <button class="del-close" onclick="closeDeleteModal()" aria-label="Close">&times;</button>
+                <h3><i class="fas fa-exclamation-triangle"></i> Delete Quotation</h3>
+                <p>
+                    Are you sure you want to permanently delete <b id="delQtNo" style="color: var(--text)"></b>? This
+                    action cannot be undone. Enter the delete key to continue.
+                </p>
+                <input
+                    type="password"
+                    id="delKeyInput"
+                    class="del-input"
+                    placeholder="Enter DELETE_KEY"
+                    onkeydown="if (event.key === 'Enter') confirmDeleteQT();"
+                />
+                <div id="delErr" class="del-err"></div>
+                <div class="del-acts">
+                    <button class="btn btn-theme" onclick="closeDeleteModal()">Cancel</button>
+                    <button class="btn btn-del-confirm" id="delConfirmBtn" onclick="confirmDeleteQT()">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="header-bar">
+                <h2 style="margin: 0; font-size: 20px">
+                    <i class="fas fa-file-invoice-dollar"></i> Quotations Dashboard
+                </h2>
+
+                <div class="header-actions">
+                    <input
+                        type="text"
+                        id="qtSearchInput"
+                        class="search-input"
+                        placeholder="Search Quotation..."
+                        oninput="filterQtList(this.value)"
+                    />
+                    <a href="index.html" class="btn btn-primary">+ Create New Quotation</a>
+                    <button class="btn btn-theme" id="themeBtn" onclick="toggleDashTheme()" title="Toggle Theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button class="btn btn-logout" onclick="window.qtSession.logoutQT()">Logout</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Quotation No</th>
+                            <th>Company</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Location</th>
+                            <th>Total (SAR)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="qtListBody">
+                        <tr>
+                            <td colspan="7" style="text-align: center">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <script>
+            let allQuotations = [];
+
+            function toggleDashTheme() {
+                const current = document.documentElement.getAttribute('data-theme') || 'dark';
+                const next = current === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                try {
+                    localStorage.setItem('qt_theme', next);
+                } catch (e) {}
+                updateDashThemeIcon();
+            }
+
+            function updateDashThemeIcon() {
+                const btn = document.getElementById('themeBtn');
+                if (!btn) return;
+                const current = document.documentElement.getAttribute('data-theme') || 'dark';
+                btn.innerHTML = current === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            async function loadDashboard() {
+                if (!window.qtSession || !window.qtSession.requirePage()) return;
+                updateDashThemeIcon();
+
+                try {
+                    const res = await fetch('/quotation/api/dashboard-qts');
+                    const data = await res.json();
+                    if (data.success && data.quotations) {
+                        allQuotations = data.quotations;
+                        renderQtTable(allQuotations);
+                    } else {
+                        document.getElementById('qtListBody').innerHTML =
+                            '<tr><td colspan="7" style="text-align:center;">No Quotation records found</td></tr>';
+                    }
+                } catch (e) {
+                    document.getElementById('qtListBody').innerHTML =
+                        '<tr><td colspan="7" style="text-align:center; color:#ef4444;">Error loading dashboard data</td></tr>';
+                }
+            }
+
+            function renderQtTable(list) {
+                const tbody = document.getElementById('qtListBody');
+                tbody.innerHTML = '';
+                if (list.length === 0) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="7" style="text-align:center;">No matching Quotations found</td></tr>';
+                    return;
+                }
+
+                list.forEach((qt) => {
+                    tbody.innerHTML += `
+            <tr>
+              <td oncontextmenu="openCtxMenu(event, ${qt.id})"><b class="qt-no-cell">${escapeHtml(qt.qt_no)}</b></td>
+              <td style="font-weight: 600;">${escapeHtml(qt.company_name || '-')}</td>
+              <td>${escapeHtml(qt.customer_name || '-')}</td>
+              <td style="font-family: monospace;">${escapeHtml(qt.qt_date || '-')}</td>
+              <td>${escapeHtml(qt.project_location || '-')}</td>
+              <td style="font-weight: 700; font-family: monospace;">${parseFloat(qt.grand_total || 0).toFixed(2)}</td>
+              <td>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-view" onclick="openQT(${qt.id}, false)"><i class="fas fa-eye"></i> View</button>
+                  <button class="btn btn-edit" onclick="openQT(${qt.id}, true)"><i class="fas fa-edit"></i> Edit</button>
+                  <button class="btn btn-pdf" onclick="downloadDirectQT(${qt.id})"><i class="fas fa-download"></i> PDF</button>
+                </div>
+              </td>
+            </tr>
+          `;
+                });
+            }
+
+            function filterQtList(query) {
+                const term = (query || '').toLowerCase().trim();
+                if (!term) {
+                    renderQtTable(allQuotations);
+                    return;
+                }
+                const filtered = allQuotations.filter((qt) => {
+                    return (
+                        (qt.qt_no || '').toLowerCase().includes(term) ||
+                        (qt.company_name || '').toLowerCase().includes(term) ||
+                        (qt.customer_name || '').toLowerCase().includes(term) ||
+                        (qt.qt_date || '').toLowerCase().includes(term) ||
+                        (qt.project_location || '').toLowerCase().includes(term)
+                    );
+                });
+                renderQtTable(filtered);
+            }
+
+            async function openQT(id, autoEdit = false) {
+                const res = await fetch(`/quotation/api/qt/${id}`);
+                const data = await res.json();
+                if (data.success && data.qt) {
+                    sessionStorage.setItem('activeQTData', JSON.stringify(data.qt));
+                    if (autoEdit) {
+                        sessionStorage.setItem('autoEditQtTrigger', 'true');
+                    }
+                    window.location.href = 'index.html';
+                }
+            }
+
+            function showDashToast(msg, isLoading = true) {
+                const toast = document.getElementById('dashToast');
+                const msgEl = document.getElementById('dashToastMsg');
+                const spinner = document.getElementById('dashToastSpinner');
+                if (!toast) return;
+
+                msgEl.innerText = msg;
+                spinner.style.display = isLoading ? 'block' : 'none';
+                toast.style.borderLeftColor = isLoading ? '#0284c7' : '#10b981';
+                toast.style.display = 'flex';
+
+                if (!isLoading) {
+                    setTimeout(() => {
+                        toast.style.display = 'none';
+                    }, 3500);
+                }
+            }
+
+            async function downloadDirectQT(id) {
+                showDashToast('Fetching Quotation details...', true);
+                try {
+                    const res = await fetch(`/quotation/api/qt/${id}`);
+                    const data = await res.json();
+
+                    if (!data.success || !data.qt) {
+                        showDashToast('Failed to fetch Quotation data', false);
+                        return;
+                    }
+
+                    showDashToast('Generating PDF...', true);
+                    let oldFrame = document.getElementById('hiddenQtDownloadFrame');
+                    if (oldFrame) oldFrame.remove();
+
+                    const iframe = document.createElement('iframe');
+                    iframe.id = 'hiddenQtDownloadFrame';
+                    iframe.style.position = 'fixed';
+                    iframe.style.left = '-10000px';
+                    iframe.style.top = '0';
+                    iframe.style.width = '1000px';
+                    iframe.style.height = '1200px';
+                    iframe.style.border = 'none';
+
+                    sessionStorage.setItem('activeQTData', JSON.stringify(data.qt));
+                    document.body.appendChild(iframe);
+                    iframe.src = 'index.html';
+
+                    iframe.onload = async () => {
+                        try {
+                            const frameWin = iframe.contentWindow;
+                            await new Promise((r) => setTimeout(r, 700));
+                            if (frameWin && typeof frameWin.downloadPDF === 'function') {
+                                await frameWin.downloadPDF();
+                                showDashToast('PDF Generated & Downloaded Successfully!', false);
+                            } else {
+                                showDashToast('PDF engine not ready', false);
+                            }
+                        } catch (err) {
+                            showDashToast('Error exporting PDF', false);
+                        } finally {
+                            setTimeout(() => iframe.remove(), 1500);
+                        }
+                    };
+                } catch (err) {
+                    showDashToast('Error connecting to server', false);
+                }
+            }
+
+            let ctxQt = null;
+            let delQt = null;
+
+            function openCtxMenu(e, id) {
+                e.preventDefault();
+                ctxQt = allQuotations.find((q) => String(q.id) === String(id)) || null;
+                if (!ctxQt) return;
+                const menu = document.getElementById('qtCtxMenu');
+                menu.style.display = 'block';
+                const x = Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8);
+                const y = Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8);
+                menu.style.left = `${Math.max(8, x)}px`;
+                menu.style.top = `${Math.max(8, y)}px`;
+            }
+
+            function closeCtxMenu() {
+                const menu = document.getElementById('qtCtxMenu');
+                if (menu) menu.style.display = 'none';
+            }
+
+            function ctxAction(action) {
+                const target = ctxQt;
+                closeCtxMenu();
+                if (!target) return;
+                if (action === 'view') openQT(target.id, false);
+                else if (action === 'edit') openQT(target.id, true);
+                else if (action === 'pdf') downloadDirectQT(target.id);
+                else if (action === 'delete') openDeleteModal(target);
+            }
+
+            function openDeleteModal(qt) {
+                delQt = qt;
+                document.getElementById('delQtNo').innerText = qt.qt_no || '';
+                document.getElementById('delKeyInput').value = '';
+                document.getElementById('delErr').innerText = '';
+                document.getElementById('delModal').classList.add('open');
+                setTimeout(() => document.getElementById('delKeyInput').focus(), 50);
+            }
+
+            function closeDeleteModal() {
+                document.getElementById('delModal').classList.remove('open');
+                delQt = null;
+            }
+
+            async function confirmDeleteQT() {
+                if (!delQt) return;
+                const key = document.getElementById('delKeyInput').value.trim();
+                const errEl = document.getElementById('delErr');
+                const btn = document.getElementById('delConfirmBtn');
+                if (!key) {
+                    errEl.innerText = 'Please enter DELETE_KEY';
+                    return;
+                }
+                errEl.innerText = '';
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/quotation/api/qt/${delQt.id}`, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ delete_key: key }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        errEl.innerText = data.message || 'Delete failed';
+                        return;
+                    }
+                    const deletedNo = delQt.qt_no;
+                    allQuotations = allQuotations.filter((q) => String(q.id) !== String(delQt.id));
+                    filterQtList(document.getElementById('qtSearchInput').value);
+                    closeDeleteModal();
+                    showDashToast(`${deletedNo} deleted successfully`, false);
+                } catch (err) {
+                    errEl.innerText = 'Network error while deleting';
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#qtCtxMenu')) closeCtxMenu();
+            });
+            document.addEventListener('scroll', closeCtxMenu, true);
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeCtxMenu();
+                    closeDeleteModal();
+                }
+            });
+
+            document.addEventListener('DOMContentLoaded', loadDashboard);
+        </script>
+    </body>
+</html>

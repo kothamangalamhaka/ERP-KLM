@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Debit Notes Management</title>
+        <script src="../node_xlsx_scripts/xlsx.bundle.js"></script>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="style/debit_notes.css" />
+    </head>
+    <body>
+        <!-- Top Glassmorphism Security Modal -->
+        <div id="securityModal" class="modal-overlay glass-login-overlay" style="display: flex">
+            <div class="glass-login-box">
+                <button
+                    type="button"
+                    id="cornerBioBtn"
+                    class="corner-bio-btn"
+                    onclick="handleCornerBioClick()"
+                    title="Setup Face / Finger Unlock"
+                >
+                    ➕
+                </button>
+                <div class="glass-login-badge">Debit Notes Portal</div>
+                <h3>Security Verification</h3>
+                <p>Enter Access Code to continue</p>
+                <input
+                    type="password"
+                    id="securityCodeInput"
+                    class="glass-login-input"
+                    placeholder="Enter Access Code"
+                    autocomplete="off"
+                    autofocus
+                    onkeydown="if (event.key === 'Enter') verifyAccessCode();"
+                />
+                <button class="btn glass-login-btn" onclick="verifyAccessCode()">Unlock Debit Notes</button>
+            </div>
+        </div>
+
+        <!-- Camera Face Scan Modal for Debit Notes -->
+        <div
+            id="dnFaceModal"
+            class="modal-overlay"
+            style="display: none; z-index: 10005; background: rgba(9, 17, 34, 0.88); backdrop-filter: blur(8px)"
+        >
+            <div
+                style="
+                    background: #111e38;
+                    border: 1px solid rgba(56, 189, 248, 0.35);
+                    padding: 22px;
+                    border-radius: 16px;
+                    text-align: center;
+                    color: #fff;
+                    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+                "
+            >
+                <h3 id="dnFaceTitle" style="margin: 0 0 6px; font-size: 16px">Face Scan</h3>
+                <p id="dnFaceStatus" style="margin: 0 0 12px; font-size: 12.5px; color: #38bdf8; font-weight: 600">
+                    Opening Camera...
+                </p>
+                <video
+                    id="dnFaceVideo"
+                    width="320"
+                    height="240"
+                    autoplay
+                    playsinline
+                    style="
+                        border-radius: 10px;
+                        transform: scaleX(-1);
+                        background: #000;
+                        border: 1px solid rgba(255, 255, 255, 0.15);
+                    "
+                ></video>
+                <canvas id="dnFaceCanvas" width="320" height="240" style="display: none"></canvas>
+                <div style="margin-top: 14px">
+                    <button
+                        type="button"
+                        onclick="closeDnFaceModal()"
+                        style="
+                            background: #ef4444;
+                            color: #fff;
+                            border: none;
+                            padding: 8px 22px;
+                            border-radius: 8px;
+                            font-weight: 600;
+                            cursor: pointer;
+                        "
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Prompt Modal (Add New Dropdown Values) -->
+        <div id="customPromptModal" class="modal-overlay" style="display: none; z-index: 3500">
+            <div class="modal-box" style="max-width: 380px">
+                <h3 id="customPromptTitle" style="margin-bottom: 8px; font-size: 15px">Add New</h3>
+                <p id="customPromptDesc" style="font-size: 12px; color: #64748b; margin-bottom: 12px">
+                    Enter value below:
+                </p>
+                <input
+                    type="text"
+                    id="customPromptInput"
+                    class="modal-input"
+                    style="font-size: 13px; margin-bottom: 15px"
+                    placeholder="Type here..."
+                    onkeydown="
+                        if (event.key === 'Enter')
+                            resolveCustomPrompt(document.getElementById('customPromptInput').value);
+                    "
+                />
+                <div style="display: flex; justify-content: flex-end; gap: 8px">
+                    <button class="btn btn-outline" style="padding: 6px 12px" onclick="resolveCustomPrompt(null)">
+                        Cancel
+                    </button>
+                    <button
+                        class="btn btn-primary"
+                        style="padding: 6px 14px"
+                        onclick="resolveCustomPrompt(document.getElementById('customPromptInput').value)"
+                    >
+                        Save
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Month-Year Picker Popover -->
+        <div id="monthYearPicker" class="month-picker-popover" style="display: none">
+            <div class="myp-header">
+                <button type="button" class="myp-nav-btn" onclick="shiftPickerYear(-1)">◀</button>
+                <span id="mypYearDisplay" class="myp-year-text">2026</span>
+                <button type="button" class="myp-nav-btn" onclick="shiftPickerYear(1)">▶</button>
+            </div>
+            <div class="myp-grid">
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Jan')">Jan</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Feb')">Feb</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Mar')">Mar</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Apr')">Apr</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('May')">May</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Jun')">Jun</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Jul')">Jul</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Aug')">Aug</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Sep')">Sep</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Oct')">Oct</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Nov')">Nov</button>
+                <button type="button" class="myp-month-btn" onclick="selectPickerMonth('Dec')">Dec</button>
+            </div>
+        </div>
+
+        <!-- ADD NEW DATA FULL MODAL (5 Inputs Per Row Layout) -->
+        <div id="addNewDataModal" class="modal-overlay" style="display: none; z-index: 3400">
+            <div class="modal-box modal-super-wide">
+                <div class="modal-header-bar">
+                    <h3>➕ Add New Debit Note</h3>
+                    <button class="modal-close-icon" onclick="closeAddNewDataModal()">✕</button>
+                </div>
+                <p class="modal-sub-text">Enter debit note details below. Fields are aligned 5 inputs per row.</p>
+
+                <form id="newRecordForm" onsubmit="submitNewRecordModal(event)">
+                    <!-- Row 1: 5 Inputs -->
+                    <div class="form-row-5">
+                        <div class="form-field">
+                            <label>Received Date</label>
+                            <input type="date" id="m_received_date" class="modal-input" />
+                        </div>
+                        <div class="form-field">
+                            <label>Submitted Date</label>
+                            <input type="date" id="m_submitted_date" class="modal-input" />
+                        </div>
+                        <div class="form-field">
+                            <label>Month (MMM YY)</label>
+                            <div
+                                class="month-picker-trigger"
+                                style="position: relative"
+                                onclick="openModalMonthYearPicker(event)"
+                            >
+                                <input
+                                    type="text"
+                                    id="m_month_year"
+                                    class="modal-input"
+                                    placeholder="Select Month"
+                                    readonly
+                                    style="cursor: pointer; font-weight: 600; color: #0284c7; background: #fff"
+                                    onchange="modalResolveDriverOwner()"
+                                />
+                                <span
+                                    style="
+                                        position: absolute;
+                                        right: 10px;
+                                        top: 50%;
+                                        transform: translateY(-50%);
+                                        font-size: 13px;
+                                        color: #64748b;
+                                        cursor: pointer;
+                                        pointer-events: none;
+                                    "
+                                    >📅</span
+                                >
+                            </div>
+                        </div>
+                        <div class="form-field">
+                            <label>Approved By</label>
+                            <input
+                                type="text"
+                                id="m_approved_by"
+                                class="modal-input readonly-bg"
+                                readonly
+                                tabindex="-1"
+                                placeholder="Admin Approval Only"
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>Particulars</label>
+                            <input type="text" id="m_particulars" class="modal-input" placeholder="Particulars..." />
+                        </div>
+                    </div>
+
+                    <!-- Row 2: 5 Inputs -->
+                    <div class="form-row-5">
+                        <div class="form-field">
+                            <label>Plate No</label>
+                            <input
+                                type="text"
+                                id="m_plate_no"
+                                list="plateList"
+                                class="modal-input uppercase-text"
+                                placeholder="Plate No"
+                                onchange="modalResolveDriverOwner()"
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>Driver Name</label>
+                            <input type="text" id="m_driver_name" class="modal-input" placeholder="Driver Name" />
+                        </div>
+                        <div class="form-field">
+                            <label>Site</label>
+                            <select id="m_site" class="modal-input"></select>
+                        </div>
+                        <div class="form-field">
+                            <label>Company</label>
+                            <select id="m_company" class="modal-input"></select>
+                        </div>
+                        <div class="form-field">
+                            <label>Customer</label>
+                            <select id="m_customer" class="modal-input"></select>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: 5 Inputs -->
+                    <div class="form-row-5">
+                        <div class="form-field">
+                            <label>Amount (SAR)</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                id="m_amount"
+                                class="modal-input"
+                                placeholder="0.00"
+                                oninput="modalCalculateTotal()"
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>VAT Status</label>
+                            <select
+                                id="m_vat_status"
+                                class="modal-input"
+                                disabled
+                                onchange="modalHandleVatStatusChange()"
+                            >
+                                <option value="">-- Choose --</option>
+                                <option value="Included">Included (0%)</option>
+                                <option value="Excluded">Excluded (15%)</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label>Total Amount (SAR)</label>
+                            <input
+                                type="text"
+                                id="m_total_amount"
+                                class="modal-input readonly-bg"
+                                readonly
+                                placeholder="0.00"
+                                style="font-weight: 700; color: #0284c7"
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>QC Entry</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                id="m_qc_entry"
+                                class="modal-input"
+                                placeholder="0.00"
+                                style="color: #15803d; font-weight: 700"
+                                oninput="modalCalculateGainLoss()"
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>Owner Name</label>
+                            <input type="text" id="m_owner_name" class="modal-input" placeholder="Owner Name" />
+                        </div>
+                    </div>
+
+                    <!-- Row 4: 5 Inputs -->
+                    <div class="form-row-5">
+                        <div class="form-field">
+                            <label>Status</label>
+                            <select id="m_status" class="modal-input"></select>
+                        </div>
+                        <div class="form-field">
+                            <label>Ref No</label>
+                            <input
+                                type="text"
+                                id="m_ref_no"
+                                class="modal-input"
+                                placeholder="Ref No..."
+                                oninput="checkModalRefNoDuplicate(this.value)"
+                            />
+                            <small
+                                id="mRefNoDupHint"
+                                style="display: none; color: #d97706; font-weight: 600; margin-top: 3px"
+                            ></small>
+                        </div>
+                        <div class="form-field">
+                            <label>Work Order</label>
+                            <input
+                                type="text"
+                                id="m_work_order"
+                                class="modal-input"
+                                placeholder="Work Order details..."
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>Remark</label>
+                            <input type="text" id="m_remark" class="modal-input" placeholder="Remark / Notes..." />
+                        </div>
+                        <div class="form-field">
+                            <label>Attach File</label>
+                            <input
+                                type="file"
+                                id="m_file"
+                                class="modal-input"
+                                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                                style="padding: 4px"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Row 5: Credit Note / Gain-Loss -->
+                    <div class="form-row-5">
+                        <div class="form-field">
+                            <label>Invoice No</label>
+                            <input type="text" id="m_inv_no" class="modal-input" placeholder="Invoice No..." />
+                        </div>
+                        <div class="form-field">
+                            <label>Credit Note No</label>
+                            <input
+                                type="text"
+                                id="m_credit_note_no"
+                                class="modal-input"
+                                placeholder="Credit Note No..."
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>Amount Applied</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                id="m_amount_applied"
+                                class="modal-input"
+                                placeholder="0.00"
+                                oninput="modalCalculateGainLoss()"
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>Gain / Loss (Auto)</label>
+                            <input
+                                type="text"
+                                id="m_gain_loss"
+                                class="modal-input readonly-bg"
+                                readonly
+                                placeholder="-"
+                                style="font-weight: 700; text-align: right"
+                            />
+                        </div>
+                        <div class="form-field"></div>
+                    </div>
+
+                    <!-- Upload Progress Bar -->
+                    <div id="modalUploadProgressContainer" class="progress-wrapper" style="display: none">
+                        <div class="progress-bar-bg">
+                            <div id="modalUploadProgressBar" class="progress-bar-fill"></div>
+                        </div>
+                        <span id="modalUploadProgressText" class="progress-text">Uploading: 0%</span>
+                    </div>
+
+                    <div class="modal-actions-bar">
+                        <button type="button" class="btn btn-outline" onclick="closeAddNewDataModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="mSubmitBtn">Save Debit Note</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Bulk Ref No Attachment Modal -->
+        <div
+            id="refNoUploadModal"
+            class="modal-overlay"
+            style="display: none; z-index: 3600; align-items: flex-start; padding-top: 32px"
+        >
+            <div class="modal-box" style="max-width: 780px; max-height: 90vh; display: flex; flex-direction: column">
+                <div class="modal-header-bar">
+                    <h3>📎 Bulk Attach File by Reference No</h3>
+                    <button class="modal-close-icon" onclick="closeRefNoUploadModal()">✕</button>
+                </div>
+                <p class="modal-sub-text" style="margin-bottom: 12px">
+                    Search or select a Reference No to list all matching rows. Uncheck any row you wish to exclude, then
+                    upload a single shared PDF/Image.
+                </p>
+
+                <div id="refModalUploadSection">
+                    <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; margin-bottom: 12px">
+                        <div class="form-field">
+                            <label>🔍 Search Reference No</label>
+                            <input
+                                type="text"
+                                id="refModalSearchInput"
+                                class="modal-input"
+                                placeholder="Type Ref No to filter..."
+                                oninput="filterRefNoDropdown(this.value)"
+                                autocomplete="off"
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>Select Reference No</label>
+                            <select
+                                id="refModalSelect"
+                                class="modal-input"
+                                style="font-weight: 700; color: #0284c7"
+                                onchange="renderRefNoMatchingRows(this.value)"
+                            ></select>
+                        </div>
+                    </div>
+
+                    <div
+                        id="refModalRowsContainer"
+                        style="
+                            flex: 1;
+                            overflow-y: auto;
+                            border: 1px solid #cbd5e1;
+                            border-radius: 6px;
+                            margin-bottom: 12px;
+                            max-height: 300px;
+                        "
+                    >
+                        <div style="padding: 20px; text-align: center; color: #64748b; font-size: 12px">
+                            Choose a Reference No above to view matching entries.
+                        </div>
+                    </div>
+
+                    <div class="form-field" style="margin-bottom: 8px">
+                        <label>Select File (PDF / Image — Shared across checked rows)</label>
+                        <input
+                            type="file"
+                            id="refModalFileInput"
+                            class="modal-input"
+                            accept=".pdf,.png,.jpg,.jpeg"
+                            style="padding: 5px"
+                        />
+                    </div>
+
+                    <div id="refModalProgressContainer" class="progress-wrapper" style="display: none">
+                        <div class="progress-bar-bg">
+                            <div id="refModalProgressBar" class="progress-bar-fill"></div>
+                        </div>
+                        <span id="refModalProgressText" class="progress-text">Uploading: 0%</span>
+                    </div>
+                </div>
+
+                <div
+                    id="refModalListContainer"
+                    style="
+                        display: none;
+                        flex: 1;
+                        overflow-y: auto;
+                        border: 1px solid #cbd5e1;
+                        border-radius: 6px;
+                        margin-bottom: 12px;
+                        max-height: 360px;
+                    "
+                ></div>
+
+                <div class="modal-actions-bar">
+                    <button
+                        type="button"
+                        id="refModalListBtn"
+                        class="btn"
+                        style="
+                            margin-right: auto;
+                            background: linear-gradient(135deg, #facc15 0%, #dc2626 100%);
+                            color: #ffffff;
+                            border: none;
+                            font-weight: 700;
+                            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+                        "
+                        onclick="toggleRefNoUploadedList()"
+                    >
+                        📋 Active List
+                    </button>
+                    <button type="button" class="btn btn-outline" onclick="closeRefNoUploadModal()">Cancel</button>
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        id="refModalUploadBtn"
+                        onclick="submitRefNoBulkUpload()"
+                    >
+                        ⬆️ Upload &amp; Link Selected Rows
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PDF Viewer Popup Modal -->
+        <div
+            id="pdfViewerModal"
+            class="modal-overlay"
+            style="display: none; z-index: 4000; align-items: center; justify-content: center"
+        >
+            <div
+                class="modal-box"
+                style="
+                    width: 90vw;
+                    max-width: 1050px;
+                    height: 90vh;
+                    display: flex;
+                    flex-direction: column;
+                    padding: 0;
+                    overflow: hidden;
+                    border-radius: 8px;
+                "
+            >
+                <div
+                    style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        padding: 10px 16px;
+                        background: #0f172a;
+                        color: #fff;
+                    "
+                >
+                    <span
+                        id="pdfViewerTitle"
+                        style="
+                            font-weight: 600;
+                            font-size: 13px;
+                            max-width: 50%;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                            white-space: nowrap;
+                        "
+                        >Attachment Preview</span
+                    >
+                    <div style="display: flex; align-items: center; gap: 8px">
+                        <button
+                            type="button"
+                            class="btn btn-outline"
+                            style="padding: 4px 10px; font-size: 12px; color: #fff; border-color: #475569"
+                            onclick="viewerCopyAsImage()"
+                            title="Copy as Image"
+                        >
+                            📋 Copy Image
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-outline"
+                            style="padding: 4px 10px; font-size: 12px; color: #fff; border-color: #475569"
+                            onclick="viewerDownloadFile()"
+                            title="Download File"
+                        >
+                            📥 Download
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-outline"
+                            style="padding: 4px 10px; font-size: 12px; color: #fff; border-color: #475569"
+                            onclick="viewerOpenNewTab()"
+                            title="Open in New Tab"
+                        >
+                            ↗️ Open in New Tab
+                        </button>
+                        <button
+                            type="button"
+                            style="
+                                background: transparent;
+                                border: none;
+                                color: #94a3b8;
+                                font-size: 18px;
+                                cursor: pointer;
+                                margin-left: 6px;
+                            "
+                            onclick="closePdfViewerModal()"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                </div>
+                <div style="flex: 1; position: relative; background: #e2e8f0; width: 100%; height: 100%">
+                    <iframe id="pdfViewerFrame" style="width: 100%; height: 100%; border: none"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden Row File Input -->
+        <input
+            type="file"
+            id="rowFileInput"
+            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            style="display: none"
+            onchange="handleRowFileSelected(event)"
+        />
+
+        <!-- Context Menu for SN -->
+        <div id="snContextMenu" class="context-menu">
+            <button id="cmEditRowBtn" onclick="contextEditRow()">✏️ Edit Row</button>
+            <button id="cmQcEntryBtn" onclick="contextOpenQuickModal('qc')">🧾 QC Entry</button>
+            <button id="cmInvoiceDataBtn" onclick="contextOpenQuickModal('invoice')">📄 Invoice Data</button>
+            <button id="cmCloneRowBtn" onclick="contextCloneRow()">📋 Clone Row</button>
+            <button id="cmDeleteRowBtn" class="text-danger" onclick="contextDeleteRow()">🗑️ Delete Row</button>
+        </div>
+
+        <!-- Quick Edit Modal (QC Entry / Invoice Data) -->
+        <div id="quickRowEditModal" class="modal-overlay" style="display: none; z-index: 3450">
+            <div class="modal-box" style="max-width: 520px; width: 92%">
+                <div class="modal-header-bar">
+                    <div>
+                        <h3 id="qemTitle" style="margin: 0; font-size: 16px">🧾 QC Entry</h3>
+                        <p id="qemSub" class="modal-sub-text" style="margin: 3px 0 0; font-size: 12px"></p>
+                    </div>
+                    <button type="button" class="modal-close-icon" onclick="closeQuickRowEditModal()">✕</button>
+                </div>
+
+                <form id="quickRowEditForm" onsubmit="submitQuickRowEditModal(event)">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px">
+                        <div class="form-field">
+                            <label>Total Amount (SAR)</label>
+                            <input
+                                type="text"
+                                id="qem_total_amount"
+                                class="modal-input readonly-bg"
+                                readonly
+                                style="font-weight: 700; color: #0284c7"
+                            />
+                        </div>
+                        <div class="form-field">
+                            <label>QC Entry</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                id="qem_qc_entry"
+                                class="modal-input"
+                                placeholder="0.00"
+                                style="color: #15803d; font-weight: 700"
+                            />
+                        </div>
+                        <div class="form-field" id="qem_status_wrap">
+                            <label>Status</label>
+                            <select id="qem_status" class="modal-input"></select>
+                        </div>
+                    </div>
+
+                    <!-- Shown only for Invoice Data mode -->
+                    <div id="qem_invoice_wrap" style="display: none; margin-bottom: 12px">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px">
+                            <div class="form-field">
+                                <label>Invoice No</label>
+                                <input type="text" id="qem_inv_no" class="modal-input" placeholder="Invoice No..." />
+                            </div>
+                            <div class="form-field">
+                                <label>Credit Note No</label>
+                                <input
+                                    type="text"
+                                    id="qem_credit_note_no"
+                                    class="modal-input"
+                                    placeholder="Credit Note No..."
+                                />
+                            </div>
+                            <div class="form-field">
+                                <label>Amount Applied</label>
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    id="qem_amount_applied"
+                                    class="modal-input"
+                                    placeholder="0.00"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-actions-bar">
+                        <button type="button" class="btn btn-outline" onclick="closeQuickRowEditModal()">Cancel</button>
+                        <button type="submit" id="qemSubmitBtn" class="btn btn-primary">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Context Menu for Attachment (View Doc) -->
+        <div id="attContextMenu" class="context-menu">
+            <button type="button" onclick="attCtxDownload()">⬇️ Download</button>
+            <button type="button" id="attCtxReplaceBtn" onclick="attCtxReplace()">🔄 Replace</button>
+            <button type="button" id="attCtxDeleteBtn" class="text-danger" onclick="attCtxDelete()">🗑️ Delete</button>
+        </div>
+
+        <!-- Custom Delete Attachment Warning Modal -->
+        <div
+            id="attDeleteConfirmModal"
+            class="modal-overlay"
+            style="display: none; z-index: 4200; align-items: center; justify-content: center"
+        >
+            <div class="modal-box" style="max-width: 400px; text-align: left">
+                <div class="modal-header-bar">
+                    <h3 style="color: #dc2626">⚠️ Delete Document</h3>
+                    <button type="button" class="modal-close-icon" onclick="closeAttDeleteConfirm()">✕</button>
+                </div>
+                <p class="modal-sub-text" style="margin: 10px 0 18px; font-size: 13px">
+                    Are you sure you want to permanently delete this attached document? This action cannot be undone.
+                </p>
+                <div class="modal-actions-bar">
+                    <button type="button" class="btn btn-outline" onclick="closeAttDeleteConfirm()">Cancel</button>
+                    <button
+                        type="button"
+                        class="btn"
+                        style="background: #dc2626; color: #ffffff; border: none; font-weight: 600"
+                        onclick="confirmAttDelete()"
+                    >
+                        🗑️ Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Excel Filter Popup -->
+        <div id="filterPopup">
+            <div class="filter-header">
+                <span id="filterPopupTitle" style="font-weight: 600; font-size: 12px; color: #0f172a"
+                    >Column Filter</span
+                >
+            </div>
+            <div class="filter-sort-actions">
+                <button class="btn-sort" onclick="sortCurrentColumn('asc')">🔤 Sort A ➔ Z</button>
+                <button class="btn-sort" onclick="sortCurrentColumn('desc')">🔤 Sort Z ➔ A</button>
+            </div>
+            <input
+                type="text"
+                class="filter-search"
+                id="filterSearchInput"
+                placeholder="Search in column..."
+                onkeyup="searchFilterList()"
+            />
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 4px 6px;
+                    background: #f8fafc;
+                    border-bottom: 1px solid #e2e8f0;
+                    font-size: 11px;
+                "
+            >
+                <label
+                    style="
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        cursor: pointer;
+                        font-weight: 600;
+                        color: #334155;
+                        margin: 0;
+                    "
+                >
+                    <input type="checkbox" id="filterSelectAllCb" onchange="toggleSelectAllFilters(this.checked)" />
+                    (Select All)
+                </label>
+                <div style="display: flex; gap: 4px">
+                    <button
+                        type="button"
+                        style="
+                            border: none;
+                            background: transparent;
+                            color: #0284c7;
+                            cursor: pointer;
+                            font-size: 11px;
+                            padding: 0;
+                        "
+                        onclick="toggleSelectAllFilters(true)"
+                    >
+                        All
+                    </button>
+                    <span style="color: #cbd5e1">|</span>
+                    <button
+                        type="button"
+                        style="
+                            border: none;
+                            background: transparent;
+                            color: #ef4444;
+                            cursor: pointer;
+                            font-size: 11px;
+                            padding: 0;
+                        "
+                        onclick="toggleSelectAllFilters(false)"
+                    >
+                        None
+                    </button>
+                </div>
+            </div>
+            <div class="filter-list" id="filterList"></div>
+            <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 10px">
+                <button
+                    class="btn btn-outline"
+                    style="padding: 5px 10px; font-size: 12px"
+                    onclick="clearCurrentFilter()"
+                >
+                    Clear
+                </button>
+                <button
+                    class="btn btn-primary"
+                    style="padding: 5px 10px; font-size: 12px; flex: 1"
+                    onclick="applyCurrentFilter()"
+                >
+                    Apply Filter
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Bar / Ribbon -->
+        <div class="navbar">
+            <div class="nav-left">
+                <a href="Dashboard/" class="nav-back-icon">
+                    <img src="../icons/dd.png" alt="Back" style="height: 18px" />
+                </a>
+                <span class="nav-title">
+                    <span class="title-desktop">Debit Notes</span>
+                    <span class="title-mobile">Debit Notes</span>
+                </span>
+                <span id="saveStatus" class="save-indicator" title="✓ Ready">✓ Ready</span>
+            </div>
+
+            <div class="mobile-header-actions">
+                <button
+                    type="button"
+                    id="mobileQuickSearchBtn"
+                    class="mobile-menu-btn"
+                    onclick="toggleMobileQuickSearch(event)"
+                    aria-label="Quick Search"
+                    title="Search"
+                >
+                    🔍
+                </button>
+                <button
+                    type="button"
+                    id="mobileMenuToggleBtn"
+                    class="mobile-menu-btn"
+                    onclick="toggleMobileRibbonMenu(event)"
+                    aria-label="Toggle Menu"
+                    title="Menu"
+                >
+                    ☰
+                </button>
+            </div>
+
+            <div id="mobileQuickSearchBar" class="mobile-quick-search-bar">
+                <select id="mobileSearchType" onchange="syncMobileSearchToMain()">
+                    <option value="general">All</option>
+                    <option value="plate_no">Plate</option>
+                    <option value="driver_name">Driver</option>
+                    <option value="owner_name">Owner</option>
+                    <option value="ref_no">Ref No</option>
+                    <option value="work_order">Work Order</option>
+                </select>
+                <input
+                    type="text"
+                    id="mobileSearchInput"
+                    placeholder="Search DN..."
+                    oninput="syncMobileSearchToMain()"
+                />
+                <button type="button" onclick="clearAndCloseMobileSearch()" title="Close Search">✕</button>
+            </div>
+
+            <div class="nav-right" id="navRightDrawer">
+                <!-- Search bar with dropdown selector -->
+                <div class="search-group">
+                    <select id="searchType" onchange="applyGlobalSearch()">
+                        <option value="general">General</option>
+                        <option value="plate_no">Plate No</option>
+                        <option value="driver_name">Driver Name</option>
+                        <option value="owner_name">Owner Name</option>
+                        <option value="ref_no">Reference No</option>
+                        <option value="work_order">Work Order</option>
+                    </select>
+                    <div class="search-input-wrapper">
+                        <span class="search-icon">🔍</span>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Search data..."
+                            onkeyup="applyGlobalSearch()"
+                        />
+                    </div>
+                </div>
+
+                <button class="btn btn-success" onclick="openAddNewDataModal()">➕ Add New Data</button>
+                <button
+                    class="btn btn-outline"
+                    onclick="openRefNoUploadModal()"
+                    style="border-color: #7c3aed; color: #7c3aed; font-weight: 700"
+                    title="Attach a single shared PDF to multiple rows with the same Ref No"
+                >
+                    📎 Ref No Upload
+                </button>
+
+                <button class="btn btn-primary" onclick="exportToExcel()">⬇ Export Excel</button>
+                <button
+                    class="btn btn-outline"
+                    id="darkThemeBtn"
+                    onclick="toggleDebitDarkMode()"
+                    title="Toggle Dark / Light Theme"
+                >
+                    🌙 Dark
+                </button>
+                <a
+                    href="Approval/index.html"
+                    id="dnApprovalNavBtn"
+                    class="btn btn-outline"
+                    style="
+                        display: none;
+                        border-color: #10b981;
+                        color: #10b981;
+                        font-weight: 700;
+                        text-decoration: none;
+                    "
+                >
+                    ✅ Approval
+                </a>
+                <a
+                    href="admin/index.html"
+                    id="dnAdminNavBtn"
+                    class="btn btn-outline"
+                    style="
+                        display: none;
+                        border-color: #f59e0b;
+                        color: #d97706;
+                        font-weight: 700;
+                        text-decoration: none;
+                    "
+                >
+                    🛡️ Admin
+                </a>
+                <button
+                    class="btn btn-outline"
+                    onclick="logoutDebitNotes()"
+                    style="border-color: #ef4444; color: #ef4444; font-weight: 700"
+                    title="Logout & Go to Main Portal"
+                >
+                    🚪 Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Table Container -->
+        <div class="main-wrapper">
+            <div class="table-responsive">
+                <table id="debitNotesTable">
+                    <thead id="tableHead">
+                        <tr>
+                            <th style="width: 45px" class="col-sn">SN</th>
+                            <th data-col="received_date" oncontextmenu="openHeaderFilter(event, 'received_date')">
+                                Received Date
+                            </th>
+                            <th data-col="submitted_date" oncontextmenu="openHeaderFilter(event, 'submitted_date')">
+                                Submitted Date
+                            </th>
+                            <th data-col="month_year" oncontextmenu="openHeaderFilter(event, 'month_year')">Month</th>
+                            <th data-col="approved_by" oncontextmenu="openHeaderFilter(event, 'approved_by')">
+                                Approved By
+                            </th>
+                            <th data-col="particulars" oncontextmenu="openHeaderFilter(event, 'particulars')">
+                                Particulars
+                            </th>
+                            <th data-col="plate_no" oncontextmenu="openHeaderFilter(event, 'plate_no')">Plate No</th>
+                            <th data-col="driver_name" oncontextmenu="openHeaderFilter(event, 'driver_name')">
+                                Driver Name
+                            </th>
+                            <th data-col="site" oncontextmenu="openHeaderFilter(event, 'site')">Site</th>
+                            <th data-col="company" oncontextmenu="openHeaderFilter(event, 'company')">Company</th>
+                            <th data-col="customer" oncontextmenu="openHeaderFilter(event, 'customer')">Customer</th>
+                            <th data-col="amount" oncontextmenu="openHeaderFilter(event, 'amount')">Amount</th>
+                            <th data-col="vat_status" oncontextmenu="openHeaderFilter(event, 'vat_status')">
+                                VAT (15%)
+                            </th>
+                            <th data-col="total_amount" oncontextmenu="openHeaderFilter(event, 'total_amount')">
+                                Total Amount
+                            </th>
+                            <th data-col="qc_entry" oncontextmenu="openHeaderFilter(event, 'qc_entry')">QC Entry</th>
+                            <th data-col="owner_name" oncontextmenu="openHeaderFilter(event, 'owner_name')">
+                                Owner Name
+                            </th>
+                            <th data-col="status" oncontextmenu="openHeaderFilter(event, 'status')">Status</th>
+                            <th data-col="ref_no" oncontextmenu="openHeaderFilter(event, 'ref_no')">Ref No</th>
+                            <th data-col="work_order" oncontextmenu="openHeaderFilter(event, 'work_order')">
+                                Work Order
+                            </th>
+                            <th
+                                style="width: 90px; text-align: center"
+                                data-col="attachment"
+                                oncontextmenu="openHeaderFilter(event, 'attachment')"
+                            >
+                                Attachment
+                            </th>
+                            <th data-col="inv_no" oncontextmenu="openHeaderFilter(event, 'inv_no')">Invoice No</th>
+                            <th data-col="credit_note_no" oncontextmenu="openHeaderFilter(event, 'credit_note_no')">
+                                Credit Note No
+                            </th>
+                            <th data-col="amount_applied" oncontextmenu="openHeaderFilter(event, 'amount_applied')">
+                                Amount Applied
+                            </th>
+                            <th data-col="gain_loss" oncontextmenu="openHeaderFilter(event, 'gain_loss')">
+                                Gain / Loss
+                            </th>
+                            <th data-col="remark" oncontextmenu="openHeaderFilter(event, 'remark')">Remark</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr>
+                            <td colspan="25" style="text-align: center; padding: 25px; color: #64748b">
+                                Loading Debit Notes...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Datalist for Plate Suggestions -->
+        <datalist id="plateList"></datalist>
+
+        <!-- Custom Reusable Alert / Confirm Popup -->
+        <div
+            id="dnDialogModal"
+            class="modal-overlay"
+            style="display: none; z-index: 4300; align-items: center; justify-content: center"
+        >
+            <div class="modal-box" style="max-width: 400px; text-align: left">
+                <div class="modal-header-bar">
+                    <h3 id="dnDialogTitle" style="margin: 0; font-size: 16px">Notice</h3>
+                    <button type="button" class="modal-close-icon" onclick="resolveDnDialog(false)">✕</button>
+                </div>
+                <p
+                    id="dnDialogMessage"
+                    class="modal-sub-text"
+                    style="margin: 12px 0 18px; font-size: 13px; white-space: pre-line"
+                ></p>
+                <div class="modal-actions-bar">
+                    <button
+                        type="button"
+                        id="dnDialogCancelBtn"
+                        class="btn btn-outline"
+                        onclick="resolveDnDialog(false)"
+                    >
+                        Cancel
+                    </button>
+                    <button type="button" id="dnDialogOkBtn" class="btn btn-primary" onclick="resolveDnDialog(true)">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="bottom-toast"></div>
+
+        <script src="/scripts/live_hub.js?v=1"></script>
+        <script src="scripts/debit_notes.js"></script>
+    </body>
+</html>

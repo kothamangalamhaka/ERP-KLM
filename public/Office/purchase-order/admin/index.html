@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Purchase Order — User Access Admin</title>
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <style>
+            :root {
+                --bg: #070b16;
+                --panel: rgba(15, 23, 42, 0.88);
+                --panel-solid: #0f172a;
+                --border: rgba(148, 163, 184, 0.18);
+                --gold: #d4af37;
+                --gold-soft: #f5d87e;
+                --text: #f8fafc;
+                --muted: #94a3b8;
+                --row-hover: rgba(212, 175, 55, 0.05);
+            }
+            body.light {
+                --bg: #f1f5f9;
+                --panel: rgba(255, 255, 255, 0.96);
+                --panel-solid: #ffffff;
+                --border: #e2e8f0;
+                --gold: #b88a1e;
+                --gold-soft: #926c0c;
+                --text: #0f172a;
+                --muted: #64748b;
+                --row-hover: rgba(184, 138, 30, 0.06);
+            }
+            * { box-sizing: border-box; }
+            body {
+                margin: 0;
+                min-height: 100vh;
+                font-family: 'Inter', 'Segoe UI', sans-serif;
+                color: var(--text);
+                background:
+                    radial-gradient(circle at 12% 10%, rgba(212, 175, 55, 0.12), transparent 36%),
+                    radial-gradient(circle at 90% 85%, rgba(37, 99, 235, 0.14), transparent 38%),
+                    var(--bg);
+                padding: 24px 18px 40px;
+            }
+            .wrap {
+                max-width: 1120px;
+                margin: 0 auto;
+            }
+            .topbar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 14px;
+                flex-wrap: wrap;
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                padding: 16px 20px;
+                backdrop-filter: blur(14px);
+                box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+                position: relative;
+                overflow: hidden;
+            }
+            .topbar::before {
+                content: '';
+                position: absolute;
+                top: 0; left: 0; right: 0; height: 2px;
+                background: linear-gradient(90deg, transparent, #d4af37, #f5e29c, #d4af37, transparent);
+            }
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+            .emblem {
+                width: 42px;
+                height: 42px;
+                border-radius: 12px;
+                border: 1px solid rgba(212, 175, 55, 0.42);
+                background: linear-gradient(145deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.04));
+                color: var(--gold-soft);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+            h1 {
+                margin: 0;
+                font-size: 18px;
+                font-weight: 800;
+                letter-spacing: -0.01em;
+            }
+            .sub {
+                font-size: 12px;
+                color: var(--muted);
+                margin-top: 2px;
+            }
+            .top-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .btn {
+                height: 36px;
+                padding: 0 13px;
+                border-radius: 9px;
+                border: 1px solid var(--border);
+                background: rgba(255, 255, 255, 0.04);
+                color: var(--text);
+                font-size: 12.5px;
+                font-weight: 600;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                text-decoration: none;
+                transition: all 0.16s ease;
+            }
+            body.light .btn { background: #fff; }
+            .btn:hover {
+                transform: translateY(-1px);
+                border-color: var(--gold);
+            }
+            .btn-gold {
+                background: linear-gradient(135deg, #e5c65c 0%, #c89a25 100%) !important;
+                border-color: #c89a25 !important;
+                color: #0b1120 !important;
+                font-weight: 700;
+            }
+            .btn-sm {
+                height: 30px;
+                padding: 0 10px;
+                font-size: 11.5px;
+                border-radius: 7px;
+            }
+            .btn-approve {
+                background: rgba(16, 185, 129, 0.14);
+                border-color: rgba(16, 185, 129, 0.45);
+                color: #34d399;
+            }
+            body.light .btn-approve { color: #047857; background: #ecfdf5; }
+            .btn-warn {
+                background: rgba(245, 158, 11, 0.14);
+                border-color: rgba(245, 158, 11, 0.45);
+                color: #fbbf24;
+            }
+            body.light .btn-warn { color: #b45309; background: #fffbeb; }
+            .btn-role {
+                background: rgba(56, 189, 248, 0.12);
+                border-color: rgba(56, 189, 248, 0.4);
+                color: #7dd3fc;
+            }
+            body.light .btn-role { color: #0369a1; background: #f0f9ff; }
+            .btn-danger {
+                background: rgba(239, 68, 68, 0.12);
+                border-color: rgba(239, 68, 68, 0.4);
+                color: #f87171;
+            }
+            body.light .btn-danger { color: #b91c1c; background: #fef2f2; }
+
+            .stats {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 12px;
+                margin: 16px 0;
+            }
+            @media (max-width: 720px) {
+                .stats { grid-template-columns: repeat(2, 1fr); }
+            }
+            .stat-card {
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                padding: 14px 16px;
+            }
+            .stat-lbl {
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: var(--muted);
+                font-weight: 700;
+            }
+            .stat-val {
+                font-size: 26px;
+                font-weight: 800;
+                margin-top: 6px;
+                color: var(--text);
+            }
+            .stat-val.gold { color: var(--gold-soft); }
+            .stat-val.green { color: #10b981; }
+            .stat-val.amber { color: #f59e0b; }
+
+            .card {
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                overflow: hidden;
+                backdrop-filter: blur(14px);
+                box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+            }
+            .card-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                flex-wrap: wrap;
+                padding: 14px 18px;
+                border-bottom: 1px solid var(--border);
+            }
+            .note {
+                font-size: 11.5px;
+                color: var(--muted);
+            }
+            .search-input {
+                height: 36px;
+                width: 240px;
+                max-width: 100%;
+                padding: 0 12px;
+                border-radius: 9px;
+                border: 1px solid var(--border);
+                background: rgba(2, 6, 23, 0.45);
+                color: var(--text);
+                font-size: 13px;
+                outline: none;
+            }
+            body.light .search-input { background: #f8fafc; }
+            .search-input:focus { border-color: var(--gold); }
+
+            .table-wrap { overflow-x: auto; }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+            th {
+                text-align: left;
+                padding: 12px 16px;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: var(--muted);
+                border-bottom: 1px solid var(--border);
+                background: rgba(2, 6, 23, 0.25);
+            }
+            body.light th { background: #f8fafc; }
+            td {
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--border);
+                vertical-align: middle;
+            }
+            tbody tr:hover { background: var(--row-hover); }
+            tbody tr:last-child td { border-bottom: none; }
+
+            .pill {
+                display: inline-flex;
+                align-items: center;
+                padding: 3px 10px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: capitalize;
+            }
+            .pill.approved { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+            .pill.pending { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+            .pill.rejected { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+            body.light .pill.approved { color: #047857; }
+            body.light .pill.pending { color: #b45309; }
+            body.light .pill.rejected { color: #b91c1c; }
+
+            .actions {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .center-msg {
+                padding: 36px 20px;
+                text-align: center;
+                color: var(--muted);
+            }
+            .modal-bg {
+                position: fixed;
+                inset: 0;
+                background: rgba(2, 6, 23, 0.72);
+                backdrop-filter: blur(8px);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 10000;
+                padding: 16px;
+            }
+            .modal-bg.open { display: flex; }
+            .modal-box {
+                width: 390px;
+                max-width: 94vw;
+                background: var(--panel-solid);
+                border: 1px solid rgba(212, 175, 55, 0.35);
+                border-radius: 16px;
+                padding: 22px;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+            }
+            .modal-box h3 { margin: 0 0 8px; font-size: 16px; }
+            .modal-box p { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+            .modal-btns { display: flex; justify-content: flex-end; gap: 8px; }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <div class="topbar">
+                <div class="brand">
+                    <div class="emblem">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 id="pageTitle">Purchase Order — User Access Admin</h1>
+                        <div class="sub">Manage approvals &amp; Super Admin roles (shared ERP Office login table)</div>
+                    </div>
+                </div>
+                <div class="top-actions">
+                    <a class="btn" href="../index.html">← Back</a>
+                    <button type="button" class="btn" id="refreshBtn">↻ Refresh</button>
+                    <button type="button" class="btn" id="themeBtn">☀ / ☾</button>
+                    <button type="button" class="btn btn-danger" id="logoutBtn">Logout</button>
+                </div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card"><div class="stat-lbl">Total Users</div><div class="stat-val" id="statTotal">0</div></div>
+                <div class="stat-card"><div class="stat-lbl">Pending</div><div class="stat-val amber" id="statPending">0</div></div>
+                <div class="stat-card"><div class="stat-lbl">Approved</div><div class="stat-val green" id="statApproved">0</div></div>
+                <div class="stat-card"><div class="stat-lbl">Super Admin</div><div class="stat-val gold" id="statSuper">0</div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <div class="note">Note: Approving here grants access to PO, Quotation, Own EQ &amp; Payment Clearance.</div>
+                    <input type="text" id="searchBox" class="search-input" placeholder="Search username or role..." />
+                </div>
+                <div id="accessBanner" class="center-msg" style="display:none; color:#f87171;"></div>
+                <div class="table-wrap" id="tableWrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Username</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userRows">
+                            <tr><td colspan="5" class="center-msg">Loading users...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-bg" id="confirmModal">
+            <div class="modal-box">
+                <h3 id="confirmTitle">Confirm Action</h3>
+                <p id="confirmMessage">Are you sure?</p>
+                <div class="modal-btns">
+                    <button type="button" class="btn" id="confirmCancelBtn">Cancel</button>
+                    <button type="button" class="btn btn-gold" id="confirmOkBtn">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const TOKEN_KEY = 'po_token';
+            const USER_KEY = 'po_user';
+            const THEME_KEY = 'po_theme';
+
+            const token = localStorage.getItem(TOKEN_KEY);
+            let currentUser = null;
+            try { currentUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch (_) {}
+
+            const roleNorm = String(currentUser?.role || '').toLowerCase().replace(/[\s_]+/g, '');
+            if (!token) {
+                window.location.replace('../login.html');
+            } else if (!['admin', 'superadmin'].includes(roleNorm)) {
+                document.getElementById('tableWrap').style.display = 'none';
+                const b = document.getElementById('accessBanner');
+                b.style.display = 'block';
+                b.textContent = 'Access denied. Only Super Admin / Admin accounts can manage users.';
+            }
+
+            function applyTheme(isLight) {
+                document.body.classList.toggle('light', isLight);
+                localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark');
+            }
+            applyTheme(localStorage.getItem(THEME_KEY) === 'light');
+            document.getElementById('themeBtn').addEventListener('click', () => {
+                applyTheme(!document.body.classList.contains('light'));
+            });
+
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USER_KEY);
+                window.location.replace('../login.html');
+            });
+
+            function esc(s) {
+                return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+                })[c]);
+            }
+
+            function authHeaders() {
+                return {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY) || ''}`,
+                };
+            }
+
+            let allUsers = [];
+
+            async function loadUsers() {
+                const tbody = document.getElementById('userRows');
+                try {
+                    const res = await fetch('/api/own-equipment/admin/all-users', { headers: authHeaders() });
+                    if (res.status === 401 || res.status === 403) {
+                        document.getElementById('tableWrap').style.display = 'none';
+                        const b = document.getElementById('accessBanner');
+                        b.style.display = 'block';
+                        b.textContent = 'Session expired or Super Admin access required. Please login again.';
+                        return;
+                    }
+                    const data = await res.json();
+                    allUsers = Array.isArray(data) ? data : (data.users || data.data || []);
+                    updateStats();
+                    renderUsers();
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="center-msg" style="color:#f87171;">Failed to load users.</td></tr>`;
+                }
+            }
+
+            function updateStats() {
+                document.getElementById('statTotal').textContent = allUsers.length;
+                document.getElementById('statPending').textContent = allUsers.filter((u) => String(u.status || 'pending').toLowerCase() === 'pending').length;
+                document.getElementById('statApproved').textContent = allUsers.filter((u) => String(u.status || '').toLowerCase() === 'approved').length;
+                document.getElementById('statSuper').textContent = allUsers.filter((u) => String(u.role || '').toLowerCase().replace(/[\s_]+/g, '') === 'superadmin').length;
+            }
+
+            function renderUsers() {
+                const q = document.getElementById('searchBox').value.trim().toLowerCase();
+                const list = q
+                    ? allUsers.filter((u) =>
+                        String(u.username || '').toLowerCase().includes(q) ||
+                        String(u.role || '').toLowerCase().includes(q) ||
+                        String(u.status || '').toLowerCase().includes(q))
+                    : allUsers;
+
+                const tbody = document.getElementById('userRows');
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="center-msg">No matching users found.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = list.map((u, idx) => {
+                    const st = String(u.status || 'pending').toLowerCase();
+                    const pillCls = st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending';
+                    const isSuper = String(u.role || '').toLowerCase().replace(/[\s_]+/g, '') === 'superadmin';
+                    const safeName = esc(u.username);
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td><strong>${safeName}</strong></td>
+                            <td>${esc(u.role || 'user')}</td>
+                            <td><span class="pill ${pillCls}">${esc(u.status || 'pending')}</span></td>
+                            <td>
+                                <div class="actions">
+                                    ${st !== 'approved' ? `<button type="button" class="btn btn-sm btn-approve" data-action="approve" data-id="${Number(u.id)}" data-username="${safeName}">Approve</button>` : ''}
+                                    ${st !== 'rejected' ? `<button type="button" class="btn btn-sm btn-warn" data-action="reject" data-id="${Number(u.id)}" data-username="${safeName}">Reject</button>` : ''}
+                                    ${!isSuper
+                                        ? `<button type="button" class="btn btn-sm btn-role" data-action="make-super-admin" data-id="${Number(u.id)}" data-username="${safeName}">Make Super Admin</button>`
+                                        : `<button type="button" class="btn btn-sm btn-warn" data-action="demote-user" data-id="${Number(u.id)}" data-username="${safeName}">Demote</button>`}
+                                    <button type="button" class="btn btn-sm btn-danger" data-action="delete" data-id="${Number(u.id)}" data-username="${safeName}">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Delegated click handler (100% XSS-safe: username is never placed in JS code)
+            document.getElementById('userRows').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.dataset.action;
+                const id = Number(btn.dataset.id);
+                const username = btn.dataset.username || '';
+                if (!Number.isInteger(id) || id <= 0) return;
+
+                if (action === 'approve') {
+                    askConfirm('Approve User', `Approve ${username}?`, () => updateStatus(id, 'approved'));
+                } else if (action === 'reject') {
+                    askConfirm('Reject User', `Reject ${username}?`, () => updateStatus(id, 'rejected'));
+                } else if (action === 'make-super-admin') {
+                    askConfirm('Make Super Admin', `Grant Super Admin access to ${username}?`, () => changeRole(id, 'make-super-admin'));
+                } else if (action === 'demote-user') {
+                    askConfirm('Demote User', `Remove Super Admin access from ${username}?`, () => changeRole(id, 'demote-user'));
+                } else if (action === 'delete') {
+                    askConfirm('Delete User', `Permanently delete ${username}? This cannot be undone.`, () => deleteUser(id));
+                }
+            });
+
+            let pendingAction = null;
+            function askConfirm(title, message, onConfirm) {
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                pendingAction = onConfirm;
+                document.getElementById('confirmModal').classList.add('open');
+            }
+            document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+                pendingAction = null;
+                document.getElementById('confirmModal').classList.remove('open');
+            });
+            document.getElementById('confirmOkBtn').addEventListener('click', async () => {
+                const fn = pendingAction;
+                pendingAction = null;
+                document.getElementById('confirmModal').classList.remove('open');
+                if (fn) await fn();
+            });
+
+            async function updateStatus(id, status) {
+                await fetch('/api/own-equipment/admin/update-status', {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ id, status }),
+                });
+                loadUsers();
+            }
+            async function changeRole(id, action) {
+                await fetch(`/api/own-equipment/admin/${action}`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ id }),
+                });
+                loadUsers();
+            }
+            async function deleteUser(id) {
+                await fetch(`/api/own-equipment/admin/delete-user/${id}`, {
+                    method: 'DELETE',
+                    headers: authHeaders(),
+                });
+                loadUsers();
+            }
+
+            document.getElementById('searchBox').addEventListener('input', renderUsers);
+            document.getElementById('refreshBtn').addEventListener('click', loadUsers);
+            if (token && ['admin', 'superadmin'].includes(roleNorm)) loadUsers();
+        </script>
+    </body>
+</html>

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Debit Notes — Admin Access Control</title>
+        <script>
+            (function () {
+                const saved = localStorage.getItem('debitNoteTheme') || 'dark';
+                document.documentElement.setAttribute('data-theme', saved);
+            })();
+        </script>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                --bg: #f1f5f9;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --text: #0f172a;
+                --muted: #64748b;
+                --border: #e2e8f0;
+                --thead: #0f172a;
+            }
+            [data-theme='dark'] {
+                --bg: #0b1329;
+                --surface: #131f37;
+                --surface-alt: #192846;
+                --text: #f8fafc;
+                --muted: #94a3b8;
+                --border: #233554;
+                --thead: #080e1d;
+            }
+            * {
+                box-sizing: border-box;
+                font-family:
+                    'Inter',
+                    -apple-system,
+                    sans-serif;
+            }
+            body {
+                margin: 0;
+                padding: 18px 20px;
+                background: var(--bg);
+                color: var(--text);
+            }
+            .wrap {
+                max-width: 1020px;
+                margin: 0 auto;
+            }
+            .header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 12px;
+                padding: 12px 18px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                margin-bottom: 16px;
+            }
+            .title {
+                margin: 0;
+                font-size: 16px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .pills {
+                display: flex;
+                gap: 8px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .pill {
+                padding: 4px 10px;
+                border-radius: 999px;
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+            }
+            .actions {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .btn {
+                padding: 6px 12px;
+                border-radius: 8px;
+                font-size: 12.5px;
+                font-weight: 600;
+                cursor: pointer;
+                border: 1px solid var(--border);
+                background: var(--surface-alt);
+                color: var(--text);
+                text-decoration: none;
+            }
+            .btn-ok {
+                background: rgba(16, 185, 129, 0.14);
+                color: #10b981;
+                border-color: rgba(16, 185, 129, 0.35);
+            }
+            .btn-warn {
+                background: rgba(245, 158, 11, 0.14);
+                color: #d97706;
+                border-color: rgba(245, 158, 11, 0.35);
+            }
+            .btn-del {
+                background: rgba(239, 68, 68, 0.14);
+                color: #ef4444;
+                border-color: rgba(239, 68, 68, 0.35);
+            }
+            .card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                overflow: hidden;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+            th {
+                background: var(--thead);
+                color: #f8fafc;
+                padding: 11px 12px;
+                text-align: left;
+                font-size: 11.5px;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+            }
+            td {
+                padding: 10px 12px;
+                border-bottom: 1px solid var(--border);
+                vertical-align: middle;
+            }
+            tr:hover td {
+                background: var(--surface-alt);
+            }
+            .avatar {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                background: rgba(2, 132, 199, 0.18);
+                color: #38bdf8;
+                font-weight: 700;
+                font-size: 12px;
+                margin-right: 8px;
+            }
+            select.role-sel {
+                padding: 5px 8px;
+                border-radius: 7px;
+                border: 1px solid var(--border);
+                background: var(--surface-alt);
+                color: var(--text);
+                font-size: 12.5px;
+                font-weight: 600;
+            }
+            .status-ok {
+                color: #10b981;
+                font-weight: 700;
+            }
+            .status-pend {
+                color: #d97706;
+                font-weight: 700;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <div class="header">
+                <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+                    <h1 class="title">🛡️ Debit Notes — User Access Control</h1>
+                    <div class="pills">
+                        <span class="pill">Total: <span id="statTotal">0</span></span>
+                        <span class="pill" style="color: #10b981">Verified: <span id="statVerified">0</span></span>
+                        <span class="pill" style="color: #d97706">Pending: <span id="statPending">0</span></span>
+                    </div>
+                </div>
+                <div class="actions">
+                    <a href="../Approval/index.html" class="btn">✅ Approval</a>
+                    <a href="../index.html" class="btn">← Back</a>
+                    <button class="btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+                    <button class="btn btn-del" onclick="logout()">Logout</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 24px; color: var(--muted)">
+                                Loading users...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <script>
+            const API = '/debit-notes/auth';
+            const token = localStorage.getItem('dnAuthToken') || '';
+
+            function authHeaders() {
+                return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+            }
+
+            function redirectToLogin() {
+                const next = encodeURIComponent(window.location.pathname);
+                window.location.href = `../login.html?next=${next}`;
+            }
+
+            function toggleTheme() {
+                const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('debitNoteTheme', next);
+                document.getElementById('themeBtn').innerText = next === 'dark' ? '☀️' : '🌙';
+            }
+            document.getElementById('themeBtn').innerText =
+                document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+
+            function logout() {
+                localStorage.removeItem('dnAuthToken');
+                localStorage.removeItem('dnAuthUser');
+                redirectToLogin();
+            }
+
+            function esc(s) {
+                return String(s || '').replace(
+                    /[&<>'"]/g,
+                    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[c],
+                );
+            }
+
+            async function init() {
+                if (!token) return redirectToLogin();
+                const me = await fetch(`${API}/me`, { headers: authHeaders() }).then((r) => r.json());
+                if (!me.success) return redirectToLogin();
+                if (me.user.role !== 'super_admin') {
+                    document.body.innerHTML = `<div style="max-width:460px;margin:100px auto;padding:28px;border-radius:14px;background:var(--surface);border:1px solid var(--border);text-align:center;">
+                        <h2 style="margin:0 0 8px;color:#ef4444;">Access Denied</h2>
+                        <p style="color:var(--muted);margin:0 0 16px;">Only <b>Super Admin</b> can access User Management.</p>
+                        <a href="../index.html" class="btn">← Back to Debit Notes</a>
+                    </div>`;
+                    return;
+                }
+                loadUsers();
+            }
+
+            async function loadUsers() {
+                const res = await fetch(`${API}/admin/users`, { headers: authHeaders() }).then((r) => r.json());
+                if (!res.success) return alert(res.message);
+                const users = res.users || [];
+                document.getElementById('statTotal').innerText = users.length;
+                document.getElementById('statVerified').innerText = users.filter((u) => u.is_verified).length;
+                document.getElementById('statPending').innerText = users.filter((u) => !u.is_verified).length;
+
+                const tbody = document.getElementById('usersBody');
+                tbody.innerHTML = users
+                    .map((u) => {
+                        const initial = (u.full_name || u.username || '?')[0].toUpperCase();
+                        return `<tr>
+                            <td>#${u.id}</td>
+                            <td><span class="avatar">${esc(initial)}</span><b>${esc(u.username)}</b></td>
+                            <td>${esc(u.full_name)}</td>
+                            <td style="color:var(--muted);font-size:12px;">${esc(u.email)}</td>
+                            <td>
+                                <select class="role-sel" onchange="updateUser(${u.id}, { role: this.value })">
+                                    <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>viewer</option>
+                                    <option value="editor" ${u.role === 'editor' ? 'selected' : ''}>editor</option>
+                                    <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>admin</option>
+                                    <option value="super_admin" ${u.role === 'super_admin' ? 'selected' : ''}>super_admin</option>
+                                </select>
+                            </td>
+                            <td class="${u.is_verified ? 'status-ok' : 'status-pend'}">
+                                ${u.is_verified ? '✔ Verified' : '⏳ Pending'}
+                            </td>
+                            <td style="white-space:nowrap;">
+                                ${
+                                    u.is_verified
+                                        ? `<button class="btn btn-warn" onclick="updateUser(${u.id}, { is_verified: false })">Revoke</button>`
+                                        : `<button class="btn btn-ok" onclick="updateUser(${u.id}, { is_verified: true })">Approve</button>`
+                                }
+                                <button
+                                    type="button"
+                                    class="btn btn-del"
+                                    data-id="${Number(u.id)}"
+                                    data-username="${esc(u.username)}"
+                                    onclick="deleteUser(Number(this.dataset.id), this.dataset.username)"
+                                >🗑</button>
+                            </td>
+                        </tr>`;
+                    })
+                    .join('');
+            }
+
+            async function updateUser(id, body) {
+                const res = await fetch(`${API}/admin/users/${id}/update`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify(body),
+                }).then((r) => r.json());
+                if (!res.success) alert(res.message);
+                loadUsers();
+            }
+
+            async function deleteUser(id, name) {
+                if (!confirm(`Delete user "${name}" permanently?`)) return;
+                const res = await fetch(`${API}/admin/users/${id}`, {
+                    method: 'DELETE',
+                    headers: authHeaders(),
+                }).then((r) => r.json());
+                if (!res.success) alert(res.message);
+                loadUsers();
+            }
+
+            init();
+        </script>
+    </body>
+</html>

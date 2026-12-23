@@ -1,0 +1,40 @@
+ssh connection without ssh pass
+
+1. ssh-keygen -t ed25519
+
+cmd ::  type $env:USERPROFILE\.ssh\id_ed25519.pub
+
+
+host device il 
+
+
+1. mkdir -p ~/.ssh
+2. chmod 700 ~/.ssh
+3. nano ~/.ssh/authorized_keys
+4. chmod 600 ~/.ssh/authorized_keys
+
+
+
+
+
+
+Master DB Days worked calculation Manual run
+
+UPDATE erp_records
+SET record_data = record_data || jsonb_build_object(
+    'Days Worked', 
+    ( (record_data->>'Last Working Day')::DATE - (record_data->>'Work Start')::DATE + 1 )::text
+)
+WHERE deleted_at IS NULL
+  AND record_data->>'Work Start' ~ '\d{1,2}-[A-Za-z]{3}-\d{4}'
+  AND record_data->>'Last Working Day' ~ '\d{1,2}-[A-Za-z]{3}-\d{4}';
+
+  
+
+
+python restart
+          systemctl restart haka-python
+
+          source venv/bin/activate   activate venue
+
+

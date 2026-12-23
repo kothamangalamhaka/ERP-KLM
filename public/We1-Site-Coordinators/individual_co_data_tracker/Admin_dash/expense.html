@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Expenses Statement — Admin Verification</title>
+        <meta name="theme-color" content="#0b1329" />
+        <style>
+            @font-face {
+                font-family: 'Inter';
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Inter-Regular.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Inter';
+                font-weight: 600;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Inter-SemiBold.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Montserrat';
+                font-weight: 700;
+                font-style: normal;
+                font-display: swap;
+                src: url('/webfonts/Montserrat-Bold.woff2') format('woff2');
+            }
+
+            :root {
+                --bg-dark: #0b1329;
+                --bg-deep: #070d1d;
+                --accent: #38bdf8;
+                --success: #22c55e;
+                --warning: #f59e0b;
+                --danger: #ef4444;
+                --text: #f8fafc;
+                --text-muted: #cbd5e1;
+            }
+
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                min-height: 100vh;
+                background:
+                    radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 42%),
+                    radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.12), transparent 45%),
+                    linear-gradient(160deg, var(--bg-dark) 0%, var(--bg-deep) 100%);
+                color: var(--text);
+                font-family:
+                    'Inter',
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+                padding: 18px 16px 48px;
+            }
+
+            .app-shell {
+                width: 100%;
+                max-width: 1080px;
+                margin: 0 auto;
+            }
+
+            .exp-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                margin-bottom: 14px;
+                flex-wrap: wrap;
+            }
+
+            .exp-header-left {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .back-btn {
+                display: inline-flex;
+                align-items: center;
+                border: 1px solid rgba(255, 255, 255, 0.25);
+                background: rgba(255, 255, 255, 0.08);
+                color: #f8fafc;
+                text-decoration: none;
+                font-family: inherit;
+                font-size: 13px;
+                font-weight: 600;
+                padding: 7px 14px;
+                border-radius: 999px;
+                cursor: pointer;
+            }
+
+            .back-btn:hover {
+                border-color: var(--accent);
+            }
+
+            .exp-title {
+                font-family: 'Montserrat', sans-serif;
+                font-size: 18px;
+                font-weight: 700;
+                color: #ffffff;
+            }
+
+            .exp-sub {
+                font-size: 12px;
+                color: #94a3b8;
+                margin-top: 2px;
+            }
+
+            .header-right {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+
+            .hdr-date {
+                height: 31px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                border: 1px solid rgba(148, 163, 184, 0.32);
+                background: rgba(15, 23, 42, 0.85);
+                color: #f8fafc;
+                font-family: inherit;
+                font-size: 12px;
+                outline: none;
+            }
+
+            .hdr-date:focus {
+                border-color: var(--accent);
+            }
+
+            .search-expand {
+                display: inline-flex;
+                align-items: center;
+                height: 31px;
+                border-radius: 999px;
+                border: 1px solid rgba(148, 163, 184, 0.32);
+                background: rgba(15, 23, 42, 0.85);
+                padding: 0 4px;
+                transition:
+                    border-color 0.18s ease,
+                    box-shadow 0.18s ease;
+            }
+
+            .search-expand.open {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+                padding: 0 6px 0 4px;
+            }
+
+            .search-icon-btn {
+                width: 24px;
+                height: 24px;
+                border: none;
+                background: transparent;
+                color: #e2e8f0;
+                font-size: 13px;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                flex-shrink: 0;
+            }
+
+            .search-icon-btn:hover {
+                color: var(--accent);
+            }
+
+            .search-expand .search-bar-input {
+                width: 0;
+                opacity: 0;
+                border: none;
+                background: transparent;
+                color: #f8fafc;
+                font-family: inherit;
+                font-size: 12.5px;
+                outline: none;
+                padding: 0;
+                pointer-events: none;
+                transition:
+                    width 0.22s ease,
+                    opacity 0.18s ease,
+                    padding 0.18s ease;
+            }
+
+            .search-expand.open .search-bar-input {
+                width: 190px;
+                opacity: 1;
+                padding: 0 6px 0 4px;
+                pointer-events: auto;
+            }
+
+            .clear-x-btn {
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                border: 1px solid rgba(251, 191, 36, 0.5);
+                background: rgba(245, 158, 11, 0.18);
+                color: #fde68a;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                display: none;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .clear-x-btn.show {
+                display: inline-flex;
+            }
+
+            .net-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 11px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 600;
+                border: 1px solid rgba(34, 197, 94, 0.45);
+                background: rgba(34, 197, 94, 0.14);
+                color: #86efac;
+            }
+
+            .net-pill.offline {
+                border-color: rgba(245, 158, 11, 0.5);
+                background: rgba(245, 158, 11, 0.16);
+                color: #fde68a;
+            }
+
+            .sync-btn {
+                border: 1px solid rgba(56, 189, 248, 0.45);
+                background: rgba(56, 189, 248, 0.14);
+                color: #e0f2fe;
+                font-family: inherit;
+                font-size: 12.5px;
+                font-weight: 600;
+                padding: 6px 12px;
+                border-radius: 999px;
+                cursor: pointer;
+            }
+
+            .sync-btn:hover {
+                background: rgba(56, 189, 248, 0.28);
+            }
+
+            .summary-strip {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 12px;
+                padding: 13px 16px;
+                border-radius: 14px;
+                background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.65));
+                border: 1px solid rgba(56, 189, 248, 0.35);
+                margin-bottom: 12px;
+            }
+
+            .summary-strip .lbl {
+                font-size: 12px;
+                color: var(--text-muted);
+                display: block;
+            }
+
+            .summary-strip .val {
+                font-family: 'Montserrat', sans-serif;
+                font-size: 20px;
+                font-weight: 700;
+                color: #ffffff;
+            }
+
+            .mode-pills {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .mode-pill {
+                font-size: 12px;
+                padding: 5px 10px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                color: #e2e8f0;
+            }
+
+            .mode-pill strong {
+                color: #7dd3fc;
+                margin-left: 4px;
+            }
+
+            .filter-bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+
+            .f-input {
+                height: 34px;
+                padding: 5px 10px;
+                border-radius: 9px;
+                border: 1px solid rgba(148, 163, 184, 0.3);
+                background: rgba(15, 23, 42, 0.85);
+                color: #f8fafc;
+                font-family: inherit;
+                font-size: 12.5px;
+                outline: none;
+            }
+
+            .f-input:focus {
+                border-color: var(--accent);
+            }
+
+            .f-search {
+                flex: 1;
+                min-width: 200px;
+            }
+
+            input[type='date'] {
+                color-scheme: dark;
+            }
+
+            .statement-card {
+                border-radius: 16px;
+                background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                overflow-x: auto;
+            }
+
+            .stmt-table {
+                width: 100%;
+                border-collapse: collapse;
+                min-width: 960px;
+            }
+
+            .stmt-table th {
+                text-align: left;
+                font-size: 11.5px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+                color: #7dd3fc;
+                padding: 12px 12px;
+                background: rgba(15, 23, 42, 0.78);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+                white-space: nowrap;
+            }
+
+            .stmt-table th.num,
+            .stmt-table td.num {
+                text-align: right;
+                white-space: nowrap;
+            }
+
+            .stmt-table td {
+                padding: 13px 12px;
+                font-size: 13.5px;
+                color: #f1f5f9;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                vertical-align: top;
+            }
+
+            .stmt-table tr:last-child td {
+                border-bottom: none;
+            }
+
+            .stmt-table tbody tr:hover {
+                background: rgba(255, 255, 255, 0.04);
+            }
+
+            .stmt-date {
+                white-space: nowrap;
+                font-size: 12.5px;
+                color: #cbd5e1;
+            }
+
+            .stmt-sub {
+                display: block;
+                font-size: 11.5px;
+                color: #94a3b8;
+                margin-top: 3px;
+            }
+
+            .sync-dot {
+                display: inline-block;
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                margin-right: 6px;
+                background: #22c55e;
+            }
+
+            .stmt-empty {
+                text-align: center;
+                padding: 40px 16px;
+                color: #94a3b8;
+                font-size: 14px;
+            }
+
+            .error-box {
+                padding: 18px;
+                border-radius: 14px;
+                background: rgba(239, 68, 68, 0.12);
+                border: 1px solid rgba(239, 68, 68, 0.4);
+                color: #fecaca;
+                margin-bottom: 14px;
+                text-align: center;
+            }
+
+            .admin-chk {
+                width: 18px;
+                height: 18px;
+                cursor: pointer;
+                accent-color: #22c55e;
+            }
+
+            .admin-chk.qd {
+                accent-color: #38bdf8;
+            }
+
+            .admin-chk:disabled {
+                opacity: 0.5;
+                cursor: wait;
+            }
+
+            .remark-cell {
+                min-width: 190px;
+            }
+
+            .remark-input {
+                width: 100%;
+                min-width: 170px;
+                height: 32px;
+                padding: 4px 9px;
+                border-radius: 8px;
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                background: rgba(15, 23, 42, 0.8);
+                color: #f8fafc;
+                font-family: inherit;
+                font-size: 12.5px;
+                outline: none;
+            }
+
+            .remark-input:focus {
+                border-color: var(--accent);
+            }
+
+            .remark-input.saved {
+                border-color: rgba(34, 197, 94, 0.7);
+            }
+
+            .hidden {
+                display: none !important;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app-shell">
+            <header class="exp-header">
+                <div class="exp-header-left">
+                    <a id="backToDash" href="../index.html" class="back-btn">← Back</a>
+                    <div>
+                        <h1 class="exp-title" id="pageTitle">Expenses Statement</h1>
+                        <div class="exp-sub" id="coordSub">Loading coordinator...</div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="search-expand" id="searchExpand">
+                        <button
+                            type="button"
+                            class="search-icon-btn"
+                            onclick="toggleSearchBar()"
+                            title="Search"
+                            aria-label="Search"
+                        >
+                            🔍
+                        </button>
+                        <input
+                            type="search"
+                            id="searchInput"
+                            class="search-bar-input"
+                            placeholder="Search..."
+                            oninput="renderExpenses()"
+                            onblur="maybeCollapseSearch()"
+                        />
+                    </div>
+                    <input type="date" id="dateFrom" class="hdr-date" onchange="renderExpenses()" title="From Date" />
+                    <span style="font-size: 11.5px; color: #94a3b8">to</span>
+                    <input type="date" id="dateTo" class="hdr-date" onchange="renderExpenses()" title="To Date" />
+                    <button
+                        type="button"
+                        id="clearFilterBtn"
+                        class="clear-x-btn"
+                        onclick="clearFilters()"
+                        title="Clear filters"
+                        aria-label="Clear filters"
+                    >
+                        ✕
+                    </button>
+                    <div id="liveBadge" class="net-pill offline">
+                        <span>●</span>
+                        <span id="liveText">Connecting...</span>
+                    </div>
+                    <button type="button" class="sync-btn" onclick="loadExpenses()">Refresh</button>
+                </div>
+            </header>
+
+            <div id="errorBox" class="error-box hidden"></div>
+
+            <section class="summary-strip">
+                <div>
+                    <span class="lbl" id="summaryLabel">Total Expenses (0 entries)</span>
+                    <span class="val" id="summaryTotal">0.00</span>
+                </div>
+                <div class="mode-pills" id="modeBreakdown"></div>
+            </section>
+
+            <section class="statement-card">
+                <table class="stmt-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Bill No</th>
+                            <th>Particulars</th>
+                            <th>Payment Mode</th>
+                            <th class="num">Amount</th>
+                            <th style="text-align:center;">Attachment</th>
+                            <th class="num">Synced</th>
+                            <th style="text-align:center;">Verified</th>
+                            <th style="text-align:center;">Quick Dice</th>
+                            <th>Remark</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenseBody">
+                        <tr>
+                            <td colspan="10" class="stmt-empty">Loading expenses...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <script>
+            const params = new URLSearchParams(window.location.search);
+            const coordId = parseInt(params.get('id'), 10);
+            let allExpenses = [];
+
+            if (Number.isInteger(coordId) && coordId > 0) {
+                document.getElementById('backToDash').href = `index.html?id=${encodeURIComponent(coordId)}`;
+            }
+
+            function esc(str) {
+                return String(str ?? '').replace(
+                    /[&<>"']/g,
+                    (c) =>
+                        ({
+                            '&': '&amp;',
+                            '<': '&lt;',
+                            '>': '&gt;',
+                            '"': '&quot;',
+                            "'": '&#39;',
+                        })[c],
+                );
+            }
+
+            function showError(msg) {
+                const box = document.getElementById('errorBox');
+                box.textContent = msg;
+                box.classList.remove('hidden');
+            }
+
+            function formatDateOnly(raw) {
+                const s = String(raw || '').slice(0, 10);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s || '—';
+                const [y, m, d] = s.split('-');
+                return `${d}-${m}-${y}`;
+            }
+
+            function formatDateTime(iso) {
+                if (!iso) return '—';
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return '—';
+                return d.toLocaleString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                });
+            }
+
+            function formatAmount(num) {
+                return Number(num || 0).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                });
+            }
+
+            function toggleSearchBar() {
+                const wrap = document.getElementById('searchExpand');
+                const inp = document.getElementById('searchInput');
+                const opening = !wrap.classList.contains('open');
+                wrap.classList.toggle('open', opening);
+                if (opening) {
+                    setTimeout(() => inp.focus(), 60);
+                } else {
+                    inp.blur();
+                }
+            }
+
+            function maybeCollapseSearch() {
+                const inp = document.getElementById('searchInput');
+                if (!inp.value.trim()) {
+                    document.getElementById('searchExpand').classList.remove('open');
+                }
+            }
+
+            function clearFilters() {
+                document.getElementById('searchInput').value = '';
+                document.getElementById('dateFrom').value = '';
+                document.getElementById('dateTo').value = '';
+                document.getElementById('searchExpand').classList.remove('open');
+                renderExpenses();
+            }
+
+            function renderExpenses() {
+                const q = document.getElementById('searchInput').value.trim().toLowerCase();
+                const dFrom = document.getElementById('dateFrom').value;
+                const dTo = document.getElementById('dateTo').value;
+                const hasFilter = Boolean(q || dFrom || dTo);
+                document.getElementById('clearFilterBtn').classList.toggle('show', hasFilter);
+
+                const filtered = allExpenses.filter((e) => {
+                    const bd = String(e.bill_date || '').slice(0, 10);
+                    if (dFrom && bd < dFrom) return false;
+                    if (dTo && bd > dTo) return false;
+                    if (!q) return true;
+                    const payText = (e.payments || [])
+                        .map((p) => `${p.paid_by} ${p.bank_name || ''} ${p.amount}`)
+                        .join(' ');
+                    return `${e.particulars} ${e.bill_no} ${bd} ${payText} ${e.admin_remark || ''}`.toLowerCase().includes(q);
+                });
+
+                const total = filtered.reduce((sum, e) => sum + Number(e.total_amount || 0), 0);
+                document.getElementById('summaryLabel').textContent =
+                    `Total Expenses (${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'})`;
+                document.getElementById('summaryTotal').textContent = formatAmount(total);
+
+                const modeTotals = {};
+                filtered.forEach((e) => {
+                    (e.payments || []).forEach((p) => {
+                        const key = p.paid_by || 'Other';
+                        modeTotals[key] = (modeTotals[key] || 0) + Number(p.amount || 0);
+                    });
+                });
+                document.getElementById('modeBreakdown').innerHTML = Object.entries(modeTotals)
+                    .map(([k, v]) => `<span class="mode-pill">${esc(k)}:<strong>${formatAmount(v)}</strong></span>`)
+                    .join('');
+
+                const tbody = document.getElementById('expenseBody');
+                if (!filtered.length) {
+                    tbody.innerHTML = `<tr><td colspan="10" class="stmt-empty">${allExpenses.length ? 'No matching expenses found.' : 'No expenses submitted yet.'}</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = filtered
+                    .map((e) => {
+                        const payRows = (e.payments || [])
+                            .map((p) => {
+                                const label = p.bank_name ? `${p.paid_by} (${p.bank_name})` : p.paid_by;
+                                const showAmt = (e.payments || []).length > 1 ? `: ${formatAmount(p.amount)}` : '';
+                                return `<div class="stmt-date">${esc(label + showAmt)}</div>`;
+                            })
+                            .join('');
+
+                        const attCell = e.bill_file_path
+                            ? `<a href="${esc(e.bill_file_path)}" target="_blank" rel="noopener" class="sync-btn" style="padding:4px 10px; font-size:11.5px; text-decoration:none; white-space:nowrap;">📎 View</a>`
+                            : '<span class="stmt-date">—</span>';
+
+                        return `
+                        <tr>
+                            <td class="stmt-date">${esc(formatDateOnly(e.bill_date))}</td>
+                            <td class="stmt-date">${esc(e.bill_no || '—')}</td>
+                            <td>
+                                <div><span class="sync-dot"></span>${esc(e.particulars)}</div>
+                            </td>
+                            <td>${payRows || '<span class="stmt-date">—</span>'}</td>
+                            <td class="num" style="font-weight:700;">${formatAmount(e.total_amount)}</td>
+                            <td style="text-align:center;">${attCell}</td>
+                            <td class="stmt-date num">${esc(formatDateTime(e.updated_at || e.created_at))}</td>
+                            <td style="text-align:center;">
+                                <input
+                                    type="checkbox"
+                                    class="admin-chk"
+                                    data-review-id="${e.id}"
+                                    data-field="admin_verified"
+                                    ${e.admin_verified ? 'checked' : ''}
+                                    title="Mark as Verified"
+                                />
+                            </td>
+                            <td style="text-align:center;">
+                                <input
+                                    type="checkbox"
+                                    class="admin-chk qd"
+                                    data-review-id="${e.id}"
+                                    data-field="quick_dice_added"
+                                    ${e.quick_dice_added ? 'checked' : ''}
+                                    title="Mark as Added in Quick Dice"
+                                />
+                            </td>
+                            <td class="remark-cell">
+                                <input
+                                    type="text"
+                                    class="remark-input"
+                                    data-remark-id="${e.id}"
+                                    value="${esc(e.admin_remark || '')}"
+                                    placeholder="Add remark..."
+                                />
+                            </td>
+                        </tr>
+                    `;
+                    })
+                    .join('');
+            }
+
+            async function loadExpenses() {
+                if (!Number.isInteger(coordId) || coordId <= 0) {
+                    showError('Invalid coordinator ID.');
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/api/site-coordinator/admin-data/${coordId}/expenses`);
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        showError(data.message || 'Failed to load expenses.');
+                        return;
+                    }
+
+                    const c = data.coordinator;
+                    document.title = `${c.full_name} — Expenses Statement`;
+                    document.getElementById('pageTitle').textContent = `${c.full_name} — Expenses`;
+                    document.getElementById('coordSub').textContent = `${c.requested_site} · Phone/ID: ${c.phone}`;
+
+                    allExpenses = Array.isArray(data.expenses) ? data.expenses : [];
+                    renderExpenses();
+                } catch {
+                    showError('Server connection error.');
+                }
+            }
+
+            function connectLive() {
+                const badge = document.getElementById('liveBadge');
+                const txt = document.getElementById('liveText');
+                try {
+                    const es = new EventSource('/api/live/stream');
+                    es.onopen = () => {
+                        badge.classList.remove('offline');
+                        txt.textContent = 'Live';
+                    };
+                    es.onerror = () => {
+                        badge.classList.add('offline');
+                        txt.textContent = 'Reconnecting...';
+                    };
+                    es.onmessage = (evt) => {
+                        try {
+                            const payload = JSON.parse(evt.data);
+                            if (
+                                payload &&
+                                payload.ch === 'site_coordinator_expense' &&
+                                Number(payload.data?.coordinator_id) === coordId
+                            ) {
+                                loadExpenses();
+                            }
+                        } catch {
+                            // ignore pings
+                        }
+                    };
+                } catch {
+                    badge.classList.add('offline');
+                    txt.textContent = 'Offline';
+                }
+            }
+
+            async function saveExpenseReview(expenseId, patch, targetEl) {
+                if (!Number.isInteger(coordId) || coordId <= 0 || !expenseId) return;
+                if (targetEl) targetEl.disabled = true;
+                try {
+                    const res = await fetch(
+                        `/api/site-coordinator/admin-data/${encodeURIComponent(coordId)}/expenses/${encodeURIComponent(expenseId)}/review`,
+                        {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(patch),
+                        },
+                    );
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        showError(data.message || 'Failed to save update.');
+                        return;
+                    }
+                    const idx = allExpenses.findIndex((x) => Number(x.id) === Number(expenseId));
+                    if (idx >= 0 && data.expense) {
+                        allExpenses[idx] = { ...allExpenses[idx], ...data.expense };
+                    }
+                    if (targetEl && targetEl.classList.contains('remark-input')) {
+                        targetEl.classList.add('saved');
+                        setTimeout(() => targetEl.classList.remove('saved'), 1200);
+                    }
+                } catch {
+                    showError('Server connection error while saving.');
+                } finally {
+                    if (targetEl) targetEl.disabled = false;
+                }
+            }
+
+            document.getElementById('expenseBody').addEventListener('change', (e) => {
+                const chk = e.target.closest('input[data-review-id]');
+                if (chk) {
+                    const id = parseInt(chk.dataset.reviewId, 10);
+                    const field = chk.dataset.field;
+                    saveExpenseReview(id, { [field]: chk.checked }, chk);
+                }
+            });
+
+            document.getElementById('expenseBody').addEventListener(
+                'blur',
+                (e) => {
+                    const inp = e.target.closest('input[data-remark-id]');
+                    if (!inp) return;
+                    const id = parseInt(inp.dataset.remarkId, 10);
+                    const existing = allExpenses.find((x) => Number(x.id) === id);
+                    const newVal = inp.value.trim();
+                    if (existing && (existing.admin_remark || '') === newVal) return;
+                    saveExpenseReview(id, { admin_remark: newVal }, inp);
+                },
+                true,
+            );
+
+            document.getElementById('expenseBody').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && e.target.matches('input[data-remark-id]')) {
+                    e.preventDefault();
+                    e.target.blur();
+                }
+            });
+
+            loadExpenses();
+            connectLive();
+        </script>
+    </body>
+</html>

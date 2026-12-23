@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Employee Management</title>
+        <link rel="stylesheet" href="style/office_staff_data.css" />
+    </head>
+
+    <body>
+        <div id="pageBlocker" class="page-blocker">
+            <div class="vault-card">
+                <button
+                    type="button"
+                    class="vault-close"
+                    onclick="goBackToReport()"
+                    title="Close & go back"
+                    aria-label="Close"
+                >
+                    ✕
+                </button>
+                <div class="vault-badge">Haka Rentals • KLM</div>
+                <div class="vault-icon">🔐</div>
+                <h3 class="vault-title">KLM Office Staff</h3>
+                <p class="vault-sub">
+                    Authorized access only. Enter your security code to unlock the KLM Office Staff Data.
+                </p>
+                <input
+                    type="password"
+                    id="entryPin"
+                    class="vault-input"
+                    placeholder="Enter access code"
+                    autocomplete="off"
+                    autofocus
+                    onkeypress="if (event.key === 'Enter') verifyEntryPin();"
+                />
+                <button type="button" class="vault-btn" onclick="verifyEntryPin()">Verify &amp; Unlock</button>
+            </div>
+        </div>
+
+        <div class="container" id="mainContent" style="display: none">
+            <div class="header">
+                <h2>Employee List</h2>
+                <button class="go-back" onclick="window.location.href = './Employee_Timesheet_Card.html'">
+                    Time Sheet Records
+                </button>
+                <button class="add-btn" onclick="openModal()">+ Add New Employee</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Full Name</th>
+                        <th>Mobile</th>
+                        <th>Base Salary</th>
+                        <th>Shift Hrs / Day</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="employeeTableBody"></tbody>
+            </table>
+        </div>
+
+        <div id="regModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span id="modalTitle">Register New Employee</span>
+                    <button class="close-btn" onclick="closeModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="empId" />
+                    <label>Full Name</label>
+                    <input type="text" id="empName" />
+                    <label>Mobile Number</label>
+                    <input type="text" id="empMobile" />
+
+                    <div class="shift-inputs">
+                        <div style="flex: 1">
+                            <label>Base Salary</label>
+                            <input type="number" id="baseSalary" value="20000" />
+                        </div>
+                        <div style="flex: 1">
+                            <label>Shift Hrs / Day</label>
+                            <input type="number" id="shiftHrs" value="10" />
+                        </div>
+                        <div style="flex: 1">
+                            <label>Mobile Allowance</label>
+                            <input type="number" id="mobileAllowance" value="0" />
+                        </div>
+                    </div>
+
+                    <label>Work Start Date</label>
+                    <input type="date" id="startDate" />
+                    <label>Work End Date (Optional)</label>
+                    <input type="date" id="endDate" />
+                    <button class="save-btn" onclick="saveEmployee()">Save Data</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Salary Hike Modal -->
+        <div id="hikeModal" class="modal">
+            <div class="modal-content" style="max-width: 500px">
+                <div class="modal-header">
+                    <span id="hikeModalTitle">Manage Salary Hike</span>
+                    <button class="close-btn" onclick="closeHikeModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="hikeEmpId" />
+                    <label>New Base Salary</label>
+                    <input type="number" id="hikeBaseSalary" placeholder="e.g. 25000" />
+                    <label>Effective Start Date</label>
+                    <input type="date" id="hikeStartDate" />
+                    <button class="save-btn" style="margin-top: 10px" onclick="saveSalaryHike()">
+                        Add Salary Hike
+                    </button>
+
+                    <h4
+                        style="
+                            margin: 20px 0 10px 0;
+                            color: #333;
+                            font-size: 14px;
+                            border-bottom: 1px solid #ddd;
+                            padding-bottom: 5px;
+                        "
+                    >
+                        Salary History
+                    </h4>
+                    <table style="width: 100%; font-size: 12.5px; border-collapse: collapse">
+                        <thead>
+                            <tr style="background: #f1f5f9; text-align: left">
+                                <th style="padding: 6px">Salary</th>
+                                <th style="padding: 6px">Start Date</th>
+                                <th style="padding: 6px">End Date</th>
+                                <th style="padding: 6px; text-align: center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hikeHistoryBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="toastMessage" class="toast">Data Saved Successfully!</div>
+
+        <script src="script/office_staff_data.js"></script>
+    </body>
+</html>

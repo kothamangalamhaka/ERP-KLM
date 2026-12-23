@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Material Shifting — Admin Access Control</title>
+        <script>
+            (function () {
+                const saved =
+                    localStorage.getItem('materialShiftingTheme') ||
+                    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', saved);
+            })();
+        </script>
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap.min.css" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <style>
+            :root {
+                --bg: #f1f5f9;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --row-hover: #f1f5f9;
+                --text: #0f172a;
+                --text-muted: #64748b;
+                --border: #e2e8f0;
+                --table-header-bg: #0f172a;
+                --table-header-color: #f8fafc;
+                --accent: #2563eb;
+                --card-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+                --badge-ok-bg: #dcfce7;
+                --badge-ok-text: #166534;
+                --badge-ok-border: #bbf7d0;
+                --badge-wait-bg: #fef9c3;
+                --badge-wait-text: #854d0e;
+                --badge-wait-border: #fde047;
+                --avatar-bg: #e0e7ff;
+                --avatar-text: #3730a3;
+            }
+            [data-theme='dark'] {
+                --bg: #0b1329;
+                --surface: #131f37;
+                --surface-alt: #1a2947;
+                --row-hover: rgba(59, 130, 246, 0.08);
+                --text: #f8fafc;
+                --text-muted: #94a3b8;
+                --border: #233554;
+                --table-header-bg: #080d1a;
+                --table-header-color: #e2e8f0;
+                --accent: #3b82f6;
+                --card-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+                --badge-ok-bg: rgba(34, 197, 94, 0.16);
+                --badge-ok-text: #4ade80;
+                --badge-ok-border: rgba(34, 197, 94, 0.35);
+                --badge-wait-bg: rgba(250, 204, 21, 0.14);
+                --badge-wait-text: #facc15;
+                --badge-wait-border: rgba(250, 204, 21, 0.32);
+                --avatar-bg: rgba(59, 130, 246, 0.22);
+                --avatar-text: #93c5fd;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                background: var(--bg);
+                color: var(--text);
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                margin: 0;
+                padding: 16px 20px;
+                min-height: 100vh;
+            }
+            .header-bar {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 18px;
+                max-width: 960px;
+                margin: 0 auto 16px auto;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                box-shadow: var(--card-shadow);
+            }
+            .stat-pills {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+            }
+            .stat-pill {
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                color: var(--text);
+                font-size: 12px;
+                font-weight: 600;
+                padding: 4px 11px;
+                border-radius: 999px;
+            }
+            .table-card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                overflow: hidden;
+                box-shadow: var(--card-shadow);
+                max-width: 960px;
+                margin: 0 auto;
+            }
+            .lux-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13.5px;
+                margin: 0;
+            }
+            .lux-table thead th {
+                background: var(--table-header-bg);
+                color: var(--table-header-color);
+                padding: 13px 16px;
+                font-size: 11.5px;
+                font-weight: 700;
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+                border-bottom: 1px solid var(--border);
+                text-align: left;
+                white-space: nowrap;
+            }
+            .lux-table thead th.text-center,
+            .lux-table tbody td.text-center {
+                text-align: center;
+            }
+            .lux-table tbody td {
+                padding: 12px 16px;
+                border-bottom: 1px solid var(--border);
+                color: var(--text);
+                vertical-align: middle;
+                transition: background-color 0.15s ease;
+            }
+            .lux-table tbody tr:last-child td {
+                border-bottom: none;
+            }
+            .lux-table tbody tr:hover td {
+                background: var(--row-hover);
+            }
+            .user-cell {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .user-avatar {
+                width: 32px;
+                height: 32px;
+                border-radius: 50%;
+                background: var(--avatar-bg);
+                color: var(--avatar-text);
+                font-size: 12.5px;
+                font-weight: 700;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                text-transform: uppercase;
+            }
+            .status-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 4px 11px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 700;
+                border: 1px solid transparent;
+            }
+            .status-pill.verified {
+                background: var(--badge-ok-bg);
+                color: var(--badge-ok-text);
+                border-color: var(--badge-ok-border);
+            }
+            .status-pill.pending {
+                background: var(--badge-wait-bg);
+                color: var(--badge-wait-text);
+                border-color: var(--badge-wait-border);
+            }
+            .role-select {
+                background-color: var(--surface-alt);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font-size: 12.5px;
+                font-weight: 600;
+                padding: 5px 28px 5px 10px;
+                min-width: 130px;
+                max-width: 155px;
+                cursor: pointer;
+            }
+            .role-select:focus {
+                background-color: var(--surface);
+                color: var(--text);
+                border-color: var(--accent);
+                box-shadow: 0 0 0 0.16rem rgba(59, 130, 246, 0.25);
+            }
+            .role-select option {
+                background: var(--surface);
+                color: var(--text);
+            }
+            [data-theme='light'] .btn-outline-warning {
+                color: #92400e;
+                border-color: #d97706;
+            }
+            [data-theme='light'] .btn-outline-warning:hover {
+                background: #f59e0b;
+                color: #0f172a;
+                border-color: #d97706;
+            }
+            [data-theme='light'] .text-warning {
+                color: #d97706 !important;
+            }
+            .theme-toggle-btn {
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                color: var(--text);
+                padding: 4px 10px;
+                border-radius: 8px;
+                cursor: pointer;
+                height: 32px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .ms-um-wrap {
+                position: relative;
+                display: inline-block;
+            }
+            .ms-um-menu {
+                position: absolute;
+                right: 0;
+                left: auto;
+                top: 38px;
+                min-width: 185px;
+                z-index: 9500;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+                padding: 5px;
+                display: none;
+            }
+            .ms-um-menu button {
+                width: 100%;
+                text-align: left;
+                border: none;
+                background: transparent;
+                color: var(--text);
+                padding: 7px 10px;
+                border-radius: 7px;
+                font-size: 12.5px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .ms-um-menu button:hover {
+                background: var(--surface-alt);
+            }
+            .custom-confirm-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.72);
+                backdrop-filter: blur(4px);
+                z-index: 9999;
+                display: none;
+                align-items: center;
+                justify-content: center;
+            }
+            .custom-confirm-box {
+                background: var(--surface);
+                color: var(--text);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                padding: 20px;
+                width: 92%;
+                max-width: 390px;
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            }
+        </style>
+    </head>
+    <body>
+        <div class="header-bar">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <h5 class="m-0 fw-bold">
+                    <i class="fa-solid fa-user-shield me-2 text-warning"></i>Material Shifting — User Access Verification
+                </h5>
+                <div class="stat-pills">
+                    <span class="stat-pill">Total: <span id="statTotal">0</span></span>
+                    <span class="stat-pill">Verified: <span id="statVerified" class="text-success">0</span></span>
+                    <span class="stat-pill">Pending: <span id="statPending" class="text-warning">0</span></span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/Office/Material_Shifting/index.html" class="btn btn-outline-primary btn-sm">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
+                <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+                    <span id="themeIcon">🌙</span>
+                </button>
+                <div class="ms-um-wrap">
+                    <button type="button" class="theme-toggle-btn" onclick="toggleMsUserMenu(event)" title="User Menu">
+                        👤
+                    </button>
+                    <div id="msUserMenuDropdown" class="ms-um-menu">
+                        <div
+                            id="msUserMenuName"
+                            class="px-2 py-1 small fw-bold border-bottom mb-1"
+                            style="opacity: 0.75; border-color: var(--border) !important;"
+                        ></div>
+                        <button type="button" onclick="window.location.href = '../index.html'">
+                            <i class="fa-solid fa-truck-ramp-box text-primary"></i> Material Shifting
+                        </button>
+                        <button type="button" onclick="window.location.href = '../Dashboard.html'">
+                            <i class="fa-solid fa-chart-line text-primary"></i> Dashboard
+                        </button>
+                        <button type="button" onclick="window.location.href = '../Clint.html'">
+                            <i class="fa-solid fa-file-invoice-dollar text-success"></i> Client Statement
+                        </button>
+                        <button type="button" onclick="window.location.href = '../expense.html'">
+                            <i class="fa-solid fa-receipt text-info"></i> Expenses
+                        </button>
+                        <button type="button" onclick="window.location.href = '../Statements.html'">
+                            <i class="fa-solid fa-file-lines text-secondary"></i> Statements
+                        </button>
+                        <button
+                            type="button"
+                            id="msAdminNavBtn"
+                            style="display: none"
+                            onclick="window.location.href = './index.html'"
+                        >
+                            <i class="fa-solid fa-user-shield text-warning"></i> Admin
+                        </button>
+                        <button type="button" onclick="msMenuLogout()">
+                            <i class="fa-solid fa-right-from-bracket text-danger"></i> Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="statusMsg" class="alert py-2 px-3 small" style="display: none"></div>
+
+        <div class="table-card">
+            <div class="table-responsive">
+                <table class="lux-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 72px">ID</th>
+                            <th>Username</th>
+                            <th>Full Name</th>
+                            <th style="width: 175px">Role</th>
+                            <th class="text-center" style="width: 135px">Status</th>
+                            <th class="text-center" style="width: 190px">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody">
+                        <tr>
+                            <td colspan="6" class="text-center py-4">Loading users...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="confirmModal" class="custom-confirm-backdrop">
+            <div class="custom-confirm-box">
+                <h6 class="fw-bold text-danger mb-2">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>Confirm Action
+                </h6>
+                <p id="confirmText" class="small mb-3"></p>
+                <div class="d-flex justify-content-end gap-2">
+                    <button class="btn btn-secondary btn-sm" onclick="closeConfirm()">Cancel</button>
+                    <button id="confirmOkBtn" class="btn btn-danger btn-sm">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const TOKEN_KEY = 'materialShiftingToken';
+            const API_BASE = '/py/material-shifting';
+            let confirmCallback = null;
+
+            function escHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function applyThemeIcon() {
+                const cur = document.documentElement.getAttribute('data-theme') || 'light';
+                document.getElementById('themeIcon').textContent = cur === 'dark' ? '☀' : '🌙';
+            }
+
+            function toggleTheme() {
+                const cur = document.documentElement.getAttribute('data-theme') || 'light';
+                const next = cur === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('materialShiftingTheme', next);
+                applyThemeIcon();
+            }
+            applyThemeIcon();
+
+            function showMsg(msg, type = 'danger') {
+                const el = document.getElementById('statusMsg');
+                el.className = `alert alert-${type} py-2 px-3 small`;
+                el.textContent = msg;
+                el.style.display = 'block';
+                setTimeout(() => {
+                    el.style.display = 'none';
+                }, 4000);
+            }
+
+            function openConfirm(text, cb) {
+                document.getElementById('confirmText').textContent = text;
+                confirmCallback = cb;
+                document.getElementById('confirmModal').style.display = 'flex';
+            }
+            function closeConfirm() {
+                document.getElementById('confirmModal').style.display = 'none';
+                confirmCallback = null;
+            }
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirm();
+            });
+
+            function authHeaders() {
+                return {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + (localStorage.getItem(TOKEN_KEY) || ''),
+                };
+            }
+
+            async function loadUsers() {
+                const token = localStorage.getItem(TOKEN_KEY);
+                if (!token) {
+                    window.location.href = '/Office/Material_Shifting/index.html';
+                    return;
+                }
+                try {
+                    const res = await fetch(`${API_BASE}/admin/users`, { headers: authHeaders() });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        showMsg(data.detail || 'Super Admin access required.', 'danger');
+                        document.getElementById('usersBody').innerHTML =
+                            `<tr><td colspan="6" class="text-center text-danger py-4">${escHtml(data.detail || 'Access Denied')}</td></tr>`;
+                        return;
+                    }
+                    renderUsers(data.users || []);
+                } catch (err) {
+                    showMsg('Failed to load users: ' + err.message, 'danger');
+                }
+            }
+
+            function renderUsers(users) {
+                document.getElementById('statTotal').textContent = users.length;
+                document.getElementById('statVerified').textContent = users.filter((u) => u.is_verified).length;
+                document.getElementById('statPending').textContent = users.filter((u) => !u.is_verified).length;
+
+                const tbody = document.getElementById('usersBody');
+                if (!users.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No users found.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = users
+                    .map((u) => {
+                        const initial = ((u.full_name || u.username || '?').trim()[0] || '?').toUpperCase();
+                        const badge = u.is_verified
+                            ? '<span class="status-pill verified"><i class="fa-solid fa-circle-check"></i> Verified</span>'
+                            : '<span class="status-pill pending"><i class="fa-solid fa-clock"></i> Pending</span>';
+                        return `
+              <tr>
+                <td class="text-center fw-semibold" style="color: var(--text-muted);">#${u.id}</td>
+                <td>
+                  <div class="user-cell">
+                    <span class="user-avatar">${escHtml(initial)}</span>
+                    <span class="fw-semibold">${escHtml(u.username)}</span>
+                  </div>
+                </td>
+                <td>${escHtml(u.full_name || '-')}</td>
+                <td>
+                  <select class="form-select form-select-sm role-select" onchange="updateUser(${u.id}, null, this.value)">
+                    <option value="user" ${u.role === 'user' ? 'selected' : ''}>user</option>
+                    <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>admin</option>
+                    <option value="super_admin" ${u.role === 'super_admin' ? 'selected' : ''}>super_admin</option>
+                  </select>
+                </td>
+                <td class="text-center">${badge}</td>
+                <td class="text-center">
+                  ${
+                      u.is_verified
+                          ? `<button class="btn btn-outline-warning btn-sm me-1 px-3" onclick="updateUser(${u.id}, false, null)">Revoke</button>`
+                          : `<button class="btn btn-success btn-sm me-1 px-3" onclick="updateUser(${u.id}, true, null)">Approve</button>`
+                  }
+                  <button class="btn btn-outline-danger btn-sm px-2" onclick="confirmDeleteUser(${u.id}, '${escHtml(u.username)}')" title="Delete User">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </td>
+              </tr>`;
+                    })
+                    .join('');
+            }
+
+            async function updateUser(id, isVerified, role) {
+                const body = {};
+                if (isVerified !== null) body.is_verified = isVerified;
+                if (role !== null) body.role = role;
+                const res = await fetch(`${API_BASE}/admin/users/${id}`, {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify(body),
+                });
+                const data = await res.json();
+                if (!res.ok) return showMsg(data.detail || 'Update failed', 'danger');
+                showMsg('User updated successfully.', 'success');
+                loadUsers();
+            }
+
+            function confirmDeleteUser(id, username) {
+                openConfirm(`Delete user "${username}"? This cannot be undone.`, async () => {
+                    const res = await fetch(`${API_BASE}/admin/users/${id}`, {
+                        method: 'DELETE',
+                        headers: authHeaders(),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) return showMsg(data.detail || 'Delete failed', 'danger');
+                    showMsg('User deleted.', 'success');
+                    loadUsers();
+                });
+            }
+
+            function toggleMsUserMenu(e) {
+                e.stopPropagation();
+                const m = document.getElementById('msUserMenuDropdown');
+                if (m) m.style.display = m.style.display === 'block' ? 'none' : 'block';
+            }
+
+            function msMenuLogout() {
+                localStorage.removeItem(TOKEN_KEY);
+                window.location.href = '../index.html';
+            }
+
+            document.addEventListener('click', () => {
+                const m = document.getElementById('msUserMenuDropdown');
+                if (m) m.style.display = 'none';
+            });
+
+            (async function initMsUserMenu() {
+                const token = localStorage.getItem(TOKEN_KEY);
+                if (!token) return;
+                try {
+                    const res = await fetch(`${API_BASE}/auth/me`, {
+                        headers: { Authorization: 'Bearer ' + token },
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const u = data.user || {};
+                    const nameEl = document.getElementById('msUserMenuName');
+                    const adminBtn = document.getElementById('msAdminNavBtn');
+                    if (nameEl) nameEl.textContent = u.full_name || u.username || '';
+                    if (adminBtn) adminBtn.style.display = u.role === 'super_admin' ? 'flex' : 'none';
+                } catch {}
+            })();
+
+            loadUsers();
+        </script>
+    </body>
+</html>
