@@ -32,7 +32,7 @@
         const origFetch = window.fetch.bind(window);
         window.fetch = function (input, init) {
             const url = typeof input === 'string' ? input : (input && input.url) || '';
-            if (/^\/(rfq|e-invoice)\//.test(url)) {
+            if (/^\/(quotation|rfq|e-invoice)\//.test(url)) {
                 const token = localStorage.getItem('qt_token');
                 init = Object.assign({}, init);
                 const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
@@ -42,7 +42,7 @@
                 init.headers = headers;
             }
             return origFetch(input, init).then((res) => {
-                if (res.status === 401 && /^\/(rfq|e-invoice)\//.test(url)) {
+                if (res.status === 401 && /^\/(quotation|rfq|e-invoice)\//.test(url)) {
                     localStorage.removeItem('qt_token');
                     window.location.replace('login.html');
                 }

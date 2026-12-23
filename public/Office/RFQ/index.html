@@ -957,7 +957,10 @@
                 <div class="card">
                     <div class="sec-title">
                         <span>Quotation Must Include</span>
-                        <button class="btn btn-sm" onclick="addCheck()"><i class="fas fa-plus"></i> Add</button>
+                        <div style="display:flex;gap:5px;">
+                            <button class="btn btn-sm btn-success" id="saveChecklistBtn" style="display:none;" onclick="saveDefaultChecklist()" title="Save as default for future RFQs"><i class="fas fa-save"></i></button>
+                            <button class="btn btn-sm" onclick="addCheck()"><i class="fas fa-plus"></i> Add</button>
+                        </div>
                     </div>
                     <div id="checkEditor" style="display: flex; flex-direction: column; gap: 6px"></div>
                 </div>
@@ -1125,6 +1128,7 @@
             let curId = null;
             let curRfqNo = 'RFQ-DRAFT';
 
+            let savedChecklistSnap = '';
             let items = [{ name: '', qty: '', duration: '', remarks: '' }];
             let checklist = [
                 'Detailed pricing and applicable VAT.',
@@ -1258,7 +1262,7 @@
                     .map(
                         (txt, idx) => `
                 <div class="check-row">
-                    <input value="${esc(txt)}" oninput="checklist[${idx}]=this.value;render()" />
+                    <input value="${esc(txt)}" oninput="checklist[${idx}]=this.value;updateChecklistSaveBtn();render()" />
                     <button class="btn btn-danger btn-sm" onclick="removeCheck(${idx})"><i class="fas fa-times"></i></button>
                 </div>
             `,
@@ -1284,15 +1288,61 @@
                 renderEditors();
                 render();
             }
+            function snapList(arr) {
+                return JSON.stringify((arr || []).map((x) => String(x || '').trim()).filter(Boolean));
+            }
+            function updateChecklistSaveBtn() {
+                const btn = $('saveChecklistBtn');
+                if (btn) btn.style.display = snapList(checklist) !== savedChecklistSnap ? 'inline-flex' : 'none';
+            }
+
             function addCheck() {
                 checklist.push('');
                 renderEditors();
+                updateChecklistSaveBtn();
                 render();
             }
             function removeCheck(i) {
                 checklist.splice(i, 1);
                 renderEditors();
+                updateChecklistSaveBtn();
                 render();
+            }
+
+            async function loadDefaultChecklist() {
+                try {
+                    const d = await (await fetch('/rfq/api/defaults/checklist')).json();
+                    if (d.success && Array.isArray(d.items)) {
+                        checklist = d.items.slice();
+                        renderEditors();
+                        render();
+                    }
+                } catch (e) {}
+                savedChecklistSnap = snapList(checklist);
+                updateChecklistSaveBtn();
+            }
+
+            async function saveDefaultChecklist() {
+                try {
+                    const clean = checklist.map((x) => x.trim()).filter(Boolean);
+                    const d = await (await fetch('/rfq/api/defaults/checklist', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ items: clean })
+                    })).json();
+                    if (d.success) {
+                        checklist = d.items;
+                        savedChecklistSnap = snapList(checklist);
+                        renderEditors();
+                        updateChecklistSaveBtn();
+                        render();
+                        showToast('Saved as default for new RFQs!');
+                    } else {
+                        showToast('Failed to save default', false);
+                    }
+                } catch (e) {
+                    showToast('Server error', false);
+                }
             }
 
             function render() {
@@ -1681,6 +1731,7 @@
                 render();
 
                 const saved = sessionStorage.getItem('activeRFQData');
+                if (!saved) await loadDefaultChecklist();
                 if (saved) {
                     sessionStorage.removeItem('activeRFQData');
                     try {

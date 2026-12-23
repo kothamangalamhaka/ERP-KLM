@@ -251,4 +251,36 @@ router.delete('/api/:id', async (req, res) => {
     }
 });
 
+// Default terms for future NEW Quotations (does not affect saved Quotations)
+router.get('/api/defaults/terms', async (req, res) => {
+    try {
+        const result = await pool.query(
+            "SELECT items FROM office_doc_defaults WHERE doc_key = 'qt_terms'"
+        );
+        res.json({ success: true, items: result.rows[0]?.items || null });
+    } catch (err) {
+        console.error('QT defaults get error:', err);
+        res.status(500).json({ success: false, message: 'Failed to load defaults' });
+    }
+});
+
+router.post('/api/defaults/terms', async (req, res) => {
+    const clean = Array.isArray(req.body.items)
+        ? req.body.items.map((x) => String(x || '').trim()).filter(Boolean)
+        : [];
+    try {
+        await pool.query(
+            `INSERT INTO office_doc_defaults (doc_key, items, updated_at)
+             VALUES ('qt_terms', $1::jsonb, CURRENT_TIMESTAMP)
+             ON CONFLICT (doc_key)
+             DO UPDATE SET items = EXCLUDED.items, updated_at = CURRENT_TIMESTAMP`,
+            [JSON.stringify(clean)]
+        );
+        res.json({ success: true, items: clean });
+    } catch (err) {
+        console.error('QT defaults save error:', err);
+        res.status(500).json({ success: false, message: 'Failed to save defaults' });
+    }
+});
+
 module.exports = router;
