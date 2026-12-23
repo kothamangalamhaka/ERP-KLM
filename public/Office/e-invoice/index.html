@@ -97,6 +97,13 @@
             .btn-dash:hover {
                 background: #334155;
             }
+            .btn-logout {
+                background: #dc2626;
+                color: #fff;
+            }
+            .btn-logout:hover {
+                background: #b91c1c;
+            }
             .btn-edit-bill {
                 background: #f59e0b;
                 color: #000;
@@ -1139,18 +1146,25 @@
                 display: none;
                 font-weight: 600;
             }
-            .sec-footer-link {
-                display: inline-block;
-                margin-top: 20px;
-                font-size: 12px;
-                font-weight: 600;
+            .sec-close-btn {
+                position: absolute;
+                top: 14px;
+                right: 14px;
+                width: 32px;
+                height: 32px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 8px;
+                font-size: 24px;
+                line-height: 1;
                 color: #94a3b8;
                 text-decoration: none;
-                letter-spacing: 0.3px;
-                transition: color 0.18s ease;
+                transition: all 0.18s ease;
             }
-            .sec-footer-link:hover {
+            .sec-close-btn:hover {
                 color: #e6c86e;
+                background: rgba(255, 255, 255, 0.08);
             }
 
             /* PDF Progress Floating Toast */
@@ -1259,7 +1273,16 @@
         <div id="securityLockOverlay">
             <div class="security-box">
                 <div class="sec-crest">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e6c86e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg
+                        width="28"
+                        height="28"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#e6c86e"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
                         <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
                         <path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path>
                         <circle cx="12" cy="16" r="1.2" fill="#e6c86e" stroke="none"></circle>
@@ -1280,16 +1303,30 @@
                         type="button"
                         class="sec-eye-btn"
                         aria-label="Toggle visibility"
-                        onclick="const i=document.getElementById('secCodeInput'); i.type=i.type==='password'?'text':'password';"
+                        onclick="
+                            const i = document.getElementById('secCodeInput');
+                            i.type = i.type === 'password' ? 'text' : 'password';
+                        "
                     >
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg
+                            width="17"
+                            height="17"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
                             <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
                         </svg>
                     </button>
                 </div>
                 <button class="sec-unlock-btn" onclick="verifySecurityCode()">Unlock System</button>
-                <a href="../index.html" class="sec-footer-link">← Back to Office</a>
+                <a href="../index.html" class="sec-close-btn" title="Back to Office" aria-label="Back to Office"
+                    >&times;</a
+                >
             </div>
         </div>
 
@@ -1384,6 +1421,8 @@
                         </button>
                     </div>
                 </div>
+
+                <button type="button" class="btn-ribbon btn-logout" onclick="logoutEInvoice()">Logout</button>
             </div>
         </div>
 
@@ -1866,6 +1905,25 @@
                     <button class="btn-ribbon btn-dash" onclick="closeDeleteItemModal()">Cancel</button>
                     <button class="btn-ribbon btn-pdf" style="background: #ef4444" onclick="executeDeleteItem()">
                         Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOGOUT CONFIRMATION POPUP -->
+        <div class="modal-backdrop" id="logoutConfirmModal">
+            <div class="modal-card small-modal">
+                <div class="modal-header">
+                    <h2>🔒 Logout</h2>
+                    <button type="button" class="modal-close-btn" onclick="closeLogoutModal()">&times;</button>
+                </div>
+                <p style="font-size: 13.5px; color: #334155; line-height: 1.5; margin-bottom: 20px">
+                    Logout cheyyano? Save cheyyatha changes nashtamakum.
+                </p>
+                <div class="modal-footer">
+                    <button type="button" class="btn-ribbon btn-dash" onclick="closeLogoutModal()">Cancel</button>
+                    <button type="button" class="btn-ribbon btn-logout" onclick="confirmLogoutEInvoice()">
+                        Logout
                     </button>
                 </div>
             </div>
@@ -3886,6 +3944,21 @@
                     initEInvoice();
                 }
             });
+
+            function logoutEInvoice() {
+                document.getElementById('logoutConfirmModal').style.display = 'flex';
+            }
+
+            function closeLogoutModal() {
+                document.getElementById('logoutConfirmModal').style.display = 'none';
+            }
+
+            function confirmLogoutEInvoice() {
+                sessionStorage.removeItem('ei_token');
+                sessionStorage.removeItem('einv_system_unlocked');
+                sessionStorage.removeItem('vat_tracker_auth');
+                window.location.reload();
+            }
 
             async function verifySecurityCode() {
                 const code = document.getElementById('secCodeInput').value.trim();

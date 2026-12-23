@@ -534,97 +534,127 @@
                 display: flex;
                 position: fixed;
                 inset: 0;
-                background:
-                    radial-gradient(circle at 20% 25%, rgba(14, 165, 233, 0.35), transparent 45%),
-                    radial-gradient(circle at 80% 75%, rgba(99, 102, 241, 0.3), transparent 45%), rgba(15, 23, 42, 0.78);
-                backdrop-filter: blur(14px);
-                -webkit-backdrop-filter: blur(14px);
+                background: radial-gradient(ellipse at center, #16233f 0%, #080d1a 75%);
                 z-index: 1000000;
                 justify-content: center;
                 align-items: center;
             }
             .security-card {
-                background: rgba(255, 255, 255, 0.08);
-                backdrop-filter: blur(20px);
-                -webkit-backdrop-filter: blur(20px);
-                padding: 32px 30px;
-                border-radius: 16px;
-                width: 340px;
+                position: relative;
+                width: 380px;
+                max-width: calc(100vw - 32px);
+                box-sizing: border-box;
+                padding: 46px 40px 40px;
                 text-align: center;
-                border: 1px solid rgba(255, 255, 255, 0.18);
+                background: #0f182c;
+                border: 1px solid #b8975a;
+                outline: 1px solid rgba(184, 151, 90, 0.45);
+                outline-offset: 6px;
+                box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+            }
+            .security-card .sec-crest {
+                width: 62px;
+                height: 62px;
+                margin: 0 auto 20px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                border: 1px solid #b8975a;
                 box-shadow:
-                    0 25px 50px -12px rgba(0, 0, 0, 0.6),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+                    inset 0 0 0 4px #0f182c,
+                    inset 0 0 0 5px rgba(184, 151, 90, 0.5);
+                color: #d9bd84;
             }
             .security-card h3 {
-                margin-top: 0;
-                margin-bottom: 8px;
-                color: #ffffff;
-                font-size: 18px;
-                font-weight: 700;
-                letter-spacing: 0.4px;
-                text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+                margin: 0 0 10px;
+                color: #f3ead7;
+                font:
+                    600 27px/1.2 'Cormorant Garamond',
+                    Georgia,
+                    serif;
+            }
+            .security-card h3::after {
+                content: '';
+                display: block;
+                width: 70px;
+                height: 1px;
+                margin: 14px auto 0;
+                background: linear-gradient(90deg, transparent, #d9bd84, transparent);
             }
             .security-card p {
-                font-size: 12px;
-                color: rgba(255, 255, 255, 0.72);
-                margin-bottom: 18px;
+                margin: 0 0 24px;
+                color: #b9b4a6;
+                font:
+                    italic 500 15px/1.4 'Cormorant Garamond',
+                    Georgia,
+                    serif;
             }
             .security-card input {
                 width: 100%;
                 box-sizing: border-box;
-                padding: 11px 14px;
-                margin-bottom: 14px;
-                border-radius: 10px;
-                border: 1px solid rgba(255, 255, 255, 0.22);
-                background: rgba(15, 23, 42, 0.45);
-                color: #ffffff;
+                padding: 13px 14px;
+                margin-bottom: 16px;
+                border-radius: 2px;
+                border: 1px solid rgba(184, 151, 90, 0.45);
+                background: #0a1122;
+                color: #f3ead7;
                 text-align: center;
-                font-size: 15px;
-                letter-spacing: 3px;
+                font-size: 16px;
+                letter-spacing: 4px;
                 outline: none;
-                transition: all 0.2s ease;
             }
             .security-card input::placeholder {
-                color: rgba(255, 255, 255, 0.45);
+                color: #7f7b70;
                 letter-spacing: 1px;
-                font-size: 12.5px;
+                font-size: 13px;
             }
             .security-card input:focus {
-                border-color: #38bdf8;
-                background: rgba(15, 23, 42, 0.65);
-                box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+                border-color: #d9bd84;
+                box-shadow: 0 0 0 3px rgba(217, 189, 132, 0.18);
             }
             .security-card .sec-err-box {
-                color: #fca5a5;
-                background: rgba(239, 68, 68, 0.18);
-                border: 1px solid rgba(239, 68, 68, 0.35);
-                padding: 6px 10px;
-                border-radius: 6px;
-                font-size: 11.5px;
-                font-weight: 600;
-                margin-bottom: 12px;
                 display: none;
+                margin-bottom: 14px;
+                padding: 8px 10px;
+                border: 1px solid rgba(220, 120, 110, 0.45);
+                background: rgba(150, 40, 40, 0.2);
+                color: #f0b4ac;
+                font-size: 12px;
             }
             .security-card button {
                 width: 100%;
-                justify-content: center;
-                background: linear-gradient(135deg, #0ea5e9, #2563eb);
-                color: #ffffff;
-                border: 1px solid rgba(255, 255, 255, 0.2);
-                padding: 11px 14px;
-                border-radius: 10px;
-                font-weight: 700;
-                font-size: 13px;
-                letter-spacing: 0.3px;
-                box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
-                transition:
-                    transform 0.15s ease,
-                    box-shadow 0.15s ease;
+                padding: 13px 14px;
+                border: none;
+                border-radius: 2px;
+                background: linear-gradient(180deg, #e2c992, #b8975a);
+                color: #0f182c;
+                font:
+                    700 17px 'Cormorant Garamond',
+                    Georgia,
+                    serif;
+                letter-spacing: 0.5px;
+                cursor: pointer;
             }
             .security-card button:hover {
-                transform: translateY(-1px);
-                box-shadow: 0 10px 24px rgba(14, 165, 233, 0.5);
+                filter: brightness(1.08);
+            }
+            .security-card button:focus-visible,
+            .security-card .sec-close-btn:focus-visible {
+                outline: 2px solid #f3ead7;
+                outline-offset: 2px;
+            }
+            .security-card .sec-close-btn {
+                position: absolute;
+                top: 8px;
+                right: 14px;
+                color: #b8975a;
+                font-size: 28px;
+                line-height: 1;
+                text-decoration: none;
+            }
+            .security-card .sec-close-btn:hover {
+                color: #f3ead7;
             }
             .filter-icon {
                 display: none;
@@ -731,9 +761,28 @@
     <body>
         <div id="securityPromptModal" class="security-modal-overlay">
             <div class="security-card">
-                <div style="font-size: 36px; margin-bottom: 8px">🔒</div>
+                <link
+                    rel="stylesheet"
+                    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&display=swap"
+                />
+                <a href="../Office/index.html" class="sec-close-btn" title="Back to Office" aria-label="Back to Office"
+                    >&times;</a
+                >
+                <div class="sec-crest">
+                    <svg
+                        width="26"
+                        height="26"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                    >
+                        <rect x="4" y="11" width="16" height="10" rx="1.5"></rect>
+                        <path d="M8 11V7.5a4 4 0 0 1 8 0V11M12 15v2.5"></path>
+                    </svg>
+                </div>
                 <h3>Security Verification</h3>
-                <p>Enter authorization code to access report:</p>
+                <p>Enter the authorization code to access this report</p>
                 <input
                     type="password"
                     id="inputSecurityCode"
@@ -741,7 +790,7 @@
                     onkeypress="if (event.key === 'Enter') submitSecurityVerification();"
                 />
                 <div id="securityErrorMsg" class="sec-err-box">Invalid code. Please try again.</div>
-                <button class="btn" onclick="submitSecurityVerification()">Verify & Proceed 🔓</button>
+                <button type="button" onclick="submitSecurityVerification()">Verify &amp; Proceed</button>
             </div>
         </div>
         <div class="top-ribbon">

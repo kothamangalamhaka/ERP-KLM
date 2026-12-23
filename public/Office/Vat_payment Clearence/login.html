@@ -5,25 +5,26 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Login — Supplier Balance Confirmation</title>
         <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,500&display=swap"
             rel="stylesheet"
         />
         <style>
             :root {
-                --bg: radial-gradient(circle at 20% 20%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
-                --card-bg: rgba(255, 255, 255, 0.08);
-                --card-border: rgba(255, 255, 255, 0.18);
-                --text: #f8fafc;
-                --muted: #cbd5e1;
-                --input-bg: rgba(15, 23, 42, 0.55);
+                --page: #1d080e;
+                --card: #2b1018;
+                --text: #f6ecdc;
+                --muted: #c4aca6;
+                --field: #1f0a11;
+                --line: #70434a;
+                --accent: #d9a97c;
             }
             [data-theme='light'] {
-                --bg: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 100%);
-                --card-bg: rgba(255, 255, 255, 0.85);
-                --card-border: rgba(15, 23, 42, 0.12);
-                --text: #0f172a;
-                --muted: #475569;
-                --input-bg: #ffffff;
+                --card: #fbf6ea;
+                --text: #3a1620;
+                --muted: #75575b;
+                --field: #fffdf7;
+                --line: #cdb9a2;
+                --accent: #8a4f2a;
             }
             * {
                 box-sizing: border-box;
@@ -31,122 +32,168 @@
             body {
                 margin: 0;
                 min-height: 100vh;
-                font-family: 'Inter', system-ui, sans-serif;
-                background: var(--bg);
-                color: var(--text);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                padding: 16px;
+                padding: 52px 16px 24px;
+                background: var(--page);
+                color: var(--text);
+                font-family: 'Inter', system-ui, sans-serif;
             }
             .auth-card {
+                position: relative;
                 width: 100%;
-                max-width: 400px;
-                background: var(--card-bg);
-                backdrop-filter: blur(16px);
-                -webkit-backdrop-filter: blur(16px);
-                border: 1px solid var(--card-border);
-                border-radius: 16px;
-                padding: 26px 24px;
-                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+                max-width: 420px;
+                background: var(--card);
+                border-top: 6px solid var(--accent);
+                border-bottom: 6px solid var(--accent);
+                box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+                padding: 62px 38px 34px;
             }
-            .top-row {
+            .auth-card::before {
+                content: '';
+                position: absolute;
+                inset: 7px;
+                border: 1px solid var(--line);
+                pointer-events: none;
+            }
+            .auth-card > * {
+                position: relative;
+            }
+            .auth-card > .seal {
+                position: absolute;
+                top: -42px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 78px;
+                height: 78px;
+                border-radius: 50%;
                 display: flex;
-                justify-content: space-between;
                 align-items: center;
-                margin-bottom: 14px;
+                justify-content: center;
+                background: radial-gradient(circle at 35% 30%, #8c2a40, #4c101f);
+                border: 3px double #e3bd94;
+                color: #f3d9ba;
+                font:
+                    600 26px 'Playfair Display',
+                    Georgia,
+                    serif;
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
             }
+            .auth-card > .top-row {
+                position: absolute;
+                top: 14px;
+                right: 18px;
+                display: flex;
+                gap: 12px;
+                align-items: center;
+            }
+            .theme-btn,
             .back-link {
-                color: var(--muted);
+                background: none;
+                border: none;
+                padding: 0;
+                cursor: pointer;
+                color: var(--accent);
                 text-decoration: none;
-                font-size: 12.5px;
-                font-weight: 600;
             }
             .theme-btn {
-                background: transparent;
-                border: 1px solid var(--card-border);
-                color: var(--text);
-                border-radius: 8px;
-                padding: 4px 9px;
-                cursor: pointer;
-                font-size: 14px;
+                font-size: 15px;
+            }
+            .back-link {
+                font-size: 26px;
+                line-height: 1;
             }
             h2 {
-                margin: 0 0 4px;
-                font-size: 20px;
+                margin: 0 0 8px;
+                text-align: center;
+                font:
+                    600 25px/1.3 'Playfair Display',
+                    Georgia,
+                    serif;
             }
             p.sub {
-                margin: 0 0 18px;
+                margin: 0 0 24px;
+                padding-bottom: 18px;
+                text-align: center;
                 font-size: 12.5px;
                 color: var(--muted);
+                border-bottom: 3px double var(--line);
             }
             .form-group {
-                margin-bottom: 12px;
+                margin-bottom: 16px;
             }
             label {
                 display: block;
-                font-size: 12px;
-                font-weight: 600;
-                margin-bottom: 4px;
+                margin-bottom: 6px;
+                font:
+                    italic 500 14px 'Playfair Display',
+                    Georgia,
+                    serif;
                 color: var(--muted);
             }
             input {
                 width: 100%;
-                padding: 10px 12px;
-                border-radius: 8px;
-                border: 1px solid var(--card-border);
-                background: var(--input-bg);
+                padding: 12px 14px;
+                background: var(--field);
                 color: var(--text);
-                font-size: 13.5px;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+                font-size: 14px;
+                outline: none;
             }
             input:focus {
-                outline: none;
-                border-color: #3b82f6;
+                border-color: var(--accent);
+                box-shadow: 0 0 0 3px rgba(217, 169, 124, 0.25);
             }
             .btn {
                 width: 100%;
-                padding: 10px;
-                border: none;
-                border-radius: 8px;
-                background: #2563eb;
-                color: #ffffff;
-                font-size: 14px;
-                font-weight: 600;
+                margin-top: 8px;
+                padding: 13px;
                 cursor: pointer;
-                margin-top: 6px;
+                background: linear-gradient(180deg, #8c2a40, #5c1527);
+                color: #fbeedb;
+                border: 1px solid #d9a97c;
+                border-radius: 40px;
+                font:
+                    600 16px 'Playfair Display',
+                    Georgia,
+                    serif;
             }
             .btn:hover {
-                background: #1d4ed8;
+                filter: brightness(1.15);
+            }
+            button:focus-visible,
+            a:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 3px;
             }
             .switch-link {
+                margin-top: 18px;
                 text-align: center;
-                margin-top: 14px;
                 font-size: 12.5px;
                 color: var(--muted);
             }
             .switch-link button {
                 background: none;
                 border: none;
-                color: #60a5fa;
-                font-weight: 600;
                 cursor: pointer;
+                color: var(--accent);
+                font-weight: 600;
             }
             .alert {
                 display: none;
                 padding: 8px 10px;
-                border-radius: 8px;
+                margin-bottom: 16px;
                 font-size: 12.5px;
-                margin-bottom: 12px;
+                border: 1px solid;
+                border-radius: 4px;
             }
             .alert-error {
-                background: rgba(220, 38, 38, 0.18);
-                border: 1px solid #ef4444;
-                color: #fecaca;
+                color: #ff9d93;
             }
             .alert-success {
-                background: rgba(5, 150, 105, 0.2);
-                border: 1px solid #10b981;
-                color: #a7f3d0;
+                color: #8fd6a8;
             }
             [data-theme='light'] .alert-error {
                 color: #991b1b;
@@ -158,9 +205,10 @@
     </head>
     <body>
         <div class="auth-card">
+            <div class="seal" aria-hidden="true">V</div>
             <div class="top-row">
-                <a href="../index.html" class="back-link" title="Office Portal" style="font-size: 18px">🏠</a>
                 <button type="button" class="theme-btn" id="themeBtn">☀</button>
+                <a href="../index.html" class="back-link" title="Office Portal" aria-label="Office Portal">&times;</a>
             </div>
 
             <h2>Supplier Balance Confirmation</h2>
