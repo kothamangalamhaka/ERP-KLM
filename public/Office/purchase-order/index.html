@@ -491,182 +491,229 @@
 
             /* ================= 🏢 COMPANY THEME VARIATIONS ================= */
 
-            /* 1. DEFAULT (Royal Navy – Classic Corporate) */
+            /* 1. DEFAULT / FALLBACK */
             .theme-default {
-                --primary-theme: #0284c7;
-                --primary-dark: #002886;
-                --primary-border: #0369a1;
-                --primary-light-bg: #e0f2fe;
-                --table-header-bg: #0284c7;
+                --primary-theme: #1d4ed8;
+                --primary-dark: #0f172a;
+                --primary-border: #bfdbfe;
+                --primary-light-bg: #eff6ff;
+                --table-header-bg: #1d4ed8;
                 --table-header-text: #ffffff;
             }
             .theme-default .header-wrap {
-                border-bottom: 3px double var(--primary-dark);
-            }
-            .theme-default .po-title::after {
-                content: '';
-                display: block;
-                width: 90px;
-                height: 3px;
-                background: var(--primary-theme);
-                margin: 6px auto 0;
+                border-bottom: 3px solid #1d4ed8;
             }
             .theme-default .meta-box-table th {
                 background: var(--primary-light-bg);
-                color: var(--primary-dark);
+                color: #1d4ed8;
             }
 
-            /* 2. HAKA (Amber – Filled Banner, Rounded) */
+            /* 2. HAKA (Navy + Gold Frame, Orange Table Header) */
             .theme-haka {
-                --primary-theme: #d97706;
-                --primary-dark: #b45309;
-                --primary-border: #f59e0b;
-                --primary-light-bg: #fef3c7;
-                --table-header-bg: #d97706;
+                --primary-theme: #ea580c;
+                --primary-dark: #0f2c59;
+                --primary-border: #cbd5e1;
+                --primary-light-bg: #f8fafc;
+                --table-header-bg: #ea580c;
                 --table-header-text: #ffffff;
             }
             .theme-haka .header-wrap {
-                border-bottom: 4px solid var(--primary-theme);
+                border-bottom: 3px double #0f2c59;
             }
             .theme-haka .po-title {
-                background: var(--primary-theme);
+                background: #0f2c59;
                 color: #ffffff;
-                padding: 8px 0;
-                border-radius: 6px;
+                padding: 8px 14px;
+                border-left: 6px solid #c9a227;
                 letter-spacing: 1px;
             }
             .theme-haka .info-box {
-                border-color: var(--primary-border);
-                background: #fffbeb;
-                border-radius: 8px;
+                border: 1px solid #cbd5e1;
+                border-left: 4px solid #c9a227;
+                background: #f8fafc;
             }
             .theme-haka .meta-box-table {
-                border-color: var(--primary-theme);
-                border-radius: 8px;
+                border-color: #0f2c59;
             }
             .theme-haka .meta-box-table th {
-                background: var(--primary-light-bg);
-                color: #78350f;
-                border-bottom-color: var(--primary-theme);
+                background: #0f2c59;
+                color: #fde68a;
             }
-            .theme-haka .po-table th,
+            .theme-haka .po-table th {
+                background: #ea580c;
+                color: #ffffff;
+                border: 1px solid #c2410c;
+            }
             .theme-haka .po-table td {
-                border: 1px solid #fcd34d;
-            }
-            .theme-haka .po-table tbody tr:nth-child(even) td {
-                background: #fffbeb;
+                border: 1px solid #cbd5e1;
             }
             .theme-haka .terms-section {
-                border-top-color: var(--primary-border);
+                border-top-color: #c9a227;
             }
             .theme-haka .po-footer {
-                border-top: 3px solid var(--primary-theme);
+                border-top: 3px solid #c9a227;
+                background: #0f2c59;
+                color: #e2e8f0;
             }
 
-            /* 3. MASAR (Navy + Orange Accent) */
-            .theme-masar {
-                --primary-theme: #ea580c;
-                --primary-dark: #001757;
-                --primary-border: #1e3a8a;
-                --primary-light-bg: #ffedd5;
-                --table-header-bg: #001757;
+            /* 3. JODA (Emerald Teal Sidebar Strip + Modern Pill Title) */
+            .theme-joda {
+                --primary-theme: #0f766e;
+                --primary-dark: #115e59;
+                --primary-border: #14b8a6;
+                --primary-light-bg: #f0fdfa;
+                --table-header-bg: #0f766e;
                 --table-header-text: #ffffff;
+                border-left: 10px solid #0f766e;
+            }
+            .theme-joda .header-wrap {
+                border-bottom: 2px solid #0f766e;
+            }
+            .theme-joda .po-title {
+                background: #ccfbf1;
+                color: #0f766e;
+                padding: 6px 20px;
+                border-radius: 999px;
+                display: inline-block;
+                letter-spacing: 0.8px;
+            }
+            .theme-joda .info-box {
+                border: 1px dashed #14b8a6;
+                background: #f0fdfa;
+                border-radius: 8px;
+            }
+            .theme-joda .meta-box-table {
+                border-color: #0f766e;
+            }
+            .theme-joda .meta-box-table th {
+                background: #f0fdfa;
+                color: #0f766e;
+                border-bottom: 2px solid #0f766e;
+            }
+            .theme-joda .po-table th {
+                background: #0f766e;
+                color: #ffffff;
+            }
+            .theme-joda .po-table td {
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .theme-joda .terms-section {
+                border-top-color: #14b8a6;
+            }
+            .theme-joda .po-footer {
+                border-top: 2px solid #99f6e4;
+                background: #f0fdfa;
+                color: #0f766e;
+            }
+
+            /* 4. MASAR (Executive Navy & Orange Brand Letterhead) */
+            .theme-masar {
+                --primary-theme: #f26522;
+                --primary-dark: #0f2a4a;
+                --primary-border: #fed7aa;
+                --primary-light-bg: #fff7ed;
+                --table-header-bg: #0f2a4a;
+                --table-header-text: #ffffff;
+                border-top: 6px solid #f26522;
             }
             .theme-masar .header-wrap {
-                border-bottom: 3px solid #001757;
-                box-shadow: 0 4px 0 #ea580c;
-                margin-bottom: 6px;
+                border-bottom: 2px solid #0f2a4a;
             }
             .theme-masar .po-title {
-                color: #001757;
+                background: #f8fafc;
+                color: #0f2a4a;
+                padding: 8px 14px;
+                border-left: 5px solid #f26522;
+                border-bottom: 1px solid #e2e8f0;
             }
-            .theme-masar .po-title::before,
-            .theme-masar .po-title::after {
-                content: '';
-                display: inline-block;
-                width: 36px;
-                height: 3px;
-                background: #ea580c;
-                vertical-align: middle;
-                margin: 0 12px;
-            }
-            .theme-masar .vendor-box {
-                border: 1.5px solid #001757;
-                border-left: 5px solid #ea580c;
-            }
-            .theme-masar .company-box {
-                border: 1.5px solid #001757;
-                border-right: 5px solid #ea580c;
+            .theme-masar .info-box {
+                border: 1px solid #fed7aa;
+                border-left: 4px solid #f26522;
+                background: #fff7ed;
             }
             .theme-masar .meta-box-table {
-                border-color: #001757;
+                border-color: #0f2a4a;
             }
             .theme-masar .meta-box-table th {
-                background: #001757;
+                background: #0f2a4a;
                 color: #ffffff;
-                border-right: 1px solid #1e3a8a;
-                border-bottom: 3px solid #ea580c;
+                border-bottom: 3px solid #f26522;
             }
             .theme-masar .po-table th {
-                border-bottom: 3px solid #ea580c;
+                background: #0f2a4a;
+                color: #ffffff;
+                border-bottom: 3px solid #f26522;
             }
-            .theme-masar .po-table th,
-            .theme-masar .po-table td {
-                border-color: #1e3a8a;
+            .theme-masar .po-table tbody tr:nth-child(even) td {
+                background: #f8fafc;
             }
             .theme-masar .terms-section {
-                border-top-color: #ea580c;
+                border-top-color: #f26522;
             }
             .theme-masar .po-footer {
-                border-top: 2px solid #001757;
-                box-shadow: 0 -3px 0 #ea580c;
+                border-top: 3px solid #f26522;
+                background: #0f2a4a;
+                color: #f1f5f9;
             }
 
-            /* 4. WEFAQ (Soft Peach – Minimal Square) */
+            /* 5. WE1 / WEFAQ (Logo Deep Navy #182747 + Logo Red-Orange #d93829) */
+            .theme-we1,
             .theme-wefaq {
-                --primary-theme: #f9ba85;
-                --primary-dark: #c25e10;
-                --primary-border: #f9ba85;
-                --primary-light-bg: #fff7ed;
-                --table-header-bg: #f9ba85;
-                --table-header-text: #000000;
+                --primary-theme: #182747;
+                --primary-dark: #182747;
+                --primary-border: #cbd5e1;
+                --primary-light-bg: #f1f5f9;
+                --table-header-bg: #182747;
+                --table-header-text: #ffffff;
+                border-top: 8px solid #182747;
             }
+            .theme-we1 .header-wrap,
             .theme-wefaq .header-wrap {
-                border-bottom: 1.5px solid #c25e10;
+                border-bottom: 3px double #182747;
             }
+            .theme-we1 .po-title,
             .theme-wefaq .po-title {
-                background: #fff7ed;
-                color: #7c2d12;
-                border-top: 2px solid #f9ba85;
-                border-bottom: 2px solid #f9ba85;
-                padding: 7px 0;
+                background: #f1f5f9;
+                color: #182747;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                padding: 8px 14px;
             }
+            .theme-we1 .info-box,
             .theme-wefaq .info-box {
-                border: 1px solid #f9ba85;
-                background: #fffaf5;
-                border-radius: 0;
+                border: 1px solid #cbd5e1;
+                border-left: 4px solid #d93829;
+                background: #f8fafc;
             }
+            .theme-we1 .meta-box-table,
             .theme-wefaq .meta-box-table {
-                border: 1px solid #f9ba85;
-                border-radius: 0;
+                border-color: #182747;
             }
+            .theme-we1 .meta-box-table th,
             .theme-wefaq .meta-box-table th {
-                background: #fff7ed;
-                color: #7c2d12;
-                border-bottom: 1px solid #f9ba85;
+                background: #f1f5f9;
+                color: #182747;
+                border-bottom: 2px solid #d93829;
             }
-            .theme-wefaq .po-table th,
+            .theme-we1 .po-table th,
+            .theme-wefaq .po-table th {
+                background: #182747;
+                color: #ffffff;
+                border: 1px solid #182747;
+            }
+            .theme-we1 .po-table td,
             .theme-wefaq .po-table td {
-                border: 1px solid #f9ba85;
+                border: 1px solid #cbd5e1;
             }
-            .theme-wefaq .po-table tbody tr:nth-child(even) td {
-                background: #fff7ed;
-            }
+            .theme-we1 .terms-section,
             .theme-wefaq .terms-section {
-                border-top-color: #f9ba85;
+                border-top-color: #d93829;
             }
+            .theme-we1 .po-footer,
             .theme-wefaq .po-footer {
-                border-top: 2px solid #f9ba85;
+                border-top: 2px solid #182747;
+                background: #f1f5f9;
+                color: #182747;
             }
 
             /* Modal Popups */
@@ -764,6 +811,208 @@
                     transform: rotate(360deg);
                 }
             }
+
+            /* ================= 💧 WATERMARK (ALL COMPANIES) ================= */
+            .po-watermark {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: 62%;
+                max-width: 520px;
+                opacity: 0.085;
+                pointer-events: none;
+                z-index: 0;
+                display: none;
+                user-select: none;
+            }
+            .po-page > *:not(.po-watermark) {
+                position: relative;
+                z-index: 1;
+            }
+
+            /* Remove outer left green strip on Al Joda */
+            .theme-joda {
+                border-left: none !important;
+            }
+
+            /* ================= 🏢 DISTINCT MNC CLASSIC HEADERS ================= */
+            .header-wrap {
+                position: relative;
+                box-sizing: border-box;
+                background: #ffffff;
+            }
+            .comp-en b,
+            .comp-ar b {
+                letter-spacing: 0.3px;
+            }
+
+            /* 1. HAKA — Logo Left + Brand Right (No Left Line) */
+            .theme-haka .header-wrap {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                grid-template-areas: 'logo ar';
+                column-gap: 24px;
+                align-items: center;
+                padding: 4px 0 14px 0;
+                border-left: none;
+                border-bottom: 3px double #0f2c59;
+            }
+            .theme-haka .header-wrap .comp-en {
+                display: none;
+            }
+            .theme-haka .header-wrap .comp-ar {
+                grid-area: ar;
+                width: 100%;
+                text-align: right;
+                direction: rtl;
+                color: #334155;
+                font-size: 13.5px;
+                line-height: 1.5;
+            }
+            .theme-haka .header-wrap .comp-ar b {
+                font-size: 21px;
+                color: #0f2c59;
+            }
+            .theme-haka .header-wrap .comp-logo {
+                grid-area: logo;
+                max-height: 102px;
+                max-width: 220px;
+                justify-self: start;
+            }
+
+            /* 2. AL JODA — Logo Left + Single-Line English + Arabic Right */
+            .theme-joda .header-wrap {
+                display: grid;
+                grid-template-columns: auto 1.55fr 1fr;
+                grid-template-areas: 'logo en ar';
+                gap: 14px;
+                align-items: center;
+                padding: 6px 0 14px 0;
+                border-left: none;
+                border-bottom: 2.5px solid #0f766e;
+            }
+            .theme-joda .header-wrap .comp-logo {
+                grid-area: logo;
+                max-height: 70px;
+                max-width: 145px;
+                padding-right: 14px;
+                border-right: 1.5px solid #cbd5e1;
+            }
+            .theme-joda .header-wrap .comp-en {
+                grid-area: en;
+                width: 100%;
+                text-align: left;
+                font-size: 11.5px;
+                color: #334155;
+                line-height: 1.45;
+            }
+            .theme-joda .header-wrap .comp-en b {
+                font-size: 13.2px;
+                color: #0f766e;
+                white-space: nowrap;
+            }
+            .theme-joda .header-wrap .comp-ar {
+                grid-area: ar;
+                width: 100%;
+                text-align: right;
+                font-size: 12px;
+                color: #334155;
+                line-height: 1.45;
+            }
+            .theme-joda .header-wrap .comp-ar b {
+                font-size: 14px;
+                color: #0f766e;
+            }
+
+            /* 3. MASAR WHEELS — Standard White MNC Letterhead (No Dark BG) */
+            .theme-masar .header-wrap {
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                grid-template-areas: 'en logo ar';
+                gap: 18px;
+                align-items: center;
+                margin: 0 0 10px 0;
+                padding: 6px 0 14px 0;
+                background: #ffffff;
+                border-top: none;
+                border-bottom: 2.5px solid #0f2a4a;
+                box-shadow: 0 3px 0 #f26522;
+            }
+            .theme-masar .header-wrap .comp-en {
+                grid-area: en;
+                width: 100%;
+                text-align: left;
+                color: #334155;
+                font-size: 12px;
+                line-height: 1.45;
+            }
+            .theme-masar .header-wrap .comp-en b {
+                color: #0f2a4a;
+                font-size: 14.5px;
+            }
+            .theme-masar .header-wrap .comp-ar {
+                grid-area: ar;
+                width: 100%;
+                text-align: right;
+                color: #334155;
+                font-size: 12.5px;
+                line-height: 1.45;
+            }
+            .theme-masar .header-wrap .comp-ar b {
+                color: #0f2a4a;
+                font-size: 15px;
+            }
+            .theme-masar .header-wrap .comp-logo {
+                grid-area: logo;
+                max-height: 76px;
+                max-width: 165px;
+                background: transparent;
+                padding: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            /* 4. WE1 TRACK — Brand Left + Big Logo Right */
+            .theme-we1 .header-wrap,
+            .theme-wefaq .header-wrap {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                grid-template-areas: 'en logo';
+                column-gap: 24px;
+                align-items: center;
+                padding: 6px 0 14px 0;
+                border-top: none;
+                border-bottom: 3px double #182747;
+            }
+            .theme-we1 .header-wrap .comp-ar,
+            .theme-wefaq .header-wrap .comp-ar {
+                display: none;
+            }
+            .theme-we1 .header-wrap .comp-logo,
+            .theme-wefaq .header-wrap .comp-logo {
+                grid-area: logo;
+                justify-self: end;
+                max-height: 96px;
+                max-width: 220px;
+            }
+            .theme-we1 .header-wrap .comp-en,
+            .theme-wefaq .header-wrap .comp-en {
+                grid-area: en;
+                width: 100%;
+                text-align: left;
+                font-size: 12.5px;
+                color: #334155;
+                line-height: 1.5;
+                border-top: none;
+                padding-top: 0;
+            }
+            .theme-we1 .header-wrap .comp-en b,
+            .theme-wefaq .header-wrap .comp-en b {
+                color: #182747;
+                font-size: 18px;
+                letter-spacing: 0.4px;
+            }
         </style>
     </head>
     <body>
@@ -826,6 +1075,7 @@
 
         <!-- PO Page -->
         <div class="po-page theme-default" id="printablePO">
+            <img id="poWatermark" class="po-watermark" src="" alt="" />
             <!-- Header -->
             <div class="header-wrap">
                 <div class="comp-en" id="topHeaderEn"></div>
@@ -870,7 +1120,6 @@
                     <div style="font-weight: 800; color: #0f172a; font-size: 14.5px" id="dispCompNameAr">
                         اسم الشركة
                     </div>
-                    <div style="color: #475569; font-size: 12.5px">المملكة العربية السعودية</div>
                     <div>
                         CR:
                         <span id="dispCompCr" style="font-family: monospace; font-weight: 700">-</span>
@@ -905,11 +1154,11 @@
             <table class="po-table">
                 <thead>
                     <tr>
-                        <th style="width: 40px">م</th>
-                        <th style="text-align: right; padding-right: 12px">نوع المعدة / البيان (Equipment)</th>
-                        <th style="width: 70px">الكمية</th>
-                        <th style="width: 100px">الإيجار الشهري</th>
-                        <th style="width: 110px">إجمالي الإيجار</th>
+                        <th style="width: 48px">No.<br />م</th>
+                        <th style="text-align: center">Equipment / Description<br />نوع المعدة / البيان</th>
+                        <th style="width: 78px">Qty<br />الكمية</th>
+                        <th style="width: 118px">Monthly Rent<br />الإيجار الشهري</th>
+                        <th style="width: 122px">Total Rent<br />إجمالي الإيجار</th>
                     </tr>
                 </thead>
                 <tbody id="poItemsBody"></tbody>
@@ -1403,10 +1652,11 @@
 
             function detectThemeByCompany(comp) {
                 if (!comp) return 'default';
-                const code = (comp.short_code || comp.company_name_en || '').toUpperCase();
+                const code = `${comp.short_code || ''} ${comp.company_name_en || ''}`.toUpperCase();
                 if (code.includes('HAK') || code.includes('HAKA')) return 'haka';
+                if (code.includes('JOD') || code.includes('JODA')) return 'joda';
                 if (code.includes('MW') || code.includes('MASAR')) return 'masar';
-                if (code.includes('WE') || code.includes('WEFAQ')) return 'wefaq';
+                if (code.includes('WE1') || code.includes('WEFAQ')) return 'we1';
                 return 'default';
             }
 
@@ -1414,6 +1664,109 @@
                 currentCompanyTheme = themeKey;
                 const page = document.getElementById('printablePO');
                 if (page) page.className = `po-page theme-${themeKey}`;
+            }
+
+            function renderCompanyHeader(comp) {
+                const theme = detectThemeByCompany(comp);
+                const enName = comp.company_name_en || '';
+                const arName = comp.company_name_ar || enName;
+                const cr = comp.cr_number || '-';
+                const vat = comp.vat_number || '-';
+
+                const enEl = document.getElementById('topHeaderEn');
+                const arEl = document.getElementById('topHeaderAr');
+                const poThead = document.querySelector('.po-table thead');
+                const metaThead = document.querySelector('.meta-box-table thead');
+
+                if (metaThead) {
+                    if (theme === 'haka') {
+                        metaThead.innerHTML = `
+                            <tr>
+                                <th style="width: 20%">رقم أمر الشراء</th>
+                                <th style="width: 18%">تاريخ أمر الشراء</th>
+                                <th style="width: 20%">رقم اللوحة</th>
+                                <th style="width: 22%">شروط الدفع</th>
+                                <th style="width: 20%">الموقع</th>
+                            </tr>
+                        `;
+                    } else if (theme === 'masar') {
+                        metaThead.innerHTML = `
+                            <tr>
+                                <th style="width: 20%">P.O. Number</th>
+                                <th style="width: 18%">P.O. Date</th>
+                                <th style="width: 20%">Plate No</th>
+                                <th style="width: 22%">Payment Terms</th>
+                                <th style="width: 20%">Location</th>
+                            </tr>
+                        `;
+                    } else {
+                        metaThead.innerHTML = `
+                            <tr>
+                                <th style="width: 20%">P.O. Number<br />رقم أمر الشراء</th>
+                                <th style="width: 18%">P.O. Date<br />تاريخ أمر الشراء</th>
+                                <th style="width: 20%">Plate No<br />رقم اللوحة</th>
+                                <th style="width: 22%">Payment Terms<br />شروط الدفع</th>
+                                <th style="width: 20%">Location<br />الموقع</th>
+                            </tr>
+                        `;
+                    }
+                }
+
+                if (poThead) {
+                    if (theme === 'haka') {
+                        poThead.innerHTML = `
+                            <tr>
+                                <th style="width: 48px">م</th>
+                                <th style="text-align: center">نوع المعدة / البيان</th>
+                                <th style="width: 78px">الكمية</th>
+                                <th style="width: 118px">الإيجار الشهري</th>
+                                <th style="width: 122px">إجمالي الإيجار</th>
+                            </tr>
+                        `;
+                    } else if (theme === 'masar') {
+                        poThead.innerHTML = `
+                            <tr>
+                                <th style="width: 48px">No.</th>
+                                <th style="text-align: center">Equipment / Description</th>
+                                <th style="width: 78px">Qty</th>
+                                <th style="width: 118px">Monthly Rent</th>
+                                <th style="width: 122px">Total Rent</th>
+                            </tr>
+                        `;
+                    } else {
+                        poThead.innerHTML = `
+                            <tr>
+                                <th style="width: 48px">No.<br />م</th>
+                                <th style="text-align: center">Equipment / Description<br />نوع المعدة / البيان</th>
+                                <th style="width: 78px">Qty<br />الكمية</th>
+                                <th style="width: 118px">Monthly Rent<br />الإيجار الشهري</th>
+                                <th style="width: 122px">Total Rent<br />إجمالي الإيجار</th>
+                            </tr>
+                        `;
+                    }
+                }
+
+                if (theme === 'haka') {
+                    // HAKA: English top -> Arabic below -> CR & VAT single line
+                    enEl.innerHTML = '';
+                    arEl.innerHTML = `
+                        <div style="font-size:19px; font-weight:800; color:#0f2c59; direction:ltr; letter-spacing:0.5px; margin-bottom:4px; text-transform:uppercase;">${enName}</div>
+                        <b style="display:block; margin-bottom:4px;">${arName}</b>
+                        <div style="font-size:12px; color:#334155; white-space:nowrap;">س ت : ${cr} &nbsp;|&nbsp; الرقم الضريبي : ${vat}</div>
+                    `;
+                } else if (theme === 'we1' || theme === 'wefaq') {
+                    // WE1: Arabic top -> English below -> CR & VAT single line
+                    arEl.innerHTML = '';
+                    enEl.innerHTML = `
+                        <div style="font-size:21px; font-weight:800; color:#d93829; font-family:'Tajawal',sans-serif; direction:rtl; text-align:left; margin-bottom:3px;">${arName}</div>
+                        <b style="display:block; margin-bottom:4px;">${enName}</b>
+                        <div style="font-size:12px; color:#334155; white-space:nowrap;">C.R. : ${cr} &nbsp;|&nbsp; VAT No : ${vat}</div>
+                    `;
+                } else {
+                    // Al Joda & Masar: Default bilingual columns
+                    enEl.innerHTML = `<b>${enName}</b><br>C.R. : ${cr}<br>VAT No : ${vat}`;
+                    arEl.innerHTML = `<b>${arName}</b><br>س ت : ${cr}<br>الرقم الضريبي : ${vat}`;
+                }
             }
 
             function toggleRibbonMenu(e) {
@@ -1435,15 +1788,28 @@
                 if (drop) drop.style.display = 'none';
             });
 
+            function getCompanyRankAndShortName(c) {
+                const name = String(c.company_name_en || '').toLowerCase();
+                if (name.includes('haka')) return { rank: 1, label: 'HAKA' };
+                if (name.includes('joda')) return { rank: 2, label: 'Al Joda' };
+                if (name.includes('masar')) return { rank: 3, label: 'Masar' };
+                if (name.includes('we1') || name.includes('wefaq') || name.includes('we 1'))
+                    return { rank: 4, label: 'WE1' };
+                return { rank: 99, label: c.short_code || c.company_name_en };
+            }
+
             async function loadCompanies() {
                 const res = await fetch('/e-invoice/api/companies');
                 const data = await res.json();
                 if (data.success) {
-                    companiesList = data.companies;
+                    companiesList = [...data.companies].sort(
+                        (a, b) => getCompanyRankAndShortName(a).rank - getCompanyRankAndShortName(b).rank
+                    );
                     const sel = document.getElementById('companySelect');
                     sel.innerHTML = '<option value="">-- Choose Company --</option>';
                     companiesList.forEach((c) => {
-                        sel.innerHTML += `<option value="${c.id}">${c.company_name_en}</option>`;
+                        const info = getCompanyRankAndShortName(c);
+                        sel.innerHTML += `<option value="${c.id}">${info.label}</option>`;
                     });
                 }
             }
@@ -1695,11 +2061,7 @@
                 if (comp) {
                     applyCompanyLayoutTheme(detectThemeByCompany(comp));
 
-                    document.getElementById('topHeaderEn').innerHTML =
-                        `<b>${comp.company_name_en}</b><br>C.R. : ${comp.cr_number || '-'}<br>VAT No : ${comp.vat_number || '-'}`;
-
-                    document.getElementById('topHeaderAr').innerHTML =
-                        `<b>${comp.company_name_ar || comp.company_name_en}</b><br>س ت : ${comp.cr_number || '-'}<br>الرقم الضريبي : ${comp.vat_number || '-'}`;
+                    renderCompanyHeader(comp);
 
                     document.getElementById('dispCompNameAr').innerText = comp.company_name_ar || comp.company_name_en;
                     document.getElementById('dispCompCr').innerText = comp.cr_number || '-';
@@ -1708,11 +2070,20 @@
                     const signCompEl = document.getElementById('signFirstPartyName');
                     if (signCompEl) signCompEl.innerText = comp.company_name_ar || comp.company_name_en;
 
+                    const wm = document.getElementById('poWatermark');
                     if (comp.logo_url) {
                         document.getElementById('compLogo').src = comp.logo_url;
                         document.getElementById('compLogo').style.display = 'block';
+                        if (wm) {
+                            wm.src = comp.logo_url;
+                            wm.style.display = 'block';
+                        }
                     } else {
                         document.getElementById('compLogo').style.display = 'none';
+                        if (wm) {
+                            wm.src = '';
+                            wm.style.display = 'none';
+                        }
                     }
 
                     // 🟢 2. Puthya company-yude address set cheyyunnu
@@ -1733,6 +2104,11 @@
                     document.getElementById('dispCompVat').innerText = '-';
                     document.getElementById('dispPoNo').innerText = '------';
                     document.getElementById('compLogo').style.display = 'none';
+                    const wmReset = document.getElementById('poWatermark');
+                    if (wmReset) {
+                        wmReset.src = '';
+                        wmReset.style.display = 'none';
+                    }
                     document.getElementById('footerAddrContainer').innerText = '';
                     document.getElementById('footerEmail').innerText = '';
                 }
@@ -2180,8 +2556,17 @@
                     page.style.overflow = 'hidden';
                     page.style.display = 'block';
 
+                    const wmSrc = originalPO.querySelector('#poWatermark');
+                    if (wmSrc && wmSrc.src && wmSrc.style.display !== 'none') {
+                        const wmClone = wmSrc.cloneNode(true);
+                        wmClone.removeAttribute('id');
+                        wmClone.style.display = 'block';
+                        page.appendChild(wmClone);
+                    }
+
                     const content = document.createElement('div');
                     content.style.position = 'relative';
+                    content.style.zIndex = '1';
                     content.style.width = '100%';
                     page.appendChild(content);
 
@@ -2399,20 +2784,24 @@
                     if (comp) {
                         applyCompanyLayoutTheme(detectThemeByCompany(comp));
 
-                        document.getElementById('topHeaderEn').innerHTML =
-                            `<b>${comp.company_name_en}</b><br>C.R. : ${comp.cr_number || '-'}<br>VAT No : ${comp.vat_number || '-'}`;
-
-                        document.getElementById('topHeaderAr').innerHTML =
-                            `<b>${comp.company_name_ar || comp.company_name_en}</b><br>س ت : ${comp.cr_number || '-'}<br>الرقم الضريبي : ${comp.vat_number || '-'}`;
+                        renderCompanyHeader(comp);
 
                         document.getElementById('dispCompNameAr').innerText =
                             comp.company_name_ar || comp.company_name_en;
                         document.getElementById('dispCompCr').innerText = comp.cr_number || '-';
                         document.getElementById('dispCompVat').innerText = comp.vat_number || '-';
 
+                        const wmEdit = document.getElementById('poWatermark');
                         if (comp.logo_url) {
                             document.getElementById('compLogo').src = comp.logo_url;
                             document.getElementById('compLogo').style.display = 'block';
+                            if (wmEdit) {
+                                wmEdit.src = comp.logo_url;
+                                wmEdit.style.display = 'block';
+                            }
+                        } else if (wmEdit) {
+                            wmEdit.src = '';
+                            wmEdit.style.display = 'none';
                         }
 
                         const addr = [];

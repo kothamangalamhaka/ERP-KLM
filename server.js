@@ -250,7 +250,7 @@ app.use('/timesheet/api/logsheets', logsheetToolsRoutes);
 app.use('/timesheet/api/non-vat-pending-diff', require('./routes/non_vat_pending_diff'));
 app.use('/debit-notes', debitNotesRoute);
 app.get('/tools/editor', (req, res) => res.sendFile(path.join(__dirname, 'public/Tools/editor/index.html')));
-app.use('/e-invoice', verifyToken, eInvoiceRoutes);
+app.use('/e-invoice', eInvoiceRoutes);
 app.use('/purchase-order', verifyToken, poRoutes);
 app.use('/rfq', verifyToken, rfqRoutes);
 app.use('/quotation', verifyToken, quotationRoutes);

@@ -33,7 +33,7 @@
         window.fetch = function (input, init) {
             const url = typeof input === 'string' ? input : (input && input.url) || '';
             if (/^\/(purchase-order|e-invoice)\//.test(url)) {
-                const token = localStorage.getItem('po_token');
+                const token = localStorage.getItem('qt_token');
                 init = Object.assign({}, init);
                 const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
                 if (token && !headers.has('Authorization')) {
@@ -43,7 +43,7 @@
             }
             return origFetch(input, init).then((res) => {
                 if (res.status === 401 && /^\/(purchase-order|e-invoice)\//.test(url)) {
-                    localStorage.removeItem('po_token');
+                    localStorage.removeItem('qt_token');
                     window.location.replace('login.html');
                 }
                 return res;
@@ -52,7 +52,7 @@
     }
 
     function requirePage() {
-        if (localStorage.getItem('po_token')) {
+        if (localStorage.getItem('qt_token')) {
             document.documentElement.style.visibility = '';
             return true;
         }
@@ -68,14 +68,14 @@
     }
 
     function logoutPO() {
-        localStorage.removeItem('po_token');
-        localStorage.removeItem('po_user');
+        localStorage.removeItem('qt_token');
+        localStorage.removeItem('qt_user');
         window.location.replace('login.html');
     }
 
     function handleSessionStorageChange(event) {
         const sessionCleared =
-            (event.key === 'po_token' && !event.newValue) || (event.key === null && !localStorage.getItem('po_token'));
+            (event.key === 'qt_token' && !event.newValue) || (event.key === null && !localStorage.getItem('qt_token'));
         if (!sessionCleared) return;
 
         if (getCurrentPage() === 'login.html') return;

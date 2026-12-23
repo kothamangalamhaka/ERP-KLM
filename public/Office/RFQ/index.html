@@ -857,7 +857,7 @@
     <body>
         <header class="topbar">
             <div class="topbar-left">
-                <button class="btn btn-sm" onclick="logoutToOffice()"><i class="fas fa-arrow-left"></i> Office</button>
+                <a href="../index.html" class="btn btn-sm"><i class="fas fa-arrow-left"></i> Office</a>
                 <h1>Request for Quotation (RFQ)</h1>
                 <span class="badge-rfq" id="topThemeBadge">Select Company</span>
             </div>
@@ -867,9 +867,10 @@
                 <button class="btn btn-success" onclick="saveRFQ()"><i class="fas fa-save"></i> Save RFQ</button>
                 <button class="btn" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
                 <button class="btn btn-primary" onclick="openPdfModal()"><i class="fas fa-file-pdf"></i> PDF</button>
+                <button class="btn btn-danger" onclick="logoutAll()"><i class="fas fa-sign-out-alt"></i> Logout</button>
             </div>
         </header>
-
+           
         <div class="workspace">
             <!-- Control Sidebar -->
             <aside class="sidebar">
@@ -1449,11 +1450,11 @@
                 $('copyModal').style.display = 'flex';
             }
 
-            function logoutToOffice() {
+            function logoutAll() {
                 localStorage.removeItem('qt_token');
                 localStorage.removeItem('qt_user');
                 sessionStorage.removeItem('activeRFQData');
-                window.location.replace('../index.html');
+                window.location.replace('login.html');
             }
 
             function closeCopyModal() {

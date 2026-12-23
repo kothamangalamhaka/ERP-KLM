@@ -4,6 +4,24 @@ const pool = require('../config/db');
 const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
+const jwt = require('jsonwebtoken');
+
+const verifyEinvToken = (req, res, next) => {
+    if (req.path === '/api/verify-security') return next();
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) return res.status(401).json({ success: false, message: 'Access code required' });
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (decoded.scope !== 'einvoice') {
+            return res.status(401).json({ success: false, message: 'Invalid E-Invoice session' });
+        }
+        req.einv = decoded;
+        next();
+    } catch (e) {
+        return res.status(401).json({ success: false, message: 'Session expired' });
+    }
+};
+router.use(verifyEinvToken);
 
 const uploadDir = path.join(__dirname, '../public/uploads/einvoice');
 if (!fs.existsSync(uploadDir)) {
@@ -483,7 +501,12 @@ router.post('/api/verify-security', (req, res) => {
                 message: 'Security code not configured in .env',
             });
         if (code && String(code).trim() === String(validCode).trim()) {
-            return res.json({ success: true, message: 'Access Granted' });
+            const token = jwt.sign(
+                { scope: 'einvoice', module: 'e-invoice' },
+                process.env.JWT_SECRET,
+                { expiresIn: '12h' }
+            );
+            return res.json({ success: true, message: 'Access Granted', token });
         } else {
             return res.json({ success: false, message: 'Invalid Security Code' });
         }

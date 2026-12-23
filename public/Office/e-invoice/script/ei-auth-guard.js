@@ -1,21 +1,26 @@
 (function () {
     function getToken() {
-        return (
-            localStorage.getItem('ei_token') ||
-            localStorage.getItem('qt_token') ||
-            localStorage.getItem('po_token') ||
-            ''
-        );
+        return sessionStorage.getItem('ei_token') || '';
     }
 
-    function redirectToLogin() {
-        document.documentElement.style.visibility = 'hidden';
-        window.location.replace('/Office/RFQ/login.html');
+    function clearEinvSession() {
+        sessionStorage.removeItem('ei_token');
+        sessionStorage.removeItem('einv_system_unlocked');
+        sessionStorage.removeItem('vat_tracker_auth');
     }
 
-    if (!getToken()) {
-        redirectToLogin();
-        return;
+    function showLockOrRedirect() {
+        clearEinvSession();
+        const overlay =
+            document.getElementById('securityLockOverlay') ||
+            document.getElementById('securityOverlay');
+        if (overlay) {
+            overlay.style.display = 'flex';
+            const main = document.getElementById('mainContent');
+            if (main) main.style.display = 'none';
+        } else if (!location.pathname.endsWith('/e-invoice/index.html')) {
+            window.location.replace('/Office/e-invoice/index.html');
+        }
     }
 
     if (window.fetch && !window.__eiFetchPatched) {
@@ -23,19 +28,24 @@
         const origFetch = window.fetch.bind(window);
         window.fetch = function (input, init) {
             const url = typeof input === 'string' ? input : (input && input.url) || '';
-            if (/^\/(e-invoice|vendor-bill)\//.test(url)) {
+            const isEinvApi = /^\/e-invoice\//.test(url);
+            const isVerifyApi = url.startsWith('/e-invoice/api/verify-security');
+
+            if (isEinvApi && !isVerifyApi) {
                 const token = getToken();
                 init = Object.assign({}, init);
-                const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+                const headers = new Headers(
+                    init.headers || (input instanceof Request ? input.headers : undefined)
+                );
                 if (token && !headers.has('Authorization')) {
                     headers.set('Authorization', `Bearer ${token}`);
                 }
                 init.headers = headers;
             }
+
             return origFetch(input, init).then((res) => {
-                if (res.status === 401 && /^\/(e-invoice|vendor-bill)\//.test(url)) {
-                    localStorage.removeItem('ei_token');
-                    redirectToLogin();
+                if (res.status === 401 && isEinvApi && !isVerifyApi) {
+                    showLockOrRedirect();
                 }
                 return res;
             });

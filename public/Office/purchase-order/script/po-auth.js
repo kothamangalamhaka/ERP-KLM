@@ -52,9 +52,9 @@ async function handlePoLogin() {
 
         if (res.ok) {
             if (data.token) {
-                localStorage.setItem('po_token', data.token);
+                localStorage.setItem('qt_token', data.token);
             }
-            localStorage.setItem('po_user', JSON.stringify(data.user || { username }));
+            localStorage.setItem('qt_user', JSON.stringify(data.user || { username }));
             window.location.replace(window.poSession.getLoginDestination());
         } else {
             showAlert(data.message || 'Invalid credentials', 'error');
@@ -101,7 +101,7 @@ function clearAuthForms() {
 }
 
 window.addEventListener('pageshow', function () {
-    if (localStorage.getItem('po_token')) {
+    if (localStorage.getItem('qt_token')) {
         window.location.replace(window.poSession.getLoginDestination());
         return;
     }
@@ -110,7 +110,7 @@ window.addEventListener('pageshow', function () {
 
 document.addEventListener('DOMContentLoaded', () => {
     updateThemeIcon();
-    if (localStorage.getItem('po_token')) {
+    if (localStorage.getItem('qt_token')) {
         window.location.replace(window.poSession.getLoginDestination());
         return;
     }

@@ -2,6 +2,7 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
+        <script src="script/ei-auth-guard.js"></script>
         <title>E-Invoice Dashboard</title>
         <link
             href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
@@ -380,6 +381,10 @@
                         </tr>
                     </tbody>
                 </table>
+                <div
+                    id="scrollSentinel"
+                    style="text-align: center; padding: 12px; font-size: 12px; font-weight: 600; color: #475569; display: none"
+                ></div>
             </div>
         </div>
 
@@ -421,141 +426,197 @@
                 }
             }
 
-            async function loadDashboardInvoices() {
-                const res = await fetch('/e-invoice/api/dashboard-invoices');
-                const data = await res.json();
-                const tbody = document.getElementById('invoicesListBody');
-                tbody.innerHTML = '';
+            const BATCH_SIZE = 25;
+            let allDashboardInvoices = [];
+            let renderedCount = 0;
+            let dashScrollObserver = null;
 
-                if (data.success && data.invoices.length > 0) {
-                    data.invoices.forEach((inv) => {
-                        // raw_payload-ൽ നിന്ന് manual_items വേർതിരിച്ചെടുക്കുന്നു
-                        let items = [];
-                        if (inv.raw_payload) {
-                            const payload =
-                                typeof inv.raw_payload === 'string' ? JSON.parse(inv.raw_payload) : inv.raw_payload;
-                            items = payload.manual_items || [];
+            function escHtml(v) {
+                return String(v ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function buildInvoiceRowHtml(inv) {
+                let items = [];
+                if (inv.raw_payload) {
+                    try {
+                        const payload =
+                            typeof inv.raw_payload === 'string' ? JSON.parse(inv.raw_payload) : inv.raw_payload;
+                        items = payload.manual_items || [];
+                    } catch (e) {
+                        items = [];
+                    }
+                }
+
+                const seqList = [];
+                const normalHrList = [];
+                const normalRateList = [];
+                const otHrList = [];
+                const otRateList = [];
+
+                if (items.length > 0) {
+                    const equipments = [];
+                    const overtimes = [];
+
+                    items.forEach((row, idx) => {
+                        const vtype = (row.vtype || '').trim();
+                        const cleanV = vtype.toLowerCase();
+                        const isOT =
+                            cleanV.includes('overtime') || cleanV.includes('over time') || /\bot\b/i.test(cleanV);
+                        const seq = row.seq !== undefined && row.seq !== '' ? String(row.seq).trim() : String(idx + 1);
+                        const qty = parseFloat(row.qty) || 0;
+                        const rate = parseFloat(row.rate) || 0;
+
+                        if (isOT) {
+                            overtimes.push({ seq, qty, rate });
+                        } else {
+                            equipments.push({ seq, qty, rate, otQty: 0, otRate: 0 });
                         }
-
-                        // മൾട്ടി-ലൈൻ റോകൾ തയ്യാറാക്കുന്നു (Normal & Overtime ഗ്രൂപ്പിംഗ്)
-                        const seqList = [];
-                        const normalHrList = [];
-                        const normalRateList = [];
-                        const otHrList = [];
-                        const otRateList = [];
-
-                        if (items && items.length > 0) {
-                            // 1. Equipments vs Overtime തിരിക്കുന്നു
-                            const equipments = [];
-                            const overtimes = [];
-
-                            items.forEach((row, idx) => {
-                                const vtype = (row.vtype || '').trim();
-                                const cleanV = vtype.toLowerCase();
-                                const isOT =
-                                    cleanV.includes('overtime') ||
-                                    cleanV.includes('over time') ||
-                                    /\bot\b/i.test(cleanV);
-                                const seq =
-                                    row.seq !== undefined && row.seq !== '' ? String(row.seq).trim() : String(idx + 1);
-                                const qty = parseFloat(row.qty) || 0;
-                                const rate = parseFloat(row.rate) || 0;
-
-                                if (isOT) {
-                                    overtimes.push({ seq, qty, rate });
-                                } else {
-                                    equipments.push({ seq, qty, rate, otQty: 0, otRate: 0 });
-                                }
-                            });
-
-                            // Overtime-നെ ഉപകരണങ്ങളുടെ അതേ SEQ-ലേക്ക് മാപ്പ് ചെയ്യുന്നു
-                            overtimes.forEach((ot) => {
-                                let match = equipments.find((e) => e.seq === ot.seq);
-                                if (!match && equipments.length > 0) match = equipments[0];
-                                if (match) {
-                                    match.otQty += ot.qty;
-                                    match.otRate = ot.rate;
-                                } else {
-                                    equipments.push({
-                                        seq: ot.seq,
-                                        qty: 0,
-                                        rate: 0,
-                                        otQty: ot.qty,
-                                        otRate: ot.rate,
-                                    });
-                                }
-                            });
-
-                            equipments.forEach((eq) => {
-                                seqList.push(`<div class="multi-line-item center">${eq.seq || '-'}</div>`);
-                                normalHrList.push(
-                                    `<div class="multi-line-item center">${eq.qty > 0 ? eq.qty : '-'}</div>`,
-                                );
-                                normalRateList.push(
-                                    `<div class="multi-line-item right">${eq.qty > 0 ? parseFloat(eq.rate).toFixed(2) : '-'}</div>`,
-                                );
-                                otHrList.push(
-                                    `<div class="multi-line-item center">${eq.otQty > 0 ? eq.otQty : '-'}</div>`,
-                                );
-                                otRateList.push(
-                                    `<div class="multi-line-item right">${eq.otQty > 0 ? parseFloat(eq.otRate).toFixed(2) : '-'}</div>`,
-                                );
-                            });
-                        }
-
-                        const seqHtml =
-                            seqList.length > 0 ? `<div class="multi-cell-stack">${seqList.join('')}</div>` : '-';
-                        const normalHrHtml =
-                            normalHrList.length > 0
-                                ? `<div class="multi-cell-stack">${normalHrList.join('')}</div>`
-                                : '-';
-                        const normalRateHtml =
-                            normalRateList.length > 0
-                                ? `<div class="multi-cell-stack">${normalRateList.join('')}</div>`
-                                : '-';
-                        const otHrHtml =
-                            otHrList.length > 0 ? `<div class="multi-cell-stack">${otHrList.join('')}</div>` : '-';
-                        const otRateHtml =
-                            otRateList.length > 0 ? `<div class="multi-cell-stack">${otRateList.join('')}</div>` : '-';
-
-                        tbody.innerHTML += `
-              <tr>
-                <td style="white-space:nowrap; font-family:monospace;">${inv.invoice_date || '-'}</td>
-                <td><span class="inv-tag">${inv.invoice_no}</span></td>
-                <td><b>${inv.company_name || '-'}</b></td>
-                <td>${inv.vendor_name || '-'}</td>
-                <td style="color:#0284c7; font-weight:600;">${inv.nickname || '-'}</td>
-                <td style="white-space:nowrap;">${inv.billing_month || '-'}</td>
-                <td class="col-detail">${seqHtml}</td>
-                <td class="col-detail">${normalHrHtml}</td>
-                <td class="col-detail">${normalRateHtml}</td>
-                <td class="col-detail">${otHrHtml}</td>
-                <td class="col-detail">${otRateHtml}</td>
-                <td style="font-weight:700; text-align:right; font-family:monospace;">${parseFloat(inv.grand_total || 0).toFixed(2)}</td>
-                <td style="text-align: center;">
-                  <div style="display:flex; gap: 6px; justify-content: center; position: relative;">
-                    <button class="btn-action btn-view" onclick="viewInvoice(${inv.id})">👁️ View</button>
-                    <div style="position: relative; display: inline-block;">
-                      <button class="btn-action btn-dl" onclick="toggleDashDlMenu(event, ${inv.id})">⬇️ Download</button>
-                      <div id="dlDropdown_${inv.id}" class="dash-dl-menu" style="display: none; position: absolute; right: 0; top: 110%; background: #0f172a; border: 1px solid #334155; border-radius: 6px; box-shadow: 0 8px 18px rgba(0,0,0,0.35); z-index: 1000; min-width: 120px; overflow: hidden;">
-                        <button style="width: 100%; text-align: left; padding: 7px 10px; background: transparent; border: none; color: #f8fafc; font-size: 11.5px; font-weight: 700; cursor: pointer;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='transparent'" onclick="downloadInvoiceDirect(${inv.id}, false)">
-                          📄 Bill Only
-                        </button>
-                        <button style="width: 100%; text-align: left; padding: 7px 10px; background: transparent; border: none; color: #f8fafc; font-size: 11.5px; font-weight: 700; cursor: pointer; border-top: 1px solid #1e293b;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='transparent'" onclick="downloadInvoiceDirect(${inv.id}, true)">
-                          📑 With TS
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            `;
                     });
-                } else {
-                    tbody.innerHTML =
-                        '<tr><td colspan="13" style="text-align: center; padding: 20px; color: #64748b;">No saved invoices found. Generate one and click "Save to DB".</td></tr>';
+
+                    overtimes.forEach((ot) => {
+                        let match = equipments.find((e) => e.seq === ot.seq);
+                        if (!match && equipments.length > 0) match = equipments[0];
+                        if (match) {
+                            match.otQty += ot.qty;
+                            match.otRate = ot.rate;
+                        } else {
+                            equipments.push({ seq: ot.seq, qty: 0, rate: 0, otQty: ot.qty, otRate: ot.rate });
+                        }
+                    });
+
+                    equipments.forEach((eq) => {
+                        seqList.push(`<div class="multi-line-item center">${escHtml(eq.seq || '-')}</div>`);
+                        normalHrList.push(`<div class="multi-line-item center">${eq.qty > 0 ? eq.qty : '-'}</div>`);
+                        normalRateList.push(
+                            `<div class="multi-line-item right">${eq.qty > 0 ? parseFloat(eq.rate).toFixed(2) : '-'}</div>`,
+                        );
+                        otHrList.push(`<div class="multi-line-item center">${eq.otQty > 0 ? eq.otQty : '-'}</div>`);
+                        otRateList.push(
+                            `<div class="multi-line-item right">${eq.otQty > 0 ? parseFloat(eq.otRate).toFixed(2) : '-'}</div>`,
+                        );
+                    });
+                }
+
+                const seqHtml = seqList.length > 0 ? `<div class="multi-cell-stack">${seqList.join('')}</div>` : '-';
+                const normalHrHtml =
+                    normalHrList.length > 0 ? `<div class="multi-cell-stack">${normalHrList.join('')}</div>` : '-';
+                const normalRateHtml =
+                    normalRateList.length > 0 ? `<div class="multi-cell-stack">${normalRateList.join('')}</div>` : '-';
+                const otHrHtml = otHrList.length > 0 ? `<div class="multi-cell-stack">${otHrList.join('')}</div>` : '-';
+                const otRateHtml =
+                    otRateList.length > 0 ? `<div class="multi-cell-stack">${otRateList.join('')}</div>` : '-';
+
+                return `
+                    <tr>
+                        <td style="white-space:nowrap; font-family:monospace;">${escHtml(inv.invoice_date || '-')}</td>
+                        <td><span class="inv-tag">${escHtml(inv.invoice_no)}</span></td>
+                        <td><b>${escHtml(inv.company_name || '-')}</b></td>
+                        <td>${escHtml(inv.vendor_name || '-')}</td>
+                        <td style="color:#0284c7; font-weight:600;">${escHtml(inv.nickname || '-')}</td>
+                        <td style="white-space:nowrap;">${escHtml(inv.billing_month || '-')}</td>
+                        <td class="col-detail">${seqHtml}</td>
+                        <td class="col-detail">${normalHrHtml}</td>
+                        <td class="col-detail">${normalRateHtml}</td>
+                        <td class="col-detail">${otHrHtml}</td>
+                        <td class="col-detail">${otRateHtml}</td>
+                        <td style="font-weight:700; text-align:right; font-family:monospace;">${parseFloat(inv.grand_total || 0).toFixed(2)}</td>
+                        <td style="text-align: center;">
+                            <div style="display:flex; gap: 6px; justify-content: center; position: relative;">
+                                <button class="btn-action btn-view" onclick="viewInvoice(${Number(inv.id)})">👁️ View</button>
+                                <div style="position: relative; display: inline-block;">
+                                    <button class="btn-action btn-dl" onclick="toggleDashDlMenu(event, ${Number(inv.id)})">⬇️ Download</button>
+                                    <div id="dlDropdown_${Number(inv.id)}" class="dash-dl-menu" style="display: none; position: absolute; right: 0; top: 110%; background: #0f172a; border: 1px solid #334155; border-radius: 6px; box-shadow: 0 8px 18px rgba(0,0,0,0.35); z-index: 1000; min-width: 120px; overflow: hidden;">
+                                        <button style="width: 100%; text-align: left; padding: 7px 10px; background: transparent; border: none; color: #f8fafc; font-size: 11.5px; font-weight: 700; cursor: pointer;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='transparent'" onclick="downloadInvoiceDirect(${Number(inv.id)}, false)">
+                                            📄 Bill Only
+                                        </button>
+                                        <button style="width: 100%; text-align: left; padding: 7px 10px; background: transparent; border: none; color: #f8fafc; font-size: 11.5px; font-weight: 700; cursor: pointer; border-top: 1px solid #1e293b;" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='transparent'" onclick="downloadInvoiceDirect(${Number(inv.id)}, true)">
+                                            📑 With TS
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            function renderNextInvoiceBatch() {
+                const tbody = document.getElementById('invoicesListBody');
+                const sentinel = document.getElementById('scrollSentinel');
+                if (!tbody || renderedCount >= allDashboardInvoices.length) {
+                    if (sentinel) {
+                        sentinel.innerText =
+                            allDashboardInvoices.length > 0
+                                ? `Showing all ${allDashboardInvoices.length} invoices`
+                                : '';
+                    }
+                    return;
+                }
+
+                const slice = allDashboardInvoices.slice(renderedCount, renderedCount + BATCH_SIZE);
+                tbody.insertAdjacentHTML('beforeend', slice.map(buildInvoiceRowHtml).join(''));
+                renderedCount += slice.length;
+
+                if (sentinel) {
+                    sentinel.style.display = 'block';
+                    sentinel.innerText =
+                        renderedCount < allDashboardInvoices.length
+                            ? `Showing ${renderedCount} of ${allDashboardInvoices.length} — Scroll for more...`
+                            : `Showing all ${allDashboardInvoices.length} invoices`;
                 }
             }
+
+            function setupDashScrollObserver() {
+                const sentinel = document.getElementById('scrollSentinel');
+                if (!sentinel || !('IntersectionObserver' in window)) return;
+                if (dashScrollObserver) dashScrollObserver.disconnect();
+
+                dashScrollObserver = new IntersectionObserver(
+                    (entries) => {
+                        if (entries[0].isIntersecting && renderedCount < allDashboardInvoices.length) {
+                            renderNextInvoiceBatch();
+                        }
+                    },
+                    { rootMargin: '250px' },
+                );
+                dashScrollObserver.observe(sentinel);
+            }
+
+            async function loadDashboardInvoices() {
+                const tbody = document.getElementById('invoicesListBody');
+                const sentinel = document.getElementById('scrollSentinel');
+                tbody.innerHTML = '<tr><td colspan="13" style="text-align: center;">Loading dashboard data...</td></tr>';
+                if (sentinel) sentinel.style.display = 'none';
+
+                try {
+                    const res = await fetch('/e-invoice/api/dashboard-invoices');
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    if (data.success && Array.isArray(data.invoices) && data.invoices.length > 0) {
+                        allDashboardInvoices = data.invoices;
+                        renderedCount = 0;
+                        tbody.innerHTML = '';
+                        renderNextInvoiceBatch();
+                        setupDashScrollObserver();
+                    } else {
+                        allDashboardInvoices = [];
+                        renderedCount = 0;
+                        tbody.innerHTML =
+                            '<tr><td colspan="13" style="text-align: center; padding: 20px; color: #64748b;">No saved invoices found. Generate one and click "Save to DB".</td></tr>';
+                    }
+                } catch (e) {
+                    console.error('Dashboard load error:', e);
+                    tbody.innerHTML =
+                        '<tr><td colspan="13" style="text-align: center; padding: 20px; color: #ef4444;">Failed to load dashboard data.</td></tr>';
+                }
+            }
+                        
 
             async function prepareInvoicePayload(id) {
                 const res = await fetch(`/e-invoice/api/invoice/${id}`);
@@ -683,7 +744,8 @@
                     });
                     const data = await res.json();
 
-                    if (data.success) {
+                    if (data.success && data.token) {
+                        sessionStorage.setItem('ei_token', data.token);
                         sessionStorage.setItem('vat_tracker_auth', 'true');
                         document.getElementById('securityOverlay').style.display = 'none';
                         document.getElementById('mainContent').style.display = 'block';
@@ -701,8 +763,9 @@
 
             // Check if already authenticated in this session
             if (
-                sessionStorage.getItem('vat_tracker_auth') === 'true' ||
-                sessionStorage.getItem('einv_system_unlocked') === 'true'
+                sessionStorage.getItem('ei_token') &&
+                (sessionStorage.getItem('vat_tracker_auth') === 'true' ||
+                    sessionStorage.getItem('einv_system_unlocked') === 'true')
             ) {
                 document.getElementById('securityOverlay').style.display = 'none';
                 document.getElementById('mainContent').style.display = 'block';
@@ -730,6 +793,5 @@
                 }
             }
         </script>
-        <script src="script/ei-auth-guard.js"></script>
-    </body>
+        </body>
 </html>
