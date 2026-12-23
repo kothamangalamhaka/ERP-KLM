@@ -7,7 +7,7 @@
         <script src="/node_xlsx_scripts/exceljs.min.js"></script>
         <script src="/node_xlsx_scripts/FileSaver.min.js"></script>
         <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
             rel="stylesheet"
         />
         <style>
@@ -90,56 +90,110 @@
                 font-family: 'Inter';
             }
 
-            /* 🟢 Responsive Hamburger/User Action Menu for Screens <= 13 Inch (1366px) */
+            /* 🟢 Progressive Overflow (One-by-One) 3-Line Menu */
+            .navbar {
+                gap: 12px;
+                z-index: 100;
+                box-sizing: border-box;
+            }
+            .navbar > div:first-child {
+                flex-shrink: 0;
+                white-space: nowrap;
+            }
+            .nav-tools {
+                min-width: 0;
+                flex: 1 1 auto;
+                justify-content: flex-end;
+                flex-wrap: nowrap;
+            }
+            .nav-filter-item {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                flex-shrink: 0;
+                white-space: nowrap;
+            }
             .nav-action-btn-group {
                 display: flex;
                 align-items: center;
                 gap: 8px;
+                flex-shrink: 0;
+                flex-wrap: nowrap;
+            }
+            .nav-action-btn-group > .btn-success,
+            .nav-action-btn-group > .btn-nav-link {
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .nav-overflow-wrap {
+                position: relative;
+                display: none;
+                flex-shrink: 0;
+            }
+            .nav-overflow-wrap.has-items {
+                display: inline-flex;
             }
             .mobile-menu-btn {
-                display: none;
+                display: inline-flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                gap: 4px;
+                width: 36px;
+                height: 34px;
                 background: #1e293b;
                 color: white;
-                border: 1px solid #475569;
-                padding: 6px 12px;
-                border-radius: 5px;
+                border: 1px solid #64748b;
+                padding: 0;
+                border-radius: 6px;
                 cursor: pointer;
-                font-size: 16px;
-                align-items: center;
-                gap: 6px;
+                flex-shrink: 0;
+            }
+            .mobile-menu-btn span {
+                display: block;
+                width: 18px;
+                height: 2px;
+                background: #ffffff;
+                border-radius: 2px;
             }
             .mobile-menu-btn:hover {
                 background: #334155;
             }
-
-            @media screen and (max-width: 1366px) {
-                .mobile-menu-btn {
-                    display: inline-flex;
-                }
-                .nav-action-btn-group {
-                    display: none;
-                    position: absolute;
-                    top: 55px;
-                    right: 15px;
-                    background: #1e293b;
-                    border: 1px solid #475569;
-                    border-radius: 8px;
-                    padding: 12px;
-                    flex-direction: column;
-                    gap: 10px;
-                    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-                    z-index: 1000;
-                    min-width: 190px;
-                }
-                .nav-action-btn-group.show {
-                    display: flex;
-                }
-                .nav-action-btn-group .btn-success,
-                .nav-action-btn-group .btn-nav-link {
-                    width: 100%;
-                    box-sizing: border-box;
-                    text-align: center;
-                }
+            .nav-overflow-dropdown {
+                display: none;
+                position: absolute;
+                top: calc(100% + 8px);
+                right: 0;
+                background: #1e293b;
+                border: 1px solid #475569;
+                border-radius: 8px;
+                padding: 10px;
+                flex-direction: column;
+                gap: 8px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+                z-index: 2000;
+                min-width: 215px;
+            }
+            .nav-overflow-dropdown.show {
+                display: flex;
+            }
+            .nav-overflow-dropdown .btn-success,
+            .nav-overflow-dropdown .btn-nav-link {
+                width: 100%;
+                box-sizing: border-box;
+                justify-content: center;
+                text-align: center;
+                white-space: nowrap;
+            }
+            .nav-overflow-dropdown .nav-filter-item {
+                width: 100%;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .nav-overflow-dropdown .nav-filter-item .select-box,
+            .nav-overflow-dropdown .nav-filter-item .input-box {
+                flex: 1;
+                max-width: 135px;
             }
 
             table {
@@ -256,56 +310,178 @@
 
             .login-overlay {
                 position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: rgba(15, 32, 39, 0.95);
+                inset: 0;
+                padding: 20px;
+                box-sizing: border-box;
+                background:
+                    radial-gradient(circle at 20% 18%, rgba(212, 175, 55, 0.14) 0%, transparent 42%),
+                    radial-gradient(circle at 82% 82%, rgba(30, 58, 138, 0.30) 0%, transparent 48%),
+                    linear-gradient(145deg, rgba(4, 7, 15, 0.96) 0%, rgba(10, 17, 32, 0.95) 55%, rgba(5, 9, 18, 0.97) 100%);
+                backdrop-filter: blur(18px);
+                -webkit-backdrop-filter: blur(18px);
                 display: flex;
                 justify-content: center;
                 align-items: center;
                 z-index: 9999;
             }
             .login-box {
-                background: white;
-                padding: 30px;
-                border-radius: 8px;
-                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+                position: relative;
+                width: min(100%, 400px);
+                box-sizing: border-box;
+                padding: 38px 34px 30px;
+                border-radius: 16px;
                 text-align: center;
-                width: 300px;
+                color: #f8fafc;
+                background: linear-gradient(165deg, rgba(17, 25, 44, 0.92) 0%, rgba(10, 16, 30, 0.94) 100%);
+                border: 1px solid rgba(212, 175, 55, 0.34);
+                box-shadow:
+                    0 32px 80px rgba(0, 0, 0, 0.68),
+                    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+                    0 1px 0 rgba(212, 175, 55, 0.25) inset;
+                overflow: hidden;
+            }
+            .login-box::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, transparent 0%, #d4af37 30%, #f5df8b 50%, #d4af37 70%, transparent 100%);
+            }
+            .login-box::after {
+                content: '';
+                position: absolute;
+                inset: 10px;
+                border-radius: 10px;
+                border: 1px solid rgba(212, 175, 55, 0.11);
+                pointer-events: none;
+            }
+            .login-crest {
+                position: relative;
+                width: 54px;
+                height: 54px;
+                margin: 0 auto 14px;
+                border-radius: 14px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #e5c35b;
+                background: linear-gradient(145deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.04));
+                border: 1px solid rgba(212, 175, 55, 0.42);
+                box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+            }
+            .login-eyebrow {
+                font-size: 10px;
+                font-weight: 600;
+                letter-spacing: 0.26em;
+                text-transform: uppercase;
+                color: #d4af37;
+                margin-bottom: 6px;
             }
             .login-box h2 {
-                margin-top: 0;
-                color: #0f2027;
+                margin: 0;
+                font-family: 'Cormorant Garamond', Georgia, serif;
+                font-size: 31px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                line-height: 1.15;
+                color: #fdfbf6;
+            }
+            .login-divider {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                margin: 14px auto 12px;
+                width: 68%;
+            }
+            .login-divider span {
+                flex: 1;
+                height: 1px;
+                background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.48), transparent);
+            }
+            .login-divider i {
+                width: 6px;
+                height: 6px;
+                transform: rotate(45deg);
+                background: #d4af37;
+                display: block;
+                box-shadow: 0 0 8px rgba(212, 175, 55, 0.55);
+            }
+            .login-subtitle {
+                margin: 0 0 22px;
+                font-size: 12.5px;
+                color: #94a3b8;
+                letter-spacing: 0.02em;
             }
             .login-box input {
+                position: relative;
                 width: 100%;
-                padding: 10px;
-                margin: 15px 0;
-                border: 1px solid #cbd5e1;
-                border-radius: 4px;
+                padding: 13px 16px;
+                margin: 0 0 14px;
                 box-sizing: border-box;
-                font-size: 14px;
+                border-radius: 10px;
+                border: 1px solid rgba(148, 163, 184, 0.26);
+                background: rgba(5, 9, 18, 0.78);
+                color: #f8fafc;
+                font-size: 15px;
+                letter-spacing: 0.22em;
                 text-align: center;
+                outline: none;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            }
+            .login-box input::placeholder {
+                color: #64748b;
+                letter-spacing: 0.06em;
+                font-size: 13px;
+            }
+            .login-box input:focus {
+                border-color: #d4af37;
+                background: rgba(5, 9, 18, 0.92);
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
             }
             .login-box button {
+                position: relative;
                 width: 100%;
-                background: #10b981;
-                color: white;
+                padding: 13px 18px;
                 border: none;
-                padding: 10px;
-                font-weight: bold;
-                border-radius: 4px;
+                border-radius: 10px;
                 cursor: pointer;
-                font-size: 15px;
+                font-size: 12.5px;
+                font-weight: 700;
+                letter-spacing: 0.18em;
+                text-transform: uppercase;
+                color: #0b1120;
+                background: linear-gradient(135deg, #ebd073 0%, #c89828 100%);
+                box-shadow: 0 12px 26px rgba(212, 175, 55, 0.26), 0 1px 0 rgba(255, 255, 255, 0.4) inset;
+                transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
             }
             .login-box button:hover {
-                background: #059669;
+                filter: brightness(1.06);
+                transform: translateY(-1px);
+                box-shadow: 0 16px 32px rgba(212, 175, 55, 0.34);
+            }
+            .login-box button:active {
+                transform: translateY(0);
+            }
+            .login-footer {
+                margin-top: 20px;
+                padding-top: 12px;
+                border-top: 1px solid rgba(212, 175, 55, 0.16);
+                font-size: 10px;
+                letter-spacing: 0.2em;
+                text-transform: uppercase;
+                color: #64748b;
             }
             #loginError {
-                color: #ef4444;
+                color: #fca5a5;
+                background: rgba(239, 68, 68, 0.12);
+                border: 1px solid rgba(239, 68, 68, 0.32);
+                border-radius: 8px;
+                padding: 8px 10px;
                 font-size: 12px;
-                margin-bottom: 10px;
+                margin: 0 0 14px;
                 display: none;
             }
             .clip-text {
@@ -511,16 +687,26 @@
         <!-- Login Modal -->
         <div id="loginModal" class="login-overlay">
             <div class="login-box">
+                <div class="login-crest" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                    </svg>
+                </div>
+                <div class="login-eyebrow">Protected Module</div>
                 <h2>VAT Tracking Access</h2>
-                <p style="font-size: 12px; color: #64748b">Please enter the secure access code.</p>
+                <div class="login-divider"><span></span><i></i><span></span></div>
+                <p class="login-subtitle">Enter your authorized access code to continue.</p>
                 <input
                     type="password"
                     id="vatAccessCode"
-                    placeholder="Enter Access Code"
+                    placeholder="Access Code"
+                    autocomplete="off"
                     onkeydown="if (event.key === 'Enter') verifyLogin();"
                 />
-                <div id="loginError">Invalid Access Code. Try again.</div>
-                <button onclick="verifyLogin()">Unlock</button>
+                <div id="loginError">Invalid access code. Please try again.</div>
+                <button type="button" onclick="verifyLogin()">Unlock Access</button>
+                <div class="login-footer">Haka Rentals ERP</div>
             </div>
         </div>
 
@@ -531,18 +717,18 @@
                     style="color: white; text-decoration: none; margin-right: 15px; font-size: 20px"
                     >🔙</a
                 >
-                <span style="font-size: 18px; font-weight: 600; white-space: nowrap">VAT Billing & Tracking</span>
+                <span onclick="logoutVatTracking()" title="Click to Logout" style="font-size: 18px; font-weight: 600; white-space: nowrap; cursor: pointer">VAT Billing & Tracking</span>
                 <span id="saveStatus"></span>
             </div>
 
             <div class="nav-tools">
                 <!-- Filter Inputs remain always accessible -->
-                <div style="display: flex; align-items: center; gap: 5px">
+                <div class="nav-filter-item">
                     <label><b>Year:</b></label>
                     <input type="number" id="yearFilter" class="input-box" style="width: 60px" onchange="fetchData()" />
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 5px">
+                <div class="nav-filter-item">
                     <label><b>Quarter:</b></label>
                     <select id="quarterFilter" class="select-box" onchange="renderTable()">
                         <option value="All">All (Jan - Dec)</option>
@@ -553,7 +739,7 @@
                     </select>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 5px">
+                <div class="nav-filter-item">
                     <label><b>Search:</b></label>
                     <input
                         type="text"
@@ -565,10 +751,7 @@
                     />
                 </div>
 
-                <!-- 🟢 Action Menu Toggle Button (Visible <= 1366px) -->
-                <button class="mobile-menu-btn" onclick="toggleNavActionsMenu(event)" title="Actions Menu">⚙️</button>
-
-                <!-- 🟢 Action Buttons Group (Desktop: Inline, <= 1366px: Dropdown) -->
+                <!-- 🟢 Action Buttons Group (Buttons collapse one-by-one into ☰ menu) -->
                 <div class="nav-action-btn-group" id="navActionsMenu">
                     <button id="bulkEditBtn" class="btn-success" onclick="toggleBulkEdit()">Bulk Edit</button>
                     <button
@@ -609,6 +792,22 @@
                         QC Entry Export
                     </button>
                     <button class="btn-success" onclick="exportExcel()">⬇ Export Excel</button>
+                </div>
+
+                <!-- 🟢 3-Line Overflow Menu Button (auto-shown when buttons collapse) -->
+                <div class="nav-overflow-wrap" id="navOverflowWrap">
+                    <button
+                        type="button"
+                        class="mobile-menu-btn"
+                        onclick="toggleNavActionsMenu(event)"
+                        title="More Menu"
+                        aria-label="More Menu"
+                    >
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                    <div class="nav-overflow-dropdown" id="navOverflowDropdown"></div>
                 </div>
             </div>
         </div>
@@ -834,6 +1033,29 @@
                 document.getElementById('loginError').style.display = 'block';
                 document.getElementById('vatAccessCode').value = '';
                 document.getElementById('vatAccessCode').focus();
+            }
+
+            function logoutVatTracking() {
+                sessionStorage.removeItem('vatTrackerCode');
+                vatCode = '';
+                rawData = [];
+                if (typeof isBulkMode !== 'undefined' && isBulkMode) {
+                    isBulkMode = false;
+                    pendingChanges = [];
+                    const bulkBtn = document.getElementById('bulkEditBtn');
+                    const cancelBtn = document.getElementById('cancelBulkBtn');
+                    if (bulkBtn) bulkBtn.innerText = 'Bulk Edit';
+                    if (cancelBtn) cancelBtn.style.display = 'none';
+                }
+                const tbody = document.getElementById('tableBody');
+                if (tbody) tbody.innerHTML = '';
+                const dropdown = document.getElementById('navOverflowDropdown');
+                if (dropdown) dropdown.classList.remove('show');
+                document.getElementById('loginError').style.display = 'none';
+                const codeInput = document.getElementById('vatAccessCode');
+                codeInput.value = '';
+                document.getElementById('loginModal').style.display = 'flex';
+                codeInput.focus();
             }
 
             window.addEventListener('pageshow', (event) => {
@@ -2235,23 +2457,144 @@
                 }
             }
 
+            const navCollapsibleItems = [];
+
+            function initProgressiveNavMenu() {
+                const navbar = document.querySelector('.navbar');
+                const tools = document.querySelector('.nav-tools');
+                const bar = document.getElementById('navActionsMenu');
+                const wrap = document.getElementById('navOverflowWrap');
+                if (!navbar || !tools || !bar || !wrap) return;
+
+                if (!navCollapsibleItems.length) {
+                    // Track filter items first, then action buttons (collapse happens right-to-left)
+                    Array.from(tools.children).forEach((el) => {
+                        if (el !== bar && el !== wrap) {
+                            navCollapsibleItems.push({ el, home: tools, before: bar });
+                        }
+                    });
+                    Array.from(bar.children).forEach((el) => {
+                        navCollapsibleItems.push({ el, home: bar, before: null });
+                    });
+
+                    const cancelBtn = document.getElementById('cancelBulkBtn');
+                    if (cancelBtn && typeof MutationObserver !== 'undefined') {
+                        new MutationObserver(() => updateNavOverflow()).observe(cancelBtn, {
+                            attributes: true,
+                            attributeFilter: ['style'],
+                        });
+                    }
+                    if (typeof ResizeObserver !== 'undefined') {
+                        new ResizeObserver(() => updateNavOverflow()).observe(navbar);
+                    }
+                }
+                updateNavOverflow();
+            }
+
+            function updateNavOverflow() {
+                const navbar = document.querySelector('.navbar');
+                const tools = document.querySelector('.nav-tools');
+                const bar = document.getElementById('navActionsMenu');
+                const wrap = document.getElementById('navOverflowWrap');
+                const dropdown = document.getElementById('navOverflowDropdown');
+                if (!navbar || !tools || !bar || !wrap || !dropdown || !navCollapsibleItems.length) return;
+
+                // 1. Put every item back in its original inline position
+                navCollapsibleItems.forEach(({ el, home, before }) => {
+                    if (before && before.parentNode === home) {
+                        home.insertBefore(el, before);
+                    } else {
+                        home.appendChild(el);
+                    }
+                });
+                bar.style.display = 'flex';
+                wrap.classList.remove('has-items');
+
+                // 2. Measure true available width (ignores flexbox leftward overflow bug)
+                const navStyle = getComputedStyle(navbar);
+                const navPad = (parseFloat(navStyle.paddingLeft) || 0) + (parseFloat(navStyle.paddingRight) || 0);
+                const navGap = parseFloat(navStyle.gap) || 12;
+                const titleEl = navbar.firstElementChild;
+                const titleW = titleEl ? titleEl.getBoundingClientRect().width : 0;
+                const toolsGap = parseFloat(getComputedStyle(tools).gap) || 10;
+                const btnGap = parseFloat(getComputedStyle(bar).gap) || 8;
+                const availableToolsW = navbar.clientWidth - navPad - titleW - navGap;
+
+                const isVisible = (el) => getComputedStyle(el).display !== 'none';
+
+                const calcToolsWidth = (includeOverflowBtn) => {
+                    const filterEls = Array.from(tools.children).filter((c) => c !== bar && c !== wrap && isVisible(c));
+                    const actionEls = Array.from(bar.children).filter(isVisible);
+                    let w = 0;
+                    filterEls.forEach((c, idx) => {
+                        w += c.getBoundingClientRect().width + (idx > 0 ? toolsGap : 0);
+                    });
+                    if (actionEls.length > 0) {
+                        if (filterEls.length > 0) w += toolsGap;
+                        actionEls.forEach((c, idx) => {
+                            w += c.getBoundingClientRect().width + (idx > 0 ? btnGap : 0);
+                        });
+                    }
+                    if (includeOverflowBtn) {
+                        const overflowBtnW = 36;
+                        if (filterEls.length > 0 || actionEls.length > 0) w += toolsGap;
+                        w += overflowBtnW;
+                    }
+                    return w;
+                };
+
+                if (calcToolsWidth(false) <= availableToolsW) {
+                    dropdown.classList.remove('show');
+                    return;
+                }
+
+                // 3. Show 3-line menu button and collapse rightmost visible items one-by-one
+                wrap.classList.add('has-items');
+                for (let i = navCollapsibleItems.length - 1; i >= 0; i--) {
+                    if (calcToolsWidth(true) <= availableToolsW) break;
+                    const { el } = navCollapsibleItems[i];
+                    if (!isVisible(el)) continue;
+                    dropdown.insertBefore(el, dropdown.firstChild);
+                }
+
+                // Hide empty action group so it doesn't contribute stray gap
+                const anyVisibleAction = Array.from(bar.children).some(isVisible);
+                bar.style.display = anyVisibleAction ? 'flex' : 'none';
+
+                if (!dropdown.children.length) {
+                    wrap.classList.remove('has-items');
+                    dropdown.classList.remove('show');
+                }
+            }
+
             function toggleNavActionsMenu(e) {
                 e.stopPropagation();
-                const menu = document.getElementById('navActionsMenu');
-                menu.classList.toggle('show');
+                const dropdown = document.getElementById('navOverflowDropdown');
+                if (dropdown) dropdown.classList.toggle('show');
             }
 
             document.addEventListener('click', function (e) {
-                const menu = document.getElementById('navActionsMenu');
-                if (
-                    menu &&
-                    menu.classList.contains('show') &&
-                    !e.target.closest('#navActionsMenu') &&
-                    !e.target.closest('.mobile-menu-btn')
-                ) {
-                    menu.classList.remove('show');
+                const dropdown = document.getElementById('navOverflowDropdown');
+                if (!dropdown || !dropdown.classList.contains('show')) return;
+                if (!e.target.closest('#navOverflowWrap')) {
+                    dropdown.classList.remove('show');
                 }
             });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    const dropdown = document.getElementById('navOverflowDropdown');
+                    if (dropdown) dropdown.classList.remove('show');
+                }
+            });
+
+            window.addEventListener('resize', updateNavOverflow);
+            window.addEventListener('load', () => { initProgressiveNavMenu(); updateNavOverflow(); });
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initProgressiveNavMenu);
+            } else {
+                initProgressiveNavMenu();
+            }
 
             function copyVatNumber(e, text) {
                 e.stopPropagation();
