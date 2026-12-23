@@ -2,432 +2,176 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../../config/db');
 
-// ================= 1. IMPORTANT NOTES =================
-router.get('/api/notes', async (req, res) => {
+// 1. Next RFQ number per company
+router.get('/api/next-no', async (req, res) => {
+    const { company_id } = req.query;
+    const year = new Date().getFullYear();
+    let prefix = `RFQ-${year}-`;
+
     try {
-        const result = await pool.query('SELECT * FROM rfq_global_notes WHERE id = 1');
-        if (result.rows.length > 0) {
-            res.json({ success: true, notes: result.rows[0] });
-        } else {
-            res.json({ success: true, notes: { notes_ar: '', notes_en: '' } });
-        }
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-router.post('/api/save-notes', async (req, res) => {
-    try {
-        const { notes_ar, notes_en } = req.body;
-        await pool.query(
-            `INSERT INTO rfq_global_notes (id, notes_ar, notes_en, updated_at)
-       VALUES (1, $1, $2, CURRENT_TIMESTAMP)
-       ON CONFLICT (id) DO UPDATE
-       SET notes_ar = EXCLUDED.notes_ar, notes_en = EXCLUDED.notes_en, updated_at = CURRENT_TIMESTAMP`,
-            [notes_ar || '', notes_en || ''],
-        );
-        res.json({
-            success: true,
-            message: 'Important notes updated successfully',
-        });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-// ================= 2. CUSTOMERS DIRECTORY API =================
-router.get('/api/customers', async (req, res) => {
-    try {
-        const result = await pool.query('SELECT * FROM rfq_customers WHERE is_deleted = FALSE ORDER BY id DESC');
-        res.json({ success: true, customers: result.rows });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-router.post('/api/save-customer', async (req, res) => {
-    try {
-        const { id, customer_name_en, customer_name_ar, nickname, cr_number, vat_number, contact_person, phone } =
-            req.body;
-
-        if (!customer_name_en || !customer_name_en.trim()) {
-            return res.json({
-                success: false,
-                message: 'Customer English Name required',
-            });
-        }
-
-        if (id) {
-            await pool.query(
-                `UPDATE rfq_customers
-         SET customer_name_en=$1, customer_name_ar=$2, nickname=$3, cr_number=$4, vat_number=$5,
-             contact_person=$6, phone=$7, updated_at=CURRENT_TIMESTAMP
-         WHERE id=$8`,
-                [
-                    customer_name_en.trim(),
-                    (customer_name_ar || '').trim(),
-                    (nickname || '').trim(),
-                    (cr_number || '').trim(),
-                    (vat_number || '').trim(),
-                    (contact_person || '').trim(),
-                    (phone || '').trim(),
-                    id,
-                ],
-            );
-        } else {
-            const countRes = await pool.query('SELECT COUNT(*) as total FROM rfq_customers');
-            const nextSeq = parseInt(countRes.rows[0].total || 0, 10) + 1;
-            const cCode = `CUS-${String(nextSeq).padStart(4, '0')}`;
-            await pool.query(
-                `INSERT INTO rfq_customers
-         (customer_code, customer_name_en, customer_name_ar, nickname, cr_number, vat_number, contact_person, phone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-                [
-                    cCode,
-                    customer_name_en.trim(),
-                    (customer_name_ar || '').trim(),
-                    (nickname || '').trim(),
-                    (cr_number || '').trim(),
-                    (vat_number || '').trim(),
-                    (contact_person || '').trim(),
-                    (phone || '').trim(),
-                ],
-            );
-        }
-        res.json({ success: true });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-router.post('/api/delete-customer', async (req, res) => {
-    try {
-        const { id } = req.body;
-        await pool.query('UPDATE rfq_customers SET is_deleted=TRUE WHERE id=$1', [id]);
-        res.json({ success: true });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-// ================= 3. SHARED EQUIPMENTS DIRECTORY (LINKED TO PO) =================
-router.get('/api/equipments', async (req, res) => {
-    try {
-        const result = await pool.query('SELECT * FROM po_equipments WHERE is_deleted = FALSE ORDER BY id DESC');
-        res.json({ success: true, equipments: result.rows });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-router.post('/api/save-equipment', async (req, res) => {
-    try {
-        const { id, equipment_name_en, equipment_name_ar, default_rent } = req.body;
-        if (!equipment_name_en || !equipment_name_en.trim()) {
-            return res.json({
-                success: false,
-                message: 'Equipment English Name required',
-            });
-        }
-
-        if (id) {
-            await pool.query(
-                `UPDATE po_equipments SET equipment_name_en=$1, equipment_name_ar=$2, default_rent=$3, updated_at=CURRENT_TIMESTAMP WHERE id=$4`,
-                [equipment_name_en.trim(), (equipment_name_ar || '').trim(), parseFloat(default_rent) || 0, id],
-            );
-        } else {
-            const countRes = await pool.query('SELECT COUNT(*) as total FROM po_equipments');
-            const nextSeq = parseInt(countRes.rows[0].total || 0, 10) + 1;
-            const eqCode = `EQP-${String(nextSeq).padStart(4, '0')}`;
-            await pool.query(
-                `INSERT INTO po_equipments (equipment_code, equipment_name_en, equipment_name_ar, default_rent) VALUES ($1, $2, $3, $4)`,
-                [eqCode, equipment_name_en.trim(), (equipment_name_ar || '').trim(), parseFloat(default_rent) || 0],
-            );
-        }
-        res.json({ success: true });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-router.post('/api/delete-equipment', async (req, res) => {
-    try {
-        const { id } = req.body;
-        await pool.query('UPDATE po_equipments SET is_deleted=TRUE WHERE id=$1', [id]);
-        res.json({ success: true });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-// ================= 4. QUOTATION CORE =================
-router.get('/api/next-qt-no', async (req, res) => {
-    try {
-        const { company_id } = req.query;
-        let shortCode = 'QT';
         if (company_id) {
-            const compRes = await pool.query('SELECT short_code FROM e_invoice_companies WHERE id = $1', [company_id]);
-            if (compRes.rows.length > 0 && compRes.rows[0].short_code) {
-                shortCode = compRes.rows[0].short_code;
-            }
+            const compRes = await pool.query(
+                'SELECT short_code FROM e_invoice_companies WHERE id = $1',
+                [company_id]
+            );
+            const code = (compRes.rows[0]?.short_code || '').trim().toUpperCase();
+            if (code) prefix = `RFQ-${code}-${year}-`;
         }
-        const currentYear = new Date().getFullYear().toString().slice(-2);
-        const prefix = `${shortCode}-QT-${currentYear}`;
 
-        const maxRes = await pool.query(
-            `SELECT qt_no FROM generated_rfqs
-       WHERE qt_no LIKE $1
-       ORDER BY id DESC LIMIT 1`,
-            [`${prefix}-%`],
+        const result = await pool.query(
+            `SELECT MAX(CAST(SUBSTRING(rfq_no FROM '[0-9]+$') AS INTEGER)) AS max_seq
+             FROM rfqs
+             WHERE rfq_no LIKE $1`,
+            [`${prefix}%`]
         );
-
-        let nextSeq;
-        if (maxRes.rows.length > 0) {
-            const lastQtNo = maxRes.rows[0].qt_no;
-            const parts = lastQtNo.split('-');
-            const lastNum = parseInt(parts[parts.length - 1], 10);
-            nextSeq = !isNaN(lastNum) ? lastNum + 1 : 1001;
-        } else {
-            nextSeq = Math.floor(Math.random() * (2500 - 1100 + 1)) + 1100;
-        }
-
-        const qtNo = `${prefix}-${String(nextSeq).padStart(4, '0')}`;
-        res.json({ success: true, qt_no: qtNo });
+        const nextSeq = (result.rows[0]?.max_seq || 0) + 1;
+        const rfq_no = `${prefix}${String(nextSeq).padStart(4, '0')}`;
+        res.json({ success: true, rfq_no });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('RFQ next-no error:', err);
+        res.status(500).json({ success: false, message: 'Failed to generate RFQ number' });
     }
 });
 
-router.post('/api/save-qt-record', async (req, res) => {
-    const client = await pool.connect();
+// 2. Save or update RFQ
+router.post('/api/save', async (req, res) => {
+    const {
+        id, company_id, rfq_date, due_date,
+        vendor_name, vendor_attn, vendor_email,
+        project_name, project_location, requirement_summary,
+        items, checklist, notes,
+        sender_name, sender_email, sender_phone
+    } = req.body;
+
+    if (!company_id) {
+        return res.status(400).json({ success: false, message: 'Company is required' });
+    }
+
     try {
-        const {
-            id,
-            company_id,
-            company_name,
-            customer_name,
-            customer_details,
-            qt_date,
-            valid_until,
-            attention_to,
-            project_location,
-            subject,
-            subtotal,
-            vat_amount,
-            grand_total,
-            has_seal,
-            line_items,
-            notes_ar,
-            notes_en,
-        } = req.body;
-
-        const fields = [
-            company_id || null,
-            company_name || '',
-            customer_name || '',
-            JSON.stringify(customer_details || {}),
-            qt_date || new Date(),
-            valid_until || '',
-            attention_to || '',
-            project_location || '',
-            subject || '',
-            subtotal || 0,
-            vat_amount || 0,
-            grand_total || 0,
-            !!has_seal,
-            JSON.stringify(line_items || []),
-            notes_ar || '',
-            notes_en || '',
-        ];
-
-        // Update existing quotation strictly by id (never overwrite another record)
         if (id) {
-            const upd = await client.query(
-                `UPDATE generated_rfqs SET
-                    company_id = $1,
-                    company_name = $2,
-                    customer_name = $3,
-                    customer_details = $4,
-                    qt_date = $5,
-                    valid_until = $6,
-                    attention_to = $7,
-                    project_location = $8,
-                    subject = $9,
-                    subtotal = $10,
-                    vat_amount = $11,
-                    grand_total = $12,
-                    has_seal = $13,
-                    line_items = $14,
-                    notes_ar = $15,
-                    notes_en = $16,
+            const result = await pool.query(
+                `UPDATE rfqs SET
+                    company_id = $1, rfq_date = $2, due_date = $3,
+                    vendor_name = $4, vendor_attn = $5, vendor_email = $6,
+                    project_name = $7, project_location = $8, requirement_summary = $9,
+                    items = $10::jsonb, checklist = $11::jsonb, notes = $12,
+                    sender_name = $13, sender_email = $14, sender_phone = $15,
                     updated_at = CURRENT_TIMESTAMP
-                 WHERE id = $17
-                 RETURNING id, qt_no`,
-                [...fields, id],
+                 WHERE id = $16
+                 RETURNING id, rfq_no`,
+                [
+                    company_id, rfq_date || new Date(), due_date || null,
+                    vendor_name || '', vendor_attn || '', vendor_email || '',
+                    project_name || '', project_location || '', requirement_summary || '',
+                    JSON.stringify(items || []), JSON.stringify(checklist || []), notes || '',
+                    sender_name || '', sender_email || '', sender_phone || '',
+                    id
+                ]
             );
-            if (upd.rows.length === 0) {
-                return res.status(404).json({ success: false, message: 'Quotation not found' });
+            if (!result.rows.length) {
+                return res.status(404).json({ success: false, message: 'RFQ not found' });
             }
-            return res.json({ success: true, id: upd.rows[0].id, qt_no: upd.rows[0].qt_no });
+            return res.json({ success: true, id: result.rows[0].id, rfq_no: result.rows[0].rfq_no });
         }
 
-        // Create new quotation with atomic server-side qt_no generation
-        await client.query('BEGIN');
-
-        let shortCode = 'QT';
-        if (company_id) {
-            const compRes = await client.query('SELECT short_code FROM e_invoice_companies WHERE id = $1', [
-                company_id,
-            ]);
-            if (compRes.rows.length > 0 && compRes.rows[0].short_code) {
-                shortCode = compRes.rows[0].short_code;
-            }
-        }
-        const currentYear = new Date().getFullYear().toString().slice(-2);
-        const prefix = `${shortCode}-QT-${currentYear}`;
-
-        // Transaction-scoped advisory lock serializes concurrent saves for the same prefix
-        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [prefix]);
-
-        const maxRes = await client.query(
-            `SELECT MAX(CAST(SUBSTRING(qt_no FROM '[0-9]+$') AS INTEGER)) AS max_seq
-             FROM generated_rfqs
-             WHERE qt_no LIKE $1`,
-            [`${prefix}-%`],
-        );
-
-        const lastSeq = parseInt(maxRes.rows[0] && maxRes.rows[0].max_seq, 10);
-        const nextSeq =
-            !isNaN(lastSeq) && lastSeq > 0 ? lastSeq + 1 : Math.floor(Math.random() * (2500 - 1100 + 1)) + 1100;
-        const generatedQtNo = `${prefix}-${String(nextSeq).padStart(4, '0')}`;
-
-        const ins = await client.query(
-            `INSERT INTO generated_rfqs (
-                qt_no, company_id, company_name, customer_name, customer_details, qt_date,
-                valid_until, attention_to, project_location, subject, subtotal, vat_amount,
-                grand_total, has_seal, line_items, notes_ar, notes_en, updated_at
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,CURRENT_TIMESTAMP)
-            RETURNING id, qt_no`,
-            [generatedQtNo, ...fields],
-        );
-
-        await client.query('COMMIT');
-        return res.json({ success: true, id: ins.rows[0].id, qt_no: ins.rows[0].qt_no });
-    } catch (err) {
+        const client = await pool.connect();
         try {
+            await client.query('BEGIN');
+            const year = new Date().getFullYear();
+            const compRes = await client.query(
+                'SELECT short_code FROM e_invoice_companies WHERE id = $1',
+                [company_id]
+            );
+            const code = (compRes.rows[0]?.short_code || '').trim().toUpperCase();
+            const prefix = code ? `RFQ-${code}-${year}-` : `RFQ-${year}-`;
+
+            const seqRes = await client.query(
+                `SELECT MAX(CAST(SUBSTRING(rfq_no FROM '[0-9]+$') AS INTEGER)) AS max_seq
+                 FROM rfqs
+                 WHERE rfq_no LIKE $1`,
+                [`${prefix}%`]
+            );
+            const nextSeq = (seqRes.rows[0]?.max_seq || 0) + 1;
+            const rfq_no = `${prefix}${String(nextSeq).padStart(4, '0')}`;
+
+            const insertRes = await client.query(
+                `INSERT INTO rfqs (
+                    company_id, rfq_no, rfq_date, due_date,
+                    vendor_name, vendor_attn, vendor_email,
+                    project_name, project_location, requirement_summary,
+                    items, checklist, notes,
+                    sender_name, sender_email, sender_phone, created_by
+                ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb,$13,$14,$15,$16,$17)
+                RETURNING id, rfq_no`,
+                [
+                    company_id, rfq_no, rfq_date || new Date(), due_date || null,
+                    vendor_name || '', vendor_attn || '', vendor_email || '',
+                    project_name || '', project_location || '', requirement_summary || '',
+                    JSON.stringify(items || []), JSON.stringify(checklist || []), notes || '',
+                    sender_name || '', sender_email || '', sender_phone || '',
+                    req.user?.id || null
+                ]
+            );
+            await client.query('COMMIT');
+            res.json({ success: true, id: insertRes.rows[0].id, rfq_no: insertRes.rows[0].rfq_no });
+        } catch (e) {
             await client.query('ROLLBACK');
-        } catch (_) {}
-        return res.status(500).json({ success: false, message: err.message });
-    } finally {
-        client.release();
+            throw e;
+        } finally {
+            client.release();
+        }
+    } catch (err) {
+        console.error('RFQ save error:', err);
+        res.status(500).json({ success: false, message: 'Failed to save RFQ' });
     }
 });
 
-router.get('/api/dashboard-qts', async (req, res) => {
+// 3. List all RFQs
+router.get('/api/list', async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT id, qt_no, company_name, customer_name, TO_CHAR(qt_date, 'YYYY-MM-DD') as qt_date,
-              project_location, grand_total, created_at
-       FROM generated_rfqs
-       ORDER BY id DESC`,
+            `SELECT r.id, r.rfq_no, r.rfq_date, r.due_date, r.vendor_name,
+                    r.project_name, r.project_location, r.company_id,
+                    c.company_name_en, c.short_code
+             FROM rfqs r
+             LEFT JOIN e_invoice_companies c ON c.id = r.company_id
+             ORDER BY r.id DESC`
         );
-        res.json({ success: true, quotations: result.rows });
+        res.json({ success: true, rfqs: result.rows });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('RFQ list error:', err);
+        res.status(500).json({ success: false, message: 'Failed to load RFQs' });
     }
 });
 
-router.get('/api/qt/:id', async (req, res) => {
+// 4. Get single RFQ
+router.get('/api/:id', async (req, res) => {
     try {
-        const { id } = req.params;
-        const result = await pool.query('SELECT * FROM generated_rfqs WHERE id = $1', [id]);
-        if (result.rows.length === 0) {
-            return res.status(404).json({ success: false, message: 'Quotation not found' });
+        const result = await pool.query('SELECT * FROM rfqs WHERE id = $1', [req.params.id]);
+        if (!result.rows.length) {
+            return res.status(404).json({ success: false, message: 'RFQ not found' });
         }
-        const qt = result.rows[0];
-        let annexureHtml = '';
-        if (qt.company_id) {
-            const annRes = await pool.query('SELECT content_html FROM rfq_company_annexures WHERE company_id = $1', [
-                qt.company_id,
-            ]);
-            if (annRes.rows.length > 0) {
-                annexureHtml = annRes.rows[0].content_html;
-            }
-        }
-        res.json({ success: true, qt: { ...qt, annexure_html: annexureHtml } });
+        res.json({ success: true, rfq: result.rows[0] });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('RFQ get error:', err);
+        res.status(500).json({ success: false, message: 'Failed to load RFQ' });
     }
 });
 
-router.delete('/api/qt/:id', async (req, res) => {
+// 5. Delete RFQ
+router.delete('/api/:id', async (req, res) => {
     try {
-        const validKey = process.env.DELETE_KEY;
-        if (!validKey) {
-            return res.status(500).json({ success: false, message: 'DELETE_KEY is not configured in .env' });
-        }
-        const providedKey = String((req.body && req.body.delete_key) || '').trim();
-        if (!providedKey || providedKey !== validKey) {
-            return res.status(403).json({ success: false, message: 'Invalid delete key' });
-        }
-        const { id } = req.params;
-        const result = await pool.query('DELETE FROM generated_rfqs WHERE id = $1 RETURNING id, qt_no', [id]);
-        if (result.rows.length === 0) {
-            return res.status(404).json({ success: false, message: 'Quotation not found' });
+        const result = await pool.query(
+            'DELETE FROM rfqs WHERE id = $1 RETURNING id, rfq_no',
+            [req.params.id]
+        );
+        if (!result.rows.length) {
+            return res.status(404).json({ success: false, message: 'RFQ not found' });
         }
         res.json({ success: true, deleted: result.rows[0] });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-router.get('/api/annexure/:company_id', async (req, res) => {
-    try {
-        const { company_id } = req.params;
-        const result = await pool.query('SELECT * FROM rfq_company_annexures WHERE company_id = $1', [company_id]);
-        res.json({
-            success: true,
-            annexure: result.rows[0] || { content_html: '' },
-        });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-// ================= 5. COMPANY TEMPLATES =================
-router.get('/api/template/:company_id', async (req, res) => {
-    try {
-        const result = await pool.query('SELECT template FROM rfq_company_templates WHERE company_id = $1', [
-            req.params.company_id,
-        ]);
-        res.json({
-            success: true,
-            template: result.rows.length ? result.rows[0].template : null,
-        });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-router.post('/api/save-template', async (req, res) => {
-    try {
-        const { company_id, template } = req.body;
-        if (!company_id || !template) {
-            return res.json({
-                success: false,
-                message: 'company_id and template required',
-            });
-        }
-        await pool.query(
-            `INSERT INTO rfq_company_templates (company_id, template, updated_at)
-       VALUES ($1, $2, CURRENT_TIMESTAMP)
-       ON CONFLICT (company_id) DO UPDATE
-       SET template = EXCLUDED.template, updated_at = CURRENT_TIMESTAMP`,
-            [company_id, JSON.stringify(template)],
-        );
-        res.json({ success: true });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('RFQ delete error:', err);
+        res.status(500).json({ success: false, message: 'Failed to delete RFQ' });
     }
 });
 
