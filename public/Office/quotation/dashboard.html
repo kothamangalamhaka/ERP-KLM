@@ -437,7 +437,9 @@
                 }
             }
 
-            function askDelete(id, qtNo) {
+            function askDelete(id) {
+                const rec = allQTs.find((x) => Number(x.id) === Number(id));
+                const qtNo = rec ? rec.qt_no : `#${id}`;
                 targetDel = { id, qtNo };
                 $('delMsg').textContent = `Delete "${qtNo}" permanently?`;
                 $('delModal').style.display = 'flex';

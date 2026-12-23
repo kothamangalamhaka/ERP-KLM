@@ -279,7 +279,9 @@
             }
         }
 
-        function askDelete(id, rfqNo) {
+        function askDelete(id) {
+            const rec = allRFQs.find((x) => Number(x.id) === Number(id));
+            const rfqNo = rec ? rec.rfq_no : `#${id}`;
             targetDel = { id, rfqNo };
             document.getElementById('delMsg').textContent = `Delete "${rfqNo}" permanently?`;
             document.getElementById('delModal').style.display = 'flex';

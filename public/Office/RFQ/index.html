@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>RFQ Builder</title>
         <link rel="stylesheet" href="/node_xlsx_scripts/all.min.css" />
+        <script src="/node_xlsx_scripts/html2pdf.bundle.min.js"></script>
         <script src="./script/qt-session.js"></script>
         <style>
             :root {
@@ -279,7 +280,7 @@
                 left: 50%;
                 transform: translate(-50%, -50%);
                 width: 62%;
-                opacity: 0.045;
+                opacity: 0.10;
                 pointer-events: none;
                 z-index: 1;
                 display: none;
@@ -768,6 +769,34 @@
                 z-index: 9999;
             }
 
+            /* PDF Loading Overlay */
+            .pdf-loader {
+                position: fixed;
+                inset: 0;
+                background: rgba(5, 9, 20, 0.72);
+                backdrop-filter: blur(4px);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                flex-direction: column;
+                gap: 14px;
+                z-index: 20000;
+                color: #f1f5f9;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .pdf-spinner {
+                width: 44px;
+                height: 44px;
+                border: 4px solid rgba(255, 255, 255, 0.16);
+                border-top-color: #38bdf8;
+                border-radius: 50%;
+                animation: pdfSpin 0.75s linear infinite;
+            }
+            @keyframes pdfSpin {
+                to { transform: rotate(360deg); }
+            }
+
             /* Print Rules */
             @page {
                 size: A4;
@@ -836,9 +865,8 @@
                 <a href="dashboard.html" class="btn"><i class="fas fa-list"></i> Dashboard</a>
                 <button class="btn" onclick="copyEmailText()"><i class="fas fa-envelope"></i> Copy Email</button>
                 <button class="btn btn-success" onclick="saveRFQ()"><i class="fas fa-save"></i> Save RFQ</button>
-                <button class="btn btn-primary" onclick="window.print()">
-                    <i class="fas fa-print"></i> Print / PDF
-                </button>
+                <button class="btn" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+                <button class="btn btn-primary" onclick="openPdfModal()"><i class="fas fa-file-pdf"></i> PDF</button>
             </div>
         </header>
 
@@ -1073,6 +1101,22 @@
             </div>
         </div>
 
+        <div class="modal-bg" id="pdfModal" onclick="if (event.target === this) closePdfModal();">
+            <div class="modal-box">
+                <h3>Download PDF</h3>
+                <p>Save RFQ before downloading PDF, or download only?</p>
+                <div class="modal-btn-row">
+                    <button class="btn" onclick="handlePdfOnly()"><i class="fas fa-file-pdf"></i> PDF Only</button>
+                    <button class="btn btn-success" onclick="handleSaveAndPdf()"><i class="fas fa-save"></i> Save &amp; PDF</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="pdf-loader" id="pdfLoader">
+            <div class="pdf-spinner"></div>
+            <div>Generating PDF... Please wait</div>
+        </div>
+
         <div class="toast" id="toast"></div>
 
         <script>
@@ -1136,7 +1180,7 @@
                     companies = (data.companies || []).slice().sort((a, b) => rank(a) - rank(b));
                     $('companySelect').innerHTML =
                         '<option value="">-- Choose Company --</option>' +
-                        companies.map((c) => `<option value="${c.id}">${c.company_name_en}</option>`).join('');
+                        companies.map((c) => `<option value="${Number(c.id)}">${esc(c.company_name_en)}</option>`).join('');
                 } catch (e) {
                     console.error(e);
                 }
@@ -1364,6 +1408,61 @@
 
             function closeCopyModal() {
                 $('copyModal').style.display = 'none';
+            }
+
+            function openPdfModal() { $('pdfModal').style.display = 'flex'; }
+            function closePdfModal() { $('pdfModal').style.display = 'none'; }
+            async function handlePdfOnly() { closePdfModal(); await downloadPDF(); }
+            async function handleSaveAndPdf() { closePdfModal(); if (await saveRFQ()) await downloadPDF(); }
+
+            async function downloadPDF() {
+                const el = $('sheet');
+                const loader = $('pdfLoader');
+                const fileName = `${(curRfqNo || 'RFQ').replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`;
+                if (!window.html2pdf) return window.print();
+
+                loader.style.display = 'flex';
+                await new Promise((r) => setTimeout(r, 60));
+
+                const prevShadow = el.style.boxShadow;
+                const prevHeight = el.style.height;
+                const prevMinHeight = el.style.minHeight;
+                const prevOverflow = el.style.overflow;
+
+                el.style.boxShadow = 'none';
+                el.style.height = '296.5mm';
+                el.style.minHeight = '296.5mm';
+                el.style.overflow = 'hidden';
+
+                try {
+                    const worker = html2pdf()
+                        .set({
+                            margin: 0,
+                            filename: fileName,
+                            image: { type: 'jpeg', quality: 0.98 },
+                            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+                            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                        })
+                        .from(el)
+                        .toPdf();
+
+                    await worker.get('pdf').then((pdf) => {
+                        while (pdf.internal.getNumberOfPages() > 1) {
+                            pdf.deletePage(pdf.internal.getNumberOfPages());
+                        }
+                    });
+                    await worker.save();
+                    showToast(`Downloaded: ${fileName}`);
+                } catch (e) {
+                    console.error(e);
+                    showToast('PDF failed', false);
+                } finally {
+                    el.style.boxShadow = prevShadow;
+                    el.style.height = prevHeight;
+                    el.style.minHeight = prevMinHeight;
+                    el.style.overflow = prevOverflow;
+                    loader.style.display = 'none';
+                }
             }
 
             async function handleCopyOnly() {
