@@ -678,6 +678,13 @@ router.get('/vouchers', verifyAccountingToken, async (req, res) => {
         const query = `
       SELECT 
         v.id, v.voucher_no, v.voucher_date, v.voucher_type, v.narration, v.created_by,
+        v.created_at, v.unlocked_until, v.unlocked_by,
+        (NOW() >= (COALESCE(v.created_at, v.voucher_date::timestamptz) + INTERVAL '15 days')) AS is_older_than_15_days,
+        (v.unlocked_until IS NOT NULL AND v.unlocked_until > NOW()) AS is_temp_unlocked,
+        (
+          NOW() >= (COALESCE(v.created_at, v.voucher_date::timestamptz) + INTERVAL '15 days')
+          AND NOT (v.unlocked_until IS NOT NULL AND v.unlocked_until > NOW())
+        ) AS is_locked,
         (
           SELECT json_agg(json_build_object(
             'entry_type', vl.entry_type, 
@@ -734,7 +741,26 @@ router.put('/vouchers/edit/:id', verifyAccountingToken, async (req, res) => {
                 message: `Not balanced. Dr: ${totalDr.toFixed(2)}, Cr: ${totalCr.toFixed(2)}`,
             });
 
-        const old = await client.query('SELECT * FROM oe_vouchers WHERE id = $1', [id]);
+        const old = await client.query(
+            `SELECT *,
+                (
+                    NOW() >= (COALESCE(created_at, voucher_date::timestamptz) + INTERVAL '15 days')
+                    AND NOT (unlocked_until IS NOT NULL AND unlocked_until > NOW())
+                ) AS is_locked
+             FROM oe_vouchers WHERE id = $1`,
+            [id],
+        );
+        if (old.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ success: false, message: 'Voucher not found.' });
+        }
+        if (old.rows[0].is_locked) {
+            await client.query('ROLLBACK');
+            return res.status(403).json({
+                success: false,
+                message: 'This voucher is locked (older than 15 days). Ask an Admin or Super Admin to unlock it.',
+            });
+        }
         await client.query('UPDATE oe_vouchers SET voucher_date=$1, voucher_type=$2, narration=$3 WHERE id=$4', [
             voucher_date,
             voucher_type,
@@ -771,11 +797,90 @@ router.put('/vouchers/edit/:id', verifyAccountingToken, async (req, res) => {
     }
 });
 
+// Unlock voucher for 24 hours (Admin / Super Admin only)
+router.put('/vouchers/unlock/:id', verifyAccountingToken, async (req, res) => {
+    try {
+        if (req.user.role !== 'Admin' && req.user.role !== 'Super Admin') {
+            return res.status(403).json({ success: false, message: 'Only Admin or Super Admin can unlock vouchers.' });
+        }
+        const result = await pool.query(
+            `UPDATE oe_vouchers
+             SET unlocked_until = NOW() + INTERVAL '24 hours', unlocked_by = $1
+             WHERE id = $2
+             RETURNING id, voucher_no, unlocked_until`,
+            [req.user.username, req.params.id],
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Voucher not found.' });
+        }
+        await pool.query("INSERT INTO oe_audit_log (username, action, details) VALUES ($1,'UNLOCK_VOUCHER',$2)", [
+            req.user.username,
+            JSON.stringify({
+                voucher_id: req.params.id,
+                voucher_no: result.rows[0].voucher_no,
+                unlocked_until: result.rows[0].unlocked_until,
+                status: 'Unlocked for 24 hours',
+            }),
+        ]);
+        res.json({
+            success: true,
+            message: 'Voucher unlocked for 24 hours.',
+            unlocked_until: result.rows[0].unlocked_until,
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+// Re-lock voucher immediately (Admin / Super Admin only)
+router.put('/vouchers/lock/:id', verifyAccountingToken, async (req, res) => {
+    try {
+        if (req.user.role !== 'Admin' && req.user.role !== 'Super Admin') {
+            return res.status(403).json({ success: false, message: 'Only Admin or Super Admin can lock vouchers.' });
+        }
+        const result = await pool.query(
+            `UPDATE oe_vouchers
+             SET unlocked_until = NULL, unlocked_by = NULL
+             WHERE id = $1
+             RETURNING id, voucher_no`,
+            [req.params.id],
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Voucher not found.' });
+        }
+        await pool.query("INSERT INTO oe_audit_log (username, action, details) VALUES ($1,'LOCK_VOUCHER',$2)", [
+            req.user.username,
+            JSON.stringify({
+                voucher_id: req.params.id,
+                voucher_no: result.rows[0].voucher_no,
+                status: 'Manually Re-locked',
+            }),
+        ]);
+        res.json({ success: true, message: 'Voucher locked.' });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 // Delete voucher
 router.delete('/vouchers/delete/:id', verifyAccountingToken, async (req, res) => {
     try {
-        const old = await pool.query('SELECT * FROM oe_vouchers WHERE id = $1', [req.params.id]);
+        const old = await pool.query(
+            `SELECT *,
+                (
+                    NOW() >= (COALESCE(created_at, voucher_date::timestamptz) + INTERVAL '15 days')
+                    AND NOT (unlocked_until IS NOT NULL AND unlocked_until > NOW())
+                ) AS is_locked
+             FROM oe_vouchers WHERE id = $1`,
+            [req.params.id],
+        );
         if (old.rows.length === 0) return res.json({ success: false, message: 'Voucher not found.' });
+        if (old.rows[0].is_locked) {
+            return res.status(403).json({
+                success: false,
+                message: 'This voucher is locked (older than 15 days). Ask an Admin or Super Admin to unlock it.',
+            });
+        }
         await pool.query('DELETE FROM oe_vouchers WHERE id = $1', [req.params.id]); // lines cascade
         await pool.query("INSERT INTO oe_audit_log (username, action, details) VALUES ($1,'DELETE_VOUCHER',$2)", [
             req.user.username,

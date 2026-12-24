@@ -4,86 +4,335 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Daybook - ERP Accounting</title>
-    <link
-      href="/node_xlsx_scripts/bootstrap.min.css"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="/webfonts/fonts.css" />
+    <link href="/node_xlsx_scripts/bootstrap.min.css" rel="stylesheet" />
     <link
       rel="stylesheet"
       href="/node_xlsx_scripts/bootstrap-icons.min.css"
     />
     <style>
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #f8f9fa;
+      :root {
+        --lux-navy: #0f172a;
+        --lux-navy-2: #1e293b;
+        --lux-gold: #c5a059;
+        --lux-gold-dark: #9e7c38;
+        --lux-ivory: #f7f4ee;
+        --lux-border: #e5dfd3;
+        --lux-text: #1c2434;
+        --lux-muted: #64748b;
       }
+      body {
+        font-family: "Inter", "Segoe UI", sans-serif;
+        background: var(--lux-ivory);
+        color: var(--lux-text);
+      }
+
+      /* Luxury Sticky Sidebar */
       .sidebar {
         min-height: 100vh;
-        background-color: #212529;
-        color: white;
-        padding-top: 20px;
-        width: 220px;
+        background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
+        width: 224px;
         flex-shrink: 0;
+        padding-top: 22px;
+        border-right: 1px solid rgba(197, 160, 89, 0.25);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .sidebar::-webkit-scrollbar {
+        width: 0;
       }
       .sidebar .brand {
-        font-size: 1rem;
+        font-family: "EB Garamond", Georgia, serif;
         font-weight: 700;
-        color: #fff;
+        font-size: 1.08rem;
+        letter-spacing: 0.4px;
+        color: #f4dc92;
         text-align: center;
-        padding: 0 15px 15px;
-        border-bottom: 1px solid #444;
-        margin-bottom: 10px;
+        padding: 0 15px 16px;
+        border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+        margin-bottom: 12px;
       }
       .sidebar a {
-        color: #adb5bd;
+        color: #cbd5e1;
         text-decoration: none;
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 10px 20px;
-        margin: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.9rem;
+        gap: 9px;
+        padding: 10px 18px;
+        margin: 3px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        transition: all 0.2s ease;
       }
-      .sidebar a:hover,
+      .sidebar a:hover {
+        background: rgba(197, 160, 89, 0.14);
+        color: #f4dc92;
+      }
       .sidebar a.active {
-        background-color: #0d6efd;
-        color: #fff;
+        background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
+        color: #0b1120;
+        font-weight: 600;
+        box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
       }
       .sidebar .nav-section {
-        color: #6c757d;
-        font-size: 0.7rem;
+        color: #8f9bb0;
+        font-size: 0.66rem;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
-        padding: 10px 20px 4px;
+        letter-spacing: 0.14em;
+        padding: 12px 20px 4px;
         margin-top: 6px;
       }
-      .main-content {
-        padding: 24px;
-        flex: 1;
+      .sidebar-footer {
+        margin-top: auto;
+        padding: 14px 12px 18px;
+        border-top: 1px solid rgba(197, 160, 89, 0.22);
       }
-      .amount-col {
-        text-align: right;
-        font-family: monospace;
-      }
-      .dr-text {
-        color: #dc3545;
+      .btn-sidebar-logout {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 14px;
+        border-radius: 10px;
+        background: rgba(180, 35, 24, 0.16);
+        border: 1px solid rgba(254, 202, 202, 0.35);
+        color: #fecaca;
+        font-size: 0.84rem;
         font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
       }
-      .cr-text {
-        color: #198754;
+      .btn-sidebar-logout:hover {
+        background: #b42318;
+        border-color: #b42318;
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
       }
 
-      /* Styles for the Excel-like filter row */
+      /* Main Area */
+      .main-content {
+        padding: 22px 28px 28px;
+        flex: 1;
+        min-width: 0;
+      }
+      .page-heading {
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 1.85rem;
+        font-weight: 700;
+        color: var(--lux-navy);
+        letter-spacing: 0.2px;
+        margin-bottom: 2px;
+      }
+      .text-muted,
+      small.text-muted {
+        color: #475569 !important;
+      }
+
+      /* Controls */
+      .lux-date-input {
+        border: 1px solid #d8d1c5;
+        border-radius: 9px;
+        padding: 6px 10px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--lux-navy);
+        background: #ffffff;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .lux-date-input:focus {
+        border-color: var(--lux-gold);
+        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+        outline: none;
+      }
+      .mode-toggle {
+        display: inline-flex;
+        background: #ece7dc;
+        border: 1px solid #d8d1c5;
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .mode-toggle button {
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 5px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+      }
+      .mode-toggle button.active {
+        background: linear-gradient(
+          135deg,
+          var(--lux-navy) 0%,
+          var(--lux-navy-2) 100%
+        );
+        color: #f4dc92;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+      }
+      .btn-lux-primary {
+        background: linear-gradient(
+          135deg,
+          var(--lux-navy) 0%,
+          var(--lux-navy-2) 100%
+        );
+        border: 1px solid var(--lux-gold);
+        color: #f4dc92;
+        font-weight: 600;
+        font-size: 0.82rem;
+        padding: 7px 16px;
+        border-radius: 9px;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+        transition: all 0.2s ease;
+      }
+      .btn-lux-primary:hover {
+        background: linear-gradient(
+          135deg,
+          var(--lux-gold-dark) 0%,
+          var(--lux-gold) 100%
+        );
+        color: #0b1120;
+      }
+      .btn-lux-outline {
+        background: #ffffff;
+        border: 1px solid #d8d1c5;
+        color: var(--lux-navy);
+        font-weight: 600;
+        font-size: 0.8rem;
+        padding: 6px 14px;
+        border-radius: 999px;
+        transition: all 0.2s ease;
+      }
+      .btn-lux-outline:hover {
+        border-color: var(--lux-gold);
+        background: #fffdf7;
+        color: var(--lux-gold-dark);
+      }
+
+      /* Summary Pills */
+      .lux-stat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        background: #0f172a;
+        color: #f4dc92;
+        border: 1px solid var(--lux-gold);
+      }
+      .lux-stat-pill.amount {
+        background: #ecfdf3;
+        color: #067647;
+        border: 1px solid #abefc6;
+      }
+
+      /* Luxury Table Card */
+      .daybook-card {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid var(--lux-border);
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+        position: relative;
+        overflow: hidden;
+      }
+      .daybook-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          var(--lux-navy),
+          var(--lux-gold),
+          var(--lux-navy)
+        );
+        z-index: 5;
+      }
+      .daybook-table-wrap {
+        max-height: calc(100vh - 205px);
+        overflow-y: auto;
+      }
+      .daybook-card table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: linear-gradient(
+          135deg,
+          var(--lux-navy) 0%,
+          var(--lux-navy-2) 100%
+        ) !important;
+        color: #f4dc92 !important;
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        padding: 12px 12px;
+        border-bottom: 2px solid var(--lux-gold) !important;
+      }
       .filter-row th {
-        background-color: #343a40 !important;
-        padding-top: 4px;
-        padding-bottom: 8px;
-        border-bottom: 2px solid #212529;
+        position: sticky;
+        top: 41px;
+        z-index: 2;
+        background: #172033 !important;
+        padding: 6px 8px !important;
+        border-bottom: 1px solid rgba(197, 160, 89, 0.35) !important;
       }
       .filter-row input,
       .filter-row select {
-        font-size: 0.8rem;
+        font-size: 0.78rem;
+        border-radius: 7px;
+        border: 1px solid rgba(197, 160, 89, 0.45);
+        background: #fdfcfa;
+      }
+      .daybook-card table tbody td {
+        padding: 10px 12px;
+        vertical-align: middle;
+        border-color: #eee9df;
+        color: #1e293b;
+        font-size: 0.87rem;
+      }
+      .daybook-card table tbody tr:hover > td {
+        background-color: #f3ede0 !important;
+        color: #0f172a !important;
+      }
+      .amount-col {
+        text-align: right;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.88rem;
+      }
+      .dr-text {
+        color: #b42318;
+        font-weight: 600;
+      }
+      .cr-text {
+        color: #067647;
+      }
+      .amt-cell-bg {
+        background: #faf8f4 !important;
+      }
+
+      /* Hide number input arrows */
+      input[type="number"]::-webkit-inner-spin-button,
+      input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type="number"] {
+        appearance: textfield;
+        -moz-appearance: textfield;
       }
     </style>
   </head>
@@ -113,154 +362,184 @@
         <a href="admin/index.html" id="adminLink" style="display: none"
           ><i class="bi bi-shield-check"></i> User Approvals</a
         >
+        <div class="sidebar-footer">
+          <div
+            class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
+            style="opacity: 0.9; font-weight: 600"
+          >
+            <i class="bi bi-person-circle" style="color: #f4dc92"></i>
+            <span id="userNameDisplay">User</span>
+          </div>
+          <button type="button" class="btn-sidebar-logout" onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i> Logout
+          </button>
+        </div>
       </div>
 
       <div class="flex-grow-1 d-flex flex-column">
-        <nav class="navbar bg-white border-bottom px-3 py-2">
-          <button class="btn btn-outline-secondary btn-sm d-md-none me-2">
-            <i class="bi bi-list"></i>
-          </button>
-          <span class="fw-bold text-muted small">Daybook</span>
-          <div class="ms-auto d-flex align-items-center gap-3">
-            <span class="fw-bold" id="userNameDisplay">User</span>
-            <button class="btn btn-sm btn-danger" onclick="logout()">
-              <i class="bi bi-box-arrow-right"></i> Logout
-            </button>
-          </div>
-        </nav>
-
         <div class="main-content">
           <div
-            class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2"
+            class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
           >
             <div>
-              <h4 class="mb-0 fw-bold">Daybook — Voucher Log</h4>
+              <h2 class="page-heading">Daybook</h2>
               <small class="text-muted"
-                >All transactions recorded in the system</small
+                >Voucher Log · All transactions recorded in the system</small
               >
             </div>
             <div class="d-flex gap-2 align-items-center flex-wrap">
-              <input
-                type="date"
-                id="fromDate"
-                class="form-control form-control-sm"
-                style="width: 140px"
-              />
-              <span class="text-muted small">to</span>
-              <input
-                type="date"
-                id="toDate"
-                class="form-control form-control-sm"
-                style="width: 140px"
-              />
-              <button class="btn btn-primary btn-sm" onclick="loadDaybook()">
-                <i class="bi bi-arrow-clockwise me-1"></i>Fetch Data
+              <select
+                id="fySelect"
+                class="lux-date-input"
+                style="width: 148px; cursor: pointer"
+                onchange="onFYSelectChange()"
+              ></select>
+
+              <div id="periodDateWrap" class="d-none align-items-center gap-2">
+                <input
+                  type="date"
+                  id="fromDate"
+                  class="lux-date-input"
+                  style="width: 142px"
+                />
+                <span class="text-muted small fw-semibold">to</span>
+                <input
+                  type="date"
+                  id="toDate"
+                  class="lux-date-input"
+                  style="width: 142px"
+                />
+              </div>
+
+              <button class="btn btn-lux-primary" onclick="loadDaybook()">
+                <i class="bi bi-arrow-clockwise me-1"></i>Fetch
               </button>
+
+              <div class="mode-toggle" role="group" aria-label="Date Mode">
+                <button
+                  type="button"
+                  id="modeFYBtn"
+                  class="active"
+                  onclick="setDateMode('fy')"
+                  title="Financial Year"
+                >
+                  FY
+                </button>
+                <button
+                  type="button"
+                  id="modePeriodBtn"
+                  onclick="setDateMode('period')"
+                >
+                  Period
+                </button>
+              </div>
             </div>
           </div>
 
           <div id="daybookAlert" class="alert d-none"></div>
 
-          <div class="d-flex justify-content-between align-items-center mb-3">
+          <div
+            class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"
+          >
             <div
-              class="d-flex gap-2"
+              class="d-flex flex-wrap gap-2"
               id="summaryRow"
               style="display: none !important"
             >
-              <div class="badge bg-dark fs-6 px-3 py-2">
+              <div class="lux-stat-pill">
+                <i class="bi bi-receipt"></i>
                 Total Vouchers: <span id="sumCount">0</span>
               </div>
-              <div class="badge bg-success fs-6 px-3 py-2">
+              <div class="lux-stat-pill amount">
+                <i class="bi bi-currency-rupee"></i>
                 Total Amount: ₹<span id="sumAmount">0.00</span>
               </div>
             </div>
 
             <button
-              class="btn btn-sm btn-outline-secondary"
+              class="btn btn-lux-outline ms-auto"
               onclick="toggleFilterRow()"
               title="Toggle Column Filters"
             >
-              <i class="bi bi-funnel-fill"></i> Filter Columns
+              <i class="bi bi-funnel-fill me-1"></i> Filter Columns
             </button>
           </div>
 
-          <div class="card shadow-sm">
-            <div class="card-body p-0">
-              <div class="table-responsive" style="min-height: 400px">
-                <table class="table table-hover table-striped mb-0">
-                  <thead class="table-dark">
-                    <tr>
-                      <th style="width: 100px">Date</th>
-                      <th style="width: 110px">Type</th>
-                      <th>Particulars</th>
-                      <th>Line Narration</th>
-                      <th>Narration</th>
-                      <th class="text-end" style="width: 110px">Debit (₹)</th>
-                      <th class="text-end" style="width: 110px">Credit (₹)</th>
-                      <th class="text-center" style="width: 90px">Action</th>
-                    </tr>
-                    <tr class="filter-row d-none" id="columnFilterRow">
-                      <th>
-                        <input
-                          type="text"
-                          class="form-control form-control-sm col-filter"
-                          data-col="0"
-                          placeholder="Filter Date..."
-                        />
-                      </th>
-                      <th>
-                        <select
-                          class="form-select form-select-sm col-filter"
-                          data-col="1"
-                        >
-                          <option value="">All</option>
-                          <option value="Payment">Payment</option>
-                          <option value="Receipt">Receipt</option>
-                          <option value="Journal">Journal</option>
-                          <option value="Contra">Contra</option>
-                          <option value="Sales">Sales</option>
-                          <option value="Purchase">Purchase</option>
-                          <option value="Expense">Expense</option>
-                        </select>
-                      </th>
-                      <th>
-                        <input
-                          type="text"
-                          class="form-control form-control-sm col-filter"
-                          data-col="2"
-                          placeholder="Search Ledgers..."
-                        />
-                      </th>
-                      <th>
-                        <input
-                          type="text"
-                          class="form-control form-control-sm col-filter"
-                          data-col="3"
-                          placeholder="Search Line Narr..."
-                        />
-                      </th>
-                      <th>
-                        <input
-                          type="text"
-                          class="form-control form-control-sm col-filter"
-                          data-col="4"
-                          placeholder="Search Narration..."
-                        />
-                      </th>
-                      <th></th>
-                      <th></th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody id="daybookBody">
-                    <tr>
-                      <td colspan="8" class="text-center py-4">
-                        Loading vouchers...
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+          <div class="daybook-card">
+            <div class="table-responsive daybook-table-wrap">
+              <table class="table table-hover table-striped mb-0">
+                <thead>
+                  <tr>
+                    <th style="width: 105px">Date</th>
+                    <th style="width: 108px">Type</th>
+                    <th>Particulars</th>
+                    <th>Line Narration</th>
+                    <th>Narration</th>
+                    <th class="text-end" style="width: 120px">Debit (₹)</th>
+                    <th class="text-end" style="width: 120px">Credit (₹)</th>
+                    <th class="text-center" style="width: 128px">Action</th>
+                  </tr>
+                  <tr class="filter-row d-none" id="columnFilterRow">
+                    <th>
+                      <input
+                        type="text"
+                        class="form-control form-control-sm col-filter"
+                        data-col="0"
+                        placeholder="Filter Date..."
+                      />
+                    </th>
+                    <th>
+                      <select
+                        class="form-select form-select-sm col-filter"
+                        data-col="1"
+                      >
+                        <option value="">All</option>
+                        <option value="Payment">Payment</option>
+                        <option value="Receipt">Receipt</option>
+                        <option value="Journal">Journal</option>
+                        <option value="Contra">Contra</option>
+                        <option value="Sales">Sales</option>
+                        <option value="Purchase">Purchase</option>
+                        <option value="Expense">Expense</option>
+                      </select>
+                    </th>
+                    <th>
+                      <input
+                        type="text"
+                        class="form-control form-control-sm col-filter"
+                        data-col="2"
+                        placeholder="Search Ledgers..."
+                      />
+                    </th>
+                    <th>
+                      <input
+                        type="text"
+                        class="form-control form-control-sm col-filter"
+                        data-col="3"
+                        placeholder="Search Line Narr..."
+                      />
+                    </th>
+                    <th>
+                      <input
+                        type="text"
+                        class="form-control form-control-sm col-filter"
+                        data-col="4"
+                        placeholder="Search Narration..."
+                      />
+                    </th>
+                    <th></th>
+                    <th></th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="daybookBody">
+                  <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">
+                      Loading vouchers...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -295,6 +574,7 @@
                 <option value="Contra">Contra</option>
                 <option value="Sales">Sales</option>
                 <option value="Purchase">Purchase</option>
+                <option value="Expense">Expense</option>
               </select>
             </div>
             <div class="mb-3">
@@ -338,14 +618,30 @@
       if (!token) window.location.href = "login.html";
 
       const userData = JSON.parse(localStorage.getItem("acc_user") || "{}");
+      const isAdmin =
+        userData.role === "Admin" || userData.role === "Super Admin";
       document.getElementById("userNameDisplay").innerText =
         userData.username || "User";
-      if (userData.role === "Admin" || userData.role === "Super Admin") {
+      if (isAdmin) {
         document.getElementById("adminSection").style.display = "";
         document.getElementById("adminLink").style.display = "";
         const appLink = document.getElementById("approvalLink");
         if (appLink) appLink.style.display = "";
       }
+
+      // Prevent mouse wheel changing number input values
+      document.addEventListener(
+        "wheel",
+        function (e) {
+          if (
+            document.activeElement &&
+            document.activeElement.type === "number"
+          ) {
+            document.activeElement.blur();
+          }
+        },
+        { passive: true },
+      );
 
       // Ensure local timezone date is used to prevent UTC shift
       function getLocalDate(dateObj) {
@@ -354,10 +650,57 @@
           .split("T")[0];
       }
 
-      // Set default date range to start from 1-Aug-2025
       const now = new Date();
-      document.getElementById("toDate").value = getLocalDate(now);
-      document.getElementById("fromDate").value = "2025-08-01";
+      const fyStartYear =
+        now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+
+      function initFYDropdown() {
+        const fySelect = document.getElementById("fySelect");
+        fySelect.innerHTML = "";
+        const startFrom = Math.min(2024, fyStartYear);
+        for (let y = startFrom; y <= fyStartYear; y++) {
+          const opt = document.createElement("option");
+          opt.value = y;
+          opt.text = `FY ${y}-${String(y + 1).slice(-2)}`;
+          if (y === fyStartYear) opt.selected = true;
+          fySelect.appendChild(opt);
+        }
+        applySelectedFYDates();
+      }
+
+      function applySelectedFYDates() {
+        const y =
+          parseInt(document.getElementById("fySelect").value, 10) ||
+          fyStartYear;
+        document.getElementById("fromDate").value = `${y}-04-01`;
+        const fyEnd = `${y + 1}-03-31`;
+        const today = getLocalDate(now);
+        document.getElementById("toDate").value =
+          y === fyStartYear && today < fyEnd ? today : fyEnd;
+      }
+
+      function setDateMode(mode) {
+        const isFY = mode === "fy";
+        document.getElementById("modeFYBtn").classList.toggle("active", isFY);
+        document
+          .getElementById("modePeriodBtn")
+          .classList.toggle("active", !isFY);
+        document.getElementById("fySelect").classList.toggle("d-none", !isFY);
+        const wrap = document.getElementById("periodDateWrap");
+        wrap.classList.toggle("d-none", isFY);
+        wrap.classList.toggle("d-flex", !isFY);
+        if (isFY) {
+          applySelectedFYDates();
+          loadDaybook();
+        }
+      }
+
+      function onFYSelectChange() {
+        applySelectedFYDates();
+        loadDaybook();
+      }
+
+      initFYDropdown();
 
       function logout() {
         localStorage.removeItem("acc_token");
@@ -445,6 +788,41 @@
         } catch {}
       }
 
+      async function unlockVoucher(id) {
+        if (!confirm("Unlock this voucher for 24 hours? All users will be able to edit it until it re-locks."))
+          return;
+        try {
+          const res = await fetch(`/api/oeledger/vouchers/unlock/${id}`, {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json();
+          if (data.success) {
+            showAlert("Voucher unlocked for 24 hours.", "success");
+            loadDaybook();
+          } else showAlert(data.message || "Unlock failed.", "danger");
+        } catch {
+          showAlert("Server Error.", "danger");
+        }
+      }
+
+      async function lockVoucher(id) {
+        if (!confirm("Lock this voucher back now?")) return;
+        try {
+          const res = await fetch(`/api/oeledger/vouchers/lock/${id}`, {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json();
+          if (data.success) {
+            showAlert("Voucher re-locked.", "success");
+            loadDaybook();
+          } else showAlert(data.message || "Lock failed.", "danger");
+        } catch {
+          showAlert("Server Error.", "danger");
+        }
+      }
+
       async function deleteVoucher(id) {
         if (
           !confirm(
@@ -470,7 +848,7 @@
       async function loadDaybook() {
         const tbody = document.getElementById("daybookBody");
         tbody.innerHTML =
-          '<tr><td colspan="8" class="text-center py-4"><span class="spinner-border spinner-border-sm"></span> Loading...</td></tr>';
+          '<tr><td colspan="8" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</td></tr>';
         const fromDate = document.getElementById("fromDate").value;
         const toDate = document.getElementById("toDate").value;
 
@@ -499,7 +877,7 @@
               if (v.lines && v.lines.length > 0) {
                 v.lines.forEach((line) => {
                   if (line.entry_type === "Dr") {
-                    particularsHtml += `<div class="d-flex justify-content-between text-dark mb-1"><span>${line.ledger_name}</span><span class="ms-3">Dr</span></div>`;
+                    particularsHtml += `<div class="d-flex justify-content-between text-dark mb-1"><span>${line.ledger_name}</span><span class="ms-3 dr-text small">Dr</span></div>`;
                     drAmtHtml += `<div class="mb-1 text-dark">${parseFloat(line.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>`;
                     crAmtHtml += `<div class="mb-1">&nbsp;</div>`;
                   } else {
@@ -513,16 +891,25 @@
 
               tbody.innerHTML += `
             <tr class="align-middle border-bottom data-row">
-              <td class="small">${fmtDate(v.voucher_date)}</td>
-              <td><span class="badge ${badgeClass(v.voucher_type)}">${v.voucher_type}</span></td>
+              <td class="small fw-semibold">${fmtDate(v.voucher_date)}</td>
+              <td><span class="badge rounded-pill ${badgeClass(v.voucher_type)}">${v.voucher_type}</span></td>
               <td>${particularsHtml}</td>
               <td>${lineNarrHtml}</td>
               <td class="small text-muted fst-italic" style="max-width:200px;">${v.narration || ""}</td>
-              <td class="amount-col text-end border-start" style="background:#fafafa;">${drAmtHtml}</td>
-              <td class="amount-col text-end border-start" style="background:#fafafa;">${crAmtHtml}</td>
-              <td class="text-center border-start">
-                <a href="entry.html?edit=${v.id}" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>
-                <button class="btn btn-sm btn-outline-danger" onclick="deleteVoucher(${v.id})" title="Delete"><i class="bi bi-trash"></i></button>
+              <td class="amount-col text-end border-start amt-cell-bg">${drAmtHtml}</td>
+              <td class="amount-col text-end border-start amt-cell-bg">${crAmtHtml}</td>
+              <td class="text-center border-start text-nowrap">
+                ${
+                  v.is_locked
+                    ? isAdmin
+                      ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="unlockVoucher(${v.id})" title="Locked (15+ days) — Click to unlock for 24 hrs">🔒</button>`
+                      : `<span class="d-inline-block px-2 py-1 rounded border bg-light text-muted small" title="Locked after 15 days. Ask Admin / Super Admin to unlock.">🔒</span>`
+                    : `<a href="entry.html?edit=${v.id}" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>` +
+                      (v.is_temp_unlocked && isAdmin
+                        ? `<button class="btn btn-sm btn-outline-secondary me-1" onclick="lockVoucher(${v.id})" title="Unlocked until ${v.unlocked_until ? new Date(v.unlocked_until).toLocaleString('en-GB') : '24h'} — Click to re-lock now">🔒</button>`
+                        : "") +
+                      `<button class="btn btn-sm btn-outline-danger" onclick="deleteVoucher(${v.id})" title="Delete"><i class="bi bi-trash"></i></button>`
+                }
               </td>
             </tr>`;
             });

@@ -42,6 +42,41 @@
         flex-shrink: 0;
         padding-top: 22px;
         border-right: 1px solid rgba(197, 160, 89, 0.25);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .sidebar::-webkit-scrollbar {
+        width: 0;
+      }
+      .sidebar-footer {
+        margin-top: auto;
+        padding: 14px 12px 18px;
+        border-top: 1px solid rgba(197, 160, 89, 0.22);
+      }
+      .btn-sidebar-logout {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 14px;
+        border-radius: 10px;
+        background: rgba(180, 35, 24, 0.16);
+        border: 1px solid rgba(254, 202, 202, 0.35);
+        color: #fecaca;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .btn-sidebar-logout:hover {
+        background: #b42318;
+        border-color: #b42318;
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
       }
       .sidebar .brand {
         font-family: "EB Garamond", Georgia, serif;
@@ -261,10 +296,13 @@
       .balance-bar {
         background: #fffbeb;
         border: 1px solid #f5d061;
-        border-radius: 10px;
-        padding: 12px 16px;
-        font-size: 0.88rem;
-        font-weight: 500;
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.79rem;
+        font-weight: 600;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
       }
       .balance-bar.balanced {
         background: #ecfdf3;
@@ -417,19 +455,21 @@
         <a href="admin/index.html" id="adminLink" style="display: none"
           ><i class="bi bi-shield-check"></i>User Approvals</a
         >
+        <div class="sidebar-footer">
+          <div
+            class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
+            style="opacity: 0.9; font-weight: 600"
+          >
+            <i class="bi bi-person-circle" style="color: #f4dc92"></i>
+            <span id="userNameDisplay">User</span>
+          </div>
+          <button type="button" class="btn-sidebar-logout" onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i> Logout
+          </button>
+        </div>
       </div>
 
       <div class="flex-grow-1 d-flex flex-column">
-        <nav class="navbar bg-white border-bottom px-3 py-2">
-          <span class="fw-bold text-muted small">Voucher Entry</span>
-          <div class="ms-auto d-flex align-items-center gap-3">
-            <span class="fw-bold" id="userNameDisplay">User</span>
-            <button class="btn btn-sm btn-danger" onclick="logout()">
-              <i class="bi bi-box-arrow-right"></i> Logout
-            </button>
-          </div>
-        </nav>
-
         <div class="main-content">
           <div class="voucher-card">
             <div
@@ -475,7 +515,8 @@
               </div>
               <div class="col-md-9">
                 <label class="form-label fw-semibold small">Voucher Type</label>
-                <div class="d-flex gap-2 flex-wrap" id="vtypeButtons">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <div class="d-flex gap-2 flex-wrap" id="vtypeButtons">
                   <button
                     class="vtype-btn active"
                     data-type="Payment"
@@ -525,20 +566,13 @@
                   >
                     🧾 Expense
                   </button>
+                  </div>
+                  <div class="balance-bar unbalanced ms-auto" id="balanceBar">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    Dr: ₹0.00 | Cr: ₹0.00 | Diff: ₹0.00
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label fw-semibold small"
-                >Narration / Remarks</label
-              >
-              <input
-                type="text"
-                class="form-control"
-                id="narration"
-                placeholder="Being..."
-              />
             </div>
 
             <div class="table-responsive mb-2">
@@ -564,31 +598,80 @@
                         Cr: ₹<span id="totalCr">0.00</span>
                       </div>
                     </td>
-                    <td colspan="2"></td>
+                    <td colspan="2">
+                      <div class="d-inline-flex align-items-center gap-2">
+                        <span
+                          class="d-inline-flex align-items-center gap-1 me-1"
+                          aria-hidden="true"
+                        >
+                          <span
+                            style="
+                              width: 1px;
+                              height: 28px;
+                              background: var(--lux-gold);
+                            "
+                          ></span>
+                          <span
+                            style="
+                              width: 1px;
+                              height: 28px;
+                              background: var(--lux-gold);
+                            "
+                          ></span>
+                        </span>
+                        <div>
+                          <div
+                            class="text-muted"
+                            style="
+                              font-size: 0.65rem;
+                              text-transform: uppercase;
+                              letter-spacing: 0.08em;
+                              line-height: 1.1;
+                            "
+                          >
+                            Difference
+                          </div>
+                          <div
+                            id="totalDiff"
+                            class="small fw-bold text-danger"
+                          >
+                            ₹0.00
+                          </div>
+                        </div>
+                      </div>
+                    </td>
                   </tr>
                 </tfoot>
               </table>
             </div>
 
-            <div class="d-flex gap-2 mb-3">
-              <button
-                class="btn btn-outline-danger btn-sm btn-addline"
-                onclick="addLine('Dr')"
-              >
-                <i class="bi bi-plus-circle me-1"></i>Add Debit Line
-              </button>
-              <button
-                class="btn btn-outline-success btn-sm btn-addline"
-                onclick="addLine('Cr')"
-              >
-                <i class="bi bi-plus-circle me-1"></i>Add Credit Line
-              </button>
-            </div>
-
-            <div class="balance-bar unbalanced mb-3" id="balanceBar">
-              <i class="bi bi-exclamation-triangle me-2"></i>
-              Voucher not balanced —
-              <span id="balanceDiff">Dr and Cr must be equal</span>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3 mt-2">
+              <div class="flex-grow-1" style="min-width: 240px">
+                <input
+                  type="text"
+                  class="form-control"
+                  id="narration"
+                  placeholder="Narration / Remarks (Being...)"
+                />
+              </div>
+              <div class="d-flex gap-2 flex-shrink-0">
+                <button
+                  type="button"
+                  class="btn btn-outline-danger btn-sm btn-addline text-nowrap"
+                  onclick="addLine('Dr')"
+                  style="height: 38px"
+                >
+                  <i class="bi bi-plus-circle me-1"></i>Add Debit Line
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-success btn-sm btn-addline text-nowrap"
+                  onclick="addLine('Cr')"
+                  style="height: 38px"
+                >
+                  <i class="bi bi-plus-circle me-1"></i>Add Credit Line
+                </button>
+              </div>
             </div>
 
             <div class="d-flex justify-content-between align-items-center">
@@ -1095,13 +1178,22 @@
         document.getElementById("totalCr").innerText = cr.toFixed(2);
 
         const bar = document.getElementById("balanceBar");
+        const totalDiffEl = document.getElementById("totalDiff");
         const diff = Math.abs(dr - cr);
         if (diff < 0.01 && dr > 0) {
-          bar.className = "balance-bar balanced mb-3";
-          bar.innerHTML = `<i class="bi bi-check-circle me-2"></i>Voucher Balanced ✓ — Amount: ₹${dr.toFixed(2)}`;
+          bar.className = "balance-bar balanced ms-auto";
+          bar.innerHTML = `<i class="bi bi-check-circle me-2"></i>Dr: ₹${dr.toFixed(2)} | Cr: ₹${cr.toFixed(2)} | Diff: ₹0.00`;
+          if (totalDiffEl) {
+            totalDiffEl.className = "small fw-bold text-success";
+            totalDiffEl.innerText = "₹0.00 ✓";
+          }
         } else {
-          bar.className = "balance-bar unbalanced mb-3";
-          bar.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>Not balanced — Dr: ₹${dr.toFixed(2)}, Cr: ₹${cr.toFixed(2)}, Difference: ₹${diff.toFixed(2)}`;
+          bar.className = "balance-bar unbalanced ms-auto";
+          bar.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>Dr: ₹${dr.toFixed(2)} | Cr: ₹${cr.toFixed(2)} | Diff: ₹${diff.toFixed(2)}`;
+          if (totalDiffEl) {
+            totalDiffEl.className = "small fw-bold text-danger";
+            totalDiffEl.innerText = `₹${diff.toFixed(2)}`;
+          }
         }
       }
 
