@@ -70,7 +70,9 @@ router.post('/reset-face-data', async (req, res) => {
         });
     }
     try {
-        const result = await pool.query(`SELECT id, password FROM employloguser WHERE username = $1`, [username]);
+        const result = await pool.query(`SELECT id, username, password FROM employloguser WHERE username = $1`, [
+            username,
+        ]);
         if (result.rows.length === 0) {
             return res.status(401).json({ success: false, message: 'Invalid credentials!' });
         }
@@ -93,7 +95,13 @@ router.post('/reset-face-data', async (req, res) => {
             console.warn('Own Equipment face cache invalidate failed:', e.message);
         }
 
-        res.json({ success: true, message: 'Face data updated successfully!' });
+        const face_trust_token = jwt.sign(
+            { purpose: 'face_device_trust', username: user.username },
+            process.env.JWT_SECRET,
+            { expiresIn: '90d' },
+        );
+
+        res.json({ success: true, message: 'Face data updated successfully!', face_trust_token });
     } catch (err) {
         console.error(err);
         res.status(500).json({ success: false, message: 'Server error updating face data.' });
@@ -147,7 +155,13 @@ router.post('/login', async (req, res) => {
             },
         }).catch(() => {});
 
-        res.json({ success: true, token, user });
+        const face_trust_token = jwt.sign(
+            { purpose: 'face_device_trust', username: user.username },
+            process.env.JWT_SECRET,
+            { expiresIn: '90d' },
+        );
+
+        res.json({ success: true, token, user, face_trust_token });
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: 'Server error during login.' });

@@ -21,73 +21,96 @@
                 overflow-x: hidden;
                 color: #f8fafc;
                 background:
-                    radial-gradient(ellipse at 15% 10%, rgba(14, 116, 144, 0.28), transparent 38%),
-                    radial-gradient(ellipse at 88% 85%, rgba(79, 70, 229, 0.22), transparent 36%),
-                    linear-gradient(135deg, #070b14 0%, #101827 52%, #080d18 100%);
+                    radial-gradient(ellipse at 20% 15%, rgba(212, 175, 55, 0.14), transparent 40%),
+                    radial-gradient(ellipse at 85% 82%, rgba(181, 141, 30, 0.1), transparent 38%),
+                    linear-gradient(145deg, #04060a 0%, #0b0f17 50%, #05070c 100%);
             }
             body::before,
             body::after {
                 position: fixed;
                 z-index: 0;
-                width: 280px;
-                height: 280px;
+                width: 300px;
+                height: 300px;
                 border-radius: 50%;
                 content: '';
-                filter: blur(90px);
-                opacity: 0.45;
+                filter: blur(110px);
+                opacity: 0.28;
                 pointer-events: none;
             }
             body::before {
-                top: -130px;
+                top: -140px;
                 left: -90px;
-                background: #06b6d4;
+                background: #d4af37;
             }
             body::after {
-                right: -100px;
+                right: -110px;
                 bottom: -150px;
-                background: #6366f1;
+                background: #9f7a1c;
             }
             .auth-card {
                 position: relative;
                 z-index: 1;
-                width: min(100%, 390px);
-                padding: 36px 34px;
+                width: min(100%, 400px);
+                padding: 36px 32px 30px;
                 overflow: hidden;
-                border: 1px solid rgba(255, 255, 255, 0.18);
-                border-radius: 20px;
-                background: linear-gradient(145deg, rgba(30, 41, 59, 0.76), rgba(15, 23, 42, 0.62));
+                border: 1px solid rgba(212, 175, 55, 0.42);
+                border-radius: 22px;
+                background:
+                    radial-gradient(circle at 50% -18%, rgba(243, 217, 140, 0.16), transparent 52%),
+                    linear-gradient(160deg, rgba(19, 23, 32, 0.94) 0%, rgba(9, 12, 18, 0.97) 100%);
                 box-shadow:
-                    0 24px 70px rgba(0, 0, 0, 0.42),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-                -webkit-backdrop-filter: blur(24px) saturate(150%);
-                backdrop-filter: blur(24px) saturate(150%);
+                    0 32px 90px rgba(0, 0, 0, 0.72),
+                    0 0 0 1px rgba(243, 217, 140, 0.12),
+                    0 0 42px rgba(212, 175, 55, 0.12),
+                    inset 0 1px 0 rgba(243, 217, 140, 0.34);
+                -webkit-backdrop-filter: blur(22px) saturate(145%);
+                backdrop-filter: blur(22px) saturate(145%);
+                animation: vaultModalPop 0.36s cubic-bezier(0.16, 1, 0.3, 1);
             }
-            .auth-card h2 {
-                margin: 0 0 26px;
-                color: #f8fafc;
-                font-size: 25px;
-                font-weight: 700;
-                letter-spacing: -0.5px;
+            .auth-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 18%;
+                right: 18%;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, #f3d98c, #d4af37, transparent);
+                opacity: 0.9;
+                pointer-events: none;
+            }
+            .auth-badge-wrap {
                 text-align: center;
             }
+            .auth-card h2 {
+                margin: 0 0 24px;
+                color: #fdf6dc;
+                font-size: 24px;
+                font-weight: 700;
+                letter-spacing: -0.3px;
+                text-align: center;
+                text-shadow: 0 2px 16px rgba(212, 175, 55, 0.18);
+            }
             .form-group {
-                margin-bottom: 18px;
+                margin-bottom: 16px;
             }
             .form-group label {
                 display: block;
-                margin-bottom: 8px;
-                color: #dbeafe;
-                font-size: 13px;
-                font-weight: 600;
+                margin-bottom: 7px;
+                color: #e6d18a;
+                font-size: 11.5px;
+                font-weight: 700;
+                letter-spacing: 0.7px;
+                text-transform: uppercase;
             }
             .form-group input {
                 width: 100%;
-                padding: 12px 13px;
-                border: 1px solid rgba(203, 213, 225, 0.24);
-                border-radius: 9px;
+                padding: 12px 14px;
+                border: 1px solid rgba(212, 175, 55, 0.28);
+                border-radius: 11px;
                 outline: none;
                 color: #f8fafc;
-                background: rgba(2, 6, 23, 0.44);
+                background: rgba(5, 8, 14, 0.78);
+                box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
                 font-size: 15px;
                 transition:
                     border-color 0.2s ease,
@@ -95,30 +118,33 @@
                     background 0.2s ease;
             }
             .form-group input:focus {
-                border-color: #22d3ee;
-                background: rgba(2, 6, 23, 0.62);
-                box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+                border-color: #f3d98c;
+                background: rgba(5, 8, 14, 0.94);
+                box-shadow:
+                    0 0 0 3px rgba(212, 175, 55, 0.18),
+                    inset 0 2px 6px rgba(0, 0, 0, 0.45);
             }
             .btn {
                 width: 100%;
                 margin-top: 8px;
-                padding: 12px;
-                border: 1px solid rgba(255, 255, 255, 0.16);
-                border-radius: 9px;
-                color: white;
-                background: linear-gradient(100deg, #0f9f8f, #0e7490);
-                box-shadow: 0 8px 20px rgba(8, 145, 178, 0.2);
+                padding: 12.5px;
+                border: 1px solid rgba(243, 217, 140, 0.55);
+                border-radius: 11px;
+                color: #161103;
+                background: linear-gradient(120deg, #f3d98c 0%, #d4af37 52%, #b58d1e 100%);
+                box-shadow: 0 10px 26px rgba(212, 175, 55, 0.28);
                 cursor: pointer;
                 font-size: 15px;
-                font-weight: 700;
+                font-weight: 800;
+                letter-spacing: 0.2px;
                 transition:
                     transform 0.2s ease,
                     filter 0.2s ease,
                     box-shadow 0.2s ease;
             }
             .btn:hover {
-                filter: brightness(1.12);
-                box-shadow: 0 10px 26px rgba(8, 145, 178, 0.3);
+                filter: brightness(1.07);
+                box-shadow: 0 14px 30px rgba(212, 175, 55, 0.38);
                 transform: translateY(-1px);
             }
             .btn:active {
@@ -127,16 +153,19 @@
             .face-corner-btn {
                 position: absolute;
                 top: 14px;
-                right: 14px;
-                width: 38px;
-                height: 38px;
-                display: none;
+                left: 14px;
+                width: 34px;
+                height: 34px;
+                display: flex;
                 align-items: center;
                 justify-content: center;
-                border: 1px solid rgba(255, 255, 255, 0.18);
-                border-radius: 10px;
-                background: rgba(16, 185, 129, 0.18);
-                font-size: 18px;
+                padding: 0;
+                border: 1px solid rgba(212, 175, 55, 0.45);
+                border-radius: 50%;
+                background: rgba(212, 175, 55, 0.14);
+                color: #f3d98c;
+                font-size: 20px;
+                font-weight: 700;
                 line-height: 1;
                 cursor: pointer;
                 transition:
@@ -144,25 +173,42 @@
                     background 0.2s ease,
                     box-shadow 0.2s ease;
             }
+            .face-corner-btn.is-ready {
+                font-size: 16px;
+                background: rgba(16, 185, 129, 0.18);
+                border-color: rgba(74, 222, 128, 0.48);
+                color: #bbf7d0;
+            }
             .face-corner-btn:hover {
-                background: rgba(16, 185, 129, 0.35);
-                box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+                background: rgba(212, 175, 55, 0.28);
+                box-shadow: 0 4px 16px rgba(212, 175, 55, 0.32);
                 transform: translateY(-1px);
             }
             .btn-face-capture {
-                background: linear-gradient(100deg, #0284c7, #0369a1);
-                box-shadow: 0 8px 20px rgba(2, 132, 199, 0.22);
                 margin-top: 2px;
                 margin-bottom: 10px;
-                padding: 10px;
+                padding: 10.5px;
+                border: 1px solid rgba(212, 175, 55, 0.36);
+                color: #f3d98c;
+                background: rgba(212, 175, 55, 0.12);
+                box-shadow: none;
                 font-size: 14px;
+                font-weight: 700;
+            }
+            .btn-face-capture:hover {
+                background: rgba(212, 175, 55, 0.22);
+                box-shadow: 0 8px 20px rgba(212, 175, 55, 0.18);
             }
             .btn-cancel {
-                background: linear-gradient(100deg, #ef4444, #dc2626);
-                box-shadow: 0 8px 20px rgba(239, 68, 68, 0.22);
+                border-color: rgba(248, 113, 113, 0.45);
+                color: #fee2e2;
+                background: linear-gradient(100deg, #b91c1c, #7f1d1d);
+                box-shadow: 0 8px 20px rgba(185, 28, 28, 0.28);
             }
             .btn-secondary {
-                background: rgba(100, 116, 139, 0.72);
+                border-color: rgba(203, 213, 225, 0.18);
+                color: #cbd5e1;
+                background: rgba(30, 36, 48, 0.65);
                 box-shadow: none;
             }
             .face-status {
@@ -175,38 +221,75 @@
             }
             .toggle-link {
                 margin-top: 16px;
-                color: #67e8f9;
+                color: #f3d98c;
                 cursor: pointer;
                 font-size: 13px;
+                font-weight: 600;
                 text-align: center;
                 transition: color 0.2s ease;
             }
             .toggle-link:hover {
-                color: #cffafe;
+                color: #fef3c7;
                 text-decoration: underline;
             }
             .sub-link {
                 margin-top: 10px;
-                color: #93c5fd;
+                color: #cbd5e1;
                 font-size: 12.5px;
+                font-weight: 500;
+            }
+            .sub-link:hover {
+                color: #f3d98c;
             }
             .alert {
                 display: none;
                 margin-bottom: 18px;
-                padding: 11px 13px;
-                border: 1px solid transparent;
-                border-radius: 9px;
+                padding: 12px 14px;
+                border: 1px solid rgba(212, 175, 55, 0.25);
+                border-radius: 12px;
                 font-size: 13px;
+                font-weight: 600;
+                letter-spacing: 0.1px;
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+                animation: vaultModalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
             }
             .alert-error {
-                border-color: rgba(248, 113, 113, 0.3);
-                color: #fecaca;
-                background: rgba(127, 29, 29, 0.42);
+                border-color: rgba(248, 113, 113, 0.45);
+                color: #fee2e2;
+                background: linear-gradient(135deg, rgba(127, 29, 29, 0.62), rgba(69, 10, 10, 0.58));
             }
             .alert-success {
-                border-color: rgba(74, 222, 128, 0.3);
-                color: #bbf7d0;
-                background: rgba(20, 83, 45, 0.42);
+                border-color: rgba(74, 222, 128, 0.42);
+                color: #dcfce7;
+                background: linear-gradient(135deg, rgba(20, 83, 45, 0.6), rgba(5, 46, 22, 0.58));
+            }
+            @keyframes vaultModalPop {
+                0% {
+                    opacity: 0;
+                    transform: translateY(14px) scale(0.95);
+                }
+                100% {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+            }
+            @keyframes vaultScanSweep {
+                0% {
+                    top: 6%;
+                    opacity: 0;
+                }
+                15% {
+                    opacity: 0.85;
+                }
+                85% {
+                    opacity: 0.85;
+                }
+                100% {
+                    top: 90%;
+                    opacity: 0;
+                }
             }
             .face-modal-backdrop {
                 display: none;
@@ -216,37 +299,195 @@
                 justify-content: center;
                 align-items: center;
                 padding: 20px;
-                background: rgba(7, 11, 20, 0.84);
-                -webkit-backdrop-filter: blur(8px);
-                backdrop-filter: blur(8px);
+                background:
+                    radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.12), transparent 46%),
+                    rgba(4, 6, 10, 0.84);
+                -webkit-backdrop-filter: blur(14px) saturate(140%);
+                backdrop-filter: blur(14px) saturate(140%);
             }
             .face-modal-card {
-                width: min(100%, 360px);
-                padding: 26px 24px;
+                position: relative;
+                width: min(100%, 392px);
+                padding: 34px 28px 28px;
                 text-align: center;
+                border: 1px solid rgba(212, 175, 55, 0.42);
+                border-radius: 22px;
+                background:
+                    radial-gradient(circle at 50% -18%, rgba(243, 217, 140, 0.16), transparent 52%),
+                    linear-gradient(160deg, rgba(19, 23, 32, 0.96) 0%, rgba(9, 12, 18, 0.98) 100%);
+                box-shadow:
+                    0 32px 90px rgba(0, 0, 0, 0.72),
+                    0 0 0 1px rgba(243, 217, 140, 0.14),
+                    0 0 42px rgba(212, 175, 55, 0.14),
+                    inset 0 1px 0 rgba(243, 217, 140, 0.35);
+                animation: vaultModalPop 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            .face-modal-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 18%;
+                right: 18%;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, #f3d98c, #d4af37, transparent);
+                opacity: 0.9;
+                pointer-events: none;
+            }
+            .vault-close-btn {
+                position: absolute;
+                top: 14px;
+                right: 14px;
+                width: 34px;
+                height: 34px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                border: 1px solid rgba(248, 113, 113, 0.45);
+                border-radius: 50%;
+                color: #fecaca;
+                background: linear-gradient(145deg, rgba(185, 28, 28, 0.85), rgba(127, 29, 29, 0.92));
+                box-shadow: 0 6px 18px rgba(185, 28, 28, 0.34);
+                font-size: 14px;
+                font-weight: 700;
+                line-height: 1;
+                cursor: pointer;
+                transition:
+                    transform 0.2s ease,
+                    box-shadow 0.2s ease,
+                    filter 0.2s ease;
+            }
+            .vault-close-btn:hover {
+                transform: rotate(90deg) scale(1.06);
+                filter: brightness(1.12);
+                box-shadow: 0 8px 22px rgba(239, 68, 68, 0.48);
+            }
+            .vault-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                margin-bottom: 12px;
+                padding: 5px 12px;
+                border: 1px solid rgba(212, 175, 55, 0.38);
+                border-radius: 999px;
+                color: #f3d98c;
+                background: rgba(212, 175, 55, 0.1);
+                font-size: 10.5px;
+                font-weight: 700;
+                letter-spacing: 1.5px;
+                text-transform: uppercase;
             }
             .face-modal-card h2 {
-                margin-bottom: 8px;
-                font-size: 20px;
+                margin: 0 0 8px;
+                color: #fdf6dc;
+                font-size: 22px;
+                font-weight: 700;
+                letter-spacing: -0.2px;
+                text-shadow: 0 2px 16px rgba(212, 175, 55, 0.18);
             }
             .face-modal-subtitle {
-                margin: 0 0 18px;
-                color: #cbd5e1;
+                margin: 0 0 20px;
+                color: #b8c2d1;
                 font-size: 13px;
+                line-height: 1.5;
+            }
+            .face-modal-card .form-group {
+                margin-bottom: 15px;
+                text-align: left;
+            }
+            .face-modal-card .form-group label {
+                color: #e6d18a;
+                font-size: 11.5px;
+                letter-spacing: 0.7px;
+                text-transform: uppercase;
+            }
+            .face-modal-card .form-group input {
+                padding: 12px 14px;
+                border: 1px solid rgba(212, 175, 55, 0.28);
+                border-radius: 11px;
+                color: #f8fafc;
+                background: rgba(5, 8, 14, 0.78);
+                box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+            }
+            .face-modal-card .form-group input:focus {
+                border-color: #f3d98c;
+                background: rgba(5, 8, 14, 0.94);
+                box-shadow:
+                    0 0 0 3px rgba(212, 175, 55, 0.18),
+                    inset 0 2px 6px rgba(0, 0, 0, 0.45);
+            }
+            .face-modal-card .btn-vault-primary {
+                margin-top: 6px;
+                padding: 12px 16px;
+                border: 1px solid rgba(243, 217, 140, 0.55);
+                border-radius: 11px;
+                color: #161103;
+                background: linear-gradient(120deg, #f3d98c 0%, #d4af37 52%, #b58d1e 100%);
+                box-shadow: 0 10px 26px rgba(212, 175, 55, 0.28);
+                font-size: 14.5px;
+                font-weight: 800;
+                letter-spacing: 0.2px;
+            }
+            .face-modal-card .btn-vault-primary:hover {
+                filter: brightness(1.06);
+                box-shadow: 0 14px 30px rgba(212, 175, 55, 0.38);
+            }
+            .face-modal-card .btn-vault-ghost {
+                margin-top: 10px;
+                padding: 11px 16px;
+                border: 1px solid rgba(203, 213, 225, 0.18);
+                border-radius: 11px;
+                color: #cbd5e1;
+                background: rgba(30, 36, 48, 0.65);
+                box-shadow: none;
+                font-size: 13.5px;
+                font-weight: 600;
+            }
+            .face-modal-card .btn-vault-ghost:hover {
+                border-color: rgba(212, 175, 55, 0.35);
+                color: #f8fafc;
+                background: rgba(42, 50, 66, 0.78);
             }
             .face-instruction {
-                min-height: 20px;
-                margin: 6px 0 14px;
-                color: #38bdf8;
+                min-height: 22px;
+                margin: 4px 0 16px;
+                color: #f3d98c;
                 font-size: 13.5px;
-                font-weight: 700;
+                font-weight: 600;
+                letter-spacing: 0.15px;
+            }
+            .face-video-frame {
+                position: relative;
+                display: inline-block;
+                width: 100%;
+                max-width: 308px;
+                padding: 6px;
+                overflow: hidden;
+                border: 1px solid rgba(212, 175, 55, 0.45);
+                border-radius: 16px;
+                background: rgba(4, 6, 10, 0.9);
+                box-shadow:
+                    0 0 28px rgba(212, 175, 55, 0.16),
+                    inset 0 0 18px rgba(0, 0, 0, 0.7);
+            }
+            .face-video-frame::after {
+                content: '';
+                position: absolute;
+                left: 10px;
+                right: 10px;
+                height: 2px;
+                border-radius: 2px;
+                background: linear-gradient(90deg, transparent, #f3d98c, transparent);
+                box-shadow: 0 0 12px rgba(243, 217, 140, 0.85);
+                pointer-events: none;
+                animation: vaultScanSweep 2.6s ease-in-out infinite;
             }
             .face-video {
+                display: block;
                 width: 100%;
-                max-width: 300px;
                 height: auto;
-                border: 2px solid rgba(56, 189, 248, 0.55);
-                border-radius: 12px;
+                border: none;
+                border-radius: 11px;
                 background: #020617;
                 transform: scaleX(-1);
             }
@@ -266,10 +507,29 @@
     </head>
     <body>
         <div class="auth-card">
+            <button
+                type="button"
+                class="vault-close-btn"
+                title="Close"
+                aria-label="Close"
+                onclick="closeEqAuthCard()"
+            >
+                ✕
+            </button>
+            <div class="auth-badge-wrap">
+                <div class="vault-badge">🔐 Secure Vault</div>
+            </div>
             <div id="alertBox" class="alert"></div>
             <div id="loginForm">
-                <button type="button" class="face-corner-btn" title="Face Login" onclick="startEqFaceAuth('login')">
-                    📸
+                <button
+                    type="button"
+                    id="eqFaceCornerBtn"
+                    class="face-corner-btn"
+                    title="Enable Face Login"
+                    aria-label="Enable Face Login"
+                    onclick="handleEqFaceCornerClick()"
+                >
+                    +
                 </button>
                 <h2>Equipment Tracker Login</h2>
                 <div class="form-group">
@@ -284,7 +544,6 @@
                 </div>
                 <button class="btn" onclick="handleLogin()">Login</button>
                 <div class="toggle-link" onclick="toggleView('signup')">New User? Sign Up Here</div>
-                <div class="toggle-link sub-link" onclick="openEqResetFaceModal()">📸 Enable / Reset Face Login</div>
             </div>
 
             <div id="signupForm" style="display: none">
@@ -308,7 +567,7 @@
                     📷 Capture Face for Signup
                 </button>
                 <div id="regFaceStatus" class="face-status">✓ Face Captured Successfully!</div>
-                <button class="btn" style="background: #2980b9" onclick="handleSignup()">Request Access</button>
+                <button class="btn" onclick="handleSignup()">Request Access</button>
                 <div class="toggle-link" onclick="toggleView('login')">Already have an account? Login</div>
             </div>
         </div>
@@ -316,40 +575,62 @@
         <!-- Credentials Modal for Reset / Update Face Data -->
         <div id="eqResetVerifyModal" class="face-modal-backdrop">
             <div class="auth-card face-modal-card">
+                <button
+                    type="button"
+                    class="vault-close-btn"
+                    title="Close"
+                    aria-label="Close"
+                    onclick="closeEqResetFaceModal()"
+                >
+                    ✕
+                </button>
+                <div class="vault-badge">🔐 Secure Vault</div>
                 <h2>Verify Credentials</h2>
-                <p class="face-modal-subtitle">Enter username and password to re-register Face ID.</p>
-                <div class="form-group" style="text-align: left">
+                <p class="face-modal-subtitle">Enter your username and password to re-register Face ID.</p>
+                <div class="form-group">
                     <label>Username</label>
-                    <input type="text" id="eqRfUsername" placeholder="Username" autocomplete="off" />
+                    <input type="text" id="eqRfUsername" placeholder="Enter username" autocomplete="off" />
                 </div>
-                <div class="form-group" style="text-align: left">
+                <div class="form-group">
                     <label>Password</label>
-                    <input type="password" id="eqRfPassword" placeholder="Password" autocomplete="new-password" />
+                    <input type="password" id="eqRfPassword" placeholder="Enter password" autocomplete="new-password" />
                 </div>
-                <button type="button" class="btn btn-face-capture" onclick="verifyAndStartEqFaceReset()">
+                <button type="button" class="btn btn-vault-primary" onclick="verifyAndStartEqFaceReset()">
                     Continue to Face Scan
                 </button>
-                <button type="button" class="btn btn-secondary" onclick="closeEqResetFaceModal()">Cancel</button>
+                <button type="button" class="btn btn-vault-ghost" onclick="closeEqResetFaceModal()">Cancel</button>
             </div>
         </div>
 
         <!-- Universal Direct Camera Face Verification Modal -->
         <div id="eqUniversalFaceModal" class="face-modal-backdrop">
             <div class="auth-card face-modal-card">
+                <button
+                    type="button"
+                    class="vault-close-btn"
+                    title="Close"
+                    aria-label="Close"
+                    onclick="closeEqUniversalFace()"
+                >
+                    ✕
+                </button>
+                <div class="vault-badge">✨ Biometric Access</div>
                 <h2 id="eqFaceModalTitle">Face Verification</h2>
                 <div id="eqUniversalInstruction" class="face-instruction">Initializing Camera...</div>
-                <video
-                    id="eqUniversalVideo"
-                    class="face-video"
-                    width="320"
-                    height="240"
-                    autoplay
-                    muted
-                    playsinline
-                ></video>
+                <div class="face-video-frame">
+                    <video
+                        id="eqUniversalVideo"
+                        class="face-video"
+                        width="320"
+                        height="240"
+                        autoplay
+                        muted
+                        playsinline
+                    ></video>
+                </div>
                 <canvas id="eqUniversalCanvas" width="320" height="240" style="display: none"></canvas>
                 <div style="margin-top: 16px">
-                    <button type="button" class="btn btn-cancel" onclick="closeEqUniversalFace()">Cancel</button>
+                    <button type="button" class="btn btn-vault-ghost" onclick="closeEqUniversalFace()">Cancel</button>
                 </div>
             </div>
         </div>
@@ -357,5 +638,22 @@
         <!-- External JS Link -->
         <script src="script/eq-session.js"></script>
         <script src="script/auth.js"></script>
+        <script>
+            function closeEqAuthCard() {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'CLOSE_AUTH_MODAL' }, window.location.origin);
+                    return;
+                }
+                if (window.opener) {
+                    window.close();
+                    return;
+                }
+                if (window.history.length > 1) {
+                    window.history.back();
+                    return;
+                }
+                window.location.href = '/';
+            }
+        </script>
     </body>
 </html>

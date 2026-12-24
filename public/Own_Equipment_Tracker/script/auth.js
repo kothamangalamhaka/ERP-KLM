@@ -46,6 +46,9 @@ async function handleLogin() {
             if (data.token) {
                 localStorage.setItem('eq_token', data.token);
             }
+            if (data.face_trust_token) {
+                localStorage.setItem('eq_face_trust_token', data.face_trust_token);
+            }
             localStorage.setItem('eq_user', JSON.stringify(data.user));
 
             window.location.replace(window.ownEquipmentSession.getLoginDestination());
@@ -253,6 +256,11 @@ async function handleEqFaceCapture(frame) {
                 localStorage.setItem('eq_user', JSON.stringify(data.user));
                 window.location.replace(window.ownEquipmentSession.getLoginDestination());
             } else {
+                if (data.code === 'DEVICE_NOT_TRUSTED') {
+                    localStorage.removeItem('eq_face_trust_token');
+                    localStorage.removeItem('eq_face_enabled');
+                    updateEqFaceCornerBtn();
+                }
                 showAlert(data.message || 'Face recognition failed.', 'error');
             }
         } catch (err) {
@@ -298,6 +306,11 @@ async function handleEqFaceCapture(frame) {
                 const resetData = await resetRes.json();
                 eqRfTempCreds = null;
                 if (resetData.success) {
+                    if (resetData.face_trust_token) {
+                        localStorage.setItem('eq_face_trust_token', resetData.face_trust_token);
+                    }
+                    localStorage.setItem('eq_face_enabled', '1');
+                    updateEqFaceCornerBtn();
                     toggleView('login');
                     showAlert(resetData.message || 'Face data updated successfully!', 'success');
                 } else {
@@ -367,8 +380,29 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    const faceBtn = document.querySelector('.face-corner-btn');
-    if (faceBtn) {
-        faceBtn.style.display = localStorage.getItem('eq_face_trust_token') ? 'flex' : 'none';
-    }
+    updateEqFaceCornerBtn();
 });
+
+function isEqFaceEnabled() {
+    return Boolean(localStorage.getItem('eq_face_trust_token') || localStorage.getItem('eq_face_enabled') === '1');
+}
+
+function updateEqFaceCornerBtn() {
+    const faceBtn = document.getElementById('eqFaceCornerBtn') || document.querySelector('.face-corner-btn');
+    if (!faceBtn) return;
+
+    const ready = isEqFaceEnabled();
+    faceBtn.style.display = 'flex';
+    faceBtn.textContent = ready ? '📸' : '+';
+    faceBtn.title = ready ? 'Face Login' : 'Enable Face Login';
+    faceBtn.setAttribute('aria-label', faceBtn.title);
+    faceBtn.classList.toggle('is-ready', ready);
+}
+
+function handleEqFaceCornerClick() {
+    if (isEqFaceEnabled()) {
+        startEqFaceAuth('login');
+    } else {
+        openEqResetFaceModal();
+    }
+}
