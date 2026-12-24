@@ -159,7 +159,7 @@ router.post('/login', async (req, res) => {
                 email: user.email,
             },
             JWT_SECRET,
-            { expiresIn: '365d' },
+            { expiresIn: '7d' },
         );
         await logAudit(user, 'LOGIN', `User logged in successfully`);
         res.json({
@@ -195,7 +195,7 @@ router.get('/api/verify-session', verifyToken, async (req, res) => {
                 email: dbUser.email,
             },
             JWT_SECRET,
-            { expiresIn: '365d' },
+            { expiresIn: '7d' },
         );
 
         res.json({
@@ -2869,7 +2869,7 @@ router.post('/webauthn/login-verify', async (req, res) => {
                 email: matchedUser.email,
             },
             JWT_SECRET,
-            { expiresIn: '365d' },
+            { expiresIn: '7d' },
         );
 
         await logAudit(matchedUser, 'WEBAUTHN_LOGIN', 'Logged in via Windows Hello / Device Biometric');

@@ -529,7 +529,7 @@ app.post('/api/login', async (req, res) => {
                 site: user.site_access,
             },
             JWT_SECRET,
-            { expiresIn: '365d' },
+            { expiresIn: '7d' },
         );
         await pool.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'LOGIN', '{}')", [
             user.username,

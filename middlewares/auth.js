@@ -4,18 +4,41 @@ require('dotenv').config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
-const verifyToken = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
+    let decoded;
     try {
-        const decoded = jwt.verify(token, JWT_SECRET);
+        decoded = jwt.verify(token, JWT_SECRET);
         if (decoded.scope || decoded.purpose || decoded.module || (!decoded.id && !decoded.role)) {
             return res.status(403).json({ success: false, message: 'Access Denied: Invalid token scope.' });
         }
-        req.user = decoded;
-        next();
     } catch (e) {
         return res.status(401).json({ success: false, message: 'Invalid session' });
+    }
+
+    try {
+        if (!decoded.id || !decoded.username) {
+            return res.status(401).json({ success: false, message: 'Invalid token identity.' });
+        }
+        let userRes = await pool.query(
+            'SELECT role, status FROM users WHERE id = $1 AND LOWER(username) = LOWER($2)',
+            [decoded.id, String(decoded.username).trim()],
+        );
+        if (userRes.rows.length === 0) {
+            userRes = await pool.query(
+                'SELECT role, status FROM timesheet_users WHERE id = $1 AND LOWER(username) = LOWER($2)',
+                [decoded.id, String(decoded.username).trim()],
+            );
+        }
+        if (userRes.rows.length === 0 || userRes.rows[0].status !== 'Active') {
+            return res.status(401).json({ success: false, message: 'Account disabled or not found.' });
+        }
+        req.user = { ...decoded, role: userRes.rows[0].role };
+        next();
+    } catch (dbErr) {
+        console.error('Auth DB check error:', dbErr.message);
+        return res.status(503).json({ success: false, message: 'Temporary authentication error.' });
     }
 };
 
@@ -37,22 +60,39 @@ const verifyModuleToken = (...allowedModules) => (req, res, next) => {
     }
 };
 
-const verifySuperAdmin = (req, res, next) => {
+const verifySuperAdmin = async (req, res, next) => {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
+    let decoded;
     try {
-        const decoded = jwt.verify(token, JWT_SECRET);
+        decoded = jwt.verify(token, JWT_SECRET);
         if (decoded.scope || decoded.purpose || decoded.module || (!decoded.id && !decoded.role)) {
             return res.status(403).json({ success: false, message: 'Access Denied: Invalid token scope.' });
         }
-        const roleNorm = String(decoded.role || '').trim().toLowerCase();
+    } catch (e) {
+        return res.status(401).json({ success: false, message: 'Invalid token' });
+    }
+
+    try {
+        if (!decoded.id || !decoded.username) {
+            return res.status(401).json({ success: false, message: 'Invalid token identity.' });
+        }
+        const userRes = await pool.query(
+            'SELECT role, status FROM users WHERE id = $1 AND LOWER(username) = LOWER($2)',
+            [decoded.id, String(decoded.username).trim()],
+        );
+        if (userRes.rows.length === 0 || userRes.rows[0].status !== 'Active') {
+            return res.status(401).json({ success: false, message: 'Account disabled or not found.' });
+        }
+        const roleNorm = String(userRes.rows[0].role || '').trim().toLowerCase();
         if (!['super admin', 'super_admin', 'superadmin'].includes(roleNorm)) {
             return res.status(403).json({ success: false, message: 'Access Denied: Super Admin only.' });
         }
-        req.user = decoded;
+        req.user = { ...decoded, role: userRes.rows[0].role };
         next();
-    } catch (e) {
-        return res.status(401).json({ success: false, message: 'Invalid token' });
+    } catch (dbErr) {
+        console.error('SuperAdmin DB check error:', dbErr.message);
+        return res.status(503).json({ success: false, message: 'Temporary authentication error.' });
     }
 };
 
