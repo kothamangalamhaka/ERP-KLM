@@ -119,6 +119,7 @@ let editCountdownInterval = null; // 🟢 കൗണ്ട്ഡൗൺ ടൈമ�
 
 // 🟢 NEW: Month Navigation Arrow Functions
 function prevMonth() {
+    if (!canLeaveCurrentGrid()) return;
     const sel = document.getElementById('selMonth');
     const yr = document.getElementById('selYear');
     if (sel.selectedIndex > 0) {
@@ -132,6 +133,7 @@ function prevMonth() {
 }
 
 function nextMonth() {
+    if (!canLeaveCurrentGrid()) return;
     const sel = document.getElementById('selMonth');
     const yr = document.getElementById('selYear');
     if (sel.selectedIndex < 11) {
@@ -490,6 +492,8 @@ async function triggerFetch() {
         await customAlert('Please enter a Plate No.', 'Missing Information');
         return;
     }
+
+    if (!canLeaveCurrentGrid()) return;
 
     // 🟢 FIX 2: പഴയ പോൾ റിസൾട്ടുകൾ പുതിയ പ്ലേറ്റിനെ ബാധിക്കുന്നത് തടയാൻ ജനറേഷൻ വർദ്ധിപ്പിക്കുന്നു
     recordPollGeneration++;
@@ -1841,11 +1845,112 @@ function calculateRow(rowIdx) {
 
 let saveTimeout;
 let pendingSaves = 0;
+let isFlushingRetryQueue = false;
+const SAVE_RETRY_KEY = 'ts_retry_queue_v1';
+
+function getRetryQueue() {
+    try {
+        const raw = localStorage.getItem(SAVE_RETRY_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+    } catch {
+        return [];
+    }
+}
+
+function setRetryQueue(queue) {
+    try {
+        if (queue.length === 0) localStorage.removeItem(SAVE_RETRY_KEY);
+        else localStorage.setItem(SAVE_RETRY_KEY, JSON.stringify(queue));
+    } catch (e) {
+        console.error('Retry queue storage error:', e);
+    }
+}
+
+function getRetryKey(payload) {
+    return `${payload.year}|${payload.month}|${payload.plate_no}|${payload.record_date}|${payload.col_name}`;
+}
+
+function enqueueFailedSave(payload) {
+    const queue = getRetryQueue();
+    const key = getRetryKey(payload);
+    const idx = queue.findIndex((item) => getRetryKey(item) === key);
+    if (idx > -1) queue[idx] = payload;
+    else queue.push(payload);
+    setRetryQueue(queue);
+    return queue.length;
+}
+
+function removeFromRetryQueue(payload) {
+    const key = getRetryKey(payload);
+    const next = getRetryQueue().filter((item) => getRetryKey(item) !== key);
+    setRetryQueue(next);
+    return next.length;
+}
+
+function updateSaveBadgeSaved() {
+    const statusLabel = document.getElementById('saveStatus');
+    if (!statusLabel) return;
+    const queuedCount = getRetryQueue().length;
+    if (queuedCount > 0) {
+        statusLabel.innerText = `✗ Retry (${queuedCount})`;
+        statusLabel.className = 'save-indicator';
+        statusLabel.style.backgroundColor = '#dc3545';
+        statusLabel.style.color = '#ffffff';
+        statusLabel.style.cursor = 'pointer';
+        statusLabel.title = 'Click to retry unsaved entries';
+        statusLabel.onclick = flushRetryQueue;
+        return;
+    }
+    clearTimeout(saveTimeout);
+    statusLabel.style.backgroundColor = '';
+    statusLabel.style.color = '';
+    statusLabel.style.cursor = '';
+    statusLabel.title = '';
+    statusLabel.onclick = null;
+    statusLabel.innerText = '✓ Saved';
+    statusLabel.className = 'save-indicator status-saved';
+    saveTimeout = setTimeout(() => {
+        statusLabel.className = 'save-indicator';
+    }, 2000);
+}
+
+function canLeaveCurrentGrid() {
+    const queuedCount = getRetryQueue().length;
+    if (pendingSaves > 0 || queuedCount > 0) {
+        return confirm(
+            `${pendingSaves > 0 ? 'Some entries are still saving. ' : ''}${
+                queuedCount > 0 ? `${queuedCount} unsaved entry(s) are waiting to retry. ` : ''
+            }Switch anyway?`,
+        );
+    }
+    return true;
+}
+
+async function flushRetryQueue() {
+    if (isFlushingRetryQueue || !navigator.onLine) return;
+    const queue = getRetryQueue();
+    if (queue.length === 0) return;
+
+    isFlushingRetryQueue = true;
+    try {
+        for (const item of [...queue]) {
+            await saveCellData(item.record_date, item.col_name, item.col_value, !!item.auto, item);
+        }
+    } finally {
+        isFlushingRetryQueue = false;
+    }
+}
+
+window.addEventListener('online', () => {
+    flushRetryQueue();
+});
+setInterval(flushRetryQueue, 15000);
 
 window.addEventListener('beforeunload', function (e) {
-    if (pendingSaves > 0) {
+    if (pendingSaves > 0 || getRetryQueue().length > 0) {
         e.preventDefault();
-        e.returnValue = 'Data is still saving. Are you sure you want to leave?';
+        e.returnValue = 'Unsaved data is still pending. Are you sure you want to leave?';
         return e.returnValue;
     }
 });
@@ -1854,34 +1959,41 @@ window.addEventListener('pagehide', function () {
     releaseLock();
 });
 
-async function saveCellData(rowIdx, colName, colValue, auto = false) {
-    const mainPlateInput = document.getElementById('selPlate');
-    let p = mainPlateInput.dataset.actualPlate || mainPlateInput.value.trim().toUpperCase();
-    if (p.includes('➔')) p = p.split('➔').pop().trim();
-    else if (p.includes('->')) p = p.split('->').pop().trim();
+async function saveCellData(rowIdx, colName, colValue, auto = false, queuedPayload = null) {
+    let payload = queuedPayload;
+    if (!payload) {
+        const mainPlateInput = document.getElementById('selPlate');
+        let p = mainPlateInput.dataset.actualPlate || mainPlateInput.value.trim().toUpperCase();
+        if (p.includes('➔')) p = p.split('➔').pop().trim();
+        else if (p.includes('->')) p = p.split('->').pop().trim();
 
-    const plate = p;
-    if (!plate || !colName) return;
+        const plate = p;
+        if (!plate || !colName) return;
+
+        payload = {
+            month: document.getElementById('selMonth').value,
+            year: document.getElementById('selYear').value,
+            plate_no: plate,
+            record_date: rowIdx,
+            col_name: colName,
+            col_value: colValue,
+            auto: auto,
+            calc_distance: document.getElementById(`dist_${rowIdx}`)?.value || null,
+            calc_time: document.getElementById(`time_${rowIdx}`)?.value || null,
+        };
+    }
 
     pendingSaves++;
     const statusLabel = document.getElementById('saveStatus');
-    statusLabel.innerText = 'Saving...';
-    statusLabel.className = 'save-indicator status-saving';
+    if (statusLabel) {
+        statusLabel.style.backgroundColor = '';
+        statusLabel.style.color = '';
+        statusLabel.innerText = 'Saving...';
+        statusLabel.className = 'save-indicator status-saving';
+    }
 
-    const calc_distance = document.getElementById(`dist_${rowIdx}`).value || null;
-    const calc_time = document.getElementById(`time_${rowIdx}`).value || null;
-
-    const payload = {
-        month: document.getElementById('selMonth').value,
-        year: document.getElementById('selYear').value,
-        plate_no: plate,
-        record_date: rowIdx,
-        col_name: colName,
-        col_value: colValue,
-        auto: auto,
-        calc_distance: calc_distance,
-        calc_time: calc_time,
-    };
+    const controller = new AbortController();
+    const abortTimer = setTimeout(() => controller.abort(), 12000);
 
     try {
         const currentValidToken = getAuthToken();
@@ -1893,6 +2005,7 @@ async function saveCellData(rowIdx, colName, colValue, auto = false) {
             },
             body: JSON.stringify(payload),
             keepalive: true,
+            signal: controller.signal,
         });
 
         const data = await response.json().catch(() => ({}));
@@ -1906,7 +2019,10 @@ async function saveCellData(rowIdx, colName, colValue, auto = false) {
                     data.message.includes('token') ||
                     data.message.includes('session')))
         ) {
-            openTimesheetReLoginModal(() => saveCellData(rowIdx, colName, colValue, auto));
+            enqueueFailedSave(payload);
+            openTimesheetReLoginModal(() =>
+                saveCellData(payload.record_date, payload.col_name, payload.col_value, payload.auto, payload),
+            );
             return;
         }
 
@@ -1914,25 +2030,22 @@ async function saveCellData(rowIdx, colName, colValue, auto = false) {
             throw new Error(data.message || 'Database rejected the save. Possible sync issue.');
         }
 
+        removeFromRetryQueue(payload);
+
         try {
-            const modCell = document.getElementById(`mod_cell_${rowIdx}`);
-            if (!auto && modCell && (data.modified_by || data.edit_history)) {
-                modCell.innerHTML = renderModifiedCellHtml(rowIdx, data.modified_by, data.edit_history);
+            const modCell = document.getElementById(`mod_cell_${payload.record_date}`);
+            if (!payload.auto && modCell && (data.modified_by || data.edit_history)) {
+                modCell.innerHTML = renderModifiedCellHtml(payload.record_date, data.modified_by, data.edit_history);
             }
         } catch (e) {}
 
-        clearTimeout(saveTimeout);
-        statusLabel.innerText = '✓ Saved';
-        statusLabel.className = 'save-indicator status-saved';
-        saveTimeout = setTimeout(() => {
-            statusLabel.className = 'save-indicator';
-        }, 2000);
+        updateSaveBadgeSaved();
 
         try {
             const user = JSON.parse(localStorage.getItem('timesheetUser'));
             const mIdx = months.indexOf(payload.month) + 1;
             const padMonth = String(mIdx).padStart(2, '0');
-            const padDay = String(rowIdx).padStart(2, '0');
+            const padDay = String(payload.record_date).padStart(2, '0');
             const formattedDate = `${payload.year}-${padMonth}-${padDay}`;
             const logKey = `${payload.plate_no}_${formattedDate}`;
 
@@ -1956,20 +2069,37 @@ async function saveCellData(rowIdx, colName, colValue, auto = false) {
         } catch (logErr) {}
     } catch (e) {
         console.error('Save Error:', e);
-        statusLabel.innerText = '✗ Retry';
-        statusLabel.className = 'save-indicator';
-        statusLabel.style.backgroundColor = '#dc3545';
-        statusLabel.style.color = '#ffffff';
+        const queuedCount = enqueueFailedSave(payload);
 
-        Swal.fire({
-            toast: true,
-            position: 'top-end',
-            icon: 'error',
-            title: 'Save failed: ' + (e.message || 'Connection issue. Please re-enter cell.'),
-            showConfirmButton: false,
-            timer: 4000,
-        });
+        // Allow re-blurring the same cell to re-trigger save
+        const inputEl = document.querySelector(
+            `.grid-input[data-row="${payload.record_date}"][data-col="${payload.col_name}"]`,
+        );
+        if (inputEl) inputEl.dataset.oldVal = '__RETRY_PENDING__';
+
+        if (statusLabel) {
+            statusLabel.innerText = `✗ Retry (${queuedCount})`;
+            statusLabel.className = 'save-indicator';
+            statusLabel.style.backgroundColor = '#dc3545';
+            statusLabel.style.color = '#ffffff';
+            statusLabel.style.cursor = 'pointer';
+            statusLabel.title = 'Click to retry unsaved entries';
+            statusLabel.onclick = flushRetryQueue;
+        }
+
+        if (!queuedPayload) {
+            const msg = e.name === 'AbortError' ? 'Request timed out (12s)' : e.message || 'Connection issue';
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'error',
+                title: `Save queued for auto-retry (${queuedCount}): ${msg}`,
+                showConfirmButton: false,
+                timer: 4000,
+            });
+        }
     } finally {
+        clearTimeout(abortTimer);
         pendingSaves = Math.max(0, pendingSaves - 1);
     }
 }
@@ -3377,7 +3507,7 @@ function renderModifiedCellHtml(rowIdx, modifiedBy, history) {
 /* ==========================================================
    🟢 TIMESHEET DYNAMIC RE-LOGIN & AUDIO ALERT ON SESSION EXPIRY
    ========================================================== */
-let pendingTimesheetAction = null;
+let pendingTimesheetActions = [];
 
 function playTimesheetAlertSound() {
     const audio = document.getElementById('sessionAlertAudio');
@@ -3411,10 +3541,15 @@ function openTimesheetReLoginModal(resumeCallback) {
         return logout();
     }
 
-    pendingTimesheetAction = resumeCallback;
-    playTimesheetAlertSound();
+    if (typeof resumeCallback === 'function') {
+        pendingTimesheetActions.push(resumeCallback);
+    }
 
     const modal = document.getElementById('reLoginModal');
+    if (modal && modal.style.display === 'flex') return;
+
+    playTimesheetAlertSound();
+
     const userInput = document.getElementById('reLoginUser');
     const passInput = document.getElementById('reLoginPass');
     const errDiv = document.getElementById('reLoginError');
@@ -3433,7 +3568,7 @@ function openTimesheetReLoginModal(resumeCallback) {
 function closeTimesheetReLoginModal() {
     const modal = document.getElementById('reLoginModal');
     if (modal) modal.style.display = 'none';
-    pendingTimesheetAction = null;
+    pendingTimesheetActions = [];
 }
 
 async function executeReLoginAndResume() {
@@ -3471,6 +3606,7 @@ async function executeReLoginAndResume() {
             }
             localStorage.setItem('lastActive', String(Date.now()));
 
+            const actionsToResume = pendingTimesheetActions.splice(0);
             closeTimesheetReLoginModal();
 
             // Toast message
@@ -3478,19 +3614,20 @@ async function executeReLoginAndResume() {
                 toast: true,
                 position: 'top-end',
                 icon: 'success',
-                title: 'Session Restored! Resuming...',
+                title: 'Session Restored! Syncing pending saves...',
                 showConfirmButton: false,
                 timer: 2000,
             });
 
-            if (typeof pendingTimesheetAction === 'function') {
-                const actionToResume = pendingTimesheetAction;
-                pendingTimesheetAction = null;
-                setTimeout(async () => {
-                    await init();
-                    actionToResume();
-                }, 300);
-            }
+            setTimeout(async () => {
+                await init();
+                for (const fn of actionsToResume) {
+                    try {
+                        await fn();
+                    } catch (e) {}
+                }
+                await flushRetryQueue();
+            }, 300);
         } else {
             errDiv.style.color = '#ef4444';
             errDiv.innerText = data.message || 'Invalid Password!';
