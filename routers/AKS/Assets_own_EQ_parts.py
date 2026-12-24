@@ -8,14 +8,19 @@ from datetime import date, datetime
 
 import openpyxl
 import psycopg2
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from utils.erp_auth import verify_erp_token
 from fastapi.responses import Response
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/py/assets-tracker", tags=["Assets Own EQ Parts Tracker"])
+router = APIRouter(
+    prefix="/py/assets-tracker",
+    tags=["Assets Own EQ Parts Tracker"],
+    dependencies=[Depends(verify_erp_token)],
+)
 
 _SANTHOOK_CODE_RE = re.compile(r"^(WT|FT|R)\s*[-_]?\s*(\d+)$", re.IGNORECASE)
 

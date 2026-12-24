@@ -1,7 +1,30 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const jwt = require('jsonwebtoken');
 const router = express.Router();
+
+function verifyLogsheetAuth(req, res, next) {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : String(req.query.token || '').trim();
+    if (!token) {
+        return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (decoded.scope || decoded.purpose || decoded.module || (!decoded.id && !decoded.role)) {
+            return res.status(403).json({ success: false, message: 'Invalid token scope' });
+        }
+        req.user = decoded;
+        next();
+    } catch (_) {
+        return res.status(401).json({ success: false, message: 'Invalid or expired session' });
+    }
+}
+
+router.use(verifyLogsheetAuth);
 
 const BASE_DIR = path.resolve(process.env.LOGSHEET_BASE_PATH || '/home/fefei/Server_DB');
 

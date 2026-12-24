@@ -1,8 +1,10 @@
 const express = require('express');
 const pool = require('../../config/db');
 const liveHub = require('../../services/liveHub');
+const { verifyToken } = require('../../middlewares/auth');
 
 const router = express.Router();
+router.use(verifyToken);
 
 function publicUserRow(row) {
     return {
@@ -63,7 +65,7 @@ router.patch('/:id/decision', async (req, res) => {
         const id = parseInt(req.params.id, 10);
         const decision = String(req.body.decision || '').trim().toLowerCase();
         const reason = String(req.body.reason || '').trim() || null;
-        const adminName = String(req.body.admin_name || 'Admin').trim();
+        const adminName = String(req.user?.username || req.body.admin_name || 'Admin').trim();
 
         if (!Number.isInteger(id) || id <= 0) {
             return res.status(400).json({ success: false, message: 'Invalid coordinator ID.' });

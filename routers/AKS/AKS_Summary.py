@@ -1,7 +1,8 @@
 import os
 import calendar
 from datetime import datetime, date
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from utils.erp_auth import verify_erp_token
 import io
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -12,7 +13,11 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
-router = APIRouter(prefix="/py/aks-summary", tags=["AKS Summary Tracker"])
+router = APIRouter(
+    prefix="/py/aks-summary",
+    tags=["AKS Summary Tracker"],
+    dependencies=[Depends(verify_erp_token)],
+)
 
 def get_db_connection():
     return psycopg2.connect(

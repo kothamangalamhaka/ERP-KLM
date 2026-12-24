@@ -2,8 +2,10 @@ const express = require('express');
 const pool = require('../../config/db');
 const liveHub = require('../../services/liveHub');
 const { mergeLegacyFiles } = require('./expense_files');
+const { verifyToken } = require('../../middlewares/auth');
 
 const router = express.Router();
+router.use(verifyToken);
 
 function formatCoordinator(row) {
     return {

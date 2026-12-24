@@ -4,10 +4,15 @@ import csv
 from datetime import datetime, date
 import psycopg2
 from psycopg2.extras import execute_values
-from fastapi import APIRouter, Request, Query, UploadFile, File
+from fastapi import APIRouter, Depends, Request, Query, UploadFile, File
 import openpyxl
+from utils.erp_auth import verify_erp_token
 
-router = APIRouter(prefix="/api/ltass", tags=["LandT Asset"])
+router = APIRouter(
+    prefix="/api/ltass",
+    tags=["LandT Asset"],
+    dependencies=[Depends(verify_erp_token)],
+)
 
 def get_db_connection():
     return psycopg2.connect(

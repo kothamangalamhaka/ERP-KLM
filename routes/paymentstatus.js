@@ -1,6 +1,43 @@
 const express = require('express');
+const jwt = require('jsonwebtoken');
 const router = express.Router();
 const pool = require('../config/db');
+const { verifyToken } = require('../middlewares/auth');
+
+const JWT_SECRET = process.env.JWT_SECRET;
+
+function issuePaymentEditToken(scope, user) {
+    return jwt.sign({ scope, username: user?.username || 'user' }, JWT_SECRET, { expiresIn: '2h' });
+}
+
+function requirePaymentEditScope(allowedScopes) {
+    return (req, res, next) => {
+        const editToken = String(req.headers['x-edit-token'] || req.body?.editToken || '').trim();
+        if (!editToken) {
+            return res.status(403).json({ success: false, message: 'Security code verification required.' });
+        }
+        try {
+            const decoded = jwt.verify(editToken, JWT_SECRET);
+            if (!allowedScopes.includes(decoded.scope)) {
+                return res.status(403).json({ success: false, message: 'Insufficient edit scope.' });
+            }
+            req.editScope = decoded.scope;
+            next();
+        } catch (_) {
+            return res.status(403).json({ success: false, message: 'Edit session expired. Re-enter security code.' });
+        }
+    };
+}
+
+const requireNormalOrMasterEdit = requirePaymentEditScope(['payment_edit', 'payment_master_edit']);
+const requireSpecialOrMasterEdit = requirePaymentEditScope(['payment_special_edit', 'payment_master_edit']);
+const requireMasterEdit = requirePaymentEditScope(['payment_master_edit']);
+
+// Protect all /payment routes (SSE /events validates query/header token directly)
+router.use((req, res, next) => {
+    if (req.path === '/events') return next();
+    return verifyToken(req, res, next);
+});
 
 // 🟢 Live SSE Sync Subscriptions Manager
 let reportSseClients = [];
@@ -24,6 +61,14 @@ router.get('/events', (req, res) => {
     const token = req.query.token || req.headers['authorization']?.replace('Bearer ', '');
     if (!token) {
         return res.status(401).json({ success: false, message: 'Unauthorized stream' });
+    }
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded.scope || decoded.purpose || decoded.module || (!decoded.id && !decoded.role)) {
+            return res.status(403).json({ success: false, message: 'Invalid token scope' });
+        }
+    } catch (_) {
+        return res.status(401).json({ success: false, message: 'Invalid or expired stream token' });
     }
 
     res.setHeader('Content-Type', 'text/event-stream');
@@ -134,7 +179,7 @@ router.post('/verify-security', (req, res) => {
     }
 
     if (code === validCode) {
-        res.json({ success: true });
+        res.json({ success: true, editToken: issuePaymentEditToken('payment_edit', req.user) });
     } else {
         res.json({ success: false, message: 'Invalid Security Code!' });
     }
@@ -149,7 +194,7 @@ router.post('/verify-special-security', (req, res) => {
     }
 
     if (code === validCode) {
-        res.json({ success: true });
+        res.json({ success: true, editToken: issuePaymentEditToken('payment_special_edit', req.user) });
     } else {
         res.json({ success: false, message: 'Invalid Security Code!' });
     }
@@ -164,14 +209,14 @@ router.post('/verify-master-security', (req, res) => {
     }
 
     if (code === validCode) {
-        res.json({ success: true });
+        res.json({ success: true, editToken: issuePaymentEditToken('payment_master_edit', req.user) });
     } else {
         res.json({ success: false, message: 'Invalid Master Security Code!' });
     }
 });
 
 // 🟢 Save Inline Edited Bulk Data from Table
-router.post('/save-inline-edits', async (req, res) => {
+router.post('/save-inline-edits', requireNormalOrMasterEdit, async (req, res) => {
     let client;
     try {
         const { records } = req.body;
@@ -546,7 +591,7 @@ router.post('/save-accounts-note', async (req, res) => {
 });
 
 // 🟢 Save Bulk Special Edits (V.Bill Notes, Supplier, Driver values & Invoice Deduct)
-router.post('/save-bulk-vbill-notes', async (req, res) => {
+router.post('/save-bulk-vbill-notes', requireSpecialOrMasterEdit, async (req, res) => {
     let client;
     try {
         const { records } = req.body;
@@ -742,7 +787,7 @@ router.post('/save-text-note', async (req, res) => {
 });
 
 // 🟢 Save Master Edits (Both Invoice Data and Special Billing Data in ONE Transaction)
-router.post('/save-master-edits', async (req, res) => {
+router.post('/save-master-edits', requireMasterEdit, async (req, res) => {
     let client;
     try {
         const { invoiceRecords, billingRecords } = req.body;

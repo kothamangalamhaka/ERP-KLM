@@ -3,7 +3,8 @@ import io
 import calendar
 from datetime import datetime, date
 from typing import Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from utils.erp_auth import verify_erp_token
 from fastapi.responses import Response
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -15,7 +16,11 @@ from routers.AKS.AKS import get_aks_data
 from routers.AKS.Assets_own_EQ_parts import get_assets_data
 from routers.AKS.AKS_Summary import get_aks_summary_data
 
-router = APIRouter(prefix="/py/aks-combined", tags=["AKS Combined Export"])
+router = APIRouter(
+    prefix="/py/aks-combined",
+    tags=["AKS Combined Export"],
+    dependencies=[Depends(verify_erp_token)],
+)
 
 @router.get("/export")
 def export_combined_aks_excel(

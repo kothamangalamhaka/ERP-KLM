@@ -5,7 +5,10 @@ const pool = require('../config/db');
 
 require('dotenv').config();
 
+const { verifyToken } = require('../middlewares/auth');
+
 const router = express.Router();
+router.use(verifyToken);
 
 /*
  * ============================================================
