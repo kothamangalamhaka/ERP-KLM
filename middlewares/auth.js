@@ -31,6 +31,15 @@ const verifyToken = async (req, res, next) => {
                 [decoded.id, String(decoded.username).trim()],
             );
         }
+        if (userRes.rows.length === 0) {
+            userRes = await pool.query(
+                'SELECT role, status FROM invoicedatauser WHERE id = $1 AND LOWER(username) = LOWER($2)',
+                [decoded.id, String(decoded.username).trim()],
+            );
+            if (userRes.rows.length > 0 && userRes.rows[0].status === 'Approved') {
+                userRes.rows[0].status = 'Active';
+            }
+        }
         if (userRes.rows.length === 0 || userRes.rows[0].status !== 'Active') {
             return res.status(401).json({ success: false, message: 'Account disabled or not found.' });
         }
