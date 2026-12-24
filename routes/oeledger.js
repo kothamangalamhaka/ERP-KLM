@@ -1,13 +1,31 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
+const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const { verifyToken } = require('../middlewares/auth');
-
+const nodemailer = require('nodemailer');
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
     throw new Error('CRITICAL SECURITY ERROR: JWT_SECRET must be set in .env');
+}
+
+// Local middleware scoped strictly to the Accounting module
+function verifyAccountingToken(req, res, next) {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) {
+        return res.status(401).json({ success: false, message: 'No token provided' });
+    }
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded.module !== 'accounting') {
+            return res.status(403).json({ success: false, message: 'Access Denied: Accounting token required.' });
+        }
+        req.user = decoded;
+        next();
+    } catch (e) {
+        return res.status(401).json({ success: false, message: 'Invalid or expired session' });
+    }
 }
 
 // ============================================================
@@ -39,7 +57,21 @@ router.post('/login', async (req, res) => {
         const user = result.rows[0];
         const isValid = await bcrypt.compare(password, user.password_hash);
         if (!isValid) return res.json({ success: false, message: 'Invalid password.' });
-        if (user.status !== 'Active') return res.json({ success: false, message: 'Account is inactive.' });
+        if (user.status === 'Pending') {
+            return res.json({
+                success: false,
+                message: 'Your account is pending Admin approval. Please wait for activation.',
+            });
+        }
+        if (user.status === 'Rejected') {
+            return res.json({
+                success: false,
+                message: 'Your account request was rejected by the Admin.',
+            });
+        }
+        if (user.status !== 'Active') {
+            return res.json({ success: false, message: 'Account is inactive. Contact Admin.' });
+        }
 
         const token = jwt.sign(
             {
@@ -64,7 +96,187 @@ router.post('/login', async (req, res) => {
     }
 });
 
-router.post('/users/add', verifyToken, async (req, res) => {
+// Helper: Mask email for privacy in API response
+function maskEmail(email) {
+    const [local, domain] = email.split('@');
+    if (!local || !domain) return '***';
+    const visible = local.length <= 2 ? local[0] : local.slice(0, 2);
+    return `${visible}${'*'.repeat(Math.max(3, local.length - 2))}@${domain}`;
+}
+
+// Public Signup
+router.post('/signup', async (req, res) => {
+    try {
+        const username = (req.body.username || '').trim();
+        const email = (req.body.email || '').trim().toLowerCase();
+        const password = req.body.password || '';
+
+        if (!username || !email || !password) {
+            return res.json({ success: false, message: 'All fields are required.' });
+        }
+        if (username.length < 3) {
+            return res.json({ success: false, message: 'Username must be at least 3 characters.' });
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.json({ success: false, message: 'Please enter a valid email address.' });
+        }
+        if (password.length < 6) {
+            return res.json({ success: false, message: 'Password must be at least 6 characters.' });
+        }
+
+        const existing = await pool.query(
+            'SELECT username, email FROM oeledger WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2)',
+            [username, email],
+        );
+        if (existing.rows.length > 0) {
+            const match = existing.rows[0];
+            if (match.username && match.username.toLowerCase() === username.toLowerCase()) {
+                return res.json({ success: false, message: 'Username is already taken.' });
+            }
+            return res.json({ success: false, message: 'Email address is already registered.' });
+        }
+
+        const hash = await bcrypt.hash(password, 10);
+        await pool.query(
+            "INSERT INTO oeledger (username, email, password_hash, role, status) VALUES ($1, $2, $3, 'User', 'Pending')",
+            [username, email, hash],
+        );
+        await pool.query("INSERT INTO oe_audit_log (username, action, details) VALUES ($1, 'SIGNUP_PENDING', $2)", [
+            username,
+            JSON.stringify({ email, status: 'Pending' }),
+        ]);
+
+        res.json({
+            success: true,
+            message: 'Registration submitted! Please wait for Admin approval before signing in.',
+        });
+    } catch (err) {
+        res.json({ success: false, message: err.message });
+    }
+});
+
+// Forgot Password - Step 1: Send OTP to Email
+router.post('/forgot-password/request', async (req, res) => {
+    try {
+        const identifier = (req.body.identifier || req.body.email || req.body.username || '').trim();
+        if (!identifier) {
+            return res.json({ success: false, message: 'Please enter your registered email or username.' });
+        }
+
+        const userRes = await pool.query(
+            'SELECT id, username, email FROM oeledger WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)',
+            [identifier],
+        );
+        if (userRes.rows.length === 0) {
+            return res.json({ success: false, message: 'No accounting account found with that email or username.' });
+        }
+
+        const user = userRes.rows[0];
+        if (!user.email || !user.email.includes('@')) {
+            return res.json({ success: false, message: 'No valid email linked to this account. Contact Admin.' });
+        }
+
+        const otp = crypto.randomInt(100000, 1000000).toString();
+        const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+        await pool.query('UPDATE oeledger SET reset_otp = $1, otp_expiry = $2 WHERE id = $3', [
+            otp,
+            expiry,
+            user.id,
+        ]);
+
+        const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+        });
+
+        await transporter.sendMail({
+            from: `"ERP Accounting Security" <${process.env.EMAIL_USER}>`,
+            to: user.email,
+            subject: 'Password Reset OTP - ERP Accounting',
+            html: `
+              <div style="background:#070b14;padding:36px 20px;font-family:'Segoe UI',Arial,sans-serif;color:#f8fafc;">
+                <div style="max-width:480px;margin:0 auto;background:#0f172a;border:1px solid rgba(212,175,55,0.35);border-radius:16px;padding:32px;text-align:center;">
+                  <div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#d4af37;margin-bottom:8px;">ERP Accounting</div>
+                  <h2 style="margin:0 0 12px;font-size:22px;color:#ffffff;font-weight:600;">Password Reset Verification</h2>
+                  <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin:0 0 24px;">
+                    Hello <strong style="color:#f8fafc;">${user.username}</strong>, use the verification code below to reset your password.
+                  </p>
+                  <div style="display:inline-block;background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.5);border-radius:12px;padding:16px 32px;margin-bottom:24px;">
+                    <span style="font-size:32px;font-weight:700;letter-spacing:10px;color:#f3d98b;">${otp}</span>
+                  </div>
+                  <p style="color:#64748b;font-size:12px;margin:0;">
+                    This code expires in <strong style="color:#cbd5e1;">10 minutes</strong>. If you did not request this, you can safely ignore this email.
+                  </p>
+                </div>
+              </div>`,
+        });
+
+        res.json({
+            success: true,
+            maskedEmail: maskEmail(user.email),
+            message: `OTP sent successfully to ${maskEmail(user.email)}.`,
+        });
+    } catch (err) {
+        res.json({ success: false, message: err.message });
+    }
+});
+
+// Forgot Password - Step 2: Verify OTP & Reset Password
+router.post('/forgot-password/reset', async (req, res) => {
+    try {
+        const identifier = (req.body.identifier || req.body.email || req.body.username || '').trim();
+        const otp = (req.body.otp || '').trim();
+        const newPassword = req.body.newPassword || '';
+
+        if (!identifier || !otp || !newPassword) {
+            return res.json({ success: false, message: 'All fields are required.' });
+        }
+        if (newPassword.length < 6) {
+            return res.json({ success: false, message: 'New password must be at least 6 characters.' });
+        }
+
+        const userRes = await pool.query(
+            'SELECT id, username, reset_otp, otp_expiry FROM oeledger WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)',
+            [identifier],
+        );
+        if (userRes.rows.length === 0) {
+            return res.json({ success: false, message: 'No active OTP request found. Please try again.' });
+        }
+
+        const user = userRes.rows[0];
+        if (!user.reset_otp) {
+            return res.json({ success: false, message: 'No active OTP request found. Please request a new OTP.' });
+        }
+        if (new Date() > new Date(user.otp_expiry)) {
+            await pool.query('UPDATE oeledger SET reset_otp = NULL, otp_expiry = NULL WHERE id = $1', [user.id]);
+            return res.json({ success: false, message: 'OTP has expired. Please request a new one.' });
+        }
+        if (user.reset_otp !== otp) {
+            return res.json({ success: false, message: 'Incorrect OTP entered. Please check and try again.' });
+        }
+
+        const hashedNew = await bcrypt.hash(newPassword, 10);
+        await pool.query(
+            'UPDATE oeledger SET password_hash = $1, reset_otp = NULL, otp_expiry = NULL WHERE id = $2',
+            [hashedNew, user.id],
+        );
+
+        await pool.query("INSERT INTO oe_audit_log (username, action, details) VALUES ($1, 'RESET_PASSWORD', $2)", [
+            user.username,
+            JSON.stringify({ method: 'email_otp' }),
+        ]);
+
+        res.json({
+            success: true,
+            message: 'Password reset successful! You can now sign in with your new password.',
+        });
+    } catch (err) {
+        res.json({ success: false, message: err.message });
+    }
+});
+
+router.post('/users/add', verifyAccountingToken, async (req, res) => {
     if (req.user.role !== 'Admin' && req.user.role !== 'Super Admin') {
         return res.json({ success: false, message: 'Access Denied: Admin only.' });
     }
@@ -89,20 +301,69 @@ router.post('/users/add', verifyToken, async (req, res) => {
 });
 
 // Get all users (Admin only)
-router.get('/users', verifyToken, async (req, res) => {
+router.get('/users', verifyAccountingToken, async (req, res) => {
     if (req.user.role !== 'Admin' && req.user.role !== 'Super Admin') {
         return res.json({ success: false, message: 'Access Denied.' });
     }
     try {
-        const result = await pool.query('SELECT id, username, role, status, created_at FROM oeledger ORDER BY id ASC');
+        const result = await pool.query(
+            "SELECT id, username, email, role, status, created_at FROM oeledger ORDER BY CASE status WHEN 'Pending' THEN 1 WHEN 'Active' THEN 2 WHEN 'Inactive' THEN 3 WHEN 'Rejected' THEN 4 ELSE 5 END, id DESC",
+        );
         res.json({ success: true, users: result.rows });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
 
+// Approve / Reject / Update user status & role (Admin only)
+router.patch('/users/status/:id', verifyAccountingToken, async (req, res) => {
+    if (req.user.role !== 'Admin' && req.user.role !== 'Super Admin') {
+        return res.json({ success: false, message: 'Access Denied: Admin only.' });
+    }
+    try {
+        const id = req.params.id;
+        const { status, role } = req.body;
+        const allowedStatuses = ['Pending', 'Active', 'Rejected', 'Inactive'];
+        const allowedRoles = ['User', 'Admin', 'Super Admin'];
+
+        if (status && !allowedStatuses.includes(status)) {
+            return res.json({ success: false, message: 'Invalid status value.' });
+        }
+        if (role && !allowedRoles.includes(role)) {
+            return res.json({ success: false, message: 'Invalid role value.' });
+        }
+
+        const userRes = await pool.query('SELECT id, username, role, status FROM oeledger WHERE id = $1', [id]);
+        if (userRes.rows.length === 0) {
+            return res.json({ success: false, message: 'User not found.' });
+        }
+        const target = userRes.rows[0];
+
+        if (target.username === req.user.username && status && status !== 'Active') {
+            return res.json({ success: false, message: 'You cannot deactivate your own logged-in account.' });
+        }
+
+        const newStatus = status || target.status;
+        const newRole = role || target.role;
+
+        await pool.query('UPDATE oeledger SET status = $1, role = $2 WHERE id = $3', [newStatus, newRole, id]);
+
+        await pool.query("INSERT INTO oe_audit_log (username, action, details) VALUES ($1, 'UPDATE_USER_STATUS', $2)", [
+            req.user.username,
+            JSON.stringify({ target_user: target.username, status: newStatus, role: newRole }),
+        ]);
+
+        res.json({
+            success: true,
+            message: `${target.username} updated to ${newStatus} (${newRole}).`,
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 // Delete user (Admin only)
-router.delete('/users/delete/:id', verifyToken, async (req, res) => {
+router.delete('/users/delete/:id', verifyAccountingToken, async (req, res) => {
     if (req.user.role !== 'Admin' && req.user.role !== 'Super Admin') {
         return res.json({ success: false, message: 'Access Denied.' });
     }
@@ -140,7 +401,7 @@ router.delete('/users/delete/:id', verifyToken, async (req, res) => {
 // ============================================================
 
 // Get all ledgers (grouped)
-router.get('/ledgers', verifyToken, async (req, res) => {
+router.get('/ledgers', verifyAccountingToken, async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM oe_accounts ORDER BY main_group, sub_group, ledger_name ASC');
         res.json({ success: true, ledgers: result.rows });
@@ -150,7 +411,7 @@ router.get('/ledgers', verifyToken, async (req, res) => {
 });
 
 // Add new ledger
-router.post('/ledgers/add', verifyToken, async (req, res) => {
+router.post('/ledgers/add', verifyAccountingToken, async (req, res) => {
     try {
         const { ledger_name, main_group, sub_group, account_type, is_employee, opening_balance, opening_balance_type } =
             req.body;
@@ -178,7 +439,7 @@ router.post('/ledgers/add', verifyToken, async (req, res) => {
 });
 
 // Delete ledger (only if no transactions)
-router.delete('/ledgers/delete/:id', verifyToken, async (req, res) => {
+router.delete('/ledgers/delete/:id', verifyAccountingToken, async (req, res) => {
     if (req.user.role !== 'Admin' && req.user.role !== 'Super Admin') {
         return res.json({ success: false, message: 'Access Denied: Admin only.' });
     }
@@ -208,7 +469,7 @@ router.delete('/ledgers/delete/:id', verifyToken, async (req, res) => {
 // ============================================================
 
 // Add voucher with multiple lines
-router.post('/vouchers/add', verifyToken, async (req, res) => {
+router.post('/vouchers/add', verifyAccountingToken, async (req, res) => {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -294,7 +555,7 @@ router.post('/vouchers/add', verifyToken, async (req, res) => {
 });
 
 // Get vouchers list (daybook) — summarized view
-router.get('/vouchers', verifyToken, async (req, res) => {
+router.get('/vouchers', verifyAccountingToken, async (req, res) => {
     try {
         const { fromDate, toDate, type } = req.query;
         let params = [];
@@ -340,7 +601,7 @@ router.get('/vouchers', verifyToken, async (req, res) => {
 });
 
 // Get single voucher with all lines (for editing)
-router.get('/vouchers/:id', verifyToken, async (req, res) => {
+router.get('/vouchers/:id', verifyAccountingToken, async (req, res) => {
     try {
         const vRes = await pool.query('SELECT * FROM oe_vouchers WHERE id = $1', [req.params.id]);
         if (vRes.rows.length === 0) return res.json({ success: false, message: 'Voucher not found.' });
@@ -356,7 +617,7 @@ router.get('/vouchers/:id', verifyToken, async (req, res) => {
 });
 
 // Edit voucher (delete lines, re-insert)
-router.put('/vouchers/edit/:id', verifyToken, async (req, res) => {
+router.put('/vouchers/edit/:id', verifyAccountingToken, async (req, res) => {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -410,7 +671,7 @@ router.put('/vouchers/edit/:id', verifyToken, async (req, res) => {
 });
 
 // Delete voucher
-router.delete('/vouchers/delete/:id', verifyToken, async (req, res) => {
+router.delete('/vouchers/delete/:id', verifyAccountingToken, async (req, res) => {
     try {
         const old = await pool.query('SELECT * FROM oe_vouchers WHERE id = $1', [req.params.id]);
         if (old.rows.length === 0) return res.json({ success: false, message: 'Voucher not found.' });
@@ -435,7 +696,7 @@ router.delete('/vouchers/delete/:id', verifyToken, async (req, res) => {
 // ============================================================
 
 // Trial Balance / P&L / Balance Sheet data
-router.get('/reports/financials', verifyToken, async (req, res) => {
+router.get('/reports/financials', verifyAccountingToken, async (req, res) => {
     try {
         const { fromDate, toDate } = req.query;
 
@@ -532,7 +793,7 @@ router.get('/reports/financials', verifyToken, async (req, res) => {
 });
 
 // Individual Ledger Statement
-router.get('/reports/ledger-statement/:id', verifyToken, async (req, res) => {
+router.get('/reports/ledger-statement/:id', verifyAccountingToken, async (req, res) => {
     try {
         const { fromDate, toDate } = req.query;
         const accountId = req.params.id;
@@ -587,7 +848,7 @@ router.get('/reports/ledger-statement/:id', verifyToken, async (req, res) => {
 });
 
 // Debtors / Creditors Outstanding
-router.get('/reports/outstanding/:type', verifyToken, async (req, res) => {
+router.get('/reports/outstanding/:type', verifyAccountingToken, async (req, res) => {
     try {
         // type = 'debtors' or 'creditors'
         const subGroup = req.params.type === 'debtors' ? 'Debtors' : 'Creditors';
@@ -611,7 +872,7 @@ router.get('/reports/outstanding/:type', verifyToken, async (req, res) => {
 });
 
 // GST Report
-router.get('/reports/gst', verifyToken, async (req, res) => {
+router.get('/reports/gst', verifyAccountingToken, async (req, res) => {
     try {
         const { fromDate, toDate } = req.query;
         const query = `
@@ -635,7 +896,7 @@ router.get('/reports/gst', verifyToken, async (req, res) => {
 });
 
 // Audit Logs
-router.get('/logs', verifyToken, async (req, res) => {
+router.get('/logs', verifyAccountingToken, async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM oe_audit_log ORDER BY created_at DESC LIMIT 500');
         res.json({ success: true, logs: result.rows });

@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Approval Portal — ERP Accounting</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    />
+    <style>
+      :root {
+        --bg: #060913;
+        --panel: rgba(13, 19, 36, 0.82);
+        --panel-solid: #0d1324;
+        --gold-1: #d4af37;
+        --gold-2: #f4dc92;
+        --gold-3: #a67c00;
+        --border: rgba(212, 175, 55, 0.24);
+        --border-soft: rgba(148, 163, 184, 0.16);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --dim: #64748b;
+        --pending: #fbbf24;
+        --active: #34d399;
+        --rejected: #f87171;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+        color: var(--text);
+        background-color: var(--bg);
+        background-image:
+          radial-gradient(circle at 12% 15%, rgba(212, 175, 55, 0.12), transparent 38%),
+          radial-gradient(circle at 88% 85%, rgba(56, 89, 168, 0.16), transparent 44%);
+        padding-bottom: 48px;
+      }
+
+      /* Topbar */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: rgba(6, 9, 19, 0.86);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(145deg, rgba(212, 175, 55, 0.24), rgba(212, 175, 55, 0.05));
+        border: 1px solid rgba(212, 175, 55, 0.45);
+        color: var(--gold-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+
+      .brand-title {
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+      }
+
+      .brand-sub {
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--gold-1);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .user-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        background: rgba(212, 175, 55, 0.1);
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        font-size: 12.5px;
+        color: var(--gold-2);
+        font-weight: 500;
+      }
+
+      .btn {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        border: 1px solid transparent;
+      }
+
+      .btn-ghost {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: var(--border-soft);
+        color: #e2e8f0;
+      }
+
+      .btn-ghost:hover {
+        border-color: var(--border);
+        color: var(--gold-2);
+        background: rgba(212, 175, 55, 0.08);
+      }
+
+      .btn-danger-outline {
+        background: rgba(239, 68, 68, 0.08);
+        border-color: rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
+      }
+
+      .btn-danger-outline:hover {
+        background: rgba(239, 68, 68, 0.18);
+        color: #fff;
+      }
+
+      /* Container */
+      .container {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 28px 24px 0;
+      }
+
+      .hero-row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+
+      .page-title {
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 30px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .page-sub {
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      /* KPI Cards */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      .kpi-card {
+        background: var(--panel);
+        border: 1px solid var(--border-soft);
+        border-radius: 16px;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+      }
+
+      .kpi-card.pending-card {
+        border-color: rgba(251, 191, 36, 0.4);
+        background: linear-gradient(145deg, rgba(251, 191, 36, 0.08), rgba(13, 19, 36, 0.9));
+      }
+
+      .kpi-label {
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .kpi-value {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .kpi-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      /* Table Panel */
+      .panel {
+        background: var(--panel);
+        backdrop-filter: blur(20px);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+
+      .toolbar {
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--border-soft);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .tab {
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border-soft);
+        background: transparent;
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .tab:hover {
+        color: var(--text);
+        border-color: var(--border);
+      }
+
+      .tab.active {
+        background: linear-gradient(135deg, var(--gold-3), var(--gold-1), var(--gold-2));
+        color: #0b0f1a;
+        border-color: transparent;
+      }
+
+      .tab-count {
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .tab.active .tab-count {
+        background: rgba(11, 15, 26, 0.18);
+      }
+
+      .search-wrap {
+        position: relative;
+        width: 270px;
+        max-width: 100%;
+      }
+
+      .search-wrap i {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--dim);
+      }
+
+      .search-input {
+        width: 100%;
+        height: 36px;
+        background: rgba(6, 9, 19, 0.72);
+        border: 1px solid var(--border-soft);
+        border-radius: 10px;
+        padding: 0 12px 0 36px;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 13px;
+        outline: none;
+      }
+
+      .search-input:focus {
+        border-color: var(--gold-1);
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 820px;
+      }
+
+      thead th {
+        text-align: left;
+        padding: 13px 18px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--gold-2);
+        background: rgba(6, 9, 19, 0.5);
+        border-bottom: 1px solid var(--border-soft);
+      }
+
+      tbody td {
+        padding: 15px 18px;
+        font-size: 13.5px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        vertical-align: middle;
+      }
+
+      tbody tr:hover {
+        background: rgba(212, 175, 55, 0.04);
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .user-name {
+        font-weight: 600;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .you-badge {
+        font-size: 10px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.16);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        color: #7dd3fc;
+      }
+
+      .email-text {
+        color: var(--muted);
+        font-size: 12.5px;
+        margin-top: 2px;
+      }
+
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+
+      .status-Pending {
+        background: rgba(251, 191, 36, 0.14);
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        color: var(--pending);
+      }
+
+      .status-Active {
+        background: rgba(52, 211, 153, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        color: var(--active);
+      }
+
+      .status-Rejected,
+      .status-Inactive {
+        background: rgba(248, 113, 113, 0.14);
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        color: var(--rejected);
+      }
+
+      .role-select {
+        height: 32px;
+        background: rgba(6, 9, 19, 0.78);
+        border: 1px solid var(--border-soft);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 12.5px;
+        padding: 0 8px;
+        outline: none;
+        cursor: pointer;
+      }
+
+      .role-select:focus {
+        border-color: var(--gold-1);
+      }
+
+      .actions-cell {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+
+      .btn-approve {
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        background: rgba(16, 185, 129, 0.16);
+        color: #6ee7b7;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .btn-approve:hover {
+        background: #10b981;
+        color: #062118;
+      }
+
+      .btn-reject {
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(248, 113, 113, 0.42);
+        background: rgba(239, 68, 68, 0.12);
+        color: #fca5a5;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .btn-reject:hover {
+        background: #ef4444;
+        color: #fff;
+      }
+
+      .btn-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid var(--border-soft);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .btn-icon.del:hover {
+        border-color: rgba(248, 113, 113, 0.5);
+        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.15);
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 46px 20px;
+        color: var(--muted);
+      }
+
+      /* Toast */
+      .toast-box {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 999;
+        padding: 13px 18px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+        transform: translateY(20px);
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.25s ease;
+      }
+
+      .toast-box.show {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      .toast-box.success {
+        background: #06281e;
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        color: #6ee7b7;
+      }
+
+      .toast-box.error {
+        background: #2c0b0e;
+        border: 1px solid rgba(248, 113, 113, 0.5);
+        color: #fca5a5;
+      }
+
+      @media (max-width: 900px) {
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 520px) {
+        .kpi-grid {
+          grid-template-columns: 1fr;
+        }
+        .topbar {
+          padding: 12px 16px;
+        }
+        .container {
+          padding: 20px 14px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon"><i class="bi bi-shield-check"></i></div>
+        <div>
+          <div class="brand-sub">ERP Accounting</div>
+          <div class="brand-title">Admin Approval Portal</div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <a href="../index.html" class="btn btn-ghost">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="../admin.html" class="btn btn-ghost">
+          <i class="bi bi-person-plus"></i> Manage Users
+        </a>
+        <span class="user-chip" id="adminChip">
+          <i class="bi bi-gem"></i> Admin
+        </span>
+        <button class="btn btn-danger-outline" onclick="logout()">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="hero-row">
+        <div>
+          <h1 class="page-title">Account Approvals</h1>
+          <p class="page-sub">
+            Review, approve, or reject new accounting signup requests. Only approved accounts can sign in.
+          </p>
+        </div>
+        <button class="btn btn-ghost" onclick="loadUsers()">
+          <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Total Accounts</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+          </div>
+          <div class="kpi-icon" style="color: var(--gold-2)"><i class="bi bi-people"></i></div>
+        </div>
+
+        <div class="kpi-card pending-card">
+          <div>
+            <div class="kpi-label">Pending Approval</div>
+            <div class="kpi-value" style="color: var(--pending)" id="kpiPending">0</div>
+          </div>
+          <div class="kpi-icon" style="color: var(--pending)"><i class="bi bi-hourglass-split"></i></div>
+        </div>
+
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Active Users</div>
+            <div class="kpi-value" style="color: var(--active)" id="kpiActive">0</div>
+          </div>
+          <div class="kpi-icon" style="color: var(--active)"><i class="bi bi-check2-circle"></i></div>
+        </div>
+
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Rejected / Inactive</div>
+            <div class="kpi-value" style="color: var(--rejected)" id="kpiBlocked">0</div>
+          </div>
+          <div class="kpi-icon" style="color: var(--rejected)"><i class="bi bi-slash-circle"></i></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="toolbar">
+          <div class="tabs" id="filterTabs">
+            <button class="tab active" data-filter="All">
+              All <span class="tab-count" id="cntAll">0</span>
+            </button>
+            <button class="tab" data-filter="Pending">
+              Pending <span class="tab-count" id="cntPending">0</span>
+            </button>
+            <button class="tab" data-filter="Active">
+              Active <span class="tab-count" id="cntActive">0</span>
+            </button>
+            <button class="tab" data-filter="Rejected">
+              Rejected <span class="tab-count" id="cntRejected">0</span>
+            </button>
+          </div>
+
+          <div class="search-wrap">
+            <i class="bi bi-search"></i>
+            <input
+              type="text"
+              class="search-input"
+              id="searchInput"
+              placeholder="Search username or email..."
+            />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 70px">ID</th>
+                <th>User &amp; Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Requested On</th>
+                <th style="width: 260px">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="userRows">
+              <tr>
+                <td colspan="6" class="empty-state">Loading accounts...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast-box" id="toastBox"></div>
+
+    <script>
+      const token = localStorage.getItem("acc_token");
+      const currentUser = JSON.parse(localStorage.getItem("acc_user") || "{}");
+
+      if (!token || (currentUser.role !== "Admin" && currentUser.role !== "Super Admin")) {
+        alert("Access Denied. Admins only.");
+        window.location.href = "../login.html";
+      }
+
+      document.getElementById("adminChip").innerHTML =
+        `<i class="bi bi-gem"></i> ${currentUser.username} (${currentUser.role})`;
+
+      let allUsers = [];
+      let activeFilter = "All";
+
+      function logout() {
+        localStorage.removeItem("acc_token");
+        localStorage.removeItem("acc_user");
+        window.location.href = "../login.html";
+      }
+
+      let toastTimer = null;
+      function showToast(message, type = "success") {
+        const box = document.getElementById("toastBox");
+        const icon = type === "success" ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill";
+        box.className = `toast-box ${type} show`;
+        box.innerHTML = `<i class="bi ${icon}"></i><span>${message}</span>`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => box.classList.remove("show"), 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function updateStats() {
+        const total = allUsers.length;
+        const pending = allUsers.filter((u) => u.status === "Pending").length;
+        const active = allUsers.filter((u) => u.status === "Active").length;
+        const rejected = allUsers.filter((u) => u.status === "Rejected" || u.status === "Inactive").length;
+
+        document.getElementById("kpiTotal").textContent = total;
+        document.getElementById("kpiPending").textContent = pending;
+        document.getElementById("kpiActive").textContent = active;
+        document.getElementById("kpiBlocked").textContent = rejected;
+
+        document.getElementById("cntAll").textContent = total;
+        document.getElementById("cntPending").textContent = pending;
+        document.getElementById("cntActive").textContent = active;
+        document.getElementById("cntRejected").textContent = rejected;
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById("userRows");
+        const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+        const filtered = allUsers.filter((u) => {
+          const matchesFilter =
+            activeFilter === "All" ||
+            (activeFilter === "Rejected"
+              ? u.status === "Rejected" || u.status === "Inactive"
+              : u.status === activeFilter);
+          const matchesSearch =
+            !q ||
+            (u.username || "").toLowerCase().includes(q) ||
+            (u.email || "").toLowerCase().includes(q);
+          return matchesFilter && matchesSearch;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="bi bi-inbox" style="font-size:26px;display:block;margin-bottom:8px;opacity:.6"></i>No accounts found for this filter.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((u) => {
+            const isSelf = u.username === currentUser.username;
+            const dotIcon =
+              u.status === "Pending"
+                ? "bi-hourglass-split"
+                : u.status === "Active"
+                  ? "bi-check-circle-fill"
+                  : "bi-x-circle-fill";
+            const createdDate = u.created_at
+              ? new Date(u.created_at).toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })
+              : "—";
+
+            return `
+              <tr>
+                <td style="color:var(--dim);font-size:12.5px">#${u.id}</td>
+                <td>
+                  <div class="user-name">
+                    ${escapeHtml(u.username)}
+                    ${isSelf ? '<span class="you-badge">You</span>' : ""}
+                  </div>
+                  <div class="email-text">${escapeHtml(u.email || "No email linked")}</div>
+                </td>
+                <td>
+                  <select class="role-select" ${isSelf ? "disabled" : ""} onchange="updateUser(${u.id}, null, this.value)">
+                    <option value="User" ${u.role === "User" ? "selected" : ""}>User</option>
+                    <option value="Admin" ${u.role === "Admin" ? "selected" : ""}>Admin</option>
+                    <option value="Super Admin" ${u.role === "Super Admin" ? "selected" : ""}>Super Admin</option>
+                  </select>
+                </td>
+                <td>
+                  <span class="status-badge status-${escapeHtml(u.status)}">
+                    <i class="bi ${dotIcon}"></i> ${escapeHtml(u.status)}
+                  </span>
+                </td>
+                <td style="color:var(--muted);font-size:12.5px">${createdDate}</td>
+                <td>
+                  <div class="actions-cell">
+                    ${
+                      u.status !== "Active"
+                        ? `<button class="btn-approve" onclick="updateUser(${u.id}, 'Active', null)">
+                             <i class="bi bi-check-lg"></i> Approve
+                           </button>`
+                        : ""
+                    }
+                    ${
+                      !isSelf && u.status === "Pending"
+                        ? `<button class="btn-reject" onclick="updateUser(${u.id}, 'Rejected', null)">
+                             <i class="bi bi-x-lg"></i> Reject
+                           </button>`
+                        : ""
+                    }
+                    ${
+                      !isSelf && u.status === "Active"
+                        ? `<button class="btn-reject" onclick="updateUser(${u.id}, 'Inactive', null)">
+                             <i class="bi bi-pause-circle"></i> Suspend
+                           </button>`
+                        : ""
+                    }
+                    ${
+                      !isSelf
+                        ? `<button class="btn-icon del" title="Delete User" onclick="deleteUser(${u.id}, '${escapeHtml(u.username)}')">
+                             <i class="bi bi-trash"></i>
+                           </button>`
+                        : '<span style="color:var(--dim);font-size:12px">—</span>'
+                    }
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      async function loadUsers() {
+        try {
+          const res = await fetch("/api/oeledger/users", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json();
+          if (data.success) {
+            allUsers = data.users || [];
+            updateStats();
+            renderTable();
+          } else {
+            showToast(data.message || "Failed to load users.", "error");
+          }
+        } catch {
+          showToast("Server error while loading users.", "error");
+        }
+      }
+
+      async function updateUser(id, status, role) {
+        try {
+          const body = {};
+          if (status) body.status = status;
+          if (role) body.role = role;
+
+          const res = await fetch(`/api/oeledger/users/status/${id}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          if (data.success) {
+            showToast(data.message, "success");
+            await loadUsers();
+          } else {
+            showToast(data.message || "Update failed.", "error");
+            await loadUsers();
+          }
+        } catch {
+          showToast("Server error while updating user.", "error");
+        }
+      }
+
+      async function deleteUser(id, username) {
+        if (!confirm(`Permanently delete "${username}"? This cannot be undone.`)) return;
+        try {
+          const res = await fetch(`/api/oeledger/users/delete/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json();
+          if (data.success) {
+            showToast(data.message, "success");
+            await loadUsers();
+          } else {
+            showToast(data.message || "Delete failed.", "error");
+          }
+        } catch {
+          showToast("Server error while deleting user.", "error");
+        }
+      }
+
+      document.querySelectorAll("#filterTabs .tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll("#filterTabs .tab").forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          activeFilter = tab.dataset.filter;
+          renderTable();
+        });
+      });
+
+      document.getElementById("searchInput").addEventListener("input", renderTable);
+
+      loadUsers();
+    </script>
+  </body>
+</html>

@@ -346,9 +346,11 @@
       const userData = JSON.parse(localStorage.getItem("acc_user") || "{}");
       document.getElementById("userNameDisplay").innerText =
         userData.username || "User";
-      if (userData.role === "Admin") {
+      if (userData.role === "Admin" || userData.role === "Super Admin") {
         document.getElementById("adminSection").style.display = "";
         document.getElementById("adminLink").style.display = "";
+        const appLink = document.getElementById("approvalLink");
+        if (appLink) appLink.style.display = "";
       }
       function logout() {
         localStorage.removeItem("acc_token");
@@ -468,7 +470,8 @@
           }
 
           const delBtn =
-            !l.is_system && userData.role === "Admin"
+            !l.is_system &&
+            (userData.role === "Admin" || userData.role === "Super Admin")
               ? `<button class="btn btn-outline-danger btn-sm p-1 lh-1" onclick="deleteLedger(${l.id},'${l.ledger_name.replace(/'/g, "\\'")}')"><i class="bi bi-trash" style="font-size:.7rem;"></i></button>`
               : "";
 

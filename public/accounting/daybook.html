@@ -110,8 +110,8 @@
         <span class="nav-section" id="adminSection" style="display: none"
           >Admin</span
         >
-        <a href="admin.html" id="adminLink" style="display: none"
-          ><i class="bi bi-people"></i> Manage Users</a
+        <a href="admin/index.html" id="adminLink" style="display: none"
+          ><i class="bi bi-shield-check"></i> User Approvals</a
         >
       </div>
 
@@ -339,9 +339,11 @@
       const userData = JSON.parse(localStorage.getItem("acc_user") || "{}");
       document.getElementById("userNameDisplay").innerText =
         userData.username || "User";
-      if (userData.role === "Admin") {
+      if (userData.role === "Admin" || userData.role === "Super Admin") {
         document.getElementById("adminSection").style.display = "";
         document.getElementById("adminLink").style.display = "";
+        const appLink = document.getElementById("approvalLink");
+        if (appLink) appLink.style.display = "";
       }
 
       // Ensure local timezone date is used to prevent UTC shift
