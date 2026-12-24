@@ -922,14 +922,14 @@
             // ── Line management ───────────────────────────────────────
             let lineCount = 0;
 
-            function addLine(type, hint = '') {
+            function addLine(type, hint = '', insertAfterRow = null) {
                 lineCount++;
                 const id = lineCount;
                 const isdr = type === 'Dr';
                 const rowClass = isdr ? 'dr-row' : 'cr-row';
                 const badge = isdr
-                    ? `<span class="type-badge dr-badge">Dr</span>`
-                    : `<span class="type-badge cr-badge">Cr</span>`;
+                    ? `<span class="type-badge dr-badge" style="cursor:context-menu;" title="Right-click to add Input SGST & Input CGST" oncontextmenu="onBadgeRightClick(event, ${id}, 'Dr')">Dr</span>`
+                    : `<span class="type-badge cr-badge" style="cursor:context-menu;" title="Right-click to add Output SGST & Output CGST" oncontextmenu="onBadgeRightClick(event, ${id}, 'Cr')">Cr</span>`;
 
                 const row = document.createElement('tr');
                 row.className = rowClass;
@@ -938,13 +938,21 @@
                 row.innerHTML = `
     <td class="text-center">${badge}</td>
     <td>
-      <select class="acc-select form-control select2-enabled" id="acc-${id}">
-        ${ledgerGroups}
-      </select>
+      <div class="d-flex align-items-center gap-2">
+        <div class="flex-grow-1" style="min-width:0;">
+          <select class="acc-select form-control select2-enabled" id="acc-${id}">
+            ${ledgerGroups}
+          </select>
+        </div>
+        <div id="gstpct-wrap-${id}" class="align-items-center gap-1 flex-shrink-0" style="display:none;">
+          <input type="number" class="form-control form-control-sm text-end" id="gstpct-${id}" placeholder="%" step="0.01" min="0" max="100" style="width:68px; height:38px; font-size:0.85rem; padding:4px 8px;" oninput="onGstPctInput(${id})"/>
+          <span class="small fw-bold text-muted">%</span>
+        </div>
+      </div>
       <div id="bal-${id}" class="text-muted mt-1 fst-italic" style="font-size:0.75rem;"></div>
     </td>
     <td>
-      <input type="number" class="amt-input mt-1" id="amt-${id}" value="" placeholder="0.00" step="0.01" min="0" oninput="updateTotals()"/>
+      <input type="number" class="amt-input mt-1" id="amt-${id}" value="" placeholder="0.00" step="0.01" min="0" oninput="onLineAmountInput(${id})"/>
     </td>
     <td>
       <input type="text" class="narr-input mt-1" id="narr-${id}" placeholder="optional..."/>
@@ -957,7 +965,9 @@
 
                 const tbody = document.getElementById('linesBody');
 
-                if (isdr) {
+                if (insertAfterRow && insertAfterRow.parentNode === tbody) {
+                    tbody.insertBefore(row, insertAfterRow.nextSibling);
+                } else if (isdr) {
                     const firstCrRow = tbody.querySelector('.cr-row');
                     if (firstCrRow) tbody.insertBefore(row, firstCrRow);
                     else tbody.appendChild(row);
@@ -1029,6 +1039,7 @@
                             openAddLedgerModal();
                             return;
                         }
+                        syncGstRowState(id);
                         updateTotals();
                         const balDiv = document.getElementById(`bal-${id}`);
                         if (val && accountBalances[val]) {
@@ -1038,6 +1049,199 @@
                         }
                     });
 
+                updateTotals();
+                return id;
+            }
+
+            // ── GST Right-Click & % Auto-Calculation ──────────────────
+            function getGstKindForLine(id) {
+                const sel = document.getElementById(`acc-${id}`);
+                if (!sel || !sel.value) return '';
+                const txt = (sel.options[sel.selectedIndex]?.text || '').toLowerCase();
+                if (txt.includes('sgst')) return 'sgst';
+                if (txt.includes('cgst')) return 'cgst';
+                return '';
+            }
+
+            function findGstLedgerId(prefix, taxKind) {
+                const firstSel = document.querySelector('#linesBody select.acc-select');
+                if (!firstSel) return '';
+                const opts = Array.from(firstSel.options);
+                const exact = opts.find((o) => {
+                    const t = o.text.trim().toLowerCase();
+                    return t.includes(prefix) && t.includes(taxKind);
+                });
+                if (exact) return exact.value;
+                const fallback = opts.find((o) => o.text.trim().toLowerCase().includes(taxKind));
+                return fallback ? fallback.value : '';
+            }
+
+            function syncGstRowState(id) {
+                const row = document.getElementById(`line-${id}`);
+                const wrap = document.getElementById(`gstpct-wrap-${id}`);
+                const pctInput = document.getElementById(`gstpct-${id}`);
+                if (!row || !wrap || !pctInput) return;
+
+                const kind = getGstKindForLine(id);
+                if (kind) {
+                    row.dataset.gstKind = kind;
+                    wrap.style.display = 'flex';
+                } else {
+                    delete row.dataset.gstKind;
+                    delete row.dataset.gstManual;
+                    delete row.dataset.gstSynced;
+                    delete row.dataset.gstBase;
+                    pctInput.value = '';
+                    wrap.style.display = 'none';
+                }
+            }
+
+            function onBadgeRightClick(e, sourceId, type) {
+                e.preventDefault();
+                const sourceRow = document.getElementById(`line-${sourceId}`);
+                if (!sourceRow) return;
+
+                const existing = Array.from(document.querySelectorAll('#linesBody tr')).filter(
+                    (r) => r.dataset.type === type && r.dataset.gstBase === String(sourceId),
+                );
+                const existingSgst = existing.find((r) => r.dataset.gstKind === 'sgst');
+                const existingCgst = existing.find((r) => r.dataset.gstKind === 'cgst');
+
+                // Prevent duplicates: if both already exist, just focus SGST % input
+                if (existingSgst && existingCgst) {
+                    const existingId = existingSgst.id.replace('line-', '');
+                    document.getElementById(`gstpct-${existingId}`)?.focus();
+                    return;
+                }
+
+                const prefix = type === 'Dr' ? 'input' : 'output';
+                let anchorRow = sourceRow;
+                let sgstId = existingSgst ? existingSgst.id.replace('line-', '') : null;
+
+                if (!existingSgst) {
+                    sgstId = addLine(type, '', anchorRow);
+                    const sgstRow = document.getElementById(`line-${sgstId}`);
+                    if (sgstRow) {
+                        sgstRow.dataset.gstBase = String(sourceId);
+                        anchorRow = sgstRow;
+                    }
+                    const sgstLedger = findGstLedgerId(prefix, 'sgst');
+                    if (sgstLedger) $(`#acc-${sgstId}`).val(sgstLedger).trigger('change');
+                    else if (sgstRow) {
+                        sgstRow.dataset.gstKind = 'sgst';
+                        document.getElementById(`gstpct-wrap-${sgstId}`).style.display = 'flex';
+                    }
+                } else {
+                    anchorRow = existingSgst;
+                }
+
+                if (!existingCgst) {
+                    const cgstId = addLine(type, '', anchorRow);
+                    const cgstRow = document.getElementById(`line-${cgstId}`);
+                    if (cgstRow) cgstRow.dataset.gstBase = String(sourceId);
+                    const cgstLedger = findGstLedgerId(prefix, 'cgst');
+                    if (cgstLedger) $(`#acc-${cgstId}`).val(cgstLedger).trigger('change');
+                    else if (cgstRow) {
+                        cgstRow.dataset.gstKind = 'cgst';
+                        document.getElementById(`gstpct-wrap-${cgstId}`).style.display = 'flex';
+                    }
+                }
+
+                if (sgstId) document.getElementById(`gstpct-${sgstId}`)?.focus();
+            }
+
+            function getGstBaseAmount(gstRow) {
+                const baseId = gstRow.dataset.gstBase;
+                if (baseId && document.getElementById(`amt-${baseId}`)) {
+                    return parseFloat(document.getElementById(`amt-${baseId}`).value || 0) || 0;
+                }
+                const side = gstRow.dataset.type;
+                let baseSum = 0;
+                document.querySelectorAll('#linesBody tr').forEach((r) => {
+                    if (r.dataset.type !== side || r.dataset.gstKind) return;
+                    const rid = r.id.replace('line-', '');
+                    baseSum += parseFloat(document.getElementById(`amt-${rid}`)?.value || 0) || 0;
+                });
+                return baseSum;
+            }
+
+            function applyGstCalc(id) {
+                const row = document.getElementById(`line-${id}`);
+                const pctInput = document.getElementById(`gstpct-${id}`);
+                const amtInput = document.getElementById(`amt-${id}`);
+                if (!row || !pctInput || !amtInput) return;
+
+                const pct = parseFloat(pctInput.value);
+                if (isNaN(pct) || pctInput.value.trim() === '') return;
+
+                const base = getGstBaseAmount(row);
+                const amt = (base * pct) / 100;
+                amtInput.value = amt > 0 ? amt.toFixed(2) : '';
+            }
+
+            function onGstPctInput(id) {
+                const row = document.getElementById(`line-${id}`);
+                const pctInput = document.getElementById(`gstpct-${id}`);
+                if (!row || !pctInput) return;
+
+                const kind = row.dataset.gstKind;
+                const val = pctInput.value;
+
+                // If user directly edits a previously auto-synced row, treat it as manual override (only this line changes)
+                if (row.dataset.gstSynced === '1') {
+                    row.dataset.gstManual = '1';
+                    delete row.dataset.gstSynced;
+                    applyGstCalc(id);
+                    updateTotals();
+                    return;
+                }
+
+                applyGstCalc(id);
+
+                // Sync same % to sibling SGST <-> CGST on same Dr/Cr side if not manually overridden
+                if (kind === 'sgst' || kind === 'cgst') {
+                    const siblingKind = kind === 'sgst' ? 'cgst' : 'sgst';
+                    const side = row.dataset.type;
+                    document.querySelectorAll('#linesBody tr').forEach((other) => {
+                        if (
+                            other === row ||
+                            other.dataset.type !== side ||
+                            other.dataset.gstKind !== siblingKind ||
+                            other.dataset.gstManual === '1'
+                        ) {
+                            return;
+                        }
+                        if (
+                            row.dataset.gstBase &&
+                            other.dataset.gstBase &&
+                            row.dataset.gstBase !== other.dataset.gstBase
+                        ) {
+                            return;
+                        }
+                        const otherId = other.id.replace('line-', '');
+                        const otherPct = document.getElementById(`gstpct-${otherId}`);
+                        if (otherPct) {
+                            otherPct.value = val;
+                            other.dataset.gstSynced = '1';
+                            applyGstCalc(otherId);
+                        }
+                    });
+                }
+
+                updateTotals();
+            }
+
+            function onLineAmountInput(id) {
+                const row = document.getElementById(`line-${id}`);
+                if (row && !row.dataset.gstKind) {
+                    const side = row.dataset.type;
+                    document.querySelectorAll('#linesBody tr').forEach((r) => {
+                        if (!r.dataset.gstKind || r.dataset.type !== side) return;
+                        if (r.dataset.gstBase && r.dataset.gstBase !== String(id)) return;
+                        const gid = r.id.replace('line-', '');
+                        applyGstCalc(gid);
+                    });
+                }
                 updateTotals();
             }
 
