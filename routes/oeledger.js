@@ -439,6 +439,49 @@ router.post('/ledgers/add', verifyAccountingToken, async (req, res) => {
     }
 });
 
+// Rename / Edit ledger name
+router.put('/ledgers/rename/:id', verifyAccountingToken, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const newName = String(req.body.ledger_name || '').trim();
+
+        if (!newName) {
+            return res.json({ success: false, message: 'Ledger name cannot be empty.' });
+        }
+
+        const oldRes = await pool.query('SELECT ledger_name FROM oe_accounts WHERE id = $1', [id]);
+        if (oldRes.rows.length === 0) {
+            return res.json({ success: false, message: 'Ledger not found.' });
+        }
+        const oldName = oldRes.rows[0].ledger_name;
+
+        const result = await pool.query(
+            'UPDATE oe_accounts SET ledger_name = $1 WHERE id = $2 RETURNING *',
+            [newName, id],
+        );
+
+        await pool.query(
+            "INSERT INTO oe_audit_log (username, action, details) VALUES ($1, 'UPDATE_LEDGER_NAME', $2)",
+            [
+                req.user.username,
+                JSON.stringify({
+                    ledger_id: id,
+                    old_name: oldName,
+                    new_name: newName,
+                }),
+            ],
+        );
+
+        res.json({
+            success: true,
+            message: 'Ledger name updated.',
+            ledger: result.rows[0],
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 // Update ledger opening balance with Financial Year (1 Apr date)
 router.put('/ledgers/opening-balance/:id', verifyAccountingToken, async (req, res) => {
     try {

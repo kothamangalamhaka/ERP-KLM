@@ -730,9 +730,52 @@
         <!-- Right-Click Context Menu -->
         <div id="ledgerContextMenu" class="ledger-ctx-menu">
             <div class="ledger-ctx-header" id="ctxLedgerTitle">Ledger</div>
+            <button type="button" class="ledger-ctx-item" onclick="openRenameLedgerModalFromCtx()">
+                <i class="bi bi-pencil-square text-primary"></i> Edit Ledger Name
+            </button>
             <button type="button" class="ledger-ctx-item" onclick="openOpeningBalanceModalFromCtx()">
                 <i class="bi bi-wallet2 text-warning"></i> Add / Edit Opening Balance
             </button>
+        </div>
+
+        <!-- Edit Ledger Name Modal -->
+        <div class="modal fade" id="renameLedgerModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="border-radius: 14px; overflow: hidden; border: 1px solid #e5dfd3">
+                    <div
+                        class="modal-header"
+                        style="background: #0f172a; color: #f4dc92; border-bottom: 2px solid #c5a059"
+                    >
+                        <h5 class="modal-title fw-bold" style="font-family: 'EB Garamond', Georgia, serif">
+                            <i class="bi bi-pencil-square me-2"></i>Edit Ledger Name
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form id="renameLedgerForm" autocomplete="off">
+                        <div class="modal-body p-4">
+                            <label class="form-label fw-semibold" for="renameLedgerInput"
+                                >Ledger Name <span class="text-danger">*</span></label
+                            >
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="renameLedgerInput"
+                                required
+                                placeholder="Enter new ledger name"
+                            />
+                            <div id="renameModalAlert" class="alert d-none mt-3 mb-0"></div>
+                        </div>
+                        <div class="modal-footer bg-light">
+                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                                Cancel
+                            </button>
+                            <button type="submit" class="btn btn-primary btn-sm px-3" id="renameSaveBtn">
+                                <i class="bi bi-check-lg me-1"></i>Save Name
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
 
         <!-- Opening Balance Modal -->
@@ -1264,6 +1307,63 @@
                 if (!e.target.closest('#ledgerContextMenu')) hideLedgerContextMenu();
             });
             document.addEventListener('scroll', hideLedgerContextMenu, true);
+
+            function openRenameLedgerModalFromCtx() {
+                hideLedgerContextMenu();
+                const ledger = allLedgers.find((l) => Number(l.id) === Number(ctxLedgerId));
+                if (!ledger) return;
+
+                document.getElementById('renameLedgerInput').value = ledger.ledger_name || '';
+                document.getElementById('renameModalAlert').classList.add('d-none');
+
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('renameLedgerModal')).show();
+                setTimeout(() => {
+                    const inp = document.getElementById('renameLedgerInput');
+                    inp?.focus();
+                    inp?.select();
+                }, 200);
+            }
+
+            document.getElementById('renameLedgerForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('renameSaveBtn');
+                const alertBox = document.getElementById('renameModalAlert');
+                const ledger_name = document.getElementById('renameLedgerInput').value.trim();
+
+                if (!ledger_name) {
+                    alertBox.className = 'alert alert-danger mt-3 mb-0';
+                    alertBox.textContent = 'Ledger name cannot be empty.';
+                    alertBox.classList.remove('d-none');
+                    return;
+                }
+
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/api/oeledger/ledgers/rename/${ctxLedgerId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({ ledger_name }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('renameLedgerModal')).hide();
+                        await loadLedgers();
+                    } else {
+                        alertBox.className = 'alert alert-danger mt-3 mb-0';
+                        alertBox.textContent = data.message || 'Failed to update name.';
+                        alertBox.classList.remove('d-none');
+                    }
+                } catch {
+                    alertBox.className = 'alert alert-danger mt-3 mb-0';
+                    alertBox.textContent = 'Server error. Please try again.';
+                    alertBox.classList.remove('d-none');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
 
             function openOpeningBalanceModalFromCtx() {
                 hideLedgerContextMenu();
