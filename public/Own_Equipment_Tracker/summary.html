@@ -368,7 +368,7 @@
                     return;
                 }
                 const params = new URLSearchParams({ years: checkedYears.join(',') });
-                window.location.href = `/api/own-equipment/tracker/export-summary-excel?${params.toString()}`;
+                window.location.href = window.ownEquipmentSession.eqAuthExportUrl(`/api/own-equipment/tracker/export-summary-excel?${params.toString()}`);
             }
 
             window.onload = fetchSummaryData;

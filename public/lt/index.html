@@ -293,7 +293,20 @@
         </div>
 
         <script>
-            const PY_BASE_URL = `http://${window.location.hostname}:8001`;
+            const PY_BASE_URL = '/api/python';
+
+            function ltAuthHeaders(extra = {}) {
+                const token =
+                    localStorage.getItem('timesheetToken') ||
+                    localStorage.getItem('invoiceToken') ||
+                    localStorage.getItem('eq_token') ||
+                    localStorage.getItem('token') ||
+                    '';
+                return {
+                    ...extra,
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                };
+            }
 
             function switchTab(tabId) {
                 document.querySelectorAll('.tab-content').forEach((el) => el.classList.remove('active'));
@@ -323,6 +336,7 @@
                 try {
                     const response = await fetch(`${PY_BASE_URL}/api/ltass/upload-file`, {
                         method: 'POST',
+                        headers: ltAuthHeaders(),
                         body: formData,
                     });
                     const res = await response.json();
@@ -359,7 +373,7 @@
                 try {
                     const response = await fetch(`${PY_BASE_URL}/api/ltass/bulk-upload`, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'text/plain' },
+                        headers: ltAuthHeaders({ 'Content-Type': 'text/plain' }),
                         body: rawData,
                     });
                     const res = await response.json();
@@ -385,7 +399,9 @@
                 if (!val || val.length < 2) return;
                 debounceTimeout = setTimeout(async () => {
                     try {
-                        const res = await fetch(`${PY_BASE_URL}/api/ltass/suggestions?q=${encodeURIComponent(val)}`);
+                        const res = await fetch(`${PY_BASE_URL}/api/ltass/suggestions?q=${encodeURIComponent(val)}`, {
+                            headers: ltAuthHeaders(),
+                        });
                         const list = await res.json();
                         const datalist = document.getElementById('assetSuggestions');
                         datalist.innerHTML = '';
@@ -414,6 +430,7 @@
                 try {
                     const res = await fetch(
                         `${PY_BASE_URL}/api/ltass/filter?asset_code=${encodeURIComponent(assetCode)}&month_year=${monthYear}`,
+                        { headers: ltAuthHeaders() },
                     );
                     const result = await res.json();
 
@@ -659,6 +676,7 @@
                 try {
                     const res = await fetch(
                         `${PY_BASE_URL}/api/ltass/filter-multi?asset_codes=${encodeURIComponent(codes.join(','))}&month_year=${monthYear}`,
+                        { headers: ltAuthHeaders() },
                     );
                     const result = await res.json();
 

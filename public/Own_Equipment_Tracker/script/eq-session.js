@@ -92,7 +92,44 @@
     );
   }
 
-  window.ownEquipmentSession = { getLoginDestination, requirePage, logout };
+  const nativeFetch = window.fetch.bind(window);
+  const EQ_AUTH_PREFIXES = [
+    "/api/own-equipment/tracker/",
+    "/py/aks/",
+    "/py/aks-summary/",
+    "/py/aks-combined/",
+    "/py/assets-tracker/",
+  ];
+  window.fetch = function (input, init) {
+    try {
+      const rawUrl = typeof input === "string" ? input : input?.url || "";
+      const parsed = new URL(rawUrl, window.location.origin);
+      const token = localStorage.getItem("eq_token");
+      if (
+        token &&
+        parsed.origin === window.location.origin &&
+        EQ_AUTH_PREFIXES.some((p) => parsed.pathname.startsWith(p))
+      ) {
+        const nextInit = init ? { ...init } : {};
+        const headers = new Headers(nextInit.headers || (typeof input !== "string" ? input.headers : undefined));
+        if (!headers.has("Authorization")) {
+          headers.set("Authorization", `Bearer ${token}`);
+        }
+        nextInit.headers = headers;
+        return nativeFetch(input, nextInit);
+      }
+    } catch (_) {}
+    return nativeFetch(input, init);
+  };
+
+  function eqAuthExportUrl(url) {
+    const token = localStorage.getItem("eq_token");
+    if (!token) return url;
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}token=${encodeURIComponent(token)}`;
+  }
+
+  window.ownEquipmentSession = { getLoginDestination, requirePage, logout, eqAuthExportUrl };
   window.addEventListener("storage", handleSessionStorageChange);
 
   const currentPage = window.location.pathname.slice(

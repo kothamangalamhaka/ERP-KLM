@@ -680,6 +680,17 @@
         <script>
             (function () {
                 const API_BASE = '/api/site-coordinator/admin';
+                function scAdminHeaders(extra = {}) {
+                    const token =
+                        localStorage.getItem('timesheetToken') ||
+                        localStorage.getItem('invoiceToken') ||
+                        localStorage.getItem('token') ||
+                        '';
+                    return {
+                        ...extra,
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    };
+                }
                 let allCoordinators = [];
                 let activeFilter = 'all';
                 let selectedCoord = null;
@@ -832,7 +843,7 @@
 
                 async function loadCoordinators(silent = false) {
                     try {
-                        const res = await fetch(`${API_BASE}/list`);
+                        const res = await fetch(`${API_BASE}/list`, { headers: scAdminHeaders() });
                         const data = await res.json();
                         if (!res.ok || !data.success) {
                             if (!silent) showToast(data.message || 'Failed to load coordinators.');
@@ -850,7 +861,7 @@
                     try {
                         const res = await fetch(`${API_BASE}/${id}/decision`, {
                             method: 'PATCH',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: scAdminHeaders({ 'Content-Type': 'application/json' }),
                             body: JSON.stringify({ decision, reason, admin_name: 'Admin' }),
                         });
                         const data = await res.json();
@@ -867,7 +878,10 @@
 
                 async function deleteCoordinator(id) {
                     try {
-                        const res = await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+                        const res = await fetch(`${API_BASE}/${id}`, {
+                            method: 'DELETE',
+                            headers: scAdminHeaders(),
+                        });
                         const data = await res.json();
                         if (!res.ok || !data.success) {
                             showToast(data.message || 'Delete failed.');

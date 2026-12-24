@@ -2,19 +2,27 @@ import os
 from typing import Optional
 
 import jwt
-from fastapi import Header, HTTPException
+from fastapi import Header, HTTPException, Query
 
 JWT_SECRET = os.getenv("JWT_SECRET")
 JWT_ALGO = "HS256"
 
 
-def verify_erp_token(authorization: Optional[str] = Header(None)):
+def verify_erp_token(
+    authorization: Optional[str] = Header(None),
+    token: Optional[str] = Query(default=None),
+):
     secret = JWT_SECRET or os.getenv("JWT_SECRET")
     if not secret or secret == "fallback_secret":
         raise HTTPException(status_code=500, detail="JWT_SECRET not configured")
-    if not authorization or not authorization.startswith("Bearer "):
+    raw_token = None
+    if authorization and authorization.startswith("Bearer "):
+        raw_token = authorization.split(" ", 1)[1].strip()
+    elif token:
+        raw_token = token.strip()
+    if not raw_token:
         raise HTTPException(status_code=401, detail="No token provided")
-    token = authorization.split(" ", 1)[1].strip()
+    token = raw_token
     try:
         decoded = jwt.decode(token, secret, algorithms=[JWT_ALGO])
     except jwt.ExpiredSignatureError:

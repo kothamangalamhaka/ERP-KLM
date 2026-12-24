@@ -391,7 +391,14 @@
                     }
 
                     try {
-                        const res = await fetch(`/api/site-coordinator/admin-data/${coordId}/summary`);
+                        const scToken =
+                            localStorage.getItem('timesheetToken') ||
+                            localStorage.getItem('invoiceToken') ||
+                            localStorage.getItem('token') ||
+                            '';
+                        const res = await fetch(`/api/site-coordinator/admin-data/${coordId}/summary`, {
+                            headers: scToken ? { Authorization: `Bearer ${scToken}` } : {},
+                        });
                         const data = await res.json();
                         if (!res.ok || !data.success) {
                             showError(data.message || 'Failed to load coordinator data.');
