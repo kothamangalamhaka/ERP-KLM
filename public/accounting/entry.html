@@ -138,6 +138,44 @@
         background: #fff;
         box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
       }
+      .fy-picker {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #fdfcfa;
+        border: 1px solid #d8d1c5;
+        border-radius: 10px;
+        padding: 6px 12px;
+      }
+      .fy-picker label {
+        color: #334155;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        margin: 0;
+      }
+      .fy-picker label i {
+        color: var(--lux-gold);
+      }
+      #fySelect {
+        border: 1px solid #d8d1c5;
+        border-radius: 8px;
+        padding: 4px 28px 4px 10px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--lux-navy);
+        background-color: #fff;
+        cursor: pointer;
+        width: auto;
+        min-width: 195px;
+      }
+      #fySelect:focus {
+        border-color: var(--lux-gold);
+        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+        outline: none;
+      }
 
       /* Entry grid */
       .lines-table {
@@ -345,6 +383,14 @@
       .select2-dropdown {
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
       }
+      .acc-add-new-option {
+        font-weight: 700;
+        color: var(--lux-gold-dark);
+        border-top: 1px solid var(--lux-border);
+        margin-top: 4px;
+        padding-top: 6px;
+        display: block;
+      }
     </style>
   </head>
   <body>
@@ -386,7 +432,9 @@
 
         <div class="main-content">
           <div class="voucher-card">
-            <div class="d-flex justify-content-between align-items-start mb-3">
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"
+            >
               <div>
                 <h4 class="mb-1 text-primary fw-bold" id="pageTitle">
                   <i class="bi bi-pencil-square me-2"></i>New Voucher Entry
@@ -395,10 +443,22 @@
                   >Multi-line entry — Multiple Dr & Cr</small
                 >
               </div>
-              <div
-                id="voucherNoDisplay"
-                class="text-muted small text-end"
-              ></div>
+              <div class="d-flex flex-column align-items-end gap-1">
+                <div class="fy-picker">
+                  <label for="fySelect"
+                    ><i class="bi bi-calendar3 me-1"></i>Financial Year</label
+                  >
+                  <select
+                    id="fySelect"
+                    class="form-select form-select-sm"
+                    onchange="onFYChange()"
+                  ></select>
+                </div>
+                <div
+                  id="voucherNoDisplay"
+                  class="text-muted small text-end"
+                ></div>
+              </div>
             </div>
 
             <div id="alertBox" class="alert d-none mb-3"></div>
@@ -554,6 +614,122 @@
       </div>
     </div>
 
+    <!-- Add Ledger Modal -->
+    <div class="modal fade" id="addModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="bi bi-plus-circle me-2"></i>Add New Ledger Account
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <form id="addForm" autocomplete="off">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold"
+                    >Ledger Name <span class="text-danger">*</span></label
+                  >
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="lName"
+                    required
+                    placeholder="e.g. John Antony - Debtor"
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold"
+                    >Main Group <span class="text-danger">*</span></label
+                  >
+                  <select
+                    class="form-select"
+                    id="mGroup"
+                    required
+                    onchange="onGroupChange()"
+                  >
+                    <option value="">Select</option>
+                    <option value="Assets">Assets</option>
+                    <option value="Liabilities">Liabilities</option>
+                    <option value="Capital & Reserves">
+                      Capital & Reserves
+                    </option>
+                    <option value="Revenue">Revenue / Income</option>
+                    <option value="Expenses">Expenses</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold"
+                    >Sub Group <span class="text-danger">*</span></label
+                  >
+                  <select class="form-select" id="sGroup" required>
+                    <option value="">Select Main Group first</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Account Type</label>
+                  <select class="form-select" id="accType">
+                    <option value="general">General</option>
+                    <option value="debtor">Debtor</option>
+                    <option value="creditor">Creditor</option>
+                    <option value="employee">Employee (Staff)</option>
+                    <option value="cash">Cash Account</option>
+                    <option value="bank">Bank Account</option>
+                    <option value="gst">GST Account</option>
+                    <option value="salary">Salary / Payroll</option>
+                    <option value="capital">Capital Account</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-semibold"
+                    >Opening Balance (₹)</label
+                  >
+                  <input
+                    type="number"
+                    class="form-control"
+                    id="obAmt"
+                    value="0"
+                    step="0.01"
+                    min="0"
+                  />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-semibold">Dr / Cr</label>
+                  <select class="form-select" id="obType">
+                    <option value="Dr">Dr (Debit)</option>
+                    <option value="Cr">Cr (Credit)</option>
+                  </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="isEmployee"
+                    />
+                    <label class="form-check-label" for="isEmployee"
+                      >Mark as Staff / Employee</label
+                    >
+                  </div>
+                </div>
+              </div>
+              <div id="addAlert" class="alert d-none mt-3"></div>
+              <div class="mt-3">
+                <button type="submit" class="btn btn-primary">
+                  <i class="bi bi-check-lg me-1"></i>Save Ledger
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
     <script>
       const token = localStorage.getItem("acc_token");
@@ -573,7 +749,91 @@
         window.location.href = "login.html";
       }
 
-      document.getElementById("voucherDate").valueAsDate = new Date();
+      const FY_BASE_START_YEAR = 2024; // Starts from 2024-04-01 to 2025-03-31
+
+      function getLocalDateStr(dateObj = new Date()) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+        const d = String(dateObj.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function getFYStartYearForDate(dateObj = new Date()) {
+        // In India, FY starts April 1 (month index 3). Jan-Mar belongs to previous year's FY.
+        return dateObj.getMonth() >= 3
+          ? dateObj.getFullYear()
+          : dateObj.getFullYear() - 1;
+      }
+
+      function initializeFYDropdown(selectedStartYear = null) {
+        const activeStartYear = getFYStartYearForDate(new Date());
+        const targetYear =
+          selectedStartYear !== null ? selectedStartYear : activeStartYear;
+        const firstYear = Math.min(FY_BASE_START_YEAR, targetYear);
+        const lastYear = Math.max(activeStartYear, targetYear);
+
+        const fySelect = document.getElementById("fySelect");
+        fySelect.innerHTML = "";
+
+        for (let y = firstYear; y <= lastYear; y++) {
+          const opt = document.createElement("option");
+          opt.value = y;
+          opt.text = `Apr 1, ${y} – Mar 31, ${y + 1}`;
+          if (y === targetYear) opt.selected = true;
+          fySelect.appendChild(opt);
+        }
+
+        applyFYDateBounds(false);
+      }
+
+      function getSelectedFYDates() {
+        const fySelect = document.getElementById("fySelect");
+        const startYear =
+          parseInt(fySelect?.value, 10) || getFYStartYearForDate(new Date());
+        return {
+          startYear,
+          fromDate: `${startYear}-04-01`,
+          toDate: `${startYear + 1}-03-31`,
+        };
+      }
+
+      function applyFYDateBounds(adjustDateIfOutside = true) {
+        const dateInput = document.getElementById("voucherDate");
+        const { fromDate, toDate } = getSelectedFYDates();
+        dateInput.min = fromDate;
+        dateInput.max = toDate;
+
+        if (
+          adjustDateIfOutside &&
+          (!dateInput.value ||
+            dateInput.value < fromDate ||
+            dateInput.value > toDate)
+        ) {
+          const todayStr = getLocalDateStr(new Date());
+          dateInput.value =
+            todayStr >= fromDate && todayStr <= toDate ? todayStr : fromDate;
+        }
+      }
+
+      function refreshVisibleBalances() {
+        document.querySelectorAll("#linesBody tr").forEach((row) => {
+          const id = row.id.replace("line-", "");
+          const val = $(`#acc-${id}`).val();
+          const balDiv = document.getElementById(`bal-${id}`);
+          if (!balDiv) return;
+          if (val && accountBalances[val]) {
+            balDiv.innerHTML = `Cur Bal: <strong>${accountBalances[val]}</strong>`;
+          } else {
+            balDiv.innerHTML = "";
+          }
+        });
+      }
+
+      async function onFYChange() {
+        applyFYDateBounds(true);
+        await loadBalances();
+        refreshVisibleBalances();
+      }
 
       // ── Ledger data & Balances ────────────────────────────────
       let allLedgers = [];
@@ -583,15 +843,16 @@
 
       async function loadBalances() {
         try {
-          // Fetch wide range to get accurate cumulative current balances
+          const { fromDate, toDate } = getSelectedFYDates();
           const res = await fetch(
-            "/api/oeledger/reports/financials?fromDate=2000-01-01&toDate=2099-12-31",
+            `/api/oeledger/reports/financials?fromDate=${fromDate}&toDate=${toDate}`,
             {
               headers: { Authorization: `Bearer ${token}` },
             },
           );
           const data = await res.json();
           if (data.success) {
+            accountBalances = {};
             data.trial_balance.forEach((l) => {
               let balText = "₹ 0.00";
               if (l.tb_net_dr > 0) {
@@ -631,6 +892,7 @@
             });
             html += `</optgroup>`;
           });
+        html += `<option value="__add_new_ledger__">+ Add New Ledger</option>`;
         ledgerGroups = html;
       }
 
@@ -744,12 +1006,21 @@
             }
           });
 
-        // Select2 initialization with Current Balance Logic
+        // Select2 initialization with Current Balance & Add New Ledger Logic
         $(`#acc-${id}`)
           .select2({
             width: "100%",
             placeholder: "-- Select Account --",
             allowClear: true,
+            templateResult: function (data) {
+              if (!data.id) return data.text;
+              if (data.id === "__add_new_ledger__") {
+                return $(
+                  `<span class="acc-add-new-option"><i class="bi bi-plus-circle me-1"></i>Add New Ledger</span>`,
+                );
+              }
+              return data.text;
+            },
           })
           .on("select2:open", function () {
             const searchField = document.querySelector(".select2-search__field");
@@ -779,8 +1050,16 @@
             }
           })
           .on("change", function () {
-            updateTotals();
             const val = $(this).val();
+            if (val === "__add_new_ledger__") {
+              activeLedgerLineId = id;
+              $(this).val("").trigger("change.select2");
+              const balDiv = document.getElementById(`bal-${id}`);
+              if (balDiv) balDiv.innerHTML = "";
+              openAddLedgerModal();
+              return;
+            }
+            updateTotals();
             const balDiv = document.getElementById(`bal-${id}`);
             if (val && accountBalances[val]) {
               balDiv.innerHTML = `Cur Bal: <strong>${accountBalances[val]}</strong>`;
@@ -835,7 +1114,11 @@
 
       function resetForm() {
         document.getElementById("narration").value = "";
-        document.getElementById("voucherDate").valueAsDate = new Date();
+        const { fromDate, toDate } = getSelectedFYDates();
+        const todayStr = getLocalDateStr(new Date());
+        document.getElementById("voucherDate").value =
+          todayStr >= fromDate && todayStr <= toDate ? todayStr : fromDate;
+        applyFYDateBounds(false);
         document.getElementById("alertBox").classList.add("d-none");
         applyTypeTemplate();
       }
@@ -843,6 +1126,16 @@
       // ── Submit ────────────────────────────────────────────────
       async function submitVoucher() {
         const btn = document.getElementById("submitBtn");
+        const vDate = document.getElementById("voucherDate").value;
+        const { fromDate, toDate } = getSelectedFYDates();
+
+        if (!vDate || vDate < fromDate || vDate > toDate) {
+          showAlert(
+            `Voucher Date must be within the selected Financial Year (${fromDate} to ${toDate}).`,
+            "danger",
+          );
+          return;
+        }
 
         const lines = [];
         let valid = true;
@@ -966,8 +1259,12 @@
 
             if (data.success) {
               const v = data.voucher;
-              document.getElementById("voucherDate").value =
-                v.voucher_date.split("T")[0];
+              const vDateStr = v.voucher_date.split("T")[0];
+              const [vy, vm] = vDateStr.split("-").map(Number);
+              const voucherFYStart = vm >= 4 ? vy : vy - 1;
+              initializeFYDropdown(voucherFYStart);
+              await loadBalances();
+              document.getElementById("voucherDate").value = vDateStr;
               document.getElementById("narration").value = v.narration || "";
 
               document
@@ -1006,10 +1303,135 @@
       }
 
       async function initPage() {
+        initializeFYDropdown();
         await loadLedgers();
         await loadBalances(); // Fetch balances before rendering lines
         await checkEditMode();
       }
+
+      let activeLedgerLineId = null;
+
+      const subGroupMap = {
+        Assets: [
+          "Cash & Bank",
+          "Current Assets",
+          "Fixed Assets",
+          "Loans & Advances",
+          "GST / Tax Receivables",
+          "Debtors",
+          "Inventory",
+        ],
+        Liabilities: [
+          "Current Liabilities",
+          "Long Term Liabilities",
+          "Creditors",
+          "Duties & Taxes",
+          "Loans",
+          "Salary Outstanding",
+        ],
+        "Capital & Reserves": ["Capital Accounts", "Reserves", "Drawings"],
+        Revenue: ["Direct Income", "Indirect Income", "Sales"],
+        Expenses: [
+          "Direct Expenses",
+          "Indirect Expenses",
+          "Office Expenses",
+          "Employee Expenses",
+          "Salary & Wages",
+        ],
+      };
+
+      function onGroupChange() {
+        const g = document.getElementById("mGroup").value;
+        const sgs = subGroupMap[g] || [];
+        let html = `<option value="">-- Select Sub Group --</option>`;
+        sgs.forEach((sg) => (html += `<option value="${sg}">${sg}</option>`));
+        html += `<option value="__custom__">+ Type custom...</option>`;
+        document.getElementById("sGroup").innerHTML = html;
+        document.getElementById("sGroup").onchange = function () {
+          if (this.value === "__custom__") {
+            const v = prompt("Enter custom sub-group name:");
+            if (v) {
+              const o = new Option(v, v, true, true);
+              this.add(o);
+            } else this.value = "";
+          }
+        };
+      }
+
+      function openAddLedgerModal() {
+        document.getElementById("addForm").reset();
+        document.getElementById("sGroup").innerHTML =
+          '<option value="">Select Main Group first</option>';
+        document.getElementById("addAlert").classList.add("d-none");
+        const modalEl = document.getElementById("addModal");
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        setTimeout(() => document.getElementById("lName")?.focus(), 200);
+      }
+
+      function refreshAllAccountDropdowns(selectLineId = null, newLedgerId = null) {
+        document.querySelectorAll(".acc-select").forEach((sel) => {
+          const lineId = Number(sel.id.replace("acc-", ""));
+          const prevVal = $(sel).val();
+          sel.innerHTML = ledgerGroups;
+          if (selectLineId === lineId && newLedgerId) {
+            $(sel).val(String(newLedgerId)).trigger("change");
+          } else if (prevVal && prevVal !== "__add_new_ledger__") {
+            $(sel).val(String(prevVal)).trigger("change.select2");
+          } else {
+            $(sel).val("").trigger("change.select2");
+          }
+        });
+      }
+
+      document
+        .getElementById("addForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const alertBox = document.getElementById("addAlert");
+          const payload = {
+            ledger_name: document.getElementById("lName").value,
+            main_group: document.getElementById("mGroup").value,
+            sub_group: document.getElementById("sGroup").value,
+            account_type: document.getElementById("accType").value,
+            is_employee: document.getElementById("isEmployee").checked,
+            opening_balance:
+              parseFloat(document.getElementById("obAmt").value) || 0,
+            opening_balance_type: document.getElementById("obType").value,
+          };
+          try {
+            const res = await fetch("/api/oeledger/ledgers/add", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (data.success) {
+              bootstrap.Modal.getInstance(
+                document.getElementById("addModal"),
+              ).hide();
+              document.getElementById("addForm").reset();
+              await loadLedgers();
+              await loadBalances();
+              refreshAllAccountDropdowns(activeLedgerLineId, data.ledger?.id);
+              activeLedgerLineId = null;
+              showAlert(
+                `Ledger "${data.ledger?.ledger_name || payload.ledger_name}" added successfully.`,
+                "success",
+              );
+            } else {
+              alertBox.className = "alert alert-danger mt-3";
+              alertBox.innerText = data.message;
+              alertBox.classList.remove("d-none");
+            }
+          } catch {
+            alertBox.className = "alert alert-danger mt-3";
+            alertBox.innerText = "Server error.";
+            alertBox.classList.remove("d-none");
+          }
+        });
 
       initPage();
     </script>

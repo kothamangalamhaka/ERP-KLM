@@ -439,6 +439,63 @@ router.post('/ledgers/add', verifyAccountingToken, async (req, res) => {
     }
 });
 
+// Update ledger opening balance with Financial Year (1 Apr date)
+router.put('/ledgers/opening-balance/:id', verifyAccountingToken, async (req, res) => {
+    try {
+        const id = req.params.id;
+        const { opening_balance, opening_balance_type, financial_year } = req.body;
+        const amt = parseFloat(opening_balance);
+        const fy = parseInt(financial_year, 10);
+        const obType = opening_balance_type === 'Cr' ? 'Cr' : 'Dr';
+
+        if (isNaN(amt) || amt < 0) {
+            return res.json({ success: false, message: 'Enter a valid opening balance amount.' });
+        }
+        if (isNaN(fy) || fy < 2000 || fy > 2100) {
+            return res.json({ success: false, message: 'Select a valid Financial Year.' });
+        }
+
+        const opDate = `${fy}-04-01`; // First day of chosen Financial Year (1 Apr)
+
+        const result = await pool.query(
+            `UPDATE oe_accounts
+             SET opening_balance = $1,
+                 opening_balance_type = $2,
+                 opening_balance_date = $3
+             WHERE id = $4
+             RETURNING *`,
+            [amt, obType, opDate, id],
+        );
+
+        if (result.rows.length === 0) {
+            return res.json({ success: false, message: 'Ledger not found.' });
+        }
+
+        await pool.query(
+            "INSERT INTO oe_audit_log (username, action, details) VALUES ($1, 'UPDATE_OPENING_BALANCE', $2)",
+            [
+                req.user.username,
+                JSON.stringify({
+                    ledger_id: id,
+                    ledger: result.rows[0].ledger_name,
+                    financial_year: `${fy}-${fy + 1}`,
+                    opening_balance_date: opDate,
+                    opening_balance: amt,
+                    opening_balance_type: obType,
+                }),
+            ],
+        );
+
+        res.json({
+            success: true,
+            message: `Opening balance saved for FY ${fy}-${fy + 1} (${opDate}).`,
+            ledger: result.rows[0],
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 // Delete ledger (only if no transactions)
 router.delete('/ledgers/delete/:id', verifyAccountingToken, async (req, res) => {
     if (req.user.role !== 'Admin' && req.user.role !== 'Super Admin') {
@@ -704,7 +761,7 @@ router.get('/reports/financials', verifyAccountingToken, async (req, res) => {
         const query = `
       SELECT
         a.id, a.ledger_name, a.main_group, a.sub_group, a.account_type,
-        a.opening_balance, a.opening_balance_type,
+        a.opening_balance, a.opening_balance_type, a.opening_balance_date,
         COALESCE(SUM(CASE WHEN v.voucher_date >= $1 AND v.voucher_date <= $2 AND vl.entry_type = 'Dr' THEN vl.amount ELSE 0 END), 0) AS period_dr,
         COALESCE(SUM(CASE WHEN v.voucher_date >= $1 AND v.voucher_date <= $2 AND vl.entry_type = 'Cr' THEN vl.amount ELSE 0 END), 0) AS period_cr,
         COALESCE(SUM(CASE WHEN v.voucher_date <= $2 AND vl.entry_type = 'Dr' THEN vl.amount ELSE 0 END), 0) AS cum_dr,
@@ -714,7 +771,7 @@ router.get('/reports/financials', verifyAccountingToken, async (req, res) => {
       FROM oe_accounts a
       LEFT JOIN oe_voucher_lines vl ON a.id = vl.account_id
       LEFT JOIN oe_vouchers v ON vl.voucher_id = v.id
-      GROUP BY a.id, a.ledger_name, a.main_group, a.sub_group, a.account_type, a.opening_balance, a.opening_balance_type
+      GROUP BY a.id, a.ledger_name, a.main_group, a.sub_group, a.account_type, a.opening_balance, a.opening_balance_type, a.opening_balance_date
       ORDER BY a.main_group, a.sub_group, a.ledger_name
     `;
 
@@ -729,8 +786,12 @@ router.get('/reports/financials', verifyAccountingToken, async (req, res) => {
 
         const ledgers = result.rows
             .map((l) => {
-                const ob_dr = l.opening_balance_type === 'Dr' ? parseFloat(l.opening_balance || 0) : 0;
-                const ob_cr = l.opening_balance_type === 'Cr' ? parseFloat(l.opening_balance || 0) : 0;
+                const obDateStr = l.opening_balance_date
+                    ? new Date(l.opening_balance_date).toISOString().split('T')[0]
+                    : null;
+                const includeOb = !obDateStr || obDateStr <= toDate;
+                const ob_dr = includeOb && l.opening_balance_type === 'Dr' ? parseFloat(l.opening_balance || 0) : 0;
+                const ob_cr = includeOb && l.opening_balance_type === 'Cr' ? parseFloat(l.opening_balance || 0) : 0;
 
                 // Pure Cumulative for Trial Balance (ALL accounts)
                 const cum_total_dr = parseFloat(l.cum_dr) + ob_dr;
@@ -813,10 +874,16 @@ router.get('/reports/ledger-statement/:id', verifyAccountingToken, async (req, r
 
         const accInfo = await pool.query('SELECT * FROM oe_accounts WHERE id = $1', [accountId]);
         const acc = accInfo.rows[0];
+        const accObDate = acc.opening_balance_date
+            ? new Date(acc.opening_balance_date).toISOString().split('T')[0]
+            : null;
+        const includeAccOb = !accObDate || accObDate <= toDate;
         const obDr =
-            parseFloat(obRes.rows[0].ob_dr) + (acc.opening_balance_type === 'Dr' ? parseFloat(acc.opening_balance) : 0);
+            parseFloat(obRes.rows[0].ob_dr) +
+            (includeAccOb && acc.opening_balance_type === 'Dr' ? parseFloat(acc.opening_balance || 0) : 0);
         const obCr =
-            parseFloat(obRes.rows[0].ob_cr) + (acc.opening_balance_type === 'Cr' ? parseFloat(acc.opening_balance) : 0);
+            parseFloat(obRes.rows[0].ob_cr) +
+            (includeAccOb && acc.opening_balance_type === 'Cr' ? parseFloat(acc.opening_balance || 0) : 0);
 
         const query = `
       SELECT

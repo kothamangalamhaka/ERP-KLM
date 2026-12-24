@@ -438,6 +438,51 @@
         top: 0;
         z-index: 5;
       }
+      .ledger-name-cell {
+        cursor: context-menu;
+      }
+      .ledger-ctx-menu {
+        position: fixed;
+        z-index: 2000;
+        min-width: 220px;
+        background: #fff;
+        border: 1px solid #d8d1c5;
+        border-radius: 10px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+        padding: 6px;
+        display: none;
+      }
+      .ledger-ctx-header {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #64748b;
+        padding: 6px 10px;
+        border-bottom: 1px solid #eee9df;
+        margin-bottom: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 250px;
+      }
+      .ledger-ctx-item {
+        width: 100%;
+        border: none;
+        background: transparent;
+        text-align: left;
+        padding: 8px 10px;
+        border-radius: 7px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+      .ledger-ctx-item:hover {
+        background: #fdf6e3;
+        color: #9e7c38;
+      }
     </style>
   </head>
   <body>
@@ -713,6 +758,124 @@
       </div>
     </div>
 
+    <!-- Right-Click Context Menu -->
+    <div id="ledgerContextMenu" class="ledger-ctx-menu">
+      <div class="ledger-ctx-header" id="ctxLedgerTitle">Ledger</div>
+      <button
+        type="button"
+        class="ledger-ctx-item"
+        onclick="openOpeningBalanceModalFromCtx()"
+      >
+        <i class="bi bi-wallet2 text-warning"></i> Add / Edit Opening Balance
+      </button>
+    </div>
+
+    <!-- Opening Balance Modal -->
+    <div class="modal fade" id="openingBalanceModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div
+          class="modal-content"
+          style="border-radius: 14px; overflow: hidden; border: 1px solid #e5dfd3"
+        >
+          <div
+            class="modal-header"
+            style="
+              background: #0f172a;
+              color: #f4dc92;
+              border-bottom: 2px solid #c5a059;
+            "
+          >
+            <h5
+              class="modal-title fw-bold"
+              style="font-family: 'EB Garamond', Georgia, serif"
+            >
+              <i class="bi bi-wallet2 me-2"></i>Opening Balance
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <form id="openingBalanceForm">
+            <div class="modal-body p-4">
+              <div class="mb-3">
+                <label class="form-label small fw-bold text-muted mb-1"
+                  >LEDGER NAME</label
+                >
+                <div
+                  class="fw-bold fs-6 text-dark"
+                  id="obLedgerNameDisplay"
+                ></div>
+              </div>
+              <div class="row g-3 mb-3">
+                <div class="col-md-7">
+                  <label class="form-label fw-semibold"
+                    >Financial Year <span class="text-danger">*</span></label
+                  >
+                  <select
+                    class="form-select"
+                    id="obFinYear"
+                    required
+                    onchange="updateOpEffectiveDate()"
+                  ></select>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label fw-semibold">Opening Date</label>
+                  <input
+                    type="text"
+                    class="form-control bg-light fw-semibold"
+                    id="obEffectiveDate"
+                    readonly
+                  />
+                </div>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-7">
+                  <label class="form-label fw-semibold"
+                    >Opening Balance (₹) <span class="text-danger">*</span></label
+                  >
+                  <input
+                    type="number"
+                    class="form-control"
+                    id="obModalAmt"
+                    step="0.01"
+                    min="0"
+                    required
+                    placeholder="0.00"
+                  />
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label fw-semibold">Dr / Cr</label>
+                  <select class="form-select" id="obModalType">
+                    <option value="Dr">Dr (Debit)</option>
+                    <option value="Cr">Cr (Credit)</option>
+                  </select>
+                </div>
+              </div>
+              <div id="obModalAlert" class="alert d-none mt-3 mb-0"></div>
+            </div>
+            <div class="modal-footer bg-light">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-bs-dismiss="modal"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary btn-sm px-3"
+                id="obSaveBtn"
+              >
+                <i class="bi bi-check-lg me-1"></i>Save Opening Balance
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <!-- Delete Ledger Warning Modal -->
     <div class="modal fade" id="deleteLedgerModal" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered">
@@ -953,7 +1116,7 @@
           html += `<tr>
       <td class="ps-3 text-muted small">${idx}</td>
       <td><span class="lf-badge">${lfMap[l.id] || "—"}</span></td>
-      <td class="fw-semibold">${l.ledger_name}${empTag}</td>
+      <td class="fw-semibold ledger-name-cell" title="Right-click to add/edit Opening Balance" oncontextmenu="showLedgerContextMenu(event, ${l.id})">${l.ledger_name}${empTag}</td>
       <td><span class="grp-badge ${grpClass}">${l.main_group}</span></td>
       <td class="text-muted small">${l.sub_group || "—"}</td>
       <td class="text-end small">${balText}</td>
@@ -1092,6 +1255,151 @@
             alertBox.className = "alert alert-danger mt-3";
             alertBox.innerText = "Server error.";
             alertBox.classList.remove("d-none");
+          }
+        });
+
+      let ctxLedgerId = null;
+
+      function getCurrentFYStartYear() {
+        const now = new Date();
+        return now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+      }
+
+      function populateOpFYDropdown(selectedStartYear = null) {
+        const activeStart = getCurrentFYStartYear();
+        const target = selectedStartYear || activeStart;
+        const firstYear = Math.min(2024, target);
+        const lastYear = Math.max(activeStart, target);
+
+        const sel = document.getElementById("obFinYear");
+        sel.innerHTML = "";
+        for (let y = firstYear; y <= lastYear; y++) {
+          const opt = document.createElement("option");
+          opt.value = y;
+          opt.text = `${y} - ${y + 1}`;
+          if (y === target) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        updateOpEffectiveDate();
+      }
+
+      function updateOpEffectiveDate() {
+        const y = document.getElementById("obFinYear").value;
+        document.getElementById("obEffectiveDate").value = y
+          ? `01-Apr-${y}`
+          : "";
+      }
+
+      function showLedgerContextMenu(e, ledgerId) {
+        e.preventDefault();
+        const ledger = allLedgers.find((l) => Number(l.id) === Number(ledgerId));
+        if (!ledger) return;
+
+        ctxLedgerId = ledger.id;
+        document.getElementById("ctxLedgerTitle").textContent =
+          ledger.ledger_name;
+
+        const menu = document.getElementById("ledgerContextMenu");
+        menu.style.display = "block";
+        const menuW = menu.offsetWidth || 220;
+        const menuH = menu.offsetHeight || 90;
+        const x = Math.min(e.clientX, window.innerWidth - menuW - 8);
+        const y = Math.min(e.clientY, window.innerHeight - menuH - 8);
+        menu.style.left = `${Math.max(8, x)}px`;
+        menu.style.top = `${Math.max(8, y)}px`;
+      }
+
+      function hideLedgerContextMenu() {
+        const menu = document.getElementById("ledgerContextMenu");
+        if (menu) menu.style.display = "none";
+      }
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#ledgerContextMenu")) hideLedgerContextMenu();
+      });
+      document.addEventListener("scroll", hideLedgerContextMenu, true);
+
+      function openOpeningBalanceModalFromCtx() {
+        hideLedgerContextMenu();
+        const ledger = allLedgers.find(
+          (l) => Number(l.id) === Number(ctxLedgerId),
+        );
+        if (!ledger) return;
+
+        document.getElementById("obLedgerNameDisplay").textContent =
+          ledger.ledger_name;
+        document.getElementById("obModalAmt").value = parseFloat(
+          ledger.opening_balance || 0,
+        ).toFixed(2);
+        document.getElementById("obModalType").value =
+          ledger.opening_balance_type === "Cr" ? "Cr" : "Dr";
+
+        let startYear = getCurrentFYStartYear();
+        if (ledger.opening_balance_date) {
+          const dStr = String(ledger.opening_balance_date).split("T")[0];
+          const [vy, vm] = dStr.split("-").map(Number);
+          if (!isNaN(vy) && !isNaN(vm)) {
+            startYear = vm >= 4 ? vy : vy - 1;
+          }
+        }
+        populateOpFYDropdown(startYear);
+
+        const alertBox = document.getElementById("obModalAlert");
+        alertBox.classList.add("d-none");
+
+        bootstrap.Modal.getOrCreateInstance(
+          document.getElementById("openingBalanceModal"),
+        ).show();
+        setTimeout(() => document.getElementById("obModalAmt")?.select(), 200);
+      }
+
+      document
+        .getElementById("openingBalanceForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("obSaveBtn");
+          const alertBox = document.getElementById("obModalAlert");
+
+          const payload = {
+            financial_year: parseInt(
+              document.getElementById("obFinYear").value,
+              10,
+            ),
+            opening_balance:
+              parseFloat(document.getElementById("obModalAmt").value) || 0,
+            opening_balance_type: document.getElementById("obModalType").value,
+          };
+
+          btn.disabled = true;
+          try {
+            const res = await fetch(
+              `/api/oeledger/ledgers/opening-balance/${ctxLedgerId}`,
+              {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+              },
+            );
+            const data = await res.json();
+            if (data.success) {
+              bootstrap.Modal.getInstance(
+                document.getElementById("openingBalanceModal"),
+              ).hide();
+              await loadLedgers();
+            } else {
+              alertBox.className = "alert alert-danger mt-3 mb-0";
+              alertBox.textContent = data.message || "Failed to save.";
+              alertBox.classList.remove("d-none");
+            }
+          } catch {
+            alertBox.className = "alert alert-danger mt-3 mb-0";
+            alertBox.textContent = "Server error. Please try again.";
+            alertBox.classList.remove("d-none");
+          } finally {
+            btn.disabled = false;
           }
         });
 
