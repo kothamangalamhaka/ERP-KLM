@@ -220,6 +220,7 @@
                           <option value="Contra">Contra</option>
                           <option value="Sales">Sales</option>
                           <option value="Purchase">Purchase</option>
+                          <option value="Expense">Expense</option>
                         </select>
                       </th>
                       <th>
@@ -382,6 +383,7 @@
         if (type === "Contra") return "bg-info text-dark";
         if (type === "Sales") return "bg-primary";
         if (type === "Purchase") return "bg-secondary";
+        if (type === "Expense") return "bg-danger";
         return "bg-dark";
       }
 

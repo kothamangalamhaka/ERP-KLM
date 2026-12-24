@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Voucher Entry - ERP Accounting</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
       rel="stylesheet"
@@ -19,169 +25,280 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <style>
+      :root {
+        --lux-navy: #0f172a;
+        --lux-navy-2: #1e293b;
+        --lux-gold: #c5a059;
+        --lux-gold-dark: #9e7c38;
+        --lux-ivory: #f7f4ee;
+        --lux-border: #e5dfd3;
+        --lux-text: #1c2434;
+        --lux-muted: #64748b;
+      }
       body {
-        font-family: "Segoe UI", sans-serif;
-        background: #f8f9fa;
+        font-family: "Inter", "Segoe UI", sans-serif;
+        background: var(--lux-ivory);
+        color: var(--lux-text);
       }
       .sidebar {
         min-height: 100vh;
-        background: #212529;
-        width: 220px;
+        background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
+        width: 224px;
         flex-shrink: 0;
-        padding-top: 20px;
+        padding-top: 22px;
+        border-right: 1px solid rgba(197, 160, 89, 0.25);
       }
       .sidebar .brand {
+        font-family: "Playfair Display", Georgia, serif;
         font-weight: 700;
-        color: #fff;
+        font-size: 1.08rem;
+        letter-spacing: 0.4px;
+        color: #f4dc92;
         text-align: center;
-        padding: 0 15px 15px;
-        border-bottom: 1px solid #444;
-        margin-bottom: 10px;
+        padding: 0 15px 16px;
+        border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+        margin-bottom: 12px;
       }
       .sidebar a {
-        color: #adb5bd;
+        color: #cbd5e1;
         text-decoration: none;
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 10px 20px;
-        margin: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.9rem;
+        gap: 9px;
+        padding: 10px 18px;
+        margin: 3px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        transition: all 0.2s ease;
       }
-      .sidebar a:hover,
+      .sidebar a:hover {
+        background: rgba(197, 160, 89, 0.14);
+        color: #f4dc92;
+      }
       .sidebar a.active {
-        background: #0d6efd;
-        color: #fff;
+        background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
+        color: #0b1120;
+        font-weight: 600;
+        box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
       }
       .sidebar .nav-section {
-        color: #6c757d;
-        font-size: 0.7rem;
+        color: #8f9bb0;
+        font-size: 0.66rem;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
-        padding: 10px 20px 4px;
+        letter-spacing: 0.14em;
+        padding: 12px 20px 4px;
         margin-top: 6px;
       }
       .main-content {
-        padding: 20px;
+        padding: 28px;
         flex: 1;
       }
       .voucher-card {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid var(--lux-border);
+        box-shadow:
+          0 16px 40px rgba(15, 23, 42, 0.08),
+          0 1px 0 rgba(255, 255, 255, 0.9) inset;
+        padding: 30px 32px;
+        position: relative;
+        overflow: hidden;
+      }
+      .voucher-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
+      }
+      #pageTitle {
+        font-family: "Playfair Display", Georgia, serif;
+        color: var(--lux-navy) !important;
+        font-size: 1.65rem;
+        letter-spacing: 0.2px;
+      }
+      #pageTitle i {
+        color: var(--lux-gold);
+      }
+      .voucher-card .form-label {
+        color: #334155;
+        font-size: 0.74rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .voucher-card .form-control {
+        border: 1px solid #d8d1c5;
+        border-radius: 9px;
+        padding: 9px 12px;
+        font-size: 0.9rem;
+        background: #fdfcfa;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      .voucher-card .form-control:focus {
+        border-color: var(--lux-gold);
         background: #fff;
-        border-radius: 10px;
-        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
-        padding: 24px;
+        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
       }
 
       /* Entry grid */
       .lines-table {
         width: 100%;
-        border-collapse: collapse;
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid var(--lux-border);
+        border-radius: 12px;
+        overflow: hidden;
       }
       .lines-table th {
-        background: #212529;
-        color: #fff;
-        padding: 8px 10px;
-        font-size: 0.8rem;
+        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+        color: #f4dc92;
+        padding: 12px 12px;
+        font-size: 0.72rem;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.09em;
+        border-bottom: 2px solid var(--lux-gold);
       }
       .lines-table td {
-        padding: 8px 5px;
+        padding: 10px 8px;
         vertical-align: top;
+        border-bottom: 1px solid #eee9df;
+        background: #fff;
       }
       .lines-table tr:nth-child(even) td {
-        background: #f8f9fa;
+        background: #faf8f4;
       }
-      .dr-row td {
-        border-left: 3px solid #dc3545;
+      .dr-row td:first-child {
+        border-left: 4px solid #b42318;
       }
-      .cr-row td {
-        border-left: 3px solid #198754;
+      .cr-row td:first-child {
+        border-left: 4px solid #067647;
       }
 
       input.amt-input {
-        width: 110px;
+        width: 128px;
         text-align: right;
-        padding: 5px 8px;
-        border: 1px solid #dee2e6;
-        border-radius: 5px;
-        font-size: 0.88rem;
+        padding: 7px 10px;
+        border: 1px solid #d8d1c5;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--lux-navy);
+        background: #fdfcfa;
       }
       input.narr-input {
         width: 100%;
-        padding: 5px 8px;
-        border: 1px solid #dee2e6;
-        border-radius: 5px;
-        font-size: 0.85rem;
+        padding: 7px 10px;
+        border: 1px solid #d8d1c5;
+        border-radius: 8px;
+        font-size: 0.86rem;
+        background: #fdfcfa;
+      }
+      input.amt-input:focus,
+      input.narr-input:focus {
+        outline: none;
+        border-color: var(--lux-gold);
+        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.16);
+        background: #fff;
       }
       .type-badge {
-        font-size: 0.75rem;
-        padding: 3px 8px;
-        border-radius: 12px;
+        font-size: 0.72rem;
+        padding: 4px 10px;
+        border-radius: 999px;
         font-weight: 700;
+        letter-spacing: 0.04em;
         display: inline-block;
-        margin-top: 5px;
+        margin-top: 6px;
       }
       .dr-badge {
-        background: #fff0f0;
-        color: #dc3545;
-        border: 1px solid #f5c6cb;
+        background: #fef3f2;
+        color: #b42318;
+        border: 1px solid #fecdca;
       }
       .cr-badge {
-        background: #f0fff4;
-        color: #198754;
-        border: 1px solid #c3e6cb;
+        background: #ecfdf3;
+        color: #067647;
+        border: 1px solid #abefc6;
       }
 
       .balance-bar {
-        background: #fff3cd;
-        border: 1px solid #ffc107;
-        border-radius: 6px;
-        padding: 10px 16px;
-        font-size: 0.9rem;
+        background: #fffbeb;
+        border: 1px solid #f5d061;
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-size: 0.88rem;
+        font-weight: 500;
       }
       .balance-bar.balanced {
-        background: #d1e7dd;
-        border-color: #198754;
-        color: #155724;
+        background: #ecfdf3;
+        border-color: #6ce9a6;
+        color: #054f31;
       }
       .balance-bar.unbalanced {
-        background: #f8d7da;
-        border-color: #dc3545;
-        color: #721c24;
+        background: #fef3f2;
+        border-color: #fecdca;
+        color: #912018;
       }
 
       .totals-row td {
         font-weight: 700;
-        background: #e9ecef !important;
-        font-size: 0.9rem;
-        padding: 8px 10px;
+        background: #f3efe6 !important;
+        font-size: 0.88rem;
+        padding: 11px 12px;
         vertical-align: middle;
+        border-top: 2px solid var(--lux-border);
+        border-bottom: none;
       }
       .btn-addline {
-        font-size: 0.82rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 6px 14px;
+      }
+      #saveBtn,
+      .voucher-card .btn-primary {
+        background: linear-gradient(135deg, var(--lux-navy) 0%, #1e293b 100%);
+        border: 1px solid var(--lux-gold);
+        color: #f4dc92;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        padding: 9px 22px;
+        border-radius: 9px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+      }
+      #saveBtn:hover,
+      .voucher-card .btn-primary:hover {
+        background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
+        color: #0b1120;
       }
 
-      /* Voucher type selector */
+      /* Classic Luxury Voucher type selector */
       .vtype-btn {
-        border: 2px solid #dee2e6;
-        border-radius: 8px;
-        padding: 8px 14px;
+        border: 1px solid #d8d1c5;
+        border-radius: 999px;
+        padding: 7px 15px;
         cursor: pointer;
-        font-size: 0.82rem;
+        font-size: 0.81rem;
         font-weight: 600;
-        background: #fff;
-        transition: all 0.15s;
+        background: #fdfcfa;
+        color: #334155;
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       }
       .vtype-btn.active {
-        background: #0d6efd;
-        border-color: #0d6efd;
-        color: #fff;
+        background: linear-gradient(135deg, var(--lux-navy) 0%, #1e293b 100%);
+        border-color: var(--lux-gold);
+        color: #f4dc92;
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
       }
       .vtype-btn:hover:not(.active) {
-        border-color: #0d6efd;
-        color: #0d6efd;
+        border-color: var(--lux-gold);
+        color: var(--lux-navy);
+        background: #fffdf7;
       }
 
       /* Hide up/down arrows in number input */
@@ -219,6 +336,19 @@
       }
       .select2-results__option {
         padding-left: 20px !important;
+      }
+      /* Responsive & User-Resizable Dropdown Height */
+      .select2-container--default
+        .select2-results
+        > .select2-results__options {
+        height: var(--acc-dd-height, clamp(220px, 42vh, 65vh));
+        min-height: 160px !important;
+        max-height: 80vh !important;
+        overflow-y: auto !important;
+        resize: vertical !important;
+      }
+      .select2-dropdown {
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
       }
     </style>
   </head>
@@ -332,6 +462,13 @@
                     onclick="setType(this)"
                   >
                     📦 Purchase
+                  </button>
+                  <button
+                    class="vtype-btn"
+                    data-type="Expense"
+                    onclick="setType(this)"
+                  >
+                    🧾 Expense
                   </button>
                 </div>
               </div>
@@ -537,6 +674,10 @@
           { t: "Dr", hint: "Purchase A/c" },
           { t: "Cr", hint: "Cash / Creditor" },
         ],
+        Expense: [
+          { t: "Dr", hint: "Expense A/c" },
+          { t: "Cr", hint: "Cash / Bank" },
+        ],
       };
 
       function applyTypeTemplate() {
@@ -616,7 +757,31 @@
             allowClear: true,
           })
           .on("select2:open", function () {
-            document.querySelector(".select2-search__field").focus();
+            const searchField = document.querySelector(".select2-search__field");
+            if (searchField) searchField.focus();
+
+            const listEl = document.querySelector(
+              ".select2-container--open .select2-results > .select2-results__options",
+            );
+            if (!listEl) return;
+
+            const savedHeight = localStorage.getItem("acc_dd_height");
+            if (savedHeight) {
+              listEl.style.height = savedHeight;
+            }
+
+            if (window.ResizeObserver) {
+              const observer = new ResizeObserver((entries) => {
+                const h = Math.round(entries[0].contentRect.height);
+                if (h >= 160) {
+                  const val = `${h}px`;
+                  document.documentElement.style.setProperty("--acc-dd-height", val);
+                  localStorage.setItem("acc_dd_height", val);
+                }
+              });
+              observer.observe(listEl);
+              $(this).one("select2:close", () => observer.disconnect());
+            }
           })
           .on("change", function () {
             updateTotals();

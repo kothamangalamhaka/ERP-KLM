@@ -40,6 +40,7 @@ async function generateVoucherNo(type) {
             Contra: 'CTR',
             Sales: 'SLS',
             Purchase: 'PUR',
+            Expense: 'EXP',
         }[type] || 'VCH';
     const res = await pool.query('SELECT COUNT(*) FROM oe_vouchers WHERE voucher_type = $1', [type]);
     const seq = parseInt(res.rows[0].count) + 1;
