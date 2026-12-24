@@ -1534,6 +1534,9 @@ module.exports = function (pool, middlewares, helpers) {
                 },
                 {
                     responseType: 'arraybuffer', // എക്സൽ ബൈനറി ഡാറ്റ കൈപ്പറ്റാൻ
+                    headers: {
+                        ...(req.headers.authorization ? { Authorization: req.headers.authorization } : {}),
+                    },
                 },
             );
 
@@ -1649,10 +1652,18 @@ module.exports = function (pool, middlewares, helpers) {
             edits.push(...additionalEdits);
 
             // Forwarding batch edits to Python Engine (Port 8001)
-            const pyResponse = await axios.post('http://127.0.0.1:8001/py/bulk-update-cells', {
-                edits: edits,
-                username: req.user.username,
-            });
+            const pyResponse = await axios.post(
+                'http://127.0.0.1:8001/py/bulk-update-cells',
+                {
+                    edits: edits,
+                    username: req.user.username,
+                },
+                {
+                    headers: {
+                        ...(req.headers.authorization ? { Authorization: req.headers.authorization } : {}),
+                    },
+                },
+            );
 
             // Log activity in background
             pool.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'BATCH_UPDATE_PY', $2)", [
@@ -1698,11 +1709,19 @@ module.exports = function (pool, middlewares, helpers) {
             }
 
             // Forwarding Import request to Python Engine (Port 8001)
-            const pyResponse = await axios.post('http://127.0.0.1:8001/py/import-excel', {
-                fileBase64: fileBase64,
-                importMode: importMode,
-                username: req.user.username,
-            });
+            const pyResponse = await axios.post(
+                'http://127.0.0.1:8001/py/import-excel',
+                {
+                    fileBase64: fileBase64,
+                    importMode: importMode,
+                    username: req.user.username,
+                },
+                {
+                    headers: {
+                        ...(req.headers.authorization ? { Authorization: req.headers.authorization } : {}),
+                    },
+                },
+            );
 
             // Log import activity
             pool.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'BULK_IMPORT_PY', $2)", [

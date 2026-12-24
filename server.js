@@ -295,8 +295,17 @@ app.use('/api/spare-parts/jv-list', sparePartsJvListRoutes);
 // ==========================================
 // 🔄 REVERSE PROXY FOR PYTHON API (Port 8001)
 // ==========================================
+const BLOCKED_INTERNAL_PY_PATHS = ['/import-excel', '/bulk-update-cells', '/export-excel'];
+
 app.use(
     '/api/python',
+    (req, res, next) => {
+        const reqPath = (req.path || '').toLowerCase();
+        if (BLOCKED_INTERNAL_PY_PATHS.some((p) => reqPath === `/py${p}` || reqPath.startsWith(`/py${p}/`))) {
+            return res.status(403).json({ success: false, message: 'Direct access forbidden.' });
+        }
+        next();
+    },
     createProxyMiddleware({
         target: 'http://127.0.0.1:8001',
         changeOrigin: true,
@@ -316,6 +325,10 @@ const wsAudioProxy = createProxyMiddleware({
 // 🐍 PYTHON ENGINE PROXY (Port 8001 Forwarder)
 // ==========================================
 app.use('/py', async (req, res) => {
+    const reqPath = (req.path || '').toLowerCase();
+    if (BLOCKED_INTERNAL_PY_PATHS.some((p) => reqPath === p || reqPath.startsWith(`${p}/`))) {
+        return res.status(403).json({ success: false, message: 'Direct access forbidden.' });
+    }
     const controller = new AbortController();
     const isStreamReq = req.url.includes('/stream') || req.url.includes('/events');
     const isHeavyExportOrImport = /export|import|excel|pdf|download/i.test(req.url);

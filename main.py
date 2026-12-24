@@ -6,12 +6,14 @@ import os
 import re
 from contextlib import suppress
 from datetime import datetime
+from typing import Optional
 
+import jwt
 import openpyxl
 import pandas as pd
 import psycopg2
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -78,6 +80,53 @@ from routers.tools.excel_single_merge import router as excel_single_merge_router
 
 load_dotenv()
 
+JWT_SECRET = os.getenv("JWT_SECRET")
+JWT_ALGO = "HS256"
+
+
+def verify_erp_token(authorization: Optional[str] = Header(None)):
+    if not JWT_SECRET or JWT_SECRET == "fallback_secret":
+        raise HTTPException(status_code=500, detail="JWT_SECRET not configured")
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="No token provided")
+    token = authorization.split(" ", 1)[1].strip()
+    try:
+        decoded = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired")
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid session")
+
+    if (
+        decoded.get("scope")
+        or decoded.get("purpose")
+        or decoded.get("module")
+        or (not decoded.get("id") and not decoded.get("role"))
+    ):
+        raise HTTPException(
+            status_code=403, detail="Access Denied: Invalid token scope."
+        )
+    return decoded
+
+
+def verify_erp_editor(user: dict = Depends(verify_erp_token)):
+    role = str(user.get("role") or "").strip().lower()
+    if role == "viewer":
+        raise HTTPException(
+            status_code=403, detail="Access Denied: Viewers cannot edit data."
+        )
+    return user
+
+
+def verify_erp_super_admin(user: dict = Depends(verify_erp_token)):
+    role = str(user.get("role") or "").strip().lower()
+    if role not in ("super admin", "super_admin", "superadmin"):
+        raise HTTPException(
+            status_code=403, detail="Access Denied: Super Admin required."
+        )
+    return user
+
+
 app = FastAPI(title="Haka ERP Python Engine")
 
 app.add_middleware(
@@ -140,7 +189,9 @@ class ExportRequest(BaseModel):
 
 
 @app.post("/py/export-excel")
-async def generate_styled_excel(data: ExportRequest):
+async def generate_styled_excel(
+    data: ExportRequest, user: dict = Depends(verify_erp_token)
+):
     try:
         output = io.BytesIO()
         wb = openpyxl.Workbook()
@@ -399,7 +450,9 @@ class BulkUpdateRequest(BaseModel):
 
 
 @app.post("/py/bulk-update-cells")
-async def py_bulk_update_cells(payload: BulkUpdateRequest):
+async def py_bulk_update_cells(
+    payload: BulkUpdateRequest, user: dict = Depends(verify_erp_editor)
+):
     conn = None
     cur = None
     try:
@@ -431,7 +484,7 @@ async def py_bulk_update_cells(payload: BulkUpdateRequest):
                     plate_number = COALESCE((%s::jsonb->>'PLATE NUMBER'), plate_number),
                     site = COALESCE((%s::jsonb->>'SITE'), site),
                     updated_at = CURRENT_TIMESTAMP
-                WHERE id = %s
+                WHERE id = %s AND deleted_at IS NULL
                 """,
                 (json_payload, json_payload, json_payload, db_id),
             )
@@ -443,6 +496,8 @@ async def py_bulk_update_cells(payload: BulkUpdateRequest):
             "message": f"Successfully updated {len(payload.edits)} cells via Python!",
         }
     except Exception as e:  # noqa: BLE001
+        if conn:
+            conn.rollback()
         return {"success": False, "message": str(e)}
     finally:
         if cur:
@@ -458,7 +513,12 @@ class ImportRequest(BaseModel):
 
 
 @app.post("/py/import-excel")
-async def py_import_excel(payload: ImportRequest):
+async def py_import_excel(
+    payload: ImportRequest, user: dict = Depends(verify_erp_super_admin)
+):
+    if payload.importMode not in ("rewrite", "append"):
+        raise HTTPException(status_code=400, detail="Invalid importMode.")
+
     conn = None
     cur = None
     try:
@@ -517,6 +577,8 @@ async def py_import_excel(payload: ImportRequest):
             "message": f"Successfully imported {records_inserted} records via Python Engine!",
         }
     except Exception as e:  # noqa: BLE001
+        if conn:
+            conn.rollback()
         return {"success": False, "message": f"Python Import Error: {e!s}"}
     finally:
         if cur:
