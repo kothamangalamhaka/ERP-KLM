@@ -27,13 +27,13 @@ Designed for speed, operational resilience, and low-latency data processing, the
 
 ### Project Scale at a Glance
 
-| Metric | Count | Details |
-| :--- | ---: | :--- |
-| **Release Version** | `fefei V 1.67` | Active hybrid-architecture ERP build |
-| **Express Route Controllers** | `53` | Modular `.js` routers under `routes/` |
-| **FastAPI Router Modules** | `41` | Specialized `.py` routers under `routers/` |
-| **Frontend Views** | `150` | Lightweight HTML5/CSS3/Vanilla JS pages under `public/` |
-| **Background Services** | `3` | `liveHub.js`, `autoEmailer.js`, `ownEqExpiryAlert.js` |
+| Metric                        |          Count | Details                                                 |
+| :---------------------------- | -------------: | :------------------------------------------------------ |
+| **Release Version**           | `fefei V 1.67` | Active hybrid-architecture ERP build                    |
+| **Express Route Controllers** |           `53` | Modular `.js` routers under `routes/`                   |
+| **FastAPI Router Modules**    |           `41` | Specialized `.py` routers under `routers/`              |
+| **Frontend Views**            |          `150` | Lightweight HTML5/CSS3/Vanilla JS pages under `public/` |
+| **Background Services**       |            `3` | `liveHub.js`, `autoEmailer.js`, `ownEqExpiryAlert.js`   |
 
 ---
 
@@ -85,15 +85,15 @@ Designed for speed, operational resilience, and low-latency data processing, the
 
 ## 3. Technology Stack
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Core Backend** | Node.js (CommonJS), Express `^5.2.1`, `http-proxy-middleware`, `compression`, `cors`, `dotenv` |
-| **Data & Compute Engine** | Python 3, FastAPI, Uvicorn, `pandas`, `openpyxl`, `numpy`, `pydantic`, `pypdf`, `SQLAlchemy`, `psycopg2-binary` |
-| **Database** | PostgreSQL (`pg ^8.20.0`) with JSONB-backed dynamic schemas + built-in mock pool fallback |
-| **Authentication & Security** | `jsonwebtoken`, `bcryptjs`, `@simplewebauthn/server` (Passkeys/WebAuthn), `dlib` + `face_recognition` (biometric unlock) |
-| **Documents & Media** | `exceljs`, `csv-parser`, `pdf-lib`, `pdf-parse`, `pdfjs-dist`, `sharp`, `archiver`, `multer` |
-| **Automation & Comms** | `node-cron`, `nodemailer`, `imap`, `mailparser`, Telegram Bot API, Server-Sent Events (`liveHub`) |
-| **Frontend** | HTML5, CSS3, Vanilla JavaScript, Service Worker / PWA manifest, Inter font (`@fontsource/inter`), custom luxury obsidian & gold themes |
+| Layer                         | Technologies                                                                                                                           |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| **Core Backend**              | Node.js (CommonJS), Express `^5.2.1`, `http-proxy-middleware`, `compression`, `cors`, `dotenv`                                         |
+| **Data & Compute Engine**     | Python 3, FastAPI, Uvicorn, `pandas`, `openpyxl`, `numpy`, `pydantic`, `pypdf`, `SQLAlchemy`, `psycopg2-binary`                        |
+| **Database**                  | PostgreSQL (`pg ^8.20.0`) with JSONB-backed dynamic schemas + built-in mock pool fallback                                              |
+| **Authentication & Security** | `jsonwebtoken`, `bcryptjs`, `@simplewebauthn/server` (Passkeys/WebAuthn), `dlib` + `face_recognition` (biometric unlock)               |
+| **Documents & Media**         | `exceljs`, `csv-parser`, `pdf-lib`, `pdf-parse`, `pdfjs-dist`, `sharp`, `archiver`, `multer`                                           |
+| **Automation & Comms**        | `node-cron`, `nodemailer`, `imap`, `mailparser`, Telegram Bot API, Server-Sent Events (`liveHub`)                                      |
+| **Frontend**                  | HTML5, CSS3, Vanilla JavaScript, Service Worker / PWA manifest, Inter font (`@fontsource/inter`), custom luxury obsidian & gold themes |
 
 ---
 
@@ -170,26 +170,26 @@ Designed for speed, operational resilience, and low-latency data processing, the
 
 ### 5.1 Primary Node.js Express Route Mounts
 
-| Namespace | Module / Purpose |
-| :--- | :--- |
-| `/timesheet` | Timesheet auth, entries, admin users, break rules (`break_rules.js`), `TSDB_part2.js`, logsheets |
-| `/timesheet/api/vat-tracking` | VAT invoice tracking, reconciliation & bulk editing |
-| `/timesheet/api/non-vat-tracking` | Non-VAT bill tracking and pending discrepancy checks |
-| `/api/oeledger` | Double-entry accounting vouchers, Trial Balance, P&L & Balance Sheet |
-| `/billing`, `/driver-billing`, `/api/view-bill` | Client/vendor invoicing, combined bills & driver OT billing |
-| `/e-invoice`, `/vendor-bill`, `/api/invoice-auth` | E-invoice management, vendor bills & Zoho invoice download helpers |
-| `/purchase-order`, `/rfq`, `/quotation` | Token-protected procurement suite (`verifyToken`) |
-| `/debit-notes` | Dedicated JWT-protected debit note creation, approval & admin |
-| `/office/nonvat-clearance` | Non-VAT payment clearance notes |
-| `/api/own-equipment/*`, `/api/we1-own-eq` | Own equipment tracking, driver payroll & company identifier |
-| `/api/employee-tracker/*`, `/api/employees` | Staff onboarding, attendance, tracking & expenses |
-| `/api/staff-salary`, `/api/payroll` | Staff salary and KLM payroll processing |
-| `/api/spare-parts/*` | Spare parts stock, dashboard, JV list, auth & admin |
-| `/api/site-coordinator/*` | Site coordinator PWA app, expenses, attachments & admin panel |
-| `/api/material-shifting/files` | Material shifting document uploads & retrieval |
-| `/api/backup`, `/api/lock`, `/api/entrylog` | Backup trigger, concurrency cell locking & entry audit logs |
-| `/api/live/stream` | Server-Sent Events (SSE) stream powered by `services/liveHub.js` |
-| `/py/*` | Reverse proxy to Python FastAPI engine (`127.0.0.1:8001`) |
+| Namespace                                         | Module / Purpose                                                                                 |
+| :------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
+| `/timesheet`                                      | Timesheet auth, entries, admin users, break rules (`break_rules.js`), `TSDB_part2.js`, logsheets |
+| `/timesheet/api/vat-tracking`                     | VAT invoice tracking, reconciliation & bulk editing                                              |
+| `/timesheet/api/non-vat-tracking`                 | Non-VAT bill tracking and pending discrepancy checks                                             |
+| `/api/oeledger`                                   | Double-entry accounting vouchers, Trial Balance, P&L & Balance Sheet                             |
+| `/billing`, `/driver-billing`, `/api/view-bill`   | Client/vendor invoicing, combined bills & driver OT billing                                      |
+| `/e-invoice`, `/vendor-bill`, `/api/invoice-auth` | E-invoice management, vendor bills & Zoho invoice download helpers                               |
+| `/purchase-order`, `/rfq`, `/quotation`           | Token-protected procurement suite (`verifyToken`)                                                |
+| `/debit-notes`                                    | Dedicated JWT-protected debit note creation, approval & admin                                    |
+| `/office/nonvat-clearance`                        | Non-VAT payment clearance notes                                                                  |
+| `/api/own-equipment/*`, `/api/we1-own-eq`         | Own equipment tracking, driver payroll & company identifier                                      |
+| `/api/employee-tracker/*`, `/api/employees`       | Staff onboarding, attendance, tracking & expenses                                                |
+| `/api/staff-salary`, `/api/payroll`               | Staff salary and KLM payroll processing                                                          |
+| `/api/spare-parts/*`                              | Spare parts stock, dashboard, JV list, auth & admin                                              |
+| `/api/site-coordinator/*`                         | Site coordinator PWA app, expenses, attachments & admin panel                                    |
+| `/api/material-shifting/files`                    | Material shifting document uploads & retrieval                                                   |
+| `/api/backup`, `/api/lock`, `/api/entrylog`       | Backup trigger, concurrency cell locking & entry audit logs                                      |
+| `/api/live/stream`                                | Server-Sent Events (SSE) stream powered by `services/liveHub.js`                                 |
+| `/py/*`                                           | Reverse proxy to Python FastAPI engine (`127.0.0.1:8001`)                                        |
 
 ### 5.2 Key Feature Highlights
 
@@ -206,13 +206,13 @@ Designed for speed, operational resilience, and low-latency data processing, the
 
 All scheduled tasks run explicitly in the `Asia/Kolkata` timezone via `node-cron` and are automatically guarded when running in offline/mock mode or without required credentials:
 
-| Schedule (IST) | Source | Action |
-| :--- | :--- | :--- |
-| `02:00 AM` daily (`0 2 * * *`) | `routes/backup.js` | Executes automated PostgreSQL dump and dispatches backup securely |
-| `06:00 AM` daily (`0 6 * * *`) | `server.js` → `ownEqExpiryAlert.js` | Scans own-equipment records and sends daily expiry alerts |
-| `08:00 AM` daily (`0 8 * * *`) | `server.js` | Sends daily document expiry alerts (Iqama, Insurance, MVPI) via Telegram |
-| `10:00 AM` daily (`0 10 * * *`) | `services/autoEmailer.js` | Dispatches daily pending report emails via SMTP |
-| Every minute (`* * * * *`) | `server.js` | Checks `system_settings.backup_time` for dynamic admin-configured backup execution |
+| Schedule (IST)                  | Source                              | Action                                                                             |
+| :------------------------------ | :---------------------------------- | :--------------------------------------------------------------------------------- |
+| `02:00 AM` daily (`0 2 * * *`)  | `routes/backup.js`                  | Executes automated PostgreSQL dump and dispatches backup securely                  |
+| `06:00 AM` daily (`0 6 * * *`)  | `server.js` → `ownEqExpiryAlert.js` | Scans own-equipment records and sends daily expiry alerts                          |
+| `08:00 AM` daily (`0 8 * * *`)  | `server.js`                         | Sends daily document expiry alerts (Iqama, Insurance, MVPI) via Telegram           |
+| `10:00 AM` daily (`0 10 * * *`) | `services/autoEmailer.js`           | Dispatches daily pending report emails via SMTP                                    |
+| Every minute (`* * * * *`)      | `server.js`                         | Checks `system_settings.backup_time` for dynamic admin-configured backup execution |
 
 ---
 
@@ -221,8 +221,8 @@ All scheduled tasks run explicitly in the `Asia/Kolkata` timezone via `node-cron
 ### 7.1 Prerequisites
 
 - **Node.js** `v18+` (recommended `v20` or `v22`)
-- **Python** `3.9+` *(required only for FastAPI `/py/*` data, Excel, PDF & biometric features)*
-- **PostgreSQL** `v13+` *(optional for local preview — automatic in-memory mock mode activates if unset)*
+- **Python** `3.9+` _(required only for FastAPI `/py/_` data, Excel, PDF & biometric features)\*
+- **PostgreSQL** `v13+` _(optional for local preview — automatic in-memory mock mode activates if unset)_
 
 ### 7.2 Environment Configuration
 
