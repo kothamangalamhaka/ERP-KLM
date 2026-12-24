@@ -418,7 +418,12 @@ router.post('/api/verify-security', (req, res) => {
         const validCode = process.env.VBILL_CODE;
         if (!validCode) return res.status(500).json({ success: false, message: 'VBILL_CODE not configured in .env' });
         if (code && String(code).trim() === String(validCode).trim()) {
-            return res.json({ success: true, message: 'Access Granted' });
+            const token = require('jsonwebtoken').sign(
+                { scope: 'einvoice', module: 'e-invoice' },
+                process.env.JWT_SECRET,
+                { expiresIn: '12h' }
+            );
+            return res.json({ success: true, message: 'Access Granted', token });
         } else {
             return res.json({ success: false, message: 'Invalid Security Code' });
         }

@@ -29,7 +29,7 @@
         window.fetch = function (input, init) {
             const url = typeof input === 'string' ? input : (input && input.url) || '';
             const isEinvApi = /^\/(e-invoice|vendor-bill)\//.test(url);
-            const isVerifyApi = url.startsWith('/e-invoice/api/verify-security');
+            const isVerifyApi = /^\/(e-invoice|vendor-bill)\/api\/verify-security/.test(url);
 
             if (isEinvApi && !isVerifyApi) {
                 const token = getToken();

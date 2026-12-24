@@ -255,6 +255,7 @@ app.use('/purchase-order', verifyToken, poRoutes);
 app.use('/rfq', verifyToken, rfqRoutes);
 app.use('/quotation', verifyToken, quotationRoutes);
 const verifyVendorBillToken = (req, res, next) => {
+    if (req.path === '/api/verify-security') return next();
     const authToken = req.headers.authorization?.split(' ')[1];
     if (!authToken) return res.status(401).json({ success: false, message: 'No token provided' });
     try {

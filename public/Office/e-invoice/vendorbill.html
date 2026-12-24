@@ -3931,6 +3931,7 @@
                     const data = await res.json();
 
                     if (data.success) {
+                        if (data.token) sessionStorage.setItem('ei_token', data.token);
                         sessionStorage.setItem('vbill_system_unlocked', 'true');
                         document.getElementById('securityLockOverlay').style.display = 'none';
                         initVendorBill();
