@@ -575,7 +575,7 @@ router.post('/vouchers/add', verifyAccountingToken, async (req, res) => {
     try {
         await client.query('BEGIN');
 
-        const { voucher_date, voucher_type, narration, lines } = req.body;
+        const { voucher_date, voucher_type, inv_no, narration, lines } = req.body;
         // lines = [{ account_id, entry_type: 'Dr'|'Cr', amount, line_narration }]
 
         if (!lines || lines.length < 2)
@@ -606,8 +606,8 @@ router.post('/vouchers/add', verifyAccountingToken, async (req, res) => {
 
         // Insert voucher master
         const vRes = await client.query(
-            'INSERT INTO oe_vouchers (voucher_no, voucher_date, voucher_type, narration, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-            [voucherNo, voucher_date, voucher_type, narration, req.user.username],
+            'INSERT INTO oe_vouchers (voucher_no, voucher_date, voucher_type, inv_no, narration, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
+            [voucherNo, voucher_date, voucher_type, (inv_no || '').trim() || null, narration, req.user.username],
         );
         const voucherId = vRes.rows[0].id;
 
@@ -677,7 +677,7 @@ router.get('/vouchers', verifyAccountingToken, async (req, res) => {
         // Get vouchers with full line details as JSON for Tally style display
         const query = `
       SELECT 
-        v.id, v.voucher_no, v.voucher_date, v.voucher_type, v.narration, v.created_by,
+        v.id, v.voucher_no, v.voucher_date, v.voucher_type, v.inv_no, v.narration, v.created_by,
         v.created_at, v.unlocked_until, v.unlocked_by,
         (NOW() >= (COALESCE(v.created_at, v.voucher_date::timestamptz) + INTERVAL '15 days')) AS is_older_than_15_days,
         (v.unlocked_until IS NOT NULL AND v.unlocked_until > NOW()) AS is_temp_unlocked,
@@ -730,7 +730,7 @@ router.put('/vouchers/edit/:id', verifyAccountingToken, async (req, res) => {
     try {
         await client.query('BEGIN');
         const id = req.params.id;
-        const { voucher_date, voucher_type, narration, lines } = req.body;
+        const { voucher_date, voucher_type, inv_no, narration, lines } = req.body;
 
         if (!lines || lines.length < 2) return res.json({ success: false, message: 'Minimum 2 lines required.' });
         const totalDr = lines.filter((l) => l.entry_type === 'Dr').reduce((s, l) => s + parseFloat(l.amount), 0);
@@ -761,12 +761,10 @@ router.put('/vouchers/edit/:id', verifyAccountingToken, async (req, res) => {
                 message: 'This voucher is locked (older than 15 days). Ask an Admin or Super Admin to unlock it.',
             });
         }
-        await client.query('UPDATE oe_vouchers SET voucher_date=$1, voucher_type=$2, narration=$3 WHERE id=$4', [
-            voucher_date,
-            voucher_type,
-            narration,
-            id,
-        ]);
+        await client.query(
+            'UPDATE oe_vouchers SET voucher_date=$1, voucher_type=$2, inv_no=$3, narration=$4 WHERE id=$5',
+            [voucher_date, voucher_type, (inv_no || '').trim() || null, narration, id],
+        );
         await client.query('DELETE FROM oe_voucher_lines WHERE voucher_id = $1', [id]);
 
         for (const line of lines) {

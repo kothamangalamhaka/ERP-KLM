@@ -566,7 +566,16 @@
                         </div>
 
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-3 mt-2">
-                            <div class="flex-grow-1" style="min-width: 240px">
+                            <div style="width: 170px; flex-shrink: 0">
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="invNo"
+                                    placeholder="Inv No"
+                                    maxlength="100"
+                                />
+                            </div>
+                            <div class="flex-grow-1" style="min-width: 200px">
                                 <input
                                     type="text"
                                     class="form-control"
@@ -1082,6 +1091,7 @@
             }
 
             function resetForm() {
+                document.getElementById('invNo').value = '';
                 document.getElementById('narration').value = '';
                 const { fromDate, toDate } = getSelectedFYDates();
                 const todayStr = getLocalDateStr(new Date());
@@ -1147,6 +1157,7 @@
                 const payload = {
                     voucher_date: document.getElementById('voucherDate').value,
                     voucher_type: selectedType,
+                    inv_no: document.getElementById('invNo').value.trim(),
                     narration: document.getElementById('narration').value,
                     lines,
                 };
@@ -1219,6 +1230,7 @@
                             initializeFYDropdown(voucherFYStart);
                             await loadBalances();
                             document.getElementById('voucherDate').value = vDateStr;
+                            document.getElementById('invNo').value = v.inv_no || '';
                             document.getElementById('narration').value = v.narration || '';
 
                             document.querySelectorAll('.vtype-btn').forEach((b) => b.classList.remove('active'));

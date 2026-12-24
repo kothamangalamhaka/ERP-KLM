@@ -411,6 +411,7 @@
                                 <thead>
                                     <tr>
                                         <th style="width: 105px">Date</th>
+                                        <th style="width: 115px">Inv No</th>
                                         <th style="width: 108px">Type</th>
                                         <th>Particulars</th>
                                         <th>Line Narration</th>
@@ -429,7 +430,15 @@
                                             />
                                         </th>
                                         <th>
-                                            <select class="form-select form-select-sm col-filter" data-col="1">
+                                            <input
+                                                type="text"
+                                                class="form-control form-control-sm col-filter"
+                                                data-col="1"
+                                                placeholder="Filter Inv No..."
+                                            />
+                                        </th>
+                                        <th>
+                                            <select class="form-select form-select-sm col-filter" data-col="2">
                                                 <option value="">All</option>
                                                 <option value="Payment">Payment</option>
                                                 <option value="Receipt">Receipt</option>
@@ -444,7 +453,7 @@
                                             <input
                                                 type="text"
                                                 class="form-control form-control-sm col-filter"
-                                                data-col="2"
+                                                data-col="3"
                                                 placeholder="Search Ledgers..."
                                             />
                                         </th>
@@ -452,7 +461,7 @@
                                             <input
                                                 type="text"
                                                 class="form-control form-control-sm col-filter"
-                                                data-col="3"
+                                                data-col="4"
                                                 placeholder="Search Line Narr..."
                                             />
                                         </th>
@@ -460,7 +469,7 @@
                                             <input
                                                 type="text"
                                                 class="form-control form-control-sm col-filter"
-                                                data-col="4"
+                                                data-col="5"
                                                 placeholder="Search Narration..."
                                             />
                                         </th>
@@ -471,7 +480,7 @@
                                 </thead>
                                 <tbody id="daybookBody">
                                     <tr>
-                                        <td colspan="8" class="text-center py-4 text-muted">Loading vouchers...</td>
+                                        <td colspan="9" class="text-center py-4 text-muted">Loading vouchers...</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -831,7 +840,7 @@
             async function loadDaybook() {
                 const tbody = document.getElementById('daybookBody');
                 tbody.innerHTML =
-                    '<tr><td colspan="8" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</td></tr>';
+                    '<tr><td colspan="9" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</td></tr>';
                 const fromDate = document.getElementById('fromDate').value;
                 const toDate = document.getElementById('toDate').value;
 
@@ -872,6 +881,7 @@
                             tbody.innerHTML += `
             <tr class="align-middle border-bottom data-row">
               <td class="small fw-semibold">${fmtDate(v.voucher_date)}</td>
+              <td class="small fw-semibold text-nowrap">${v.inv_no || ''}</td>
               <td><span class="badge rounded-pill ${badgeClass(v.voucher_type)}">${v.voucher_type}</span></td>
               <td>${particularsHtml}</td>
               <td>${lineNarrHtml}</td>
@@ -903,12 +913,12 @@
                         applyFilters();
                     } else {
                         tbody.innerHTML =
-                            '<tr><td colspan="8" class="text-center py-4 text-muted">No vouchers found in this period.</td></tr>';
+                            '<tr><td colspan="9" class="text-center py-4 text-muted">No vouchers found in this period.</td></tr>';
                         document.getElementById('summaryRow').style.display = 'none';
                     }
                 } catch {
                     tbody.innerHTML =
-                        '<tr><td colspan="8" class="text-center text-danger py-4">Error loading daybook.</td></tr>';
+                        '<tr><td colspan="9" class="text-center text-danger py-4">Error loading daybook.</td></tr>';
                 }
             }
 
