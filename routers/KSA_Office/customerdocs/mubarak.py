@@ -503,6 +503,7 @@ def login_user(payload: LoginPayload):
                 "user_id": user["id"],
                 "username": user["username"],
                 "role": user["role"],
+                "module": "mubarak_vat",
                 "exp": datetime.utcnow() + timedelta(hours=24),
             },
             JWT_SECRET,

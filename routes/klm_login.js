@@ -19,7 +19,7 @@ router.post('/login', (req, res) => {
     // Basic check: You can expand this to check a database table later if needed
     if ((username === 'admin' || username === 'klmadmin') && password === KLM_ADMIN_PASS) {
         // Generate a token valid for 24 hours
-        const token = jwt.sign({ role: 'klm_admin', user: username }, JWT_SECRET, {
+        const token = jwt.sign({ module: 'klm_admin', role: 'klm_admin', user: username }, JWT_SECRET, {
             expiresIn: '24h',
         });
 

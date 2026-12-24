@@ -56,9 +56,11 @@ router.post('/login', async (req, res) => {
         // Remove password from user object before sending to frontend
         delete user.password;
 
-        const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, process.env.JWT_SECRET, {
-            expiresIn: '12h',
-        });
+        const token = jwt.sign(
+            { module: 'employee_tracker', id: user.id, username: user.username, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '12h' },
+        );
         const isSecure = req.secure || req.headers['x-forwarded-proto'] === 'https';
         res.cookie('erp_emp_auth', token, {
             httpOnly: true,

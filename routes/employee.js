@@ -2,7 +2,8 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const jwt = require('jsonwebtoken');
-const { verifyToken } = require('../middlewares/auth');
+const { verifyModuleToken } = require('../middlewares/auth');
+const verifyToken = verifyModuleToken('employee_admin');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
@@ -15,7 +16,7 @@ router.post('/verify-pin', (req, res) => {
     const validPin = process.env.EMP_PIN;
 
     if (validPin && pin && pin === validPin) {
-        const token = jwt.sign({ role: 'admin_access' }, JWT_SECRET, {
+        const token = jwt.sign({ module: 'employee_admin', role: 'admin_access' }, JWT_SECRET, {
             expiresIn: '12h',
         });
         res.json({ success: true, token });

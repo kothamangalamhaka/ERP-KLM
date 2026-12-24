@@ -2,9 +2,9 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const excelJS = require('exceljs');
-const { verifyToken } = require('../middlewares/auth');
+const { verifyModuleToken } = require('../middlewares/auth');
 
-router.use(verifyToken);
+router.use(verifyModuleToken('own_equipment'));
 
 // Active users tracking memory store
 const activeUsers = new Map();

@@ -41,6 +41,7 @@ def login_lumin(req: LoginRequest):
     
     token = jwt.encode(
         {
+            "module": "lumin_magesh",
             "role": "lumin_magesh",
             "exp": datetime.utcnow() + timedelta(hours=12)
         },

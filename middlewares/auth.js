@@ -19,11 +19,32 @@ const verifyToken = (req, res, next) => {
     }
 };
 
+const verifyModuleToken = (...allowedModules) => (req, res, next) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded.scope || decoded.purpose || (!decoded.id && !decoded.role)) {
+            return res.status(403).json({ success: false, message: 'Access Denied: Invalid token scope.' });
+        }
+        if (!decoded.module || !allowedModules.includes(decoded.module)) {
+            return res.status(403).json({ success: false, message: 'Access Denied: Invalid module token.' });
+        }
+        req.user = decoded;
+        next();
+    } catch (e) {
+        return res.status(401).json({ success: false, message: 'Invalid session' });
+    }
+};
+
 const verifySuperAdmin = (req, res, next) => {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
     try {
         const decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded.scope || decoded.purpose || decoded.module || (!decoded.id && !decoded.role)) {
+            return res.status(403).json({ success: false, message: 'Access Denied: Invalid token scope.' });
+        }
         const roleNorm = String(decoded.role || '').trim().toLowerCase();
         if (!['super admin', 'super_admin', 'superadmin'].includes(roleNorm)) {
             return res.status(403).json({ success: false, message: 'Access Denied: Super Admin only.' });
@@ -45,14 +66,23 @@ const verifyEditor = async (req, res, next) => {
     try {
         // Step 1: Verify the JWT Token first
         decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded.scope || decoded.purpose || (decoded.module && decoded.module !== 'timesheet')) {
+            return res.status(403).json({ success: false, message: 'Access Denied: Invalid token scope.' });
+        }
+        if (!decoded.id || !decoded.username) {
+            return res.status(401).json({ success: false, message: 'Invalid token identity.' });
+        }
     } catch (e) {
         // Only trigger token errors for actual JWT failures
         return res.status(401).json({ success: false, message: 'Invalid token' });
     }
 
     try {
-        // Step 2: Perform the Database Query separately
-        const userRes = await pool.query("SELECT role, status FROM timesheet_users WHERE id = $1", [decoded.id]);
+        // Step 2: Match BOTH id AND username in timesheet_users (prevents cross-table ID confusion)
+        const userRes = await pool.query(
+            "SELECT role, status FROM timesheet_users WHERE id = $1 AND LOWER(username) = LOWER($2)",
+            [decoded.id, String(decoded.username).trim()]
+        );
         if (userRes.rows.length === 0 || userRes.rows[0].status !== 'Active') {
             return res.status(401).json({ success: false, message: 'User inactive or not found.' });
         }
@@ -75,6 +105,7 @@ const verifyEditor = async (req, res, next) => {
 
 module.exports = {
     verifyToken,
+    verifyModuleToken,
     verifySuperAdmin,
     verifyEditor
 };

@@ -29,7 +29,8 @@ async function generateNextEmployeeId(initialCategory) {
     return `${prefix}-${String(nextNum).padStart(3, '0')}`;
 }
 
-const { verifyToken } = require('../middlewares/auth');
+const { verifyModuleToken } = require('../middlewares/auth');
+const verifyToken = verifyModuleToken('employee_tracker');
 router.use((req, res, next) => {
     if (req.path === '/public-add') return next();
     return verifyToken(req, res, next);

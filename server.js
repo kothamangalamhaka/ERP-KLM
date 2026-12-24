@@ -1192,10 +1192,13 @@ app.post('/api/admin/force-backup', verifySuperAdmin, async (req, res) => {
     }
 });
 
-app.post('/api/custom-backup', verifyToken, async (req, res) => {
+app.post('/api/custom-backup', verifySuperAdmin, async (req, res) => {
     try {
-        if (req.user.role === 'Viewer') throw new Error('Denied');
-        await generateAndSendBackup(req.body.targetEmail);
+        const targetEmail = String(req.body?.targetEmail || '').trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+            return res.status(400).json({ success: false, message: 'Valid target email is required.' });
+        }
+        await generateAndSendBackup(targetEmail);
         res.json({ success: true });
     } catch (error) {
         res.json({ success: false, message: error.message });

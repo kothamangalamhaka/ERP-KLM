@@ -720,6 +720,7 @@ router.post('/verify-code', async (req, res) => {
             // 🟢 കോഡ് ശരിയാണെങ്കിൽ 12 മണിക്കൂർ വാലിഡിറ്റി ഉള്ള ഒരു Guest Token നൽകുന്നു
             const token = jwt.sign(
                 {
+                    module: 'we1_own_eq',
                     id: 9999,
                     username: 'External User',
                     role: 'Editor',

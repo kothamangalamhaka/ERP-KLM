@@ -132,9 +132,11 @@ router.post('/login', async (req, res) => {
         delete user.password;
 
         // JWT Token ജനറേറ്റ് ചെയ്യുന്നു
-        const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, process.env.JWT_SECRET, {
-            expiresIn: '12h',
-        });
+        const token = jwt.sign(
+            { module: 'own_equipment', id: user.id, username: user.username, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '12h' },
+        );
 
         const clientIp = (req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
         fetch('http://127.0.0.1:8001/py/reset-face-lock', {

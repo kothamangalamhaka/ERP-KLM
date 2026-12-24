@@ -175,9 +175,12 @@ router.post('/login', async (req, res) => {
 // 🟢 Instant Session Verification & Auto-Refresh on Page Load / Focus
 router.get('/api/verify-session', verifyToken, async (req, res) => {
     try {
+        if (!req.user?.id || !req.user?.username) {
+            return res.status(401).json({ success: false, message: 'Invalid session identity.' });
+        }
         const userRes = await pool.query(
-            'SELECT id, username, role, email, status FROM timesheet_users WHERE id = $1',
-            [req.user.id],
+            'SELECT id, username, role, email, status FROM timesheet_users WHERE id = $1 AND LOWER(username) = LOWER($2)',
+            [req.user.id, String(req.user.username).trim()],
         );
         const dbUser = userRes.rows[0];
         if (!dbUser || dbUser.status !== 'Active') {

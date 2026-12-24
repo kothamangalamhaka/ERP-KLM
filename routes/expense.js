@@ -4,7 +4,8 @@ const router = express.Router();
 const pool = require('../config/db');
 const jwt = require('jsonwebtoken');
 const ExcelJS = require('exceljs');
-const { verifyToken } = require('../middlewares/auth');
+const { verifyModuleToken } = require('../middlewares/auth');
+const verifyToken = verifyModuleToken('expense');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -72,7 +73,7 @@ router.post('/login', (req, res) => {
 
     if (_safeEqual(passcode, validPasscode)) {
         _attemptStore.delete(`login:${clientIp}`);
-        const token = jwt.sign({ role: 'expense_admin' }, JWT_SECRET, {
+        const token = jwt.sign({ module: 'expense', role: 'expense_admin' }, JWT_SECRET, {
             expiresIn: '30m',
         });
         res.json({ success: true, token });

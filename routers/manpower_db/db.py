@@ -602,7 +602,7 @@ def manpower_login(payload: AuthPayload):
 
         exp = datetime.now(timezone.utc) + timedelta(hours=12)
         token = jwt.encode(
-            {"id": u["id"], "username": u["username"], "role": u["role"], "exp": exp},
+            {"module": "manpower_db", "id": u["id"], "username": u["username"], "role": u["role"], "exp": exp},
             JWT_SECRET,
             algorithm=JWT_ALGO,
         )

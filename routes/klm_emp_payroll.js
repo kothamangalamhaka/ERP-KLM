@@ -3,7 +3,8 @@ const router = express.Router();
 const pool = require('../config/db');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
-const { verifyToken } = require('../middlewares/auth');
+const { verifyModuleToken } = require('../middlewares/auth');
+const verifyToken = verifyModuleToken('klm_payroll');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
@@ -18,7 +19,7 @@ router.post('/verify-pin', (req, res) => {
     const validPin = process.env.SAL_PIN;
 
     if (pin && pin === validPin) {
-        const token = jwt.sign({ role: 'salary_admin' }, JWT_SECRET, {
+        const token = jwt.sign({ module: 'klm_payroll', role: 'salary_admin' }, JWT_SECRET, {
             expiresIn: '12h',
         });
         res.json({ success: true, token });
@@ -68,7 +69,7 @@ router.post('/face-unlock', async (req, res) => {
             return res.status(401).json({ success: false, message: 'Face does not match enrolled user!' });
         }
 
-        const token = jwt.sign({ role: 'salary_admin' }, JWT_SECRET, {
+        const token = jwt.sign({ module: 'klm_payroll', role: 'salary_admin' }, JWT_SECRET, {
             expiresIn: '12h',
         });
         return res.json({ success: true, token });
