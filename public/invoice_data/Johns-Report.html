@@ -1855,6 +1855,11 @@
                         }
 
                         if (!siteDataMap[currentSite]) siteDataMap[currentSite] = { ts_nr: 0, ts_ot: 0 };
+                        // Z Afif: OT illa
+                        if (String(siteForRule).toUpperCase().includes('Z AFIF L&T WE1')) {
+                            nHr += otHr;
+                            otHr = 0;
+                        }
                         siteDataMap[currentSite].ts_nr += nHr;
                         siteDataMap[currentSite].ts_ot += otHr;
                     }

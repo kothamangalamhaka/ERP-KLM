@@ -999,6 +999,11 @@ function calculateHoursForSite(targetSiteLog) {
                     }
                 }
             }
+            // Z Afif: OT illa
+            if (String(targetSiteName).toUpperCase().includes('Z AFIF L&T WE1')) {
+                nr += ot;
+                ot = 0;
+            }
             siteNormal += nr;
             siteOT += ot;
         }
@@ -1291,16 +1296,39 @@ function renderGrid(
 
         let modHtml = renderModifiedCellHtml(i, rowData.modified_by, rowData.edit_history);
 
+        // Pazhaya entry ulla row maattilla
+        const has = (c) => cleanVal(rowData[c]) !== '';
+        const hasShiftHmr = ['day_hmr_start', 'day_hmr_end', 'night_hmr_start', 'night_hmr_end'].some(has);
+        const hasDn = hasShiftHmr || ['day_start', 'day_end', 'night_start', 'night_end'].some(has);
+        const isBlankRow =
+            !cleanVal(rowData.wrk_start) && !cleanVal(rowData.wrk_end) && (!displayBd || cleanVal(rowData.bd) !== '');
+        const isDnRow = isDnSiteOnDate(currentDateObj, siteLogs) && (hasDn || isBlankRow);
+
+        const timeCell = (part) => {
+            const single = part.startsWith('hmr') ? part : 'wrk_' + part;
+            if (!isDnRow) {
+                const col = single;
+                return `<input type="text" class="grid-input" data-col="${col}" data-row="${i}" value="${cleanVal(rowData[col])}" ${disabledAttr}>`;
+            }
+            const box = (shift, icon) =>
+                `<input type="text" class="grid-input dn-input" data-col="${shift}_${part}" data-row="${i}" value="${cleanVal(rowData[shift + '_' + part])}" placeholder="${icon}" title="${shift} ${part}" ${disabledAttr}>`;
+            return (
+                box('day', '☀') +
+                box('night', '🌙') +
+                `<input type="hidden" class="grid-input" data-col="${single}" data-row="${i}" value="${cleanVal(rowData[single])}" ${hasShiftHmr ? 'data-auto="1"' : ''}>`
+            );
+        };
+
         let tr = document.createElement('tr');
         tr.className = rowClass;
         tr.innerHTML = `
       <td><input type="text" class="grid-readonly" value="${dayPlate}" tabindex="-1" readonly style="font-weight:600; color:#0f172a; text-align:center;"></td>
       <td><input type="text" class="grid-readonly" value="${i}" tabindex="-1" readonly></td>
       <td><input type="text" class="grid-readonly" value="${dayName}" tabindex="-1" readonly style="color:#64748b;"></td>
-      <td><input type="text" class="grid-input" data-col="wrk_start" data-row="${i}" value="${ws}" ${disabledAttr}></td>
-      <td><input type="text" class="grid-input" data-col="wrk_end" data-row="${i}" value="${cleanVal(rowData.wrk_end)}" ${disabledAttr}></td>
-      <td><input type="text" class="grid-input" data-col="hmr_start" data-row="${i}" value="${cleanVal(rowData.hmr_start)}" ${disabledAttr}></td>
-      <td><input type="text" class="grid-input" data-col="hmr_end" data-row="${i}" value="${cleanVal(rowData.hmr_end)}" ${disabledAttr}></td>
+      <td>${timeCell('start')}</td>
+      <td>${timeCell('end')}</td>
+      <td>${timeCell('hmr_start')}</td>
+      <td>${timeCell('hmr_end')}</td>
       <td><input type="text" class="grid-input" data-col="fuel" data-row="${i}" value="${cleanVal(rowData.fuel)}" ${disabledAttr}></td>
       <td><input type="text" class="grid-input" data-col="bd" data-row="${i}" value="${displayBd}" ${disabledAttr}></td>
       <td><input type="checkbox" class="grid-input" data-col="nl_checked" data-row="${i}" ${rowData.nl_checked ? 'checked' : ''} ${isReadOnlyMode ? 'disabled' : ''}></td>
@@ -1379,6 +1407,11 @@ function updateSummaryBox() {
                 }
             }
         }
+        // Z Afif: OT illa
+        if (isDnSiteOnDate(new Date(year, months.indexOf(monthStr), i), window.currentActiveSitesList)) {
+            normalHr += otHr;
+            otHr = 0;
+        }
         tNormal += normalHr;
         tOT += otHr;
         tDist += dt;
@@ -1414,10 +1447,21 @@ function attachGridEvents() {
                 const row = parseInt(this.getAttribute('data-row'));
                 const col = this.getAttribute('data-col');
                 let nextEl = null;
-                if (e.key === 'ArrowDown')
-                    nextEl = document.querySelector(`.grid-input[data-row="${row + 1}"][data-col="${col}"]`);
-                else if (e.key === 'ArrowUp')
-                    nextEl = document.querySelector(`.grid-input[data-row="${row - 1}"][data-col="${col}"]`);
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const down = e.key === 'ArrowDown';
+                    const cell = (r, c) => document.querySelector(`.grid-input[data-row="${r}"][data-col="${c}"]`);
+                    const found = col.match(/^(day_|night_|wrk_)?((?:hmr_)?(?:start|end))$/);
+                    const nextRow = row + (down ? 1 : -1);
+                    if (!found) nextEl = cell(nextRow, col);
+                    else {
+                        const [, shift, part] = found;
+                        const single = part.startsWith('hmr') ? part : 'wrk_' + part;
+                        if (shift === 'day_' && down) nextEl = cell(row, 'night_' + part);
+                        else if (shift === 'night_' && !down) nextEl = cell(row, 'day_' + part);
+                        else nextEl = cell(nextRow, (down ? 'day_' : 'night_') + part) || cell(nextRow, single);
+                    }
+                }
                 else if (e.key === 'ArrowRight' && this.selectionStart === this.value.length) {
                     e.preventDefault();
                     let td = this.closest('td').nextElementSibling;
@@ -1428,6 +1472,20 @@ function attachGridEvents() {
                     let td = this.closest('td').previousElementSibling;
                     while (td && !td.querySelector('.grid-input')) td = td.previousElementSibling;
                     if (td) nextEl = td.querySelector('.grid-input');
+                }
+                // Day Start > End > HMR Start > HMR End > Night Start > End > HMR Start > HMR End > Fuel
+                const order = ['day_start', 'day_end', 'day_hmr_start', 'day_hmr_end',
+                    'night_start', 'night_end', 'night_hmr_start', 'night_hmr_end', 'fuel'];
+                const pick = (c) => this.closest('tr').querySelector(`[data-col="${c}"]`);
+                const at = order.indexOf(col);
+                const arrow = (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.defaultPrevented;
+                if (at !== -1 && pick('day_start') && (arrow || e.key === 'Tab')) {
+                    const back = e.key === 'ArrowLeft' || (e.key === 'Tab' && e.shiftKey);
+                    const target = order[at + (back ? -1 : 1)];
+                    if (target) {
+                        e.preventDefault();
+                        nextEl = pick(target);
+                    } else if (back) nextEl = null;
                 }
                 if (nextEl) nextEl.focus();
             });
@@ -1525,7 +1583,144 @@ function customRound(val) {
     return m >= 45 ? h + 1 : h;
 }
 
+// Day + Night shift ulla sites
+const DN_SITES = ['Z AFIF L&T WE1'];
+const DN_CODES = ['BD', 'NW', 'NS', 'NR', 'H', 'ID', 'NP'];
+
+function isDnSiteOnDate(d, siteLogs) {
+    const match = (name) => DN_SITES.includes(String(name || '').trim().toUpperCase());
+    if (!siteLogs || siteLogs.length === 0) return match(document.getElementById('dispSite').innerText);
+    return siteLogs.some(
+        (s) =>
+            match(s.site_name) &&
+            d >= parseLogDate(s.work_start_date, new Date(2000, 0, 1)) &&
+            d <= parseLogDate(s.work_end_date, new Date(2099, 0, 1)),
+    );
+}
+
+function dnShiftHours(rowIdx, shift) {
+    const get = (col) => document.querySelector(`.grid-input[data-row="${rowIdx}"][data-col="${col}"]`);
+    const sEl = get(shift + '_start');
+    const eEl = get(shift + '_end');
+    const short = { B: 'BD', N: 'NW', S: 'NS' };
+    let s = sEl.value.trim().toUpperCase();
+    s = short[s] || s;
+    const e = eEl.value.trim();
+
+    if (DN_CODES.includes(s)) {
+        sEl.value = s;
+        return { done: true, code: s, hours: s === 'ID' || s === 'NP' ? 10 : 0 };
+    }
+    if (isNaN(parseFloat(s)) || isNaN(parseFloat(e))) return { done: false, code: '', hours: 0 };
+
+    const sHour = parseRailwayTime(s);
+    const eHour = parseRailwayTime(e);
+    let diff = eHour - sHour;
+    if (diff < 0) diff += 24;
+
+    const monthIdx = months.indexOf(document.getElementById('selMonth').value);
+    const date = new Date(document.getElementById('selYear').value, monthIdx, rowIdx);
+    const dateStr = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const site = DN_SITES[0];
+    const fullOt = specialRulesCache.some(
+        (r) =>
+            r.is_active &&
+            r.rule_type === 'FULL_OT' &&
+            (r.sites.includes('ALL') || r.sites.includes(site)) &&
+            r.dates.includes(dateStr),
+    );
+    if (get('nl_checked').checked || fullOt) return { done: true, code: '', hours: customRound(diff) };
+
+    // Night: 10 hr-il kooduthal aanengil 1 hr break
+    if (shift === 'night') return { done: true, code: '', hours: customRound(diff > 10 ? diff - 1 : diff) };
+
+    // Day: break rule undengil athu, allengil 1 hr
+    const rule = breakRulesCache.find((r) => {
+        if (!r.is_active) return false;
+        let sites = [];
+        try {
+            sites = typeof r.sites === 'string' ? JSON.parse(r.sites) : r.sites;
+        } catch (err) {}
+        if (!(sites.includes('ALL') || sites.some((k) => site.includes(k)))) return false;
+        const from = new Date(r.start_date);
+        from.setHours(0, 0, 0, 0);
+        const to = new Date(r.end_date);
+        to.setHours(23, 59, 59, 999);
+        return date >= from && date <= to;
+    });
+    let deduct = diff > 10 ? 1 : Math.max(0, Math.min(eHour, 13) - Math.max(sHour, 12));
+    if (rule) {
+        deduct = Math.max(
+            0,
+            Math.min(eHour, parseRailwayTime(rule.break_end)) - Math.max(sHour, parseRailwayTime(rule.break_start)),
+        );
+    }
+    return { done: true, code: '', hours: customRound(diff - deduct) };
+}
+
+function calculateDnRow(rowIdx) {
+    const get = (col) => document.querySelector(`.grid-input[data-row="${rowIdx}"][data-col="${col}"]`);
+    const day = dnShiftHours(rowIdx, 'day');
+    const night = dnShiftHours(rowIdx, 'night');
+    const total = day.hours + night.hours;
+
+    // BD-il user type cheythathinu munganana; allengil randu shift-um illengil code
+    let bd = total === 0 && day.code && night.code ? day.code : '';
+    let time = total > 0 ? total : bd ? 0 : '';
+    const manual = get('bd').value.trim().toUpperCase();
+    const hasShift = get('day_start').value.trim() !== '' || get('night_start').value.trim() !== '';
+    if (manual && !isNaN(parseFloat(manual))) {
+        bd = manual;
+        time = parseFloat(manual);
+    } else if (manual && !hasShift) {
+        bd = { B: 'BD', N: 'NW', S: 'NS' }[manual] || manual;
+        time = bd === 'ID' || bd === 'NP' ? 10 : 0;
+    }
+
+    const dayWorked = day.done && !day.code;
+    const nightWorked = night.done && !night.code;
+    const start = dayWorked ? get('day_start').value : nightWorked ? get('night_start').value : '';
+    const end = nightWorked ? get('night_end').value : dayWorked ? get('day_end').value : '';
+
+    // Shift HMR undengil: aadyathe start, avasaanathe end
+    let hmrStart = get('hmr_start').value;
+    let hmrEnd = get('hmr_end').value;
+    const flag = get('hmr_start');
+    const dayHs = get('day_hmr_start').value;
+    const dayHe = get('day_hmr_end').value;
+    const nightHs = get('night_hmr_start').value;
+    const nightHe = get('night_hmr_end').value;
+    if (dayHs || dayHe || nightHs || nightHe) flag.dataset.auto = '1';
+    if (flag.dataset.auto) {
+        hmrStart = dayHs || nightHs;
+        hmrEnd = nightHe || dayHe;
+    }
+    const hs = parseFloat(hmrStart);
+    const he = parseFloat(hmrEnd);
+    document.getElementById(`dist_${rowIdx}`).value = !isNaN(hs) && !isNaN(he) ? (he - hs).toFixed(1) : '';
+    document.getElementById(`time_${rowIdx}`).value = time;
+
+    // BD, WRK, HMR - pazhaya reports-inu vendi auto save
+    [
+        ['hmr_start', hmrStart],
+        ['hmr_end', hmrEnd],
+        ['bd', bd],
+        ['wrk_start', start],
+        ['wrk_end', end],
+    ].forEach(([col, val]) => {
+        const el = get(col);
+        if (el.value !== val) {
+            el.value = val;
+            saveCellData(rowIdx, col, val, true);
+        }
+    });
+}
+
 function calculateRow(rowIdx) {
+    if (document.querySelector(`.grid-input[data-row="${rowIdx}"][data-col="day_start"]`)) {
+        calculateDnRow(rowIdx);
+        return;
+    }
     const hs = parseFloat(document.querySelector(`.grid-input[data-row="${rowIdx}"][data-col="hmr_start"]`).value);
     const he = parseFloat(document.querySelector(`.grid-input[data-row="${rowIdx}"][data-col="hmr_end"]`).value);
     let dist = '';
@@ -1659,7 +1854,7 @@ window.addEventListener('pagehide', function () {
     releaseLock();
 });
 
-async function saveCellData(rowIdx, colName, colValue) {
+async function saveCellData(rowIdx, colName, colValue, auto = false) {
     const mainPlateInput = document.getElementById('selPlate');
     let p = mainPlateInput.dataset.actualPlate || mainPlateInput.value.trim().toUpperCase();
     if (p.includes('➔')) p = p.split('➔').pop().trim();
@@ -1683,6 +1878,7 @@ async function saveCellData(rowIdx, colName, colValue) {
         record_date: rowIdx,
         col_name: colName,
         col_value: colValue,
+        auto: auto,
         calc_distance: calc_distance,
         calc_time: calc_time,
     };
@@ -1710,7 +1906,7 @@ async function saveCellData(rowIdx, colName, colValue) {
                     data.message.includes('token') ||
                     data.message.includes('session')))
         ) {
-            openTimesheetReLoginModal(() => saveCellData(rowIdx, colName, colValue));
+            openTimesheetReLoginModal(() => saveCellData(rowIdx, colName, colValue, auto));
             return;
         }
 
@@ -1720,7 +1916,7 @@ async function saveCellData(rowIdx, colName, colValue) {
 
         try {
             const modCell = document.getElementById(`mod_cell_${rowIdx}`);
-            if (modCell && (data.modified_by || data.edit_history)) {
+            if (!auto && modCell && (data.modified_by || data.edit_history)) {
                 modCell.innerHTML = renderModifiedCellHtml(rowIdx, data.modified_by, data.edit_history);
             }
         } catch (e) {}
@@ -2999,6 +3195,14 @@ function makeGridReadOnlyLive() {
 // Format column labels for readable tooltip
 function formatColName(c) {
     const map = {
+        day_start: 'Day Start',
+        day_end: 'Day End',
+        night_start: 'Night Start',
+        night_end: 'Night End',
+        day_hmr_start: 'Day HMR Start',
+        day_hmr_end: 'Day HMR End',
+        night_hmr_start: 'Night HMR Start',
+        night_hmr_end: 'Night HMR End',
         wrk_start: 'Work Start',
         wrk_end: 'Work End',
         hmr_start: 'HMR Start',

@@ -77,6 +77,8 @@ function calculateLogHours(records, monthIndex, year, siteName, specialRules) {
             }
         }
     }
+    // Z Afif: OT illa
+    if (String(normalizedSite).toUpperCase().includes('Z AFIF L&T WE1')) return { nhr: nhr + othr, othr: 0 };
     return { nhr, othr };
 }
 

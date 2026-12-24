@@ -1908,6 +1908,11 @@
                         }
                     }
 
+                    // Z Afif: OT illa
+                    if (String(siteForRule).toUpperCase().includes('Z AFIF L&T WE1')) {
+                        normalHr += otHr;
+                        otHr = 0;
+                    }
                     sumDist += dist;
                     sumFuel += fuel;
                     sumNormal += normalHr;

@@ -894,6 +894,11 @@ router.get('/data', verifyViewBillUser, async (req, res) => {
                         }
                     }
 
+                    // Z Afif: OT illa
+                    if (String(siteForRule).toUpperCase().includes('Z AFIF L&T WE1')) {
+                        nHr += otHr;
+                        otHr = 0;
+                    }
                     ts_nr += nHr;
                     ts_ot += otHr;
                 }

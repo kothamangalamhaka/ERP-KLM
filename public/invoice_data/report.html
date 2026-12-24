@@ -3505,11 +3505,16 @@
                                 ts_ot: 0,
                                 ts_31st_shift: 0,
                             };
+                        // Z Afif: OT illa
+                        if (String(siteForRule).toUpperCase().includes('Z AFIF L&T WE1')) {
+                            nHr += otHr;
+                            otHr = 0;
+                        }
                         siteDataMap[currentSite].ts_nr += nHr;
                         siteDataMap[currentSite].ts_ot += otHr;
 
                         // 31st day L&T logic: Calculate EXACTLY how much should be virtually shifted to NR
-                        if (i === 31 && dayName !== 'Fri') {
+                        if (i === 31 && dayName !== 'Fri' && !siteForRule.includes('Z AFIF L&T WE1')) {
                             let shiftToNr = 0;
                             if (bd === 'ID' || bd === 'NP') {
                                 shiftToNr = 10;

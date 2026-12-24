@@ -1545,8 +1545,10 @@ router.get('/api/grid-data', verifyToken, async (req, res) => {
 
 router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
     try {
-        const { month, year, plate_no, record_date, col_name, col_value, calc_distance, calc_time } = req.body;
-        const allowedCols = ['wrk_start', 'wrk_end', 'hmr_start', 'hmr_end', 'fuel', 'bd', 'remark', 'nl_checked'];
+        const { month, year, plate_no, record_date, col_name, col_value, calc_distance, calc_time, auto } = req.body;
+        const allowedCols = ['wrk_start', 'wrk_end', 'hmr_start', 'hmr_end', 'fuel', 'bd', 'remark', 'nl_checked',
+            'day_start', 'day_end', 'night_start', 'night_end',
+            'day_hmr_start', 'day_hmr_end', 'night_hmr_start', 'night_hmr_end'];
         if (!allowedCols.includes(col_name)) return res.json({ success: false, message: 'Invalid column parameter' });
 
         const username = req.user.username;
@@ -1587,7 +1589,7 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
             v: newVal,
         });
 
-        const newAuditEntry = JSON.stringify(historyItems);
+        const newAuditEntry = JSON.stringify(auto ? [] : historyItems); // auto save history-il venda
 
         const query = `
             INSERT INTO timesheet_daily_records (month, year, plate_no, record_date, "${col_name}", calc_distance, calc_time, modified_by, edit_history) 
@@ -1597,7 +1599,7 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
                 "${col_name}" = EXCLUDED."${col_name}", 
                 calc_distance = EXCLUDED.calc_distance, 
                 calc_time = EXCLUDED.calc_time, 
-                modified_by = EXCLUDED.modified_by,
+                modified_by = COALESCE(EXCLUDED.modified_by, timesheet_daily_records.modified_by),
                 edit_history = CASE 
                     WHEN timesheet_daily_records.edit_history IS NULL OR jsonb_typeof(timesheet_daily_records.edit_history) != 'array' 
                         THEN $9::jsonb
@@ -1614,7 +1616,7 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
             col_value,
             calc_distance,
             calc_time,
-            username,
+            auto ? null : username,
             newAuditEntry,
         ]);
         const row = upsertRes.rows[0];

@@ -1634,3 +1634,10 @@ body.dark-mode .mod-cell-wrapper:hover .clickable-mod-tag {
     border-color: #38bdf8;
     box-shadow: 0 2px 6px rgba(56, 189, 248, 0.25);
 }
+
+td input.grid-input.dn-input {
+    display: block;
+    height: 17px;
+    padding: 0;
+    line-height: 17px;
+}

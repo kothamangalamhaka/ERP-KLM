@@ -437,6 +437,11 @@ function recalculateRowOnEdit(cell) {
             }
         }
 
+        // Z Afif: OT illa
+        if (String(site).toUpperCase().includes('Z AFIF L&T WE1')) {
+            normalHr += otHr;
+            otHr = 0;
+        }
         sumNormal += normalHr;
         sumOT += otHr;
     }
@@ -879,6 +884,11 @@ function getTableHTMLString(data, m, y, isEditMode, tableId = 'dashboardTable') 
                 }
             }
 
+            // Z Afif: OT illa
+            if (String(siteStr).toUpperCase().includes('Z AFIF L&T WE1')) {
+                normalHr += otHr;
+                otHr = 0;
+            }
             sumNormal += normalHr;
             sumOT += otHr;
             sumDist += dist;

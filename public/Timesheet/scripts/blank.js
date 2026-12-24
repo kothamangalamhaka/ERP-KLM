@@ -483,7 +483,28 @@ async function generatePendingReport() {
                     let hasValidWork = wsStr !== '' && weStr !== '';
                     let hasValidBd = bdStr !== '';
 
-                    if (timeRaw === 0 && !hasValidWork && !hasValidBd) {
+                    // Day + Night sites
+                    const dnSite = (name) => String(name || '').trim().toUpperCase() === 'Z AFIF L&T WE1';
+                    const isDn = sLogs.length
+                        ? sLogs.some(
+                              (s) =>
+                                  dnSite(s.site_name) &&
+                                  checkDate >= parseLogDate(s.work_start_date, new Date(2000, 0, 1)) &&
+                                  checkDate <= parseLogDate(s.work_end_date, new Date(2099, 0, 1)),
+                          )
+                        : dnSite(v.site_name);
+                    const hasDn = [rec.day_start, rec.day_end, rec.night_start, rec.night_end].some(Boolean);
+
+                    if (isDn && hasDn && !hasValidBd) {
+                        const done = (s, e) =>
+                            ['BD', 'NW', 'NS', 'NR', 'H', 'ID', 'NP'].includes(String(s || '').toUpperCase()) ||
+                            (!isNaN(parseFloat(s)) && !isNaN(parseFloat(e)));
+                        const dayDone = done(rec.day_start, rec.day_end);
+                        const nightDone = done(rec.night_start, rec.night_end);
+                        if (!dayDone && !nightDone) blankDays.push(i);
+                        else if (!dayDone) blankDays.push(`${i}(D)`);
+                        else if (!nightDone) blankDays.push(`${i}(N)`);
+                    } else if (timeRaw === 0 && !hasValidWork && !hasValidBd) {
                         blankDays.push(i);
                     }
                 }
