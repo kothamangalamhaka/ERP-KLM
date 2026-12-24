@@ -817,7 +817,7 @@
               .join("");
           } else {
             document.getElementById("statVouchers").innerText = "0";
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">No vouchers recorded in FY ${startYear}-${shortEndYear}.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">No vouchers recorded for ${labelText}.</td></tr>`;
           }
         } catch (err) {
           console.error(err);
