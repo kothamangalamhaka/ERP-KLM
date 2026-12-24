@@ -1,838 +1,1397 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Financial Reports - ERP Accounting</title>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Financial Reports - ERP Accounting</title>
 
-    <link
-      href="/node_xlsx_scripts/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="/node_xlsx_scripts/bootstrap-icons.min.css"
-    />
+        <link href="/node_xlsx_scripts/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap-icons.min.css" />
 
-    <script src="/node_xlsx_scripts/jquery-3.7.0.min.js"></script>
-    <link
-      href="/node_xlsx_scripts/select2.min.css"
-      rel="stylesheet"
-    />
-    <script src="/node_xlsx_scripts/select2.min.js"></script>
+        <script src="/node_xlsx_scripts/jquery-3.7.0.min.js"></script>
+        <link href="/node_xlsx_scripts/select2.min.css" rel="stylesheet" />
+        <script src="/node_xlsx_scripts/select2.min.js"></script>
+        <script src="/node_xlsx_scripts/exceljs.min.js"></script>
+        <script src="/node_xlsx_scripts/html2canvas.min.js"></script>
+        <script src="/node_xlsx_scripts/html2pdf.bundle.min.js"></script>
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
 
-    <style>
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #f8f9fa;
-      }
-      .sidebar {
-        min-height: 100vh;
-        background-color: #212529;
-        color: white;
-        padding-top: 20px;
-        width: 220px;
-        flex-shrink: 0;
-      }
-      .sidebar .brand {
-        font-size: 1rem;
-        font-weight: 700;
-        color: #fff;
-        text-align: center;
-        padding: 0 15px 15px;
-        border-bottom: 1px solid #444;
-        margin-bottom: 10px;
-      }
-      .sidebar a {
-        color: #adb5bd;
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 20px;
-        margin: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.9rem;
-      }
-      .sidebar a:hover,
-      .sidebar a.active {
-        background-color: #0d6efd;
-        color: #fff;
-      }
-      .sidebar .nav-section {
-        color: #6c757d;
-        font-size: 0.7rem;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        padding: 10px 20px 4px;
-        margin-top: 6px;
-      }
-      .main-content {
-        padding: 24px;
-        flex: 1;
-      }
-      .report-card {
-        background: white;
-        padding: 24px;
-        border-radius: 10px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-      }
-      .amount-col {
-        text-align: right;
-        font-family: monospace;
-        font-size: 0.95rem;
-      }
-      .table-group-divider {
-        border-top: 2px solid #000;
-      }
-      .indent-1 {
-        padding-left: 30px !important;
-      }
-      .indent-2 {
-        padding-left: 50px !important;
-      }
+        <style>
+            :root {
+                --lux-navy: #0f172a;
+                --lux-navy-2: #1e293b;
+                --lux-gold: #c5a059;
+                --lux-gold-dark: #9e7c38;
+                --lux-ivory: #f7f4ee;
+                --lux-border: #e5dfd3;
+                --lux-text: #1c2434;
+                --lux-muted: #64748b;
+            }
+            body {
+                font-family: 'Inter', 'Segoe UI', sans-serif;
+                background: var(--lux-ivory);
+                color: var(--lux-text);
+            }
+            .sidebar {
+                min-height: 100vh;
+                background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
+                width: 224px;
+                flex-shrink: 0;
+                padding-top: 22px;
+                border-right: 1px solid rgba(197, 160, 89, 0.25);
+                position: sticky;
+                top: 0;
+                height: 100vh;
+                overflow-y: auto;
+                scrollbar-width: none;
+            }
+            .sidebar::-webkit-scrollbar {
+                width: 0;
+            }
+            .sidebar .brand {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-weight: 700;
+                font-size: 1.08rem;
+                letter-spacing: 0.4px;
+                color: #f4dc92;
+                text-align: center;
+                padding: 0 15px 16px;
+                border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+                margin-bottom: 12px;
+            }
+            .sidebar a {
+                color: #cbd5e1;
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 10px 18px;
+                margin: 3px 10px;
+                border-radius: 8px;
+                font-size: 0.88rem;
+                transition: all 0.2s ease;
+            }
+            .sidebar a:hover {
+                background: rgba(197, 160, 89, 0.14);
+                color: #f4dc92;
+            }
+            .sidebar a.active {
+                background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
+                color: #0b1120;
+                font-weight: 600;
+                box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
+            }
+            .sidebar .nav-section {
+                color: #8f9bb0;
+                font-size: 0.66rem;
+                text-transform: uppercase;
+                letter-spacing: 0.14em;
+                padding: 12px 20px 4px;
+                margin-top: 6px;
+            }
 
-      /* Select2 Custom Styling for Bootstrap */
-      .select2-container .select2-selection--single {
-        height: 36px;
-        padding: 4px;
-        border: 1px solid #dee2e6;
-        border-radius: 0.375rem;
-      }
-      .select2-container--default
-        .select2-selection--single
-        .select2-selection__arrow {
-        height: 34px;
-      }
-      /* Select2 Dropdown list height increase */
-      .select2-container .select2-results__options {
-        max-height: 400px !important; /* ഈ വാല്യൂ ആവശ്യമനുസരിച്ച് കൂട്ടുകയോ കുറയ്ക്കുകയോ ചെയ്യാം (eg: 500px) */
-      }
+            /* Luxury Topbar */
+            .lux-topbar {
+                background: #ffffff;
+                border-bottom: 1px solid var(--lux-border);
+                padding: 10px 28px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            }
+            .topbar-title {
+                font-size: 0.82rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #64748b;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .topbar-title i {
+                color: var(--lux-gold);
+            }
+            .lux-user-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 12px;
+                border-radius: 999px;
+                background: #f6f2e9;
+                border: 1px solid var(--lux-border);
+                color: var(--lux-navy);
+                font-size: 0.8rem;
+                font-weight: 600;
+            }
+            .lux-user-pill i {
+                color: var(--lux-gold-dark);
+            }
+            .btn-lux-logout {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 14px;
+                border-radius: 999px;
+                background: #fff5f5;
+                border: 1px solid #fecaca;
+                color: #b42318;
+                font-size: 0.78rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .btn-lux-logout:hover {
+                background: #b42318;
+                border-color: #b42318;
+                color: #ffffff;
+            }
 
-      @media print {
-        .sidebar,
-        nav,
-        .no-print,
-        .nav-tabs {
-          display: none !important;
-        }
-        .col-md-10,
-        .flex-grow-1 {
-          width: 100% !important;
-          padding: 0 !important;
-          margin: 0 !important;
-        }
-        .report-card {
-          box-shadow: none;
-          padding: 0;
-          border: none;
-        }
-        .tab-pane {
-          display: block !important;
-          opacity: 1 !important;
-          page-break-after: always;
-        }
-        /* Only print the active tab */
-        .tab-pane:not(.active) {
-          display: none !important;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="d-flex">
-      <div class="sidebar d-none d-md-flex flex-column no-print">
-        <div class="brand">
-          <i class="bi bi-journal-richtext me-2"></i>ERP Accounts
-        </div>
-        <span class="nav-section">Main Menu</span>
-        <a href="index.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
-        <a href="entry.html"
-          ><i class="bi bi-journal-plus"></i> Voucher Entry</a
-        >
-        <a href="daybook.html"><i class="bi bi-journal-text"></i> Daybook</a>
-        <span class="nav-section">Reports</span>
-        <a href="ledgers.html"><i class="bi bi-book"></i> Chart of Accounts</a>
-        <a href="reports.html" class="active"
-          ><i class="bi bi-file-earmark-bar-graph"></i> Financial Reports</a
-        >
-        <a href="log.html"><i class="bi bi-shield-lock"></i> Audit Logs</a>
-        <span class="nav-section" id="adminSection" style="display: none"
-          >Admin</span
-        >
-        <a href="admin/index.html" id="adminLink" style="display: none"
-          ><i class="bi bi-shield-check"></i> User Approvals</a
-        >
-      </div>
+            .main-content {
+                padding: 22px 28px 28px;
+                flex: 1;
+                min-width: 0;
+            }
+            .page-heading {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-size: 1.85rem;
+                font-weight: 700;
+                color: var(--lux-navy);
+                letter-spacing: 0.2px;
+                margin-bottom: 2px;
+            }
+            .text-muted,
+            small.text-muted {
+                color: #475569 !important;
+            }
 
-      <div class="flex-grow-1 d-flex flex-column">
-        <nav class="navbar bg-white border-bottom px-3 py-2 no-print">
-          <button class="btn btn-outline-secondary btn-sm d-md-none me-2">
-            <i class="bi bi-list"></i>
-          </button>
-          <span class="fw-bold text-muted small">Financial Reports</span>
-          <div class="ms-auto d-flex align-items-center gap-3">
-            <span class="fw-bold" id="userNameDisplay">User</span>
-            <button class="btn btn-sm btn-danger" onclick="logout()">
-              <i class="bi bi-box-arrow-right"></i> Logout
-            </button>
-          </div>
-        </nav>
+            /* Date controls & buttons */
+            .lux-date-input {
+                border: 1px solid #d8d1c5;
+                border-radius: 9px;
+                padding: 6px 10px;
+                font-size: 0.84rem;
+                font-weight: 600;
+                color: var(--lux-navy);
+                background: #ffffff;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s;
+            }
+            .lux-date-input:focus {
+                border-color: var(--lux-gold);
+                box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+                outline: none;
+            }
+            .btn-lux-primary {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                border: 1px solid var(--lux-gold);
+                color: #f4dc92;
+                font-weight: 600;
+                font-size: 0.82rem;
+                padding: 7px 16px;
+                border-radius: 9px;
+                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+                transition: all 0.2s ease;
+            }
+            .btn-lux-primary:hover {
+                background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
+                color: #0b1120;
+            }
+            .btn-lux-outline {
+                background: #ffffff;
+                border: 1px solid #d8d1c5;
+                color: var(--lux-navy);
+                font-weight: 600;
+                font-size: 0.82rem;
+                padding: 7px 14px;
+                border-radius: 9px;
+                transition: all 0.2s ease;
+            }
+            .btn-lux-outline:hover {
+                border-color: var(--lux-gold);
+                background: #fffdf7;
+                color: var(--lux-gold-dark);
+            }
 
-        <div class="main-content">
-          <div
-            class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2 no-print"
-          >
-            <div>
-              <h4 class="mb-0 fw-bold">Financial Reports</h4>
-              <small class="text-muted"
-                >Statutory Statements · Trial Balance · Ledger</small
-              >
-            </div>
-            <div class="d-flex gap-2 align-items-center flex-wrap">
-              <input
-                type="date"
-                id="fromDate"
-                class="form-control form-control-sm"
-                style="width: 140px"
-              />
-              <span class="text-muted small">to</span>
-              <input
-                type="date"
-                id="toDate"
-                class="form-control form-control-sm"
-                style="width: 140px"
-              />
-              <button
-                class="btn btn-primary btn-sm"
-                onclick="loadActiveReport()"
-              >
-                <i class="bi bi-search me-1"></i>Generate
-              </button>
-              <button
-                class="btn btn-outline-secondary btn-sm"
-                onclick="window.print()"
-              >
-                <i class="bi bi-printer me-1"></i>Print
-              </button>
-            </div>
-          </div>
+            /* Luxury Report Card */
+            .report-card {
+                background: #ffffff;
+                padding: 24px 26px;
+                border-radius: 16px;
+                border: 1px solid var(--lux-border);
+                box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+                position: relative;
+                overflow: hidden;
+            }
+            .report-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
+            }
 
-          <div class="report-card">
-            <ul class="nav nav-tabs mb-4 no-print" id="reportTabs">
-              <li class="nav-item">
-                <button
-                  class="nav-link active"
-                  data-bs-toggle="tab"
-                  data-bs-target="#pl_stmt"
-                  type="button"
+            /* Pill-style Report Tabs matching Chart of Accounts */
+            #reportTabs {
+                border-bottom: 1px solid var(--lux-border);
+                padding-bottom: 14px;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            #reportTabs .nav-link {
+                border: 1px solid #d8d1c5;
+                background: #fdfcfa;
+                color: #475569;
+                border-radius: 999px;
+                padding: 6px 16px;
+                font-size: 0.82rem;
+                font-weight: 600;
+                transition: all 0.2s ease;
+            }
+            #reportTabs .nav-link:hover:not(.active) {
+                border-color: var(--lux-gold);
+                color: var(--lux-navy);
+                background: #fffdf7;
+            }
+            #reportTabs .nav-link.active {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                border-color: var(--lux-gold);
+                color: #f4dc92;
+                box-shadow:
+                    0 6px 14px rgba(15, 23, 42, 0.2),
+                    0 0 0 2px rgba(197, 160, 89, 0.16);
+            }
+
+            /* Section titles & Tables */
+            .report-card h5.text-primary {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-size: 1.45rem;
+                font-weight: 700;
+                color: var(--lux-navy) !important;
+                letter-spacing: 0.3px;
+            }
+            .report-card table thead th,
+            .report-card table thead.table-light th,
+            .report-card table thead.table-dark th {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%) !important;
+                color: #f4dc92 !important;
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.09em;
+                padding: 11px 12px;
+                border-bottom: 2px solid var(--lux-gold) !important;
+            }
+            .report-card table tbody td {
+                padding: 9px 12px;
+                vertical-align: middle;
+                border-color: #eee9df;
+                color: #1e293b;
+                font-size: 0.88rem;
+            }
+            .report-card table tbody tr:hover > td {
+                background-color: #f3ede0 !important;
+                color: #0f172a !important;
+            }
+            .report-card table tfoot td {
+                background: #f5f1e8 !important;
+                padding: 11px 12px;
+            }
+            .amount-col {
+                text-align: right;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.9rem;
+            }
+            .table-group-divider {
+                border-top: 2px solid var(--lux-gold) !important;
+            }
+            .indent-1 {
+                padding-left: 30px !important;
+            }
+            .indent-2 {
+                padding-left: 50px !important;
+            }
+
+            /* Select2 Custom Styling */
+            .select2-container .select2-selection--single {
+                height: 38px;
+                padding: 5px 8px;
+                border: 1px solid #d8d1c5;
+                border-radius: 9px;
+                background: #fdfcfa;
+            }
+            .select2-container--default .select2-selection--single .select2-selection__arrow {
+                height: 36px;
+            }
+            .select2-container .select2-results__options {
+                max-height: 400px !important;
+            }
+            .select2-dropdown {
+                border-color: var(--lux-border);
+                box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            }
+
+            /* Financial Year / Period Toggle */
+            .mode-toggle {
+                display: inline-flex;
+                background: #ece7dc;
+                border: 1px solid #d8d1c5;
+                border-radius: 999px;
+                padding: 3px;
+                gap: 2px;
+            }
+            .mode-toggle button {
+                border: none;
+                background: transparent;
+                color: #475569;
+                font-size: 0.78rem;
+                font-weight: 700;
+                padding: 5px 13px;
+                border-radius: 999px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                white-space: nowrap;
+            }
+            .mode-toggle button.active {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                color: #f4dc92;
+                box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+            }
+
+            /* Action Buttons */
+            .btn-lux-pdf {
+                background: #fff5f5;
+                border: 1px solid #fecaca;
+                color: #b42318;
+                font-weight: 600;
+                font-size: 0.82rem;
+                padding: 7px 13px;
+                border-radius: 9px;
+                transition: all 0.2s ease;
+            }
+            .btn-lux-pdf:hover {
+                background: #b42318;
+                color: #fff;
+                border-color: #b42318;
+            }
+            .btn-lux-excel {
+                background: #ecfdf3;
+                border: 1px solid #abefc6;
+                color: #067647;
+                font-weight: 600;
+                font-size: 0.82rem;
+                padding: 7px 13px;
+                border-radius: 9px;
+                transition: all 0.2s ease;
+            }
+            .btn-lux-excel:hover {
+                background: #067647;
+                color: #fff;
+                border-color: #067647;
+            }
+            .btn-lux-copy {
+                background: #fffdf5;
+                border: 1px solid var(--lux-gold);
+                color: var(--lux-navy);
+                font-weight: 600;
+                font-size: 0.88rem;
+                padding: 6px 11px;
+                border-radius: 9px;
+                line-height: 1.2;
+                transition: all 0.2s ease;
+            }
+            .btn-lux-copy:hover {
+                background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
+                color: #0b1120;
+            }
+
+            /* Sidebar bottom logout */
+            .sidebar-footer {
+                margin-top: auto;
+                padding: 14px 12px 18px;
+                border-top: 1px solid rgba(197, 160, 89, 0.22);
+            }
+            .btn-sidebar-logout {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 9px 14px;
+                border-radius: 10px;
+                background: rgba(180, 35, 24, 0.16);
+                border: 1px solid rgba(254, 202, 202, 0.35);
+                color: #fecaca;
+                font-size: 0.84rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .btn-sidebar-logout:hover {
+                background: #b42318;
+                border-color: #b42318;
+                color: #ffffff;
+                box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
+            }
+
+            /* Floating Toast */
+            #reportToast {
+                position: fixed;
+                bottom: 24px;
+                right: 24px;
+                z-index: 3000;
+                background: var(--lux-navy);
+                color: #f4dc92;
+                border: 1px solid var(--lux-gold);
+                padding: 10px 18px;
+                border-radius: 10px;
+                font-size: 0.84rem;
+                font-weight: 600;
+                box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+                opacity: 0;
+                transform: translateY(10px);
+                pointer-events: none;
+                transition: all 0.25s ease;
+            }
+            #reportToast.show {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            @media print {
+                .sidebar,
+                nav,
+                .lux-topbar,
+                .no-print,
+                .nav-tabs {
+                    display: none !important;
+                }
+                body {
+                    background: #fff !important;
+                }
+                .col-md-10,
+                .flex-grow-1,
+                .main-content {
+                    width: 100% !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                }
+                .report-card {
+                    box-shadow: none;
+                    padding: 0;
+                    border: none;
+                }
+                .report-card::before {
+                    display: none;
+                }
+                .tab-pane {
+                    display: block !important;
+                    opacity: 1 !important;
+                    page-break-after: always;
+                }
+                /* Only print the active tab */
+                .tab-pane:not(.active) {
+                    display: none !important;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="d-flex">
+            <div class="sidebar d-none d-md-flex flex-column no-print">
+                <div class="brand"><i class="bi bi-journal-richtext me-2"></i>ERP Accounts</div>
+                <span class="nav-section">Main Menu</span>
+                <a href="index.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
+                <a href="entry.html"><i class="bi bi-journal-plus"></i> Voucher Entry</a>
+                <a href="daybook.html"><i class="bi bi-journal-text"></i> Daybook</a>
+                <span class="nav-section">Reports</span>
+                <a href="ledgers.html"><i class="bi bi-book"></i> Chart of Accounts</a>
+                <a href="reports.html" class="active"><i class="bi bi-file-earmark-bar-graph"></i> Financial Reports</a>
+                <a href="log.html"><i class="bi bi-shield-lock"></i> Audit Logs</a>
+                <span class="nav-section" id="adminSection" style="display: none">Admin</span>
+                <a href="admin/index.html" id="adminLink" style="display: none"
+                    ><i class="bi bi-shield-check"></i> User Approvals</a
                 >
-                  <i class="bi bi-file-earmark-bar-graph me-1"></i>P&L
-                  (Statement)
-                </button>
-              </li>
-              <li class="nav-item">
-                <button
-                  class="nav-link"
-                  data-bs-toggle="tab"
-                  data-bs-target="#bs_stmt"
-                  type="button"
-                >
-                  <i class="bi bi-bank me-1"></i>Balance Sheet
-                </button>
-              </li>
-              <li class="nav-item">
-                <button
-                  class="nav-link"
-                  data-bs-toggle="tab"
-                  data-bs-target="#bs_old"
-                  type="button"
-                >
-                  <i class="bi bi-layout-split me-1"></i>Balance Sheet (Old)
-                </button>
-              </li>
-              <li class="nav-item">
-                <button
-                  class="nav-link"
-                  data-bs-toggle="tab"
-                  data-bs-target="#tb"
-                  type="button"
-                >
-                  <i class="bi bi-table me-1"></i>Trial Balance
-                </button>
-              </li>
-              <li class="nav-item">
-                <button
-                  class="nav-link"
-                  data-bs-toggle="tab"
-                  data-bs-target="#ledger"
-                  type="button"
-                >
-                  <i class="bi bi-journal-bookmark me-1"></i>Ledger Statement
-                </button>
-              </li>
-            </ul>
-
-            <div class="tab-content">
-              <div class="tab-pane fade show active" id="pl_stmt">
-                <h5 class="text-center mb-4 fw-bold text-primary">
-                  Statement of Profit & Loss
-                </h5>
-                <div class="table-responsive">
-                  <table class="table table-sm table-hover">
-                    <thead class="table-light">
-                      <tr>
-                        <th>Particulars</th>
-                        <th class="text-end" style="width: 200px">
-                          Amount (₹)
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody id="plStmtBody">
-                      <tr>
-                        <td colspan="2" class="text-center text-muted">
-                          Click Generate
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div class="tab-pane fade" id="bs_stmt">
-                <h5 class="text-center mb-4 fw-bold text-primary">
-                  Balance Sheet
-                </h5>
-                <div class="table-responsive">
-                  <table class="table table-sm table-hover">
-                    <thead class="table-light">
-                      <tr>
-                        <th>Particulars</th>
-                        <th class="text-end" style="width: 200px">
-                          Amount (₹)
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody id="bsStmtBody">
-                      <tr>
-                        <td colspan="2" class="text-center text-muted">
-                          Click Generate
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div class="tab-pane fade" id="bs_old">
-                <h5 class="text-center mb-4 fw-bold text-primary">
-                  Balance Sheet (T-Format)
-                </h5>
-                <div class="row">
-                  <div class="col-md-6 border-end">
-                    <h6 class="border-bottom pb-2 fw-bold text-dark">
-                      Liabilities & Capital
-                    </h6>
-                    <table class="table table-borderless table-sm">
-                      <tbody id="bsOldLiabilitiesBody">
-                        <tr>
-                          <td colspan="2" class="text-muted text-center">
-                            Click Generate
-                          </td>
-                        </tr>
-                      </tbody>
-                      <tfoot class="table-group-divider fw-bold">
-                        <tr>
-                          <td>Total</td>
-                          <td class="amount-col" id="bsOldTotalLiab">0.00</td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                  <div class="col-md-6">
-                    <h6 class="border-bottom pb-2 fw-bold text-dark">Assets</h6>
-                    <table class="table table-borderless table-sm">
-                      <tbody id="bsOldAssetsBody">
-                        <tr>
-                          <td colspan="2" class="text-muted text-center">
-                            Click Generate
-                          </td>
-                        </tr>
-                      </tbody>
-                      <tfoot class="table-group-divider fw-bold">
-                        <tr>
-                          <td>Total</td>
-                          <td class="amount-col" id="bsOldTotalAssets">0.00</td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-              <div class="tab-pane fade" id="tb">
-                <h5 class="text-center mb-4 fw-bold text-primary">
-                  Trial Balance
-                </h5>
-                <table class="table table-striped table-sm">
-                  <thead class="table-dark">
-                    <tr>
-                      <th>Ledger Account</th>
-                      <th>Group</th>
-                      <th class="text-end">Debit (Dr) ₹</th>
-                      <th class="text-end">Credit (Cr) ₹</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbBody">
-                    <tr>
-                      <td colspan="4" class="text-center text-muted py-3">
-                        Click Generate to load data.
-                      </td>
-                    </tr>
-                  </tbody>
-                  <tfoot class="fw-bold table-group-divider">
-                    <tr>
-                      <td colspan="2">Total</td>
-                      <td
-                        class="text-end amount-col text-danger"
-                        id="tbTotalDr"
-                      >
-                        0.00
-                      </td>
-                      <td
-                        class="text-end amount-col text-success"
-                        id="tbTotalCr"
-                      >
-                        0.00
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-
-              <div class="tab-pane fade" id="ledger">
-                <div class="row mb-3 no-print">
-                  <div class="col-md-6">
-                    <label class="form-label fw-semibold"
-                      >Search & Select Ledger Account</label
+                <div class="sidebar-footer">
+                    <div
+                        class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
+                        style="opacity: 0.9; font-weight: 600"
                     >
-                    <select class="form-control" id="statementAccount">
-                      <option value="">-- Select Account --</option>
-                    </select>
-                  </div>
+                        <i class="bi bi-person-circle" style="color: #f4dc92"></i>
+                        <span id="userNameDisplay">User</span>
+                    </div>
+                    <button type="button" class="btn-sidebar-logout" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
                 </div>
-                <h5
-                  class="text-center mb-3 fw-bold text-primary"
-                  id="ledgerReportTitle"
-                  style="display: none"
-                >
-                  Ledger Statement
-                </h5>
-                <table class="table table-striped table-sm">
-                  <thead class="table-dark">
-                    <tr>
-                      <th>Date</th>
-                      <th>Vch. Type</th>
-                      <th>Particulars</th>
-                      <th class="text-end">Debit (Dr) ₹</th>
-                      <th class="text-end">Credit (Cr) ₹</th>
-                      <th class="text-end">Balance</th>
-                    </tr>
-                  </thead>
-                  <tbody id="ledgerStatementBody">
-                    <tr>
-                      <td colspan="6" class="text-center text-muted py-3">
-                        Select an account to load statement.
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
             </div>
-          </div>
+
+            <div class="flex-grow-1 d-flex flex-column">
+                <div class="main-content">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
+                        <div>
+                            <h2 class="page-heading">Financial Reports</h2>
+                            <small class="text-muted">Statutory Statements · Trial Balance · Ledger</small>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <select
+                                id="fySelect"
+                                class="lux-date-input"
+                                style="width: 148px; cursor: pointer"
+                                onchange="onFYSelectChange()"
+                            ></select>
+
+                            <div id="periodDateWrap" class="d-none align-items-center gap-2">
+                                <input type="date" id="fromDate" class="lux-date-input" style="width: 142px" />
+                                <span class="text-muted small fw-semibold">to</span>
+                                <input type="date" id="toDate" class="lux-date-input" style="width: 142px" />
+                            </div>
+
+                            <div class="mode-toggle" role="group" aria-label="Date Mode">
+                                <button
+                                    type="button"
+                                    id="modeFYBtn"
+                                    class="active"
+                                    onclick="setDateMode('fy')"
+                                    title="Financial Year"
+                                >
+                                    FY
+                                </button>
+                                <button type="button" id="modePeriodBtn" onclick="setDateMode('period')">Period</button>
+                            </div>
+
+                            <button class="btn btn-lux-primary" onclick="loadActiveReport()">
+                                <i class="bi bi-search me-1"></i>Fetch
+                            </button>
+                            <button class="btn btn-lux-outline" onclick="window.print()">
+                                <i class="bi bi-printer me-1"></i>Print
+                            </button>
+                            <button
+                                class="btn btn-lux-pdf"
+                                onclick="downloadReportPDF()"
+                                title="Download active tab as PDF"
+                            >
+                                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                            </button>
+                            <button
+                                class="btn btn-lux-excel"
+                                onclick="exportAllTabsToExcel()"
+                                title="Export all report tabs to Excel"
+                            >
+                                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                            </button>
+                            <button
+                                class="btn btn-lux-copy"
+                                onclick="copyActiveTableImage()"
+                                title="Copy active report table as high-quality image"
+                            >
+                                📋
+                            </button>
+                        </div>
+                    </div>
+                    <div id="reportToast"></div>
+
+                    <div class="report-card">
+                        <ul class="nav nav-tabs mb-4 no-print" id="reportTabs">
+                            <li class="nav-item">
+                                <button
+                                    class="nav-link active"
+                                    data-bs-toggle="tab"
+                                    data-bs-target="#pl_stmt"
+                                    type="button"
+                                >
+                                    <i class="bi bi-file-earmark-bar-graph me-1"></i>P&L (Statement)
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bs_stmt" type="button">
+                                    <i class="bi bi-bank me-1"></i>Balance Sheet
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bs_old" type="button">
+                                    <i class="bi bi-layout-split me-1"></i>Balance Sheet (Old)
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tb" type="button">
+                                    <i class="bi bi-table me-1"></i>Trial Balance
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#ledger" type="button">
+                                    <i class="bi bi-journal-bookmark me-1"></i>Ledger Statement
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="pl_stmt">
+                                <h5 class="text-center mb-4 fw-bold text-primary">Statement of Profit & Loss</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Particulars</th>
+                                                <th class="text-end" style="width: 200px">Amount (₹)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="plStmtBody">
+                                            <tr>
+                                                <td colspan="2" class="text-center text-muted">Click Generate</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="bs_stmt">
+                                <h5 class="text-center mb-4 fw-bold text-primary">Balance Sheet</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Particulars</th>
+                                                <th class="text-end" style="width: 200px">Amount (₹)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="bsStmtBody">
+                                            <tr>
+                                                <td colspan="2" class="text-center text-muted">Click Generate</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="bs_old">
+                                <h5 class="text-center mb-4 fw-bold text-primary">Balance Sheet (T-Format)</h5>
+                                <div class="row">
+                                    <div class="col-md-6 border-end">
+                                        <h6 class="border-bottom pb-2 fw-bold text-dark">Liabilities & Capital</h6>
+                                        <table class="table table-borderless table-sm">
+                                            <tbody id="bsOldLiabilitiesBody">
+                                                <tr>
+                                                    <td colspan="2" class="text-muted text-center">Click Generate</td>
+                                                </tr>
+                                            </tbody>
+                                            <tfoot class="table-group-divider fw-bold">
+                                                <tr>
+                                                    <td>Total</td>
+                                                    <td class="amount-col" id="bsOldTotalLiab">0.00</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6 class="border-bottom pb-2 fw-bold text-dark">Assets</h6>
+                                        <table class="table table-borderless table-sm">
+                                            <tbody id="bsOldAssetsBody">
+                                                <tr>
+                                                    <td colspan="2" class="text-muted text-center">Click Generate</td>
+                                                </tr>
+                                            </tbody>
+                                            <tfoot class="table-group-divider fw-bold">
+                                                <tr>
+                                                    <td>Total</td>
+                                                    <td class="amount-col" id="bsOldTotalAssets">0.00</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="tb">
+                                <h5 class="text-center mb-4 fw-bold text-primary">Trial Balance</h5>
+                                <table class="table table-striped table-sm">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Ledger Account</th>
+                                            <th>Group</th>
+                                            <th class="text-end">Debit (Dr) ₹</th>
+                                            <th class="text-end">Credit (Cr) ₹</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbBody">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-3">
+                                                Click Generate to load data.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot class="fw-bold table-group-divider">
+                                        <tr>
+                                            <td colspan="2">Total</td>
+                                            <td class="text-end amount-col text-danger" id="tbTotalDr">0.00</td>
+                                            <td class="text-end amount-col text-success" id="tbTotalCr">0.00</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            <div class="tab-pane fade" id="ledger">
+                                <div class="row mb-3 no-print">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Search & Select Ledger Account</label>
+                                        <select class="form-control" id="statementAccount">
+                                            <option value="">-- Select Account --</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <h5
+                                    class="text-center mb-3 fw-bold text-primary"
+                                    id="ledgerReportTitle"
+                                    style="display: none"
+                                >
+                                    Ledger Statement
+                                </h5>
+                                <table class="table table-striped table-sm">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Vch. Type</th>
+                                            <th>Particulars</th>
+                                            <th class="text-end">Debit (Dr) ₹</th>
+                                            <th class="text-end">Credit (Cr) ₹</th>
+                                            <th class="text-end">Balance</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ledgerStatementBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-3">
+                                                Select an account to load statement.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
-    </div>
 
-    <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
-    <script>
-      const token = localStorage.getItem("acc_token");
-      if (!token) window.location.href = "login.html";
+        <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
+        <script>
+            const token = localStorage.getItem('acc_token');
+            if (!token) window.location.href = 'login.html';
 
-      const userData = JSON.parse(localStorage.getItem("acc_user") || "{}");
-      document.getElementById("userNameDisplay").innerText =
-        userData.username || "User";
-      if (userData.role === "Admin" || userData.role === "Super Admin") {
-        document.getElementById("adminSection").style.display = "";
-        document.getElementById("adminLink").style.display = "";
-        const appLink = document.getElementById("approvalLink");
-        if (appLink) appLink.style.display = "";
-      }
-
-      function logout() {
-        localStorage.removeItem("acc_token");
-        localStorage.removeItem("acc_user");
-        window.location.href = "login.html";
-      }
-
-      // Ensure local timezone date is used to prevent UTC shift
-      function getLocalDate(dateObj) {
-        return new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000)
-          .toISOString()
-          .split("T")[0];
-      }
-
-      const now = new Date();
-      document.getElementById("toDate").value = getLocalDate(now);
-
-      // Set From Date to start of current Financial Year
-      const currentMonth = now.getMonth();
-      const fyStartYear =
-        currentMonth >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-      document.getElementById("fromDate").value = `${fyStartYear}-04-01`;
-
-      function fmt(n) {
-        return parseFloat(n || 0).toLocaleString("en-IN", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-      }
-
-      $(document).ready(function () {
-        // Initialize Select2 for Ledger Statement
-        $("#statementAccount")
-          .select2({
-            placeholder: "-- Search & Select Account --",
-            allowClear: true,
-            width: "100%",
-          })
-          .on("select2:open", function () {
-            // Dropdown തുറക്കുമ്പോൾ തന്നെ search box-ൽ focus ചെയ്യാൻ
-            setTimeout(function () {
-              document.querySelector(".select2-search__field").focus();
-            }, 50);
-          })
-          .on("change", function () {
-            loadLedgerStatement();
-          });
-
-        loadLedgerDropdown();
-        loadActiveReport();
-      });
-
-      async function loadLedgerDropdown() {
-        try {
-          const res = await fetch("/api/oeledger/ledgers", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await res.json();
-          if (data.success) {
-            let opts =
-              '<option value="">-- Search & Select Account --</option>';
-            data.ledgers.forEach(
-              (l) =>
-                (opts += `<option value="${l.id}">${l.ledger_name} [${l.main_group}]</option>`),
-            );
-            $("#statementAccount").html(opts);
-          }
-        } catch (err) {
-          console.error(err);
-        }
-      }
-
-      async function loadActiveReport() {
-        const fromDate = document.getElementById("fromDate").value;
-        const toDate = document.getElementById("toDate").value;
-        try {
-          const res = await fetch(
-            `/api/oeledger/reports/financials?fromDate=${fromDate}&toDate=${toDate}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
-          const data = await res.json();
-          if (data.success) {
-            renderTrialBalance(data.trial_balance);
-            renderPnLStatement(data.trial_balance, data.profit_loss);
-            renderBalanceSheetStatement(data.trial_balance, data.balance_sheet);
-            renderBalanceSheetOld(data.trial_balance, data.balance_sheet);
-          }
-        } catch (err) {
-          console.error(err);
-        }
-
-        if (document.getElementById("statementAccount").value) {
-          loadLedgerStatement();
-        }
-      }
-
-      // ==========================================
-      // 1. Profit & Loss Statement (Vertical)
-      // ==========================================
-      function renderPnLStatement(ledgers, pl) {
-        let html = "";
-
-        // Revenue
-        html += `<tr class="bg-light fw-bold"><td colspan="2">I. Revenue</td></tr>`;
-        let hasRev = false;
-        ledgers.forEach((l) => {
-          if (l.main_group === "Revenue" && l.net_cr > 0) {
-            html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(l.net_cr)}</td></tr>`;
-            hasRev = true;
-          }
-        });
-        if (!hasRev)
-          html += `<tr><td class="indent-1 text-muted fst-italic">No Revenue</td><td class="amount-col">0.00</td></tr>`;
-
-        html += `<tr class="fw-bold"><td class="text-end">Total Revenue (I)</td><td class="amount-col border-top border-dark">${fmt(pl.revenue)}</td></tr>`;
-        html += `<tr><td colspan="2">&nbsp;</td></tr>`; // spacer
-
-        // Expenses
-        html += `<tr class="bg-light fw-bold"><td colspan="2">II. Expenses</td></tr>`;
-        let hasExp = false;
-        ledgers.forEach((l) => {
-          if (l.main_group === "Expenses" && l.net_dr > 0) {
-            html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(l.net_dr)}</td></tr>`;
-            hasExp = true;
-          }
-        });
-        if (!hasExp)
-          html += `<tr><td class="indent-1 text-muted fst-italic">No Expenses</td><td class="amount-col">0.00</td></tr>`;
-
-        html += `<tr class="fw-bold"><td class="text-end">Total Expenses (II)</td><td class="amount-col border-top border-dark">${fmt(pl.expenses)}</td></tr>`;
-        html += `<tr><td colspan="2">&nbsp;</td></tr>`; // spacer
-
-        // Profit / Loss
-        const profitText =
-          pl.net_profit >= 0
-            ? "Profit for the period (I - II)"
-            : "Loss for the period (II - I)";
-        const profitClass = pl.net_profit >= 0 ? "text-success" : "text-danger";
-        html += `<tr class="table-group-divider fw-bold fs-6"><td class="text-end">${profitText}</td><td class="amount-col ${profitClass}">${fmt(Math.abs(pl.net_profit))}</td></tr>`;
-
-        document.getElementById("plStmtBody").innerHTML = html;
-      }
-
-      // ==========================================
-      // 2. Balance Sheet Statement (Vertical)
-      // ==========================================
-      function renderBalanceSheetStatement(ledgers, bs) {
-        let html = "";
-
-        // I. EQUITY AND LIABILITIES
-        html += `<tr class="bg-dark text-white fw-bold"><td colspan="2">I. EQUITY AND LIABILITIES</td></tr>`;
-
-        // 1. Shareholders' Funds
-        html += `<tr class="bg-light fw-bold"><td colspan="2">1. Shareholders' Funds</td></tr>`;
-        let eqTotal = 0;
-        ledgers.forEach((l) => {
-          if (
-            l.main_group === "Capital & Reserves" ||
-            l.main_group === "Equity"
-          ) {
-            let amt = l.net_cr - l.net_dr; // Capital has credit balance normally
-            if (amt !== 0) {
-              html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(amt)}</td></tr>`;
-              eqTotal += amt;
+            const userData = JSON.parse(localStorage.getItem('acc_user') || '{}');
+            document.getElementById('userNameDisplay').innerText = userData.username || 'User';
+            if (userData.role === 'Admin' || userData.role === 'Super Admin') {
+                document.getElementById('adminSection').style.display = '';
+                document.getElementById('adminLink').style.display = '';
+                const appLink = document.getElementById('approvalLink');
+                if (appLink) appLink.style.display = '';
             }
-          }
-        });
-        // Add cumulative Retained Earnings (Net Profit from all years)
-        if (bs.net_profit !== 0) {
-          const textLabel =
-            bs.net_profit > 0
-              ? "Surplus (Retained Earnings)"
-              : "Deficit (Retained Losses)";
-          html += `<tr><td class="indent-1 fw-semibold text-primary">${textLabel}</td><td class="amount-col">${fmt(bs.net_profit)}</td></tr>`;
-          eqTotal += parseFloat(bs.net_profit);
-        }
 
-        // 2. Liabilities
-        html += `<tr class="bg-light fw-bold"><td colspan="2">2. Liabilities</td></tr>`;
-        let liabTotal = 0;
-        ledgers.forEach((l) => {
-          if (l.main_group === "Liabilities") {
-            let amt = l.net_cr - l.net_dr;
-            if (amt > 0) {
-              html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(amt)}</td></tr>`;
-              liabTotal += amt;
+            function logout() {
+                localStorage.removeItem('acc_token');
+                localStorage.removeItem('acc_user');
+                window.location.href = 'login.html';
             }
-          }
-        });
 
-        const totalEquityLiab = eqTotal + liabTotal;
-        html += `<tr class="table-group-divider fw-bold"><td class="text-end">Total Equity & Liabilities</td><td class="amount-col">${fmt(totalEquityLiab)}</td></tr>`;
-        html += `<tr><td colspan="2">&nbsp;</td></tr>`; // spacer
-
-        // II. ASSETS
-        html += `<tr class="bg-dark text-white fw-bold"><td colspan="2">II. ASSETS</td></tr>`;
-        let astTotal = 0;
-        ledgers.forEach((l) => {
-          if (l.main_group === "Assets") {
-            let amt = l.net_dr - l.net_cr;
-            if (amt > 0) {
-              html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(amt)}</td></tr>`;
-              astTotal += amt;
+            // Ensure local timezone date is used to prevent UTC shift
+            function getLocalDate(dateObj) {
+                return new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000).toISOString().split('T')[0];
             }
-          }
-        });
 
-        html += `<tr class="table-group-divider fw-bold"><td class="text-end">Total Assets</td><td class="amount-col">${fmt(astTotal)}</td></tr>`;
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const fyStartYear = currentMonth >= 3 ? now.getFullYear() : now.getFullYear() - 1;
 
-        document.getElementById("bsStmtBody").innerHTML = html;
-      }
+            function initFYDropdown() {
+                const fySelect = document.getElementById('fySelect');
+                fySelect.innerHTML = '';
+                const startFrom = Math.min(2024, fyStartYear);
+                for (let y = startFrom; y <= fyStartYear; y++) {
+                    const opt = document.createElement('option');
+                    opt.value = y;
+                    opt.text = `FY ${y}-${String(y + 1).slice(-2)}`;
+                    if (y === fyStartYear) opt.selected = true;
+                    fySelect.appendChild(opt);
+                }
+                applySelectedFYDates();
+            }
 
-      // ==========================================
-      // 3. Balance Sheet Old (Horizontal/T-Shape)
-      // ==========================================
-      function renderBalanceSheetOld(ledgers, bs) {
-        let astHtml = "";
-        let liabHtml = "";
+            function applySelectedFYDates() {
+                const y = parseInt(document.getElementById('fySelect').value, 10) || fyStartYear;
+                document.getElementById('fromDate').value = `${y}-04-01`;
+                const fyEnd = `${y + 1}-03-31`;
+                const today = getLocalDate(now);
+                document.getElementById('toDate').value = y === fyStartYear && today < fyEnd ? today : fyEnd;
+            }
 
-        ledgers.forEach((l) => {
-          if (l.main_group === "Assets" && l.net_dr - l.net_cr > 0)
-            astHtml += `<tr><td>${l.ledger_name}</td><td class="amount-col">${fmt(l.net_dr - l.net_cr)}</td></tr>`;
+            function setDateMode(mode) {
+                const isFY = mode === 'fy';
+                document.getElementById('modeFYBtn').classList.toggle('active', isFY);
+                document.getElementById('modePeriodBtn').classList.toggle('active', !isFY);
+                document.getElementById('fySelect').classList.toggle('d-none', !isFY);
+                const wrap = document.getElementById('periodDateWrap');
+                wrap.classList.toggle('d-none', isFY);
+                wrap.classList.toggle('d-flex', !isFY);
+                if (isFY) {
+                    applySelectedFYDates();
+                    loadActiveReport();
+                }
+            }
 
-          if (
-            (l.main_group === "Liabilities" ||
-              l.main_group === "Capital & Reserves") &&
-            l.net_cr - l.net_dr > 0
-          )
-            liabHtml += `<tr><td>${l.ledger_name}</td><td class="amount-col">${fmt(l.net_cr - l.net_dr)}</td></tr>`;
-        });
+            function onFYSelectChange() {
+                applySelectedFYDates();
+                loadActiveReport();
+            }
 
-        // Tally Style Alignment: Profit goes to Liabilities/Capital, Loss goes to Assets side
-        let finalAssetsTotal = parseFloat(bs.assets || 0);
-        let finalLiabTotal =
-          parseFloat(bs.liabilities || 0) + parseFloat(bs.capital || 0);
+            initFYDropdown();
 
-        if (bs.net_profit > 0) {
-          liabHtml += `<tr class="text-primary fw-bold"><td>Retained Earnings (Profit)</td><td class="amount-col">${fmt(bs.net_profit)}</td></tr>`;
-          finalLiabTotal += parseFloat(bs.net_profit);
-        } else if (bs.net_profit < 0) {
-          astHtml += `<tr class="text-danger fw-bold"><td>Retained Losses</td><td class="amount-col">${fmt(Math.abs(bs.net_profit))}</td></tr>`;
-          finalAssetsTotal += Math.abs(parseFloat(bs.net_profit));
-        }
+            function fmt(n) {
+                return parseFloat(n || 0).toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                });
+            }
 
-        document.getElementById("bsOldAssetsBody").innerHTML =
-          astHtml ||
-          '<tr><td colspan="2" class="text-muted text-center">No asset accounts</td></tr>';
-        document.getElementById("bsOldLiabilitiesBody").innerHTML =
-          liabHtml ||
-          '<tr><td colspan="2" class="text-muted text-center">No liability accounts</td></tr>';
+            $(document).ready(function () {
+                // Initialize Select2 for Ledger Statement
+                $('#statementAccount')
+                    .select2({
+                        placeholder: '-- Search & Select Account --',
+                        allowClear: true,
+                        width: '100%',
+                    })
+                    .on('select2:open', function () {
+                        // Dropdown തുറക്കുമ്പോൾ തന്നെ search box-ൽ focus ചെയ്യാൻ
+                        setTimeout(function () {
+                            document.querySelector('.select2-search__field').focus();
+                        }, 50);
+                    })
+                    .on('change', function () {
+                        loadLedgerStatement();
+                    });
 
-        document.getElementById("bsOldTotalAssets").innerText =
-          fmt(finalAssetsTotal);
-        document.getElementById("bsOldTotalLiab").innerText =
-          fmt(finalLiabTotal);
-      }
+                loadLedgerDropdown();
+                loadActiveReport();
+            });
 
-      // ==========================================
-      // 4. Trial Balance
-      // ==========================================
-      function renderTrialBalance(ledgers) {
-        let html = "";
-        let totalDr = 0;
-        let totalCr = 0;
-        ledgers.forEach((l) => {
-          const dr = parseFloat(l.tb_net_dr || 0);
-          const cr = parseFloat(l.tb_net_cr || 0);
-          if (dr > 0 || cr > 0) {
-            html += `<tr><td>${l.ledger_name}</td><td class="text-muted small">${l.main_group}</td><td class="amount-col text-danger">${dr > 0 ? fmt(dr) : ""}</td><td class="amount-col text-success">${cr > 0 ? fmt(cr) : ""}</td></tr>`;
-            totalDr += dr;
-            totalCr += cr;
-          }
-        });
-        document.getElementById("tbBody").innerHTML =
-          html ||
-          '<tr><td colspan="4" class="text-center text-muted">No transactions found.</td></tr>';
-        document.getElementById("tbTotalDr").innerText = fmt(totalDr);
-        document.getElementById("tbTotalCr").innerText = fmt(totalCr);
-      }
+            async function loadLedgerDropdown() {
+                try {
+                    const res = await fetch('/api/oeledger/ledgers', {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        let opts = '<option value="">-- Search & Select Account --</option>';
+                        data.ledgers.forEach(
+                            (l) => (opts += `<option value="${l.id}">${l.ledger_name} [${l.main_group}]</option>`),
+                        );
+                        $('#statementAccount').html(opts);
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            }
 
-      // ==========================================
-      // 5. Ledger Statement
-      // ==========================================
-      async function loadLedgerStatement() {
-        const fromDate = document.getElementById("fromDate").value;
-        const toDate = document.getElementById("toDate").value;
-        const accountId = document.getElementById("statementAccount").value;
+            async function loadActiveReport() {
+                const fromDate = document.getElementById('fromDate').value;
+                const toDate = document.getElementById('toDate').value;
+                try {
+                    const res = await fetch(`/api/oeledger/reports/financials?fromDate=${fromDate}&toDate=${toDate}`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        renderTrialBalance(data.trial_balance);
+                        renderPnLStatement(data.trial_balance, data.profit_loss);
+                        renderBalanceSheetStatement(data.trial_balance, data.balance_sheet);
+                        renderBalanceSheetOld(data.trial_balance, data.balance_sheet);
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
 
-        if (!accountId) {
-          document.getElementById("ledgerStatementBody").innerHTML =
-            '<tr><td colspan="6" class="text-center text-muted py-3">Select an account to load statement.</td></tr>';
-          document.getElementById("ledgerReportTitle").style.display = "none";
-          return;
-        }
+                if (document.getElementById('statementAccount').value) {
+                    loadLedgerStatement();
+                }
+            }
 
-        const accName = $("#statementAccount option:selected").text();
-        document.getElementById("ledgerReportTitle").innerText =
-          `${accName} (Statement)`;
-        document.getElementById("ledgerReportTitle").style.display = "block";
+            // ==========================================
+            // 1. Profit & Loss Statement (Vertical)
+            // ==========================================
+            function renderPnLStatement(ledgers, pl) {
+                let html = '';
 
-        try {
-          const res = await fetch(
-            `/api/oeledger/reports/ledger-statement/${accountId}?fromDate=${fromDate}&toDate=${toDate}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
-          const data = await res.json();
-          let html = "";
-          if (data.success) {
-            const obDr = parseFloat(data.opening?.dr || 0);
-            const obCr = parseFloat(data.opening?.cr || 0);
-            let balance = obDr - obCr;
+                // Revenue
+                html += `<tr class="bg-light fw-bold"><td colspan="2">I. Revenue</td></tr>`;
+                let hasRev = false;
+                ledgers.forEach((l) => {
+                    if (l.main_group === 'Revenue' && l.net_cr > 0) {
+                        html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(l.net_cr)}</td></tr>`;
+                        hasRev = true;
+                    }
+                });
+                if (!hasRev)
+                    html += `<tr><td class="indent-1 text-muted fst-italic">No Revenue</td><td class="amount-col">0.00</td></tr>`;
 
-            // Opening Balance Row
-            let opBalText = "0.00";
-            if (balance > 0) opBalText = `${fmt(balance)} Dr`;
-            else if (balance < 0) opBalText = `${fmt(Math.abs(balance))} Cr`;
-            const opBalClass =
-              balance > 0
-                ? "text-danger"
-                : balance < 0
-                  ? "text-success"
-                  : "text-muted";
+                html += `<tr class="fw-bold"><td class="text-end">Total Revenue (I)</td><td class="amount-col border-top border-dark">${fmt(pl.revenue)}</td></tr>`;
+                html += `<tr><td colspan="2">&nbsp;</td></tr>`; // spacer
 
-            html += `<tr class="table-info fw-semibold">
-          <td>${new Date(fromDate).toLocaleDateString("en-GB")}</td>
+                // Expenses
+                html += `<tr class="bg-light fw-bold"><td colspan="2">II. Expenses</td></tr>`;
+                let hasExp = false;
+                ledgers.forEach((l) => {
+                    if (l.main_group === 'Expenses' && l.net_dr > 0) {
+                        html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(l.net_dr)}</td></tr>`;
+                        hasExp = true;
+                    }
+                });
+                if (!hasExp)
+                    html += `<tr><td class="indent-1 text-muted fst-italic">No Expenses</td><td class="amount-col">0.00</td></tr>`;
+
+                html += `<tr class="fw-bold"><td class="text-end">Total Expenses (II)</td><td class="amount-col border-top border-dark">${fmt(pl.expenses)}</td></tr>`;
+                html += `<tr><td colspan="2">&nbsp;</td></tr>`; // spacer
+
+                // Profit / Loss
+                const profitText =
+                    pl.net_profit >= 0 ? 'Profit for the period (I - II)' : 'Loss for the period (II - I)';
+                const profitClass = pl.net_profit >= 0 ? 'text-success' : 'text-danger';
+                html += `<tr class="table-group-divider fw-bold fs-6"><td class="text-end">${profitText}</td><td class="amount-col ${profitClass}">${fmt(Math.abs(pl.net_profit))}</td></tr>`;
+
+                document.getElementById('plStmtBody').innerHTML = html;
+            }
+
+            // ==========================================
+            // 2. Balance Sheet Statement (Vertical)
+            // ==========================================
+            function renderBalanceSheetStatement(ledgers, bs) {
+                let html = '';
+
+                // I. EQUITY AND LIABILITIES
+                html += `<tr class="bg-dark text-white fw-bold"><td colspan="2">I. EQUITY AND LIABILITIES</td></tr>`;
+
+                // 1. Shareholders' Funds
+                html += `<tr class="bg-light fw-bold"><td colspan="2">1. Shareholders' Funds</td></tr>`;
+                let eqTotal = 0;
+                ledgers.forEach((l) => {
+                    if (l.main_group === 'Capital & Reserves' || l.main_group === 'Equity') {
+                        let amt = l.net_cr - l.net_dr; // Capital has credit balance normally
+                        if (amt !== 0) {
+                            html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(amt)}</td></tr>`;
+                            eqTotal += amt;
+                        }
+                    }
+                });
+                // Add cumulative Retained Earnings (Net Profit from all years)
+                if (bs.net_profit !== 0) {
+                    const textLabel = bs.net_profit > 0 ? 'Surplus (Retained Earnings)' : 'Deficit (Retained Losses)';
+                    html += `<tr><td class="indent-1 fw-semibold text-primary">${textLabel}</td><td class="amount-col">${fmt(bs.net_profit)}</td></tr>`;
+                    eqTotal += parseFloat(bs.net_profit);
+                }
+
+                // 2. Liabilities
+                html += `<tr class="bg-light fw-bold"><td colspan="2">2. Liabilities</td></tr>`;
+                let liabTotal = 0;
+                ledgers.forEach((l) => {
+                    if (l.main_group === 'Liabilities') {
+                        let amt = l.net_cr - l.net_dr;
+                        if (amt > 0) {
+                            html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(amt)}</td></tr>`;
+                            liabTotal += amt;
+                        }
+                    }
+                });
+
+                const totalEquityLiab = eqTotal + liabTotal;
+                html += `<tr class="table-group-divider fw-bold"><td class="text-end">Total Equity & Liabilities</td><td class="amount-col">${fmt(totalEquityLiab)}</td></tr>`;
+                html += `<tr><td colspan="2">&nbsp;</td></tr>`; // spacer
+
+                // II. ASSETS
+                html += `<tr class="bg-dark text-white fw-bold"><td colspan="2">II. ASSETS</td></tr>`;
+                let astTotal = 0;
+                ledgers.forEach((l) => {
+                    if (l.main_group === 'Assets') {
+                        let amt = l.net_dr - l.net_cr;
+                        if (amt > 0) {
+                            html += `<tr><td class="indent-1">${l.ledger_name}</td><td class="amount-col">${fmt(amt)}</td></tr>`;
+                            astTotal += amt;
+                        }
+                    }
+                });
+
+                html += `<tr class="table-group-divider fw-bold"><td class="text-end">Total Assets</td><td class="amount-col">${fmt(astTotal)}</td></tr>`;
+
+                document.getElementById('bsStmtBody').innerHTML = html;
+            }
+
+            // ==========================================
+            // 3. Balance Sheet Old (Horizontal/T-Shape)
+            // ==========================================
+            function renderBalanceSheetOld(ledgers, bs) {
+                let astHtml = '';
+                let liabHtml = '';
+
+                ledgers.forEach((l) => {
+                    if (l.main_group === 'Assets' && l.net_dr - l.net_cr > 0)
+                        astHtml += `<tr><td>${l.ledger_name}</td><td class="amount-col">${fmt(l.net_dr - l.net_cr)}</td></tr>`;
+
+                    if (
+                        (l.main_group === 'Liabilities' || l.main_group === 'Capital & Reserves') &&
+                        l.net_cr - l.net_dr > 0
+                    )
+                        liabHtml += `<tr><td>${l.ledger_name}</td><td class="amount-col">${fmt(l.net_cr - l.net_dr)}</td></tr>`;
+                });
+
+                // Tally Style Alignment: Profit goes to Liabilities/Capital, Loss goes to Assets side
+                let finalAssetsTotal = parseFloat(bs.assets || 0);
+                let finalLiabTotal = parseFloat(bs.liabilities || 0) + parseFloat(bs.capital || 0);
+
+                if (bs.net_profit > 0) {
+                    liabHtml += `<tr class="text-primary fw-bold"><td>Retained Earnings (Profit)</td><td class="amount-col">${fmt(bs.net_profit)}</td></tr>`;
+                    finalLiabTotal += parseFloat(bs.net_profit);
+                } else if (bs.net_profit < 0) {
+                    astHtml += `<tr class="text-danger fw-bold"><td>Retained Losses</td><td class="amount-col">${fmt(Math.abs(bs.net_profit))}</td></tr>`;
+                    finalAssetsTotal += Math.abs(parseFloat(bs.net_profit));
+                }
+
+                document.getElementById('bsOldAssetsBody').innerHTML =
+                    astHtml || '<tr><td colspan="2" class="text-muted text-center">No asset accounts</td></tr>';
+                document.getElementById('bsOldLiabilitiesBody').innerHTML =
+                    liabHtml || '<tr><td colspan="2" class="text-muted text-center">No liability accounts</td></tr>';
+
+                document.getElementById('bsOldTotalAssets').innerText = fmt(finalAssetsTotal);
+                document.getElementById('bsOldTotalLiab').innerText = fmt(finalLiabTotal);
+            }
+
+            // ==========================================
+            // 4. Trial Balance
+            // ==========================================
+            function renderTrialBalance(ledgers) {
+                let html = '';
+                let totalDr = 0;
+                let totalCr = 0;
+                ledgers.forEach((l) => {
+                    const dr = parseFloat(l.tb_net_dr || 0);
+                    const cr = parseFloat(l.tb_net_cr || 0);
+                    if (dr > 0 || cr > 0) {
+                        html += `<tr><td>${l.ledger_name}</td><td class="text-muted small">${l.main_group}</td><td class="amount-col text-danger">${dr > 0 ? fmt(dr) : ''}</td><td class="amount-col text-success">${cr > 0 ? fmt(cr) : ''}</td></tr>`;
+                        totalDr += dr;
+                        totalCr += cr;
+                    }
+                });
+                document.getElementById('tbBody').innerHTML =
+                    html || '<tr><td colspan="4" class="text-center text-muted">No transactions found.</td></tr>';
+                document.getElementById('tbTotalDr').innerText = fmt(totalDr);
+                document.getElementById('tbTotalCr').innerText = fmt(totalCr);
+            }
+
+            // ==========================================
+            // 5. Ledger Statement
+            // ==========================================
+            async function loadLedgerStatement() {
+                const fromDate = document.getElementById('fromDate').value;
+                const toDate = document.getElementById('toDate').value;
+                const accountId = document.getElementById('statementAccount').value;
+
+                if (!accountId) {
+                    document.getElementById('ledgerStatementBody').innerHTML =
+                        '<tr><td colspan="6" class="text-center text-muted py-3">Select an account to load statement.</td></tr>';
+                    document.getElementById('ledgerReportTitle').style.display = 'none';
+                    return;
+                }
+
+                const accName = $('#statementAccount option:selected').text();
+                document.getElementById('ledgerReportTitle').innerText = `${accName} (Statement)`;
+                document.getElementById('ledgerReportTitle').style.display = 'block';
+
+                try {
+                    const res = await fetch(
+                        `/api/oeledger/reports/ledger-statement/${accountId}?fromDate=${fromDate}&toDate=${toDate}`,
+                        {
+                            headers: { Authorization: `Bearer ${token}` },
+                        },
+                    );
+                    const data = await res.json();
+                    let html = '';
+                    if (data.success) {
+                        const obDr = parseFloat(data.opening?.dr || 0);
+                        const obCr = parseFloat(data.opening?.cr || 0);
+                        let balance = obDr - obCr;
+
+                        // Opening Balance Row
+                        let opBalText = '0.00';
+                        if (balance > 0) opBalText = `${fmt(balance)} Dr`;
+                        else if (balance < 0) opBalText = `${fmt(Math.abs(balance))} Cr`;
+                        const opBalClass = balance > 0 ? 'text-danger' : balance < 0 ? 'text-success' : 'text-muted';
+
+                        html += `<tr class="table-info fw-semibold">
+          <td>${new Date(fromDate).toLocaleDateString('en-GB')}</td>
           <td><span class="badge bg-info text-dark">Opening</span></td>
           <td class="text-muted small">Brought Forward Balance (B/F)</td>
-          <td class="amount-col text-danger">${obDr > 0 ? fmt(obDr) : "-"}</td>
-          <td class="amount-col text-success">${obCr > 0 ? fmt(obCr) : "-"}</td>
+          <td class="amount-col text-danger">${obDr > 0 ? fmt(obDr) : '-'}</td>
+          <td class="amount-col text-success">${obCr > 0 ? fmt(obCr) : '-'}</td>
           <td class="amount-col ${opBalClass}">${opBalText}</td>
         </tr>`;
 
-            if (data.statement.length > 0) {
-              data.statement.forEach((s) => {
-                const dr = parseFloat(s.debit);
-                const cr = parseFloat(s.credit);
-                balance += dr - cr;
-                const balText =
-                  balance >= 0
-                    ? `${fmt(balance)} Dr`
-                    : `${fmt(Math.abs(balance))} Cr`;
-                const balClass = balance >= 0 ? "text-danger" : "text-success";
-                html += `<tr>
-              <td>${new Date(s.voucher_date).toLocaleDateString("en-GB")}</td>
+                        if (data.statement.length > 0) {
+                            data.statement.forEach((s) => {
+                                const dr = parseFloat(s.debit);
+                                const cr = parseFloat(s.credit);
+                                balance += dr - cr;
+                                const balText = balance >= 0 ? `${fmt(balance)} Dr` : `${fmt(Math.abs(balance))} Cr`;
+                                const balClass = balance >= 0 ? 'text-danger' : 'text-success';
+                                html += `<tr>
+              <td>${new Date(s.voucher_date).toLocaleDateString('en-GB')}</td>
               <td><span class="badge bg-secondary">${s.voucher_type}</span></td>
               <td class="text-muted small">${s.narration}</td>
-              <td class="amount-col text-danger">${dr > 0 ? fmt(dr) : ""}</td>
-              <td class="amount-col text-success">${cr > 0 ? fmt(cr) : ""}</td>
+              <td class="amount-col text-danger">${dr > 0 ? fmt(dr) : ''}</td>
+              <td class="amount-col text-success">${cr > 0 ? fmt(cr) : ''}</td>
               <td class="amount-col fw-bold ${balClass}">${balText}</td>
             </tr>`;
-              });
+                            });
+                        }
+                    } else {
+                        html =
+                            '<tr><td colspan="6" class="text-center text-muted py-3">No transactions found for this period.</td></tr>';
+                    }
+                    document.getElementById('ledgerStatementBody').innerHTML = html;
+                } catch (err) {
+                    console.error(err);
+                }
             }
-          } else {
-            html =
-              '<tr><td colspan="6" class="text-center text-muted py-3">No transactions found for this period.</td></tr>';
-          }
-          document.getElementById("ledgerStatementBody").innerHTML = html;
-        } catch (err) {
-          console.error(err);
-        }
-      }
-    </script>
-  </body>
+
+            function showReportToast(msg) {
+                const t = document.getElementById('reportToast');
+                if (!t) return;
+                t.textContent = msg;
+                t.classList.add('show');
+                clearTimeout(window._reportToastTimer);
+                window._reportToastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+            }
+
+            function getActiveTabMeta() {
+                const pane = document.querySelector('.tab-pane.active');
+                const titles = {
+                    pl_stmt: 'Profit_and_Loss',
+                    bs_stmt: 'Balance_Sheet',
+                    bs_old: 'Balance_Sheet_T_Format',
+                    tb: 'Trial_Balance',
+                    ledger: 'Ledger_Statement',
+                };
+                const id = pane ? pane.id : 'pl_stmt';
+                return { pane, id, name: titles[id] || 'Financial_Report' };
+            }
+
+            // PDF Export (Active Tab)
+            async function downloadReportPDF() {
+                const { pane, name } = getActiveTabMeta();
+                if (!pane) return;
+                const fromDate = document.getElementById('fromDate').value;
+                const toDate = document.getElementById('toDate').value;
+                showReportToast('Generating PDF...');
+                const opt = {
+                    margin: [10, 10, 12, 10],
+                    filename: `${name}_${fromDate}_to_${toDate}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                };
+                try {
+                    await html2pdf().set(opt).from(pane).save();
+                    showReportToast('PDF downloaded!');
+                } catch (err) {
+                    console.error(err);
+                    window.print();
+                }
+            }
+
+            // High-Quality Table Copy to Clipboard (Active Tab)
+            async function copyActiveTableImage() {
+                const { pane } = getActiveTabMeta();
+                if (!pane) return;
+                showReportToast('Copying high-quality table...');
+                try {
+                    const canvas = await html2canvas(pane, {
+                        scale: 3,
+                        backgroundColor: '#ffffff',
+                        useCORS: true,
+                        logging: false,
+                        windowWidth: Math.max(pane.scrollWidth + 40, 1000),
+                    });
+                    canvas.toBlob(async (blob) => {
+                        if (!blob) {
+                            showReportToast('Copy failed!');
+                            return;
+                        }
+                        try {
+                            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                            showReportToast('📋 Table copied to clipboard!');
+                        } catch (clipErr) {
+                            console.error(clipErr);
+                            showReportToast('Clipboard permission denied.');
+                        }
+                    }, 'image/png');
+                } catch (err) {
+                    console.error(err);
+                    showReportToast('Failed to copy table.');
+                }
+            }
+
+            // Multi-Tab Excel Export (Each report as its own Excel sheet)
+            function addHtmlTableToSheet(wb, sheetName, tableEl, titleText, periodText) {
+                const ws = wb.addWorksheet(sheetName.slice(0, 31));
+                const rows = Array.from(tableEl.querySelectorAll('tr'));
+                let maxCols = 2;
+                rows.forEach((tr) => {
+                    let c = 0;
+                    tr.querySelectorAll('th, td').forEach((cell) => {
+                        c += parseInt(cell.getAttribute('colspan') || '1', 10);
+                    });
+                    if (c > maxCols) maxCols = c;
+                });
+
+                ws.mergeCells(1, 1, 1, maxCols);
+                const titleCell = ws.getCell(1, 1);
+                titleCell.value = titleText;
+                titleCell.font = { bold: true, size: 14, color: { argb: 'FFF4DC92' } };
+                titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+                titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getRow(1).height = 26;
+
+                ws.mergeCells(2, 1, 2, maxCols);
+                const subCell = ws.getCell(2, 1);
+                subCell.value = periodText;
+                subCell.font = { italic: true, size: 10, color: { argb: 'FF334155' } };
+                subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F1E8' } };
+                subCell.alignment = { horizontal: 'center' };
+
+                let rIdx = 4;
+                rows.forEach((tr) => {
+                    const isHeader = tr.parentElement && tr.parentElement.tagName === 'THEAD';
+                    const isFooter = tr.parentElement && tr.parentElement.tagName === 'TFOOT';
+                    let cIdx = 1;
+                    tr.querySelectorAll('th, td').forEach((cell) => {
+                        const span = parseInt(cell.getAttribute('colspan') || '1', 10);
+                        const rawText = (cell.innerText || '').replace(/\s+/g, ' ').trim();
+                        const numClean = rawText.replace(/,/g, '').replace(/[₹]/g, '').trim();
+                        const isNumeric = !isHeader && /^-?\d+(\.\d+)?$/.test(numClean);
+                        const exCell = ws.getCell(rIdx, cIdx);
+                        exCell.value = isNumeric ? parseFloat(numClean) : rawText;
+                        if (isNumeric) exCell.numFmt = '#,##0.00';
+                        if (span > 1) ws.mergeCells(rIdx, cIdx, rIdx, cIdx + span - 1);
+
+                        if (isHeader) {
+                            exCell.font = { bold: true, color: { argb: 'FFF4DC92' }, size: 10 };
+                            exCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+                        } else if (isFooter) {
+                            exCell.font = { bold: true, size: 10 };
+                            exCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F1E8' } };
+                        }
+                        if (cell.classList.contains('text-end') || cell.classList.contains('amount-col')) {
+                            exCell.alignment = { horizontal: 'right' };
+                        }
+                        exCell.border = {
+                            top: { style: 'thin', color: { argb: 'FFE5DFD3' } },
+                            bottom: { style: 'thin', color: { argb: 'FFE5DFD3' } },
+                            left: { style: 'thin', color: { argb: 'FFE5DFD3' } },
+                            right: { style: 'thin', color: { argb: 'FFE5DFD3' } },
+                        };
+                        cIdx += span;
+                    });
+                    rIdx++;
+                });
+
+                for (let c = 1; c <= maxCols; c++) {
+                    ws.getColumn(c).width = c === 1 ? 38 : 18;
+                }
+            }
+
+            async function exportAllTabsToExcel() {
+                const fromDate = document.getElementById('fromDate').value;
+                const toDate = document.getElementById('toDate').value;
+                const periodText = `Period: ${fromDate} to ${toDate}`;
+                showReportToast('Preparing Excel workbook...');
+
+                try {
+                    const wb = new ExcelJS.Workbook();
+                    const tabs = [
+                        { id: 'pl_stmt', sheet: 'P&L Statement', title: 'Statement of Profit & Loss' },
+                        { id: 'bs_stmt', sheet: 'Balance Sheet', title: 'Balance Sheet' },
+                        { id: 'tb', sheet: 'Trial Balance', title: 'Trial Balance' },
+                    ];
+
+                    tabs.forEach((t) => {
+                        const tbl = document.querySelector(`#${t.id} table`);
+                        if (tbl) addHtmlTableToSheet(wb, t.sheet, tbl, t.title, periodText);
+                    });
+
+                    // Balance Sheet (T-Format) combined sheet
+                    const bsOldLiab = document.querySelector('#bs_old #bsOldLiabilitiesBody')?.closest('table');
+                    const bsOldAssets = document.querySelector('#bs_old #bsOldAssetsBody')?.closest('table');
+                    if (bsOldLiab && bsOldAssets) {
+                        const ws = wb.addWorksheet('BS (T-Format)');
+                        ws.mergeCells(1, 1, 1, 4);
+                        ws.getCell(1, 1).value = 'Balance Sheet (T-Format)';
+                        ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: 'FFF4DC92' } };
+                        ws.getCell(1, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+                        ws.getCell(1, 1).alignment = { horizontal: 'center' };
+                        ws.mergeCells(2, 1, 2, 4);
+                        ws.getCell(2, 1).value = periodText;
+                        ws.getCell(2, 1).alignment = { horizontal: 'center' };
+                        ws.getRow(4).values = ['Liabilities & Capital', 'Amount (₹)', 'Assets', 'Amount (₹)'];
+                        ws.getRow(4).font = { bold: true, color: { argb: 'FFF4DC92' } };
+                        ws.getRow(4).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+
+                        const lRows = Array.from(bsOldLiab.querySelectorAll('tbody tr, tfoot tr'));
+                        const aRows = Array.from(bsOldAssets.querySelectorAll('tbody tr, tfoot tr'));
+                        const count = Math.max(lRows.length, aRows.length);
+                        for (let i = 0; i < count; i++) {
+                            const lc = lRows[i]?.querySelectorAll('td');
+                            const ac = aRows[i]?.querySelectorAll('td');
+                            ws.getRow(5 + i).values = [
+                                lc?.[0]?.innerText?.trim() || '',
+                                lc?.[1]?.innerText?.trim() || '',
+                                ac?.[0]?.innerText?.trim() || '',
+                                ac?.[1]?.innerText?.trim() || '',
+                            ];
+                        }
+                        ws.columns = [{ width: 32 }, { width: 16 }, { width: 32 }, { width: 16 }];
+                    }
+
+                    // Ledger Statement tab if an account is selected
+                    const selAcc = document.getElementById('statementAccount')?.value;
+                    if (selAcc) {
+                        const tblL = document.querySelector('#ledger table');
+                        const accName =
+                            document.getElementById('statementAccount').selectedOptions[0]?.text || 'Ledger';
+                        if (tblL)
+                            addHtmlTableToSheet(
+                                wb,
+                                'Ledger Statement',
+                                tblL,
+                                `Ledger Statement: ${accName}`,
+                                periodText,
+                            );
+                    }
+
+                    const buffer = await wb.xlsx.writeBuffer();
+                    const blob = new Blob([buffer], {
+                        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Financial_Reports_${fromDate}_to_${toDate}.xlsx`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showReportToast('Excel exported (all tabs)!');
+                } catch (err) {
+                    console.error(err);
+                    showReportToast('Excel export failed.');
+                }
+            }
+        </script>
+    </body>
 </html>

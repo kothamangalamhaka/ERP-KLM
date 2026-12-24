@@ -1,1328 +1,1343 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ERP Accounting — Private Portal</title>
-    <link rel="stylesheet" href="/webfonts/fonts.css" />
-    <link
-      rel="stylesheet"
-      href="/node_xlsx_scripts/bootstrap-icons.min.css"
-    />
-    <style>
-      :root {
-        --bg-obsidian: #060913;
-        --card-bg: rgba(13, 19, 36, 0.78);
-        --modal-bg: rgba(11, 16, 32, 0.96);
-        --gold-1: #d4af37;
-        --gold-2: #f4dc92;
-        --gold-3: #a67c00;
-        --gold-border: rgba(212, 175, 55, 0.28);
-        --gold-border-focus: rgba(244, 220, 146, 0.75);
-        --text-main: #f8fafc;
-        --text-muted: #94a3b8;
-        --text-dim: #64748b;
-        --input-bg: rgba(6, 9, 19, 0.65);
-        --input-border: rgba(148, 163, 184, 0.2);
-        --danger-bg: rgba(239, 68, 68, 0.12);
-        --danger-border: rgba(239, 68, 68, 0.38);
-        --danger-text: #fca5a5;
-        --success-bg: rgba(16, 185, 129, 0.12);
-        --success-border: rgba(16, 185, 129, 0.38);
-        --success-text: #6ee7b7;
-      }
-
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      body {
-        min-height: 100vh;
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-        color: var(--text-main);
-        background-color: var(--bg-obsidian);
-        background-image:
-          radial-gradient(circle at 15% 20%, rgba(212, 175, 55, 0.14), transparent 40%),
-          radial-gradient(circle at 85% 80%, rgba(56, 89, 168, 0.18), transparent 45%),
-          radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.08), transparent 50%);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        overflow-x: hidden;
-        position: relative;
-      }
-
-      body::before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        background-image:
-          linear-gradient(rgba(212, 175, 55, 0.03) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(212, 175, 55, 0.03) 1px, transparent 1px);
-        background-size: 48px 48px;
-        pointer-events: none;
-        mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
-      }
-
-      /* Main Login Card */
-      .login-shell {
-        width: 100%;
-        max-width: 440px;
-        position: relative;
-        z-index: 1;
-        animation: riseIn 0.65s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      @keyframes riseIn {
-        from {
-          opacity: 0;
-          transform: translateY(20px) scale(0.98);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0) scale(1);
-        }
-      }
-
-      .login-card {
-        background: var(--card-bg);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        border: 1px solid var(--gold-border);
-        border-radius: 22px;
-        padding: 42px 36px 34px;
-        box-shadow:
-          0 30px 70px rgba(0, 0, 0, 0.65),
-          0 0 0 1px rgba(255, 255, 255, 0.03) inset,
-          0 1px 0 rgba(244, 220, 146, 0.25) inset;
-        position: relative;
-        overflow: hidden;
-      }
-
-      .login-card::before,
-      .lux-modal::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 18%;
-        right: 18%;
-        height: 2px;
-        background: linear-gradient(
-          90deg,
-          transparent,
-          var(--gold-1),
-          var(--gold-2),
-          var(--gold-1),
-          transparent
-        );
-      }
-
-      .brand-crest {
-        width: 58px;
-        height: 58px;
-        margin: 0 auto 18px;
-        border-radius: 16px;
-        background: linear-gradient(145deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.04));
-        border: 1px solid rgba(212, 175, 55, 0.45);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--gold-2);
-        font-size: 26px;
-        box-shadow: 0 10px 26px rgba(212, 175, 55, 0.16);
-      }
-
-      .brand-eyebrow {
-        text-align: center;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 3.2px;
-        text-transform: uppercase;
-        color: var(--gold-1);
-        margin-bottom: 6px;
-      }
-
-      .brand-title {
-        font-family: "EB Garamond", Georgia, serif;
-        font-size: 28px;
-        font-weight: 600;
-        text-align: center;
-        color: #ffffff;
-        letter-spacing: 0.2px;
-        margin-bottom: 6px;
-      }
-
-      .brand-sub {
-        text-align: center;
-        font-size: 13.5px;
-        color: var(--text-muted);
-        margin-bottom: 30px;
-      }
-
-      /* Form Elements */
-      .field-group {
-        margin-bottom: 18px;
-      }
-
-      .field-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 7px;
-      }
-
-      .field-label {
-        display: block;
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0.5px;
-        color: #cbd5e1;
-      }
-
-      .link-gold {
-        background: none;
-        border: none;
-        padding: 0;
-        font-family: inherit;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--gold-2);
-        cursor: pointer;
-        transition: opacity 0.2s, color 0.2s;
-        text-decoration: none;
-      }
-
-      .link-gold:hover {
-        color: #ffffff;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-      }
-
-      .input-wrap {
-        position: relative;
-        display: flex;
-        align-items: center;
-      }
-
-      .input-icon {
-        position: absolute;
-        left: 14px;
-        color: var(--text-dim);
-        font-size: 16px;
-        pointer-events: none;
-        transition: color 0.2s;
-      }
-
-      .lux-input {
-        width: 100%;
-        height: 46px;
-        background: var(--input-bg);
-        border: 1px solid var(--input-border);
-        border-radius: 12px;
-        padding: 0 42px;
-        font-family: inherit;
-        font-size: 14px;
-        color: var(--text-main);
-        outline: none;
-        transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
-      }
-
-      .lux-input::placeholder {
-        color: #475569;
-      }
-
-      .lux-input:focus {
-        background: rgba(9, 14, 28, 0.92);
-        border-color: var(--gold-border-focus);
-        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
-      }
-
-      .input-wrap:focus-within .input-icon {
-        color: var(--gold-2);
-      }
-
-      .pwd-toggle {
-        position: absolute;
-        right: 10px;
-        width: 30px;
-        height: 30px;
-        border: none;
-        background: transparent;
-        color: var(--text-dim);
-        border-radius: 8px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 15px;
-        transition: color 0.2s, background 0.2s;
-      }
-
-      .pwd-toggle:hover {
-        color: var(--gold-2);
-        background: rgba(212, 175, 55, 0.1);
-      }
-
-      /* Buttons */
-      .btn-gold {
-        width: 100%;
-        height: 48px;
-        border: none;
-        border-radius: 12px;
-        background: linear-gradient(135deg, var(--gold-3) 0%, var(--gold-1) 48%, var(--gold-2) 100%);
-        color: #0b0f1a;
-        font-family: inherit;
-        font-size: 14px;
-        font-weight: 700;
-        letter-spacing: 0.6px;
-        text-transform: uppercase;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        box-shadow: 0 10px 28px rgba(212, 175, 55, 0.25);
-        transition: transform 0.18s ease, box-shadow 0.25s ease, filter 0.2s;
-      }
-
-      .btn-gold:hover:not(:disabled) {
-        transform: translateY(-1px);
-        box-shadow: 0 14px 34px rgba(212, 175, 55, 0.36);
-        filter: brightness(1.05);
-      }
-
-      .btn-gold:active:not(:disabled) {
-        transform: translateY(0);
-      }
-
-      .btn-gold:disabled {
-        opacity: 0.65;
-        cursor: not-allowed;
-      }
-
-      .btn-ghost {
-        width: 100%;
-        height: 44px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        color: #e2e8f0;
-        font-family: inherit;
-        font-size: 13.5px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: border-color 0.2s, background 0.2s, color 0.2s;
-      }
-
-      .btn-ghost:hover {
-        border-color: var(--gold-border);
-        background: rgba(212, 175, 55, 0.08);
-        color: var(--gold-2);
-      }
-
-      .spinner {
-        width: 16px;
-        height: 16px;
-        border: 2px solid rgba(11, 15, 26, 0.25);
-        border-top-color: #0b0f1a;
-        border-radius: 50%;
-        animation: spin 0.7s linear infinite;
-      }
-
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-
-      /* Alerts */
-      .lux-alert {
-        margin-top: 16px;
-        padding: 12px 14px;
-        border-radius: 11px;
-        font-size: 13px;
-        line-height: 1.45;
-        display: none;
-        align-items: flex-start;
-        gap: 9px;
-      }
-
-      .lux-alert.show {
-        display: flex;
-      }
-
-      .lux-alert.error {
-        background: var(--danger-bg);
-        border: 1px solid var(--danger-border);
-        color: var(--danger-text);
-      }
-
-      .lux-alert.success {
-        background: var(--success-bg);
-        border: 1px solid var(--success-border);
-        color: var(--success-text);
-      }
-
-      /* Card Footer */
-      .divider {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin: 24px 0 18px;
-        color: var(--text-dim);
-        font-size: 11px;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-      }
-
-      .divider::before,
-      .divider::after {
-        content: "";
-        flex: 1;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.22), transparent);
-      }
-
-      .card-footer-text {
-        text-align: center;
-        font-size: 13px;
-        color: var(--text-muted);
-      }
-
-      .security-note {
-        margin-top: 18px;
-        text-align: center;
-        font-size: 11.5px;
-        color: var(--text-dim);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-      }
-
-      /* Luxury Popup Modal System */
-      .modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(3, 6, 14, 0.78);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-        z-index: 1000;
-        opacity: 0;
-        visibility: hidden;
-        transition: opacity 0.28s ease, visibility 0.28s ease;
-      }
-
-      .modal-backdrop.open {
-        opacity: 1;
-        visibility: visible;
-      }
-
-      .lux-modal {
-        width: 100%;
-        max-width: 450px;
-        background: var(--modal-bg);
-        border: 1px solid rgba(212, 175, 55, 0.34);
-        border-radius: 24px;
-        padding: 34px 32px 30px;
-        position: relative;
-        overflow: hidden;
-        box-shadow:
-          0 40px 90px rgba(0, 0, 0, 0.8),
-          0 0 60px rgba(212, 175, 55, 0.08),
-          0 1px 0 rgba(244, 220, 146, 0.24) inset;
-        transform: translateY(18px) scale(0.95);
-        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .modal-backdrop.open .lux-modal {
-        transform: translateY(0) scale(1);
-      }
-
-      .modal-close {
-        position: absolute;
-        top: 18px;
-        right: 18px;
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        background: rgba(255, 255, 255, 0.03);
-        color: var(--text-muted);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 16px;
-        transition: all 0.2s ease;
-      }
-
-      .modal-close:hover {
-        border-color: var(--gold-border-focus);
-        color: var(--gold-2);
-        background: rgba(212, 175, 55, 0.12);
-        transform: rotate(90deg);
-      }
-
-      .modal-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 5px 12px;
-        border-radius: 999px;
-        background: rgba(212, 175, 55, 0.1);
-        border: 1px solid rgba(212, 175, 55, 0.3);
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 1.6px;
-        text-transform: uppercase;
-        color: var(--gold-2);
-        margin-bottom: 14px;
-      }
-
-      .modal-title {
-        font-family: "EB Garamond", Georgia, serif;
-        font-size: 24px;
-        font-weight: 600;
-        color: #ffffff;
-        margin-bottom: 6px;
-      }
-
-      .modal-sub {
-        font-size: 13px;
-        color: var(--text-muted);
-        line-height: 1.5;
-        margin-bottom: 24px;
-      }
-
-      /* Stepper inside Forgot Password Modal */
-      .stepper {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 22px;
-      }
-
-      .step-pill {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 11.5px;
-        font-weight: 600;
-        letter-spacing: 0.6px;
-        color: var(--text-dim);
-        transition: color 0.25s;
-      }
-
-      .step-pill.active {
-        color: var(--gold-2);
-      }
-
-      .step-num {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        border: 1px solid rgba(148, 163, 184, 0.3);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 10.5px;
-      }
-
-      .step-pill.active .step-num {
-        border-color: var(--gold-1);
-        background: rgba(212, 175, 55, 0.16);
-        color: var(--gold-2);
-      }
-
-      .step-line {
-        flex: 1;
-        height: 1px;
-        background: rgba(148, 163, 184, 0.2);
-      }
-
-      .step-line.active {
-        background: linear-gradient(90deg, var(--gold-1), var(--gold-2));
-      }
-
-      /* OTP Boxes */
-      .otp-grid {
-        display: grid;
-        grid-template-columns: repeat(6, 1fr);
-        gap: 8px;
-        margin: 8px 0 14px;
-      }
-
-      .otp-box {
-        height: 50px;
-        text-align: center;
-        font-size: 20px;
-        font-weight: 700;
-        color: var(--gold-2);
-        background: var(--input-bg);
-        border: 1px solid var(--input-border);
-        border-radius: 11px;
-        outline: none;
-        transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
-      }
-
-      .otp-box:focus {
-        border-color: var(--gold-border-focus);
-        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
-        transform: translateY(-1px);
-      }
-
-      .otp-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 12px;
-        color: var(--text-dim);
-        margin-bottom: 18px;
-      }
-
-      .masked-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 12px;
-        border-radius: 9px;
-        background: rgba(16, 185, 129, 0.1);
-        border: 1px solid rgba(16, 185, 129, 0.3);
-        color: var(--success-text);
-        font-size: 12.5px;
-        margin-bottom: 16px;
-      }
-
-      .success-state {
-        text-align: center;
-        padding: 12px 0 4px;
-      }
-
-      .success-ring {
-        width: 64px;
-        height: 64px;
-        border-radius: 50%;
-        margin: 0 auto 16px;
-        background: rgba(212, 175, 55, 0.12);
-        border: 1px solid var(--gold-1);
-        color: var(--gold-2);
-        font-size: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 0 30px rgba(212, 175, 55, 0.2);
-      }
-
-      .hidden {
-        display: none !important;
-      }
-
-      @media (max-width: 480px) {
-        .login-card,
-        .lux-modal {
-          padding: 28px 22px 24px;
-        }
-        .otp-box {
-          height: 44px;
-          font-size: 18px;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="login-shell">
-      <div class="login-card">
-        <div class="brand-crest">
-          <i class="bi bi-gem"></i>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>ERP Accounting — Private Portal</title>
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap-icons.min.css" />
+        <style>
+            :root {
+                --bg-obsidian: #060913;
+                --card-bg: rgba(13, 19, 36, 0.78);
+                --modal-bg: rgba(11, 16, 32, 0.96);
+                --gold-1: #d4af37;
+                --gold-2: #f4dc92;
+                --gold-3: #a67c00;
+                --gold-border: rgba(212, 175, 55, 0.28);
+                --gold-border-focus: rgba(244, 220, 146, 0.75);
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --text-dim: #64748b;
+                --input-bg: rgba(6, 9, 19, 0.65);
+                --input-border: rgba(148, 163, 184, 0.2);
+                --danger-bg: rgba(239, 68, 68, 0.12);
+                --danger-border: rgba(239, 68, 68, 0.38);
+                --danger-text: #fca5a5;
+                --success-bg: rgba(16, 185, 129, 0.12);
+                --success-border: rgba(16, 185, 129, 0.38);
+                --success-text: #6ee7b7;
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                min-height: 100vh;
+                font-family:
+                    'Inter',
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    sans-serif;
+                color: var(--text-main);
+                background-color: var(--bg-obsidian);
+                background-image:
+                    radial-gradient(circle at 15% 20%, rgba(212, 175, 55, 0.14), transparent 40%),
+                    radial-gradient(circle at 85% 80%, rgba(56, 89, 168, 0.18), transparent 45%),
+                    radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.08), transparent 50%);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+                overflow-x: hidden;
+                position: relative;
+            }
+
+            body::before {
+                content: '';
+                position: fixed;
+                inset: 0;
+                background-image:
+                    linear-gradient(rgba(212, 175, 55, 0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(212, 175, 55, 0.03) 1px, transparent 1px);
+                background-size: 48px 48px;
+                pointer-events: none;
+                mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+            }
+
+            /* Main Login Card */
+            .login-shell {
+                width: 100%;
+                max-width: 440px;
+                position: relative;
+                z-index: 1;
+                animation: riseIn 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+
+            @keyframes riseIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(20px) scale(0.98);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+            }
+
+            .login-card {
+                background: var(--card-bg);
+                backdrop-filter: blur(24px);
+                -webkit-backdrop-filter: blur(24px);
+                border: 1px solid var(--gold-border);
+                border-radius: 22px;
+                padding: 42px 36px 34px;
+                box-shadow:
+                    0 30px 70px rgba(0, 0, 0, 0.65),
+                    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+                    0 1px 0 rgba(244, 220, 146, 0.25) inset;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .login-card::before,
+            .lux-modal::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 18%;
+                right: 18%;
+                height: 2px;
+                background: linear-gradient(
+                    90deg,
+                    transparent,
+                    var(--gold-1),
+                    var(--gold-2),
+                    var(--gold-1),
+                    transparent
+                );
+            }
+
+            .brand-crest {
+                width: 58px;
+                height: 58px;
+                margin: 0 auto 18px;
+                border-radius: 16px;
+                background: linear-gradient(145deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.04));
+                border: 1px solid rgba(212, 175, 55, 0.45);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: var(--gold-2);
+                font-size: 26px;
+                box-shadow: 0 10px 26px rgba(212, 175, 55, 0.16);
+            }
+
+            .brand-eyebrow {
+                text-align: center;
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 3.2px;
+                text-transform: uppercase;
+                color: var(--gold-1);
+                margin-bottom: 6px;
+            }
+
+            .brand-title {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-size: 28px;
+                font-weight: 600;
+                text-align: center;
+                color: #ffffff;
+                letter-spacing: 0.2px;
+                margin-bottom: 6px;
+            }
+
+            .brand-sub {
+                text-align: center;
+                font-size: 13.5px;
+                color: var(--text-muted);
+                margin-bottom: 30px;
+            }
+
+            /* Form Elements */
+            .field-group {
+                margin-bottom: 18px;
+            }
+
+            .field-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 7px;
+            }
+
+            .field-label {
+                display: block;
+                font-size: 12px;
+                font-weight: 500;
+                letter-spacing: 0.5px;
+                color: #cbd5e1;
+            }
+
+            .link-gold {
+                background: none;
+                border: none;
+                padding: 0;
+                font-family: inherit;
+                font-size: 12px;
+                font-weight: 500;
+                color: var(--gold-2);
+                cursor: pointer;
+                transition:
+                    opacity 0.2s,
+                    color 0.2s;
+                text-decoration: none;
+            }
+
+            .link-gold:hover {
+                color: #ffffff;
+                text-decoration: underline;
+                text-underline-offset: 3px;
+            }
+
+            .input-wrap {
+                position: relative;
+                display: flex;
+                align-items: center;
+            }
+
+            .input-icon {
+                position: absolute;
+                left: 14px;
+                color: var(--text-dim);
+                font-size: 16px;
+                pointer-events: none;
+                transition: color 0.2s;
+            }
+
+            .lux-input {
+                width: 100%;
+                height: 46px;
+                background: var(--input-bg);
+                border: 1px solid var(--input-border);
+                border-radius: 12px;
+                padding: 0 42px;
+                font-family: inherit;
+                font-size: 14px;
+                color: var(--text-main);
+                outline: none;
+                transition:
+                    border-color 0.25s,
+                    box-shadow 0.25s,
+                    background 0.25s;
+            }
+
+            .lux-input::placeholder {
+                color: #475569;
+            }
+
+            .lux-input:focus {
+                background: rgba(9, 14, 28, 0.92);
+                border-color: var(--gold-border-focus);
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
+            }
+
+            .input-wrap:focus-within .input-icon {
+                color: var(--gold-2);
+            }
+
+            .pwd-toggle {
+                position: absolute;
+                right: 10px;
+                width: 30px;
+                height: 30px;
+                border: none;
+                background: transparent;
+                color: var(--text-dim);
+                border-radius: 8px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 15px;
+                transition:
+                    color 0.2s,
+                    background 0.2s;
+            }
+
+            .pwd-toggle:hover {
+                color: var(--gold-2);
+                background: rgba(212, 175, 55, 0.1);
+            }
+
+            /* Buttons */
+            .btn-gold {
+                width: 100%;
+                height: 48px;
+                border: none;
+                border-radius: 12px;
+                background: linear-gradient(135deg, var(--gold-3) 0%, var(--gold-1) 48%, var(--gold-2) 100%);
+                color: #0b0f1a;
+                font-family: inherit;
+                font-size: 14px;
+                font-weight: 700;
+                letter-spacing: 0.6px;
+                text-transform: uppercase;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                box-shadow: 0 10px 28px rgba(212, 175, 55, 0.25);
+                transition:
+                    transform 0.18s ease,
+                    box-shadow 0.25s ease,
+                    filter 0.2s;
+            }
+
+            .btn-gold:hover:not(:disabled) {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 34px rgba(212, 175, 55, 0.36);
+                filter: brightness(1.05);
+            }
+
+            .btn-gold:active:not(:disabled) {
+                transform: translateY(0);
+            }
+
+            .btn-gold:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
+            .btn-ghost {
+                width: 100%;
+                height: 44px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.03);
+                border: 1px solid rgba(148, 163, 184, 0.22);
+                color: #e2e8f0;
+                font-family: inherit;
+                font-size: 13.5px;
+                font-weight: 500;
+                cursor: pointer;
+                transition:
+                    border-color 0.2s,
+                    background 0.2s,
+                    color 0.2s;
+            }
+
+            .btn-ghost:hover {
+                border-color: var(--gold-border);
+                background: rgba(212, 175, 55, 0.08);
+                color: var(--gold-2);
+            }
+
+            .spinner {
+                width: 16px;
+                height: 16px;
+                border: 2px solid rgba(11, 15, 26, 0.25);
+                border-top-color: #0b0f1a;
+                border-radius: 50%;
+                animation: spin 0.7s linear infinite;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* Alerts */
+            .lux-alert {
+                margin-top: 16px;
+                padding: 12px 14px;
+                border-radius: 11px;
+                font-size: 13px;
+                line-height: 1.45;
+                display: none;
+                align-items: flex-start;
+                gap: 9px;
+            }
+
+            .lux-alert.show {
+                display: flex;
+            }
+
+            .lux-alert.error {
+                background: var(--danger-bg);
+                border: 1px solid var(--danger-border);
+                color: var(--danger-text);
+            }
+
+            .lux-alert.success {
+                background: var(--success-bg);
+                border: 1px solid var(--success-border);
+                color: var(--success-text);
+            }
+
+            /* Card Footer */
+            .divider {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin: 24px 0 18px;
+                color: var(--text-dim);
+                font-size: 11px;
+                letter-spacing: 1.5px;
+                text-transform: uppercase;
+            }
+
+            .divider::before,
+            .divider::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.22), transparent);
+            }
+
+            .card-footer-text {
+                text-align: center;
+                font-size: 13px;
+                color: var(--text-muted);
+            }
+
+            .security-note {
+                margin-top: 18px;
+                text-align: center;
+                font-size: 11.5px;
+                color: var(--text-dim);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+            }
+
+            /* Luxury Popup Modal System */
+            .modal-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(3, 6, 14, 0.78);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                z-index: 1000;
+                opacity: 0;
+                visibility: hidden;
+                transition:
+                    opacity 0.28s ease,
+                    visibility 0.28s ease;
+            }
+
+            .modal-backdrop.open {
+                opacity: 1;
+                visibility: visible;
+            }
+
+            .lux-modal {
+                width: 100%;
+                max-width: 450px;
+                background: var(--modal-bg);
+                border: 1px solid rgba(212, 175, 55, 0.34);
+                border-radius: 24px;
+                padding: 34px 32px 30px;
+                position: relative;
+                overflow: hidden;
+                box-shadow:
+                    0 40px 90px rgba(0, 0, 0, 0.8),
+                    0 0 60px rgba(212, 175, 55, 0.08),
+                    0 1px 0 rgba(244, 220, 146, 0.24) inset;
+                transform: translateY(18px) scale(0.95);
+                transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+
+            .modal-backdrop.open .lux-modal {
+                transform: translateY(0) scale(1);
+            }
+
+            .modal-close {
+                position: absolute;
+                top: 18px;
+                right: 18px;
+                width: 34px;
+                height: 34px;
+                border-radius: 50%;
+                border: 1px solid rgba(148, 163, 184, 0.2);
+                background: rgba(255, 255, 255, 0.03);
+                color: var(--text-muted);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                font-size: 16px;
+                transition: all 0.2s ease;
+            }
+
+            .modal-close:hover {
+                border-color: var(--gold-border-focus);
+                color: var(--gold-2);
+                background: rgba(212, 175, 55, 0.12);
+                transform: rotate(90deg);
+            }
+
+            .modal-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 12px;
+                border-radius: 999px;
+                background: rgba(212, 175, 55, 0.1);
+                border: 1px solid rgba(212, 175, 55, 0.3);
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 1.6px;
+                text-transform: uppercase;
+                color: var(--gold-2);
+                margin-bottom: 14px;
+            }
+
+            .modal-title {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-size: 24px;
+                font-weight: 600;
+                color: #ffffff;
+                margin-bottom: 6px;
+            }
+
+            .modal-sub {
+                font-size: 13px;
+                color: var(--text-muted);
+                line-height: 1.5;
+                margin-bottom: 24px;
+            }
+
+            /* Stepper inside Forgot Password Modal */
+            .stepper {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-bottom: 22px;
+            }
+
+            .step-pill {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                font-size: 11.5px;
+                font-weight: 600;
+                letter-spacing: 0.6px;
+                color: var(--text-dim);
+                transition: color 0.25s;
+            }
+
+            .step-pill.active {
+                color: var(--gold-2);
+            }
+
+            .step-num {
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                border: 1px solid rgba(148, 163, 184, 0.3);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 10.5px;
+            }
+
+            .step-pill.active .step-num {
+                border-color: var(--gold-1);
+                background: rgba(212, 175, 55, 0.16);
+                color: var(--gold-2);
+            }
+
+            .step-line {
+                flex: 1;
+                height: 1px;
+                background: rgba(148, 163, 184, 0.2);
+            }
+
+            .step-line.active {
+                background: linear-gradient(90deg, var(--gold-1), var(--gold-2));
+            }
+
+            /* OTP Boxes */
+            .otp-grid {
+                display: grid;
+                grid-template-columns: repeat(6, 1fr);
+                gap: 8px;
+                margin: 8px 0 14px;
+            }
+
+            .otp-box {
+                height: 50px;
+                text-align: center;
+                font-size: 20px;
+                font-weight: 700;
+                color: var(--gold-2);
+                background: var(--input-bg);
+                border: 1px solid var(--input-border);
+                border-radius: 11px;
+                outline: none;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s,
+                    transform 0.15s;
+            }
+
+            .otp-box:focus {
+                border-color: var(--gold-border-focus);
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+                transform: translateY(-1px);
+            }
+
+            .otp-meta {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 12px;
+                color: var(--text-dim);
+                margin-bottom: 18px;
+            }
+
+            .masked-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 7px 12px;
+                border-radius: 9px;
+                background: rgba(16, 185, 129, 0.1);
+                border: 1px solid rgba(16, 185, 129, 0.3);
+                color: var(--success-text);
+                font-size: 12.5px;
+                margin-bottom: 16px;
+            }
+
+            .success-state {
+                text-align: center;
+                padding: 12px 0 4px;
+            }
+
+            .success-ring {
+                width: 64px;
+                height: 64px;
+                border-radius: 50%;
+                margin: 0 auto 16px;
+                background: rgba(212, 175, 55, 0.12);
+                border: 1px solid var(--gold-1);
+                color: var(--gold-2);
+                font-size: 30px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 0 30px rgba(212, 175, 55, 0.2);
+            }
+
+            .hidden {
+                display: none !important;
+            }
+
+            @media (max-width: 480px) {
+                .login-card,
+                .lux-modal {
+                    padding: 28px 22px 24px;
+                }
+                .otp-box {
+                    height: 44px;
+                    font-size: 18px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="login-shell">
+            <div class="login-card">
+                <div class="brand-crest">
+                    <i class="bi bi-gem"></i>
+                </div>
+                <div class="brand-eyebrow">ERP Accounting</div>
+                <h1 class="brand-title">Welcome Back</h1>
+                <p class="brand-sub">Sign in to access your financial ledger suite</p>
+
+                <form id="loginForm" autocomplete="on">
+                    <div class="field-group">
+                        <label class="field-label" for="username">Username</label>
+                        <div class="input-wrap" style="margin-top: 7px">
+                            <i class="bi bi-person input-icon"></i>
+                            <input
+                                type="text"
+                                class="lux-input"
+                                id="username"
+                                required
+                                placeholder="Enter your username"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="field-header">
+                            <label class="field-label" for="password">Password</label>
+                            <button type="button" class="link-gold" id="openForgotBtn">Forgot password?</button>
+                        </div>
+                        <div class="input-wrap">
+                            <i class="bi bi-shield-lock input-icon"></i>
+                            <input
+                                type="password"
+                                class="lux-input"
+                                id="password"
+                                required
+                                placeholder="Enter your password"
+                            />
+                            <button
+                                type="button"
+                                class="pwd-toggle"
+                                data-toggle="password"
+                                aria-label="Toggle password visibility"
+                            >
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-gold" id="loginBtn" style="margin-top: 8px">
+                        <span>Sign In</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div id="loginAlert" class="lux-alert error"></div>
+
+                <div class="divider">New here</div>
+                <p class="card-footer-text">
+                    Don’t have an accounting account?
+                    <button type="button" class="link-gold" id="openSignupBtn" style="margin-left: 4px">
+                        Create Account
+                    </button>
+                </p>
+            </div>
+
+            <div class="security-note">
+                <i class="bi bi-lock-fill" style="color: var(--gold-1)"></i>
+                Protected by Encrypted JWT &amp; Email OTP Verification
+            </div>
         </div>
-        <div class="brand-eyebrow">ERP Accounting</div>
-        <h1 class="brand-title">Welcome Back</h1>
-        <p class="brand-sub">Sign in to access your financial ledger suite</p>
 
-        <form id="loginForm" autocomplete="on">
-          <div class="field-group">
-            <label class="field-label" for="username">Username</label>
-            <div class="input-wrap" style="margin-top: 7px">
-              <i class="bi bi-person input-icon"></i>
-              <input
-                type="text"
-                class="lux-input"
-                id="username"
-                required
-                placeholder="Enter your username"
-              />
-            </div>
-          </div>
-
-          <div class="field-group">
-            <div class="field-header">
-              <label class="field-label" for="password">Password</label>
-              <button type="button" class="link-gold" id="openForgotBtn">
-                Forgot password?
-              </button>
-            </div>
-            <div class="input-wrap">
-              <i class="bi bi-shield-lock input-icon"></i>
-              <input
-                type="password"
-                class="lux-input"
-                id="password"
-                required
-                placeholder="Enter your password"
-              />
-              <button
-                type="button"
-                class="pwd-toggle"
-                data-toggle="password"
-                aria-label="Toggle password visibility"
-              >
-                <i class="bi bi-eye"></i>
-              </button>
-            </div>
-          </div>
-
-          <button type="submit" class="btn-gold" id="loginBtn" style="margin-top: 8px">
-            <span>Sign In</span>
-            <i class="bi bi-arrow-right"></i>
-          </button>
-        </form>
-
-        <div id="loginAlert" class="lux-alert error"></div>
-
-        <div class="divider">New here</div>
-        <p class="card-footer-text">
-          Don’t have an accounting account?
-          <button type="button" class="link-gold" id="openSignupBtn" style="margin-left: 4px">
-            Create Account
-          </button>
-        </p>
-      </div>
-
-      <div class="security-note">
-        <i class="bi bi-lock-fill" style="color: var(--gold-1)"></i>
-        Protected by Encrypted JWT &amp; Email OTP Verification
-      </div>
-    </div>
-
-    <!-- =====================================
+        <!-- =====================================
          LUXURY SIGNUP POPUP MODAL
          ===================================== -->
-    <div class="modal-backdrop" id="signupModal" aria-hidden="true">
-      <div class="lux-modal" role="dialog" aria-modal="true" aria-labelledby="signupTitle">
-        <button type="button" class="modal-close" data-close="signupModal" aria-label="Close">
-          <i class="bi bi-x-lg"></i>
-        </button>
-
-        <div id="signupFormView">
-          <div class="modal-badge"><i class="bi bi-stars"></i> New Membership</div>
-          <h2 class="modal-title" id="signupTitle">Create Account</h2>
-          <p class="modal-sub">Register your credentials to join ERP Accounting.</p>
-
-          <form id="signupForm" autocomplete="off">
-            <div class="field-group">
-              <label class="field-label" for="suUsername">Username</label>
-              <div class="input-wrap" style="margin-top: 7px">
-                <i class="bi bi-person-badge input-icon"></i>
-                <input
-                  type="text"
-                  class="lux-input"
-                  id="suUsername"
-                  required
-                  minlength="3"
-                  placeholder="Choose a username"
-                />
-              </div>
-            </div>
-
-            <div class="field-group">
-              <label class="field-label" for="suEmail">Email Address</label>
-              <div class="input-wrap" style="margin-top: 7px">
-                <i class="bi bi-envelope input-icon"></i>
-                <input
-                  type="email"
-                  class="lux-input"
-                  id="suEmail"
-                  required
-                  placeholder="name@company.com"
-                />
-              </div>
-            </div>
-
-            <div class="field-group">
-              <label class="field-label" for="suPassword">Password</label>
-              <div class="input-wrap" style="margin-top: 7px">
-                <i class="bi bi-key input-icon"></i>
-                <input
-                  type="password"
-                  class="lux-input"
-                  id="suPassword"
-                  required
-                  minlength="6"
-                  placeholder="Minimum 6 characters"
-                />
-                <button type="button" class="pwd-toggle" data-toggle="suPassword">
-                  <i class="bi bi-eye"></i>
+        <div class="modal-backdrop" id="signupModal" aria-hidden="true">
+            <div class="lux-modal" role="dialog" aria-modal="true" aria-labelledby="signupTitle">
+                <button type="button" class="modal-close" data-close="signupModal" aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
                 </button>
-              </div>
+
+                <div id="signupFormView">
+                    <div class="modal-badge"><i class="bi bi-stars"></i> New Membership</div>
+                    <h2 class="modal-title" id="signupTitle">Create Account</h2>
+                    <p class="modal-sub">Register your credentials to join ERP Accounting.</p>
+
+                    <form id="signupForm" autocomplete="off">
+                        <div class="field-group">
+                            <label class="field-label" for="suUsername">Username</label>
+                            <div class="input-wrap" style="margin-top: 7px">
+                                <i class="bi bi-person-badge input-icon"></i>
+                                <input
+                                    type="text"
+                                    class="lux-input"
+                                    id="suUsername"
+                                    required
+                                    minlength="3"
+                                    placeholder="Choose a username"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="suEmail">Email Address</label>
+                            <div class="input-wrap" style="margin-top: 7px">
+                                <i class="bi bi-envelope input-icon"></i>
+                                <input
+                                    type="email"
+                                    class="lux-input"
+                                    id="suEmail"
+                                    required
+                                    placeholder="name@company.com"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="suPassword">Password</label>
+                            <div class="input-wrap" style="margin-top: 7px">
+                                <i class="bi bi-key input-icon"></i>
+                                <input
+                                    type="password"
+                                    class="lux-input"
+                                    id="suPassword"
+                                    required
+                                    minlength="6"
+                                    placeholder="Minimum 6 characters"
+                                />
+                                <button type="button" class="pwd-toggle" data-toggle="suPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="suConfirmPassword">Confirm Password</label>
+                            <div class="input-wrap" style="margin-top: 7px">
+                                <i class="bi bi-shield-check input-icon"></i>
+                                <input
+                                    type="password"
+                                    class="lux-input"
+                                    id="suConfirmPassword"
+                                    required
+                                    minlength="6"
+                                    placeholder="Re-enter your password"
+                                />
+                                <button type="button" class="pwd-toggle" data-toggle="suConfirmPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-gold" id="signupBtn">
+                            <span>Create Account</span>
+                            <i class="bi bi-check2-circle"></i>
+                        </button>
+                    </form>
+
+                    <div id="signupAlert" class="lux-alert error"></div>
+                </div>
+
+                <div id="signupSuccessView" class="success-state hidden">
+                    <div class="success-ring"><i class="bi bi-check-lg"></i></div>
+                    <h2 class="modal-title">Account Created</h2>
+                    <p class="modal-sub" id="signupSuccessMsg">Your ERP Accounting account is ready.</p>
+                    <button type="button" class="btn-gold" id="signupDoneBtn">
+                        <span>Continue to Sign In</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </div>
             </div>
-
-            <div class="field-group">
-              <label class="field-label" for="suConfirmPassword">Confirm Password</label>
-              <div class="input-wrap" style="margin-top: 7px">
-                <i class="bi bi-shield-check input-icon"></i>
-                <input
-                  type="password"
-                  class="lux-input"
-                  id="suConfirmPassword"
-                  required
-                  minlength="6"
-                  placeholder="Re-enter your password"
-                />
-                <button type="button" class="pwd-toggle" data-toggle="suConfirmPassword">
-                  <i class="bi bi-eye"></i>
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" class="btn-gold" id="signupBtn">
-              <span>Create Account</span>
-              <i class="bi bi-check2-circle"></i>
-            </button>
-          </form>
-
-          <div id="signupAlert" class="lux-alert error"></div>
         </div>
 
-        <div id="signupSuccessView" class="success-state hidden">
-          <div class="success-ring"><i class="bi bi-check-lg"></i></div>
-          <h2 class="modal-title">Account Created</h2>
-          <p class="modal-sub" id="signupSuccessMsg">
-            Your ERP Accounting account is ready.
-          </p>
-          <button type="button" class="btn-gold" id="signupDoneBtn">
-            <span>Continue to Sign In</span>
-            <i class="bi bi-arrow-right"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- =====================================
+        <!-- =====================================
          LUXURY FORGOT PASSWORD (OTP) MODAL
          ===================================== -->
-    <div class="modal-backdrop" id="forgotModal" aria-hidden="true">
-      <div class="lux-modal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
-        <button type="button" class="modal-close" data-close="forgotModal" aria-label="Close">
-          <i class="bi bi-x-lg"></i>
-        </button>
-
-        <div class="modal-badge"><i class="bi bi-shield-lock"></i> Account Recovery</div>
-
-        <div class="stepper" id="fpStepper">
-          <div class="step-pill active" id="step1Pill">
-            <span class="step-num">1</span>
-            <span>Verify Email</span>
-          </div>
-          <div class="step-line" id="stepLine"></div>
-          <div class="step-pill" id="step2Pill">
-            <span class="step-num">2</span>
-            <span>Reset Password</span>
-          </div>
-        </div>
-
-        <!-- Step 1: Request OTP -->
-        <div id="fpStep1">
-          <h2 class="modal-title" id="forgotTitle">Forgot Password</h2>
-          <p class="modal-sub">
-            Enter your registered email address or username. We’ll send a 6-digit OTP to your inbox.
-          </p>
-
-          <form id="fpRequestForm">
-            <div class="field-group">
-              <label class="field-label" for="fpIdentifier">Email or Username</label>
-              <div class="input-wrap" style="margin-top: 7px">
-                <i class="bi bi-envelope-at input-icon"></i>
-                <input
-                  type="text"
-                  class="lux-input"
-                  id="fpIdentifier"
-                  required
-                  placeholder="Enter email or username"
-                />
-              </div>
-            </div>
-
-            <button type="submit" class="btn-gold" id="fpSendBtn">
-              <span>Send OTP Code</span>
-              <i class="bi bi-send"></i>
-            </button>
-          </form>
-
-          <div id="fpAlert1" class="lux-alert error"></div>
-        </div>
-
-        <!-- Step 2: Enter OTP & New Password -->
-        <div id="fpStep2" class="hidden">
-          <h2 class="modal-title">Enter Verification Code</h2>
-          <div class="masked-pill">
-            <i class="bi bi-envelope-check"></i>
-            <span>OTP sent to <strong id="fpMaskedEmail">your email</strong></span>
-          </div>
-
-          <form id="fpResetForm">
-            <label class="field-label">6-Digit OTP</label>
-            <div class="otp-grid" id="otpGrid">
-              <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 1" />
-              <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 2" />
-              <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 3" />
-              <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 4" />
-              <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 5" />
-              <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 6" />
-            </div>
-
-            <div class="otp-meta">
-              <span id="otpTimerText">Resend available in 60s</span>
-              <button type="button" class="link-gold" id="resendOtpBtn" disabled style="opacity: 0.45">
-                Resend OTP
-              </button>
-            </div>
-
-            <div class="field-group">
-              <label class="field-label" for="fpNewPassword">New Password</label>
-              <div class="input-wrap" style="margin-top: 7px">
-                <i class="bi bi-key input-icon"></i>
-                <input
-                  type="password"
-                  class="lux-input"
-                  id="fpNewPassword"
-                  required
-                  minlength="6"
-                  placeholder="Minimum 6 characters"
-                />
-                <button type="button" class="pwd-toggle" data-toggle="fpNewPassword">
-                  <i class="bi bi-eye"></i>
+        <div class="modal-backdrop" id="forgotModal" aria-hidden="true">
+            <div class="lux-modal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+                <button type="button" class="modal-close" data-close="forgotModal" aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
                 </button>
-              </div>
+
+                <div class="modal-badge"><i class="bi bi-shield-lock"></i> Account Recovery</div>
+
+                <div class="stepper" id="fpStepper">
+                    <div class="step-pill active" id="step1Pill">
+                        <span class="step-num">1</span>
+                        <span>Verify Email</span>
+                    </div>
+                    <div class="step-line" id="stepLine"></div>
+                    <div class="step-pill" id="step2Pill">
+                        <span class="step-num">2</span>
+                        <span>Reset Password</span>
+                    </div>
+                </div>
+
+                <!-- Step 1: Request OTP -->
+                <div id="fpStep1">
+                    <h2 class="modal-title" id="forgotTitle">Forgot Password</h2>
+                    <p class="modal-sub">
+                        Enter your registered email address or username. We’ll send a 6-digit OTP to your inbox.
+                    </p>
+
+                    <form id="fpRequestForm">
+                        <div class="field-group">
+                            <label class="field-label" for="fpIdentifier">Email or Username</label>
+                            <div class="input-wrap" style="margin-top: 7px">
+                                <i class="bi bi-envelope-at input-icon"></i>
+                                <input
+                                    type="text"
+                                    class="lux-input"
+                                    id="fpIdentifier"
+                                    required
+                                    placeholder="Enter email or username"
+                                />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-gold" id="fpSendBtn">
+                            <span>Send OTP Code</span>
+                            <i class="bi bi-send"></i>
+                        </button>
+                    </form>
+
+                    <div id="fpAlert1" class="lux-alert error"></div>
+                </div>
+
+                <!-- Step 2: Enter OTP & New Password -->
+                <div id="fpStep2" class="hidden">
+                    <h2 class="modal-title">Enter Verification Code</h2>
+                    <div class="masked-pill">
+                        <i class="bi bi-envelope-check"></i>
+                        <span>OTP sent to <strong id="fpMaskedEmail">your email</strong></span>
+                    </div>
+
+                    <form id="fpResetForm">
+                        <label class="field-label">6-Digit OTP</label>
+                        <div class="otp-grid" id="otpGrid">
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 1" />
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 2" />
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 3" />
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 4" />
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 5" />
+                            <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 6" />
+                        </div>
+
+                        <div class="otp-meta">
+                            <span id="otpTimerText">Resend available in 60s</span>
+                            <button type="button" class="link-gold" id="resendOtpBtn" disabled style="opacity: 0.45">
+                                Resend OTP
+                            </button>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="fpNewPassword">New Password</label>
+                            <div class="input-wrap" style="margin-top: 7px">
+                                <i class="bi bi-key input-icon"></i>
+                                <input
+                                    type="password"
+                                    class="lux-input"
+                                    id="fpNewPassword"
+                                    required
+                                    minlength="6"
+                                    placeholder="Minimum 6 characters"
+                                />
+                                <button type="button" class="pwd-toggle" data-toggle="fpNewPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="fpConfirmPassword">Confirm New Password</label>
+                            <div class="input-wrap" style="margin-top: 7px">
+                                <i class="bi bi-shield-check input-icon"></i>
+                                <input
+                                    type="password"
+                                    class="lux-input"
+                                    id="fpConfirmPassword"
+                                    required
+                                    minlength="6"
+                                    placeholder="Re-enter new password"
+                                />
+                                <button type="button" class="pwd-toggle" data-toggle="fpConfirmPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-gold" id="fpResetBtn">
+                            <span>Verify &amp; Reset Password</span>
+                            <i class="bi bi-shield-check"></i>
+                        </button>
+                        <button type="button" class="btn-ghost" id="fpBackBtn" style="margin-top: 10px">
+                            Change Email / Username
+                        </button>
+                    </form>
+
+                    <div id="fpAlert2" class="lux-alert error"></div>
+                </div>
+
+                <!-- Step 3: Success -->
+                <div id="fpSuccessView" class="success-state hidden">
+                    <div class="success-ring"><i class="bi bi-patch-check-fill"></i></div>
+                    <h2 class="modal-title">Password Updated</h2>
+                    <p class="modal-sub" id="fpSuccessMsg">
+                        Your password has been reset securely. You can now sign in.
+                    </p>
+                    <button type="button" class="btn-gold" id="fpDoneBtn">
+                        <span>Return to Sign In</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </div>
             </div>
-
-            <div class="field-group">
-              <label class="field-label" for="fpConfirmPassword">Confirm New Password</label>
-              <div class="input-wrap" style="margin-top: 7px">
-                <i class="bi bi-shield-check input-icon"></i>
-                <input
-                  type="password"
-                  class="lux-input"
-                  id="fpConfirmPassword"
-                  required
-                  minlength="6"
-                  placeholder="Re-enter new password"
-                />
-                <button type="button" class="pwd-toggle" data-toggle="fpConfirmPassword">
-                  <i class="bi bi-eye"></i>
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" class="btn-gold" id="fpResetBtn">
-              <span>Verify &amp; Reset Password</span>
-              <i class="bi bi-shield-check"></i>
-            </button>
-            <button type="button" class="btn-ghost" id="fpBackBtn" style="margin-top: 10px">
-              Change Email / Username
-            </button>
-          </form>
-
-          <div id="fpAlert2" class="lux-alert error"></div>
         </div>
 
-        <!-- Step 3: Success -->
-        <div id="fpSuccessView" class="success-state hidden">
-          <div class="success-ring"><i class="bi bi-patch-check-fill"></i></div>
-          <h2 class="modal-title">Password Updated</h2>
-          <p class="modal-sub" id="fpSuccessMsg">
-            Your password has been reset securely. You can now sign in.
-          </p>
-          <button type="button" class="btn-gold" id="fpDoneBtn">
-            <span>Return to Sign In</span>
-            <i class="bi bi-arrow-right"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <script>
-      // Redirect if already logged in
-      if (localStorage.getItem("acc_token")) {
-        window.location.href = "index.html";
-      }
-
-      // Utility: Alerts
-      function showAlert(id, message, type = "error") {
-        const el = document.getElementById(id);
-        const icon = type === "success" ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill";
-        el.className = `lux-alert ${type} show`;
-        el.innerHTML = `<i class="bi ${icon}" style="margin-top:1px;"></i><span>${message}</span>`;
-      }
-
-      function hideAlert(id) {
-        const el = document.getElementById(id);
-        el.classList.remove("show");
-        el.innerHTML = "";
-      }
-
-      function setBtnLoading(btn, loading, loadingText, defaultHtml) {
-        btn.disabled = loading;
-        btn.innerHTML = loading ? `<span class="spinner"></span><span>${loadingText}</span>` : defaultHtml;
-      }
-
-      // Modal Open / Close
-      function openModal(id) {
-        const modal = document.getElementById(id);
-        modal.classList.add("open");
-        modal.setAttribute("aria-hidden", "false");
-        document.body.style.overflow = "hidden";
-      }
-
-      function closeModal(id) {
-        const modal = document.getElementById(id);
-        modal.classList.remove("open");
-        modal.setAttribute("aria-hidden", "true");
-        document.body.style.overflow = "";
-      }
-
-      document.querySelectorAll("[data-close]").forEach((btn) => {
-        btn.addEventListener("click", () => closeModal(btn.dataset.close));
-      });
-
-      document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
-        backdrop.addEventListener("click", (e) => {
-          if (e.target === backdrop) closeModal(backdrop.id);
-        });
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          closeModal("signupModal");
-          closeModal("forgotModal");
-        }
-      });
-
-      // Password Visibility Toggles
-      document.querySelectorAll(".pwd-toggle").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const input = document.getElementById(btn.dataset.toggle);
-          const isPwd = input.type === "password";
-          input.type = isPwd ? "text" : "password";
-          btn.innerHTML = `<i class="bi ${isPwd ? "bi-eye-slash" : "bi-eye"}"></i>`;
-        });
-      });
-
-      // =====================================
-      // LOGIN
-      // =====================================
-      document.getElementById("loginForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById("loginBtn");
-        const defaultHtml = btn.innerHTML;
-        hideAlert("loginAlert");
-        setBtnLoading(btn, true, "Authenticating...", defaultHtml);
-
-        try {
-          const res = await fetch("/api/oeledger/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              username: document.getElementById("username").value.trim(),
-              password: document.getElementById("password").value,
-            }),
-          });
-          const data = await res.json();
-          if (data.success) {
-            localStorage.setItem("acc_token", data.token);
-            localStorage.setItem("acc_user", JSON.stringify(data.user));
-            window.location.href = "index.html";
-          } else {
-            showAlert("loginAlert", data.message || "Invalid credentials.");
-          }
-        } catch {
-          showAlert("loginAlert", "Server error. Please try again.");
-        } finally {
-          setBtnLoading(btn, false, "", defaultHtml);
-        }
-      });
-
-      // =====================================
-      // SIGNUP MODAL
-      // =====================================
-      document.getElementById("openSignupBtn").addEventListener("click", () => {
-        hideAlert("signupAlert");
-        document.getElementById("signupForm").reset();
-        document.getElementById("signupFormView").classList.remove("hidden");
-        document.getElementById("signupSuccessView").classList.add("hidden");
-        openModal("signupModal");
-      });
-
-      document.getElementById("signupForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById("signupBtn");
-        const defaultHtml = btn.innerHTML;
-        hideAlert("signupAlert");
-
-        const username = document.getElementById("suUsername").value.trim();
-        const email = document.getElementById("suEmail").value.trim();
-        const password = document.getElementById("suPassword").value;
-        const confirmPassword = document.getElementById("suConfirmPassword").value;
-
-        if (password !== confirmPassword) {
-          showAlert("signupAlert", "Passwords do not match.");
-          return;
-        }
-
-        setBtnLoading(btn, true, "Creating Account...", defaultHtml);
-        try {
-          const res = await fetch("/api/oeledger/signup", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, email, password }),
-          });
-          const data = await res.json();
-          if (data.success) {
-            document.getElementById("signupSuccessMsg").textContent = data.message;
-            document.getElementById("signupFormView").classList.add("hidden");
-            document.getElementById("signupSuccessView").classList.remove("hidden");
-            document.getElementById("username").value = username;
-          } else {
-            showAlert("signupAlert", data.message || "Could not create account.");
-          }
-        } catch {
-          showAlert("signupAlert", "Server error. Please try again.");
-        } finally {
-          setBtnLoading(btn, false, "", defaultHtml);
-        }
-      });
-
-      document.getElementById("signupDoneBtn").addEventListener("click", () => {
-        closeModal("signupModal");
-        document.getElementById("password").focus();
-      });
-
-      // =====================================
-      // FORGOT PASSWORD (OTP) MODAL
-      // =====================================
-      let fpCurrentIdentifier = "";
-      let otpTimerInterval = null;
-      const otpInputs = Array.from(document.querySelectorAll(".otp-box"));
-
-      function getOtpValue() {
-        return otpInputs.map((i) => i.value.trim()).join("");
-      }
-
-      function clearOtpInputs() {
-        otpInputs.forEach((i) => (i.value = ""));
-      }
-
-      function startResendTimer(seconds = 60) {
-        clearInterval(otpTimerInterval);
-        const timerText = document.getElementById("otpTimerText");
-        const resendBtn = document.getElementById("resendOtpBtn");
-        let remaining = seconds;
-        resendBtn.disabled = true;
-        resendBtn.style.opacity = "0.45";
-        timerText.textContent = `Resend available in ${remaining}s`;
-
-        otpTimerInterval = setInterval(() => {
-          remaining -= 1;
-          if (remaining <= 0) {
-            clearInterval(otpTimerInterval);
-            timerText.textContent = "Didn’t receive the code?";
-            resendBtn.disabled = false;
-            resendBtn.style.opacity = "1";
-          } else {
-            timerText.textContent = `Resend available in ${remaining}s`;
-          }
-        }, 1000);
-      }
-
-      function showFpStep(step) {
-        document.getElementById("fpStep1").classList.toggle("hidden", step !== 1);
-        document.getElementById("fpStep2").classList.toggle("hidden", step !== 2);
-        document.getElementById("fpSuccessView").classList.toggle("hidden", step !== 3);
-        document.getElementById("fpStepper").classList.toggle("hidden", step === 3);
-        document.getElementById("step1Pill").classList.toggle("active", step >= 1);
-        document.getElementById("step2Pill").classList.toggle("active", step >= 2);
-        document.getElementById("stepLine").classList.toggle("active", step >= 2);
-      }
-
-      // OTP Box UX: auto-advance, backspace, paste
-      otpInputs.forEach((input, idx) => {
-        input.addEventListener("input", (e) => {
-          const val = e.target.value.replace(/\D/g, "");
-          e.target.value = val.slice(-1);
-          if (e.target.value && idx < otpInputs.length - 1) {
-            otpInputs[idx + 1].focus();
-          }
-        });
-
-        input.addEventListener("keydown", (e) => {
-          if (e.key === "Backspace" && !input.value && idx > 0) {
-            otpInputs[idx - 1].focus();
-          }
-        });
-
-        input.addEventListener("paste", (e) => {
-          e.preventDefault();
-          const digits = (e.clipboardData || window.clipboardData)
-            .getData("text")
-            .replace(/\D/g, "")
-            .slice(0, 6);
-          digits.split("").forEach((ch, i) => {
-            if (otpInputs[i]) otpInputs[i].value = ch;
-          });
-          const focusIdx = Math.min(digits.length, otpInputs.length - 1);
-          if (otpInputs[focusIdx]) otpInputs[focusIdx].focus();
-        });
-      });
-
-      document.getElementById("openForgotBtn").addEventListener("click", () => {
-        hideAlert("fpAlert1");
-        hideAlert("fpAlert2");
-        document.getElementById("fpRequestForm").reset();
-        document.getElementById("fpResetForm").reset();
-        clearOtpInputs();
-        showFpStep(1);
-        openModal("forgotModal");
-      });
-
-      async function requestOtp(identifier, alertId, btn, loadingText) {
-        const defaultHtml = btn.innerHTML;
-        hideAlert(alertId);
-        setBtnLoading(btn, true, loadingText, defaultHtml);
-        try {
-          const res = await fetch("/api/oeledger/forgot-password/request", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ identifier }),
-          });
-          const data = await res.json();
-          if (data.success) {
-            fpCurrentIdentifier = identifier;
-            document.getElementById("fpMaskedEmail").textContent = data.maskedEmail || "your email";
-            showFpStep(2);
-            clearOtpInputs();
-            startResendTimer(60);
-            otpInputs[0].focus();
-            if (alertId === "fpAlert2") {
-              showAlert("fpAlert2", data.message, "success");
+        <script>
+            // Redirect if already logged in
+            if (localStorage.getItem('acc_token')) {
+                window.location.href = 'index.html';
             }
-          } else {
-            showAlert(alertId, data.message || "Unable to send OTP.");
-          }
-        } catch {
-          showAlert(alertId, "Server error. Please try again.");
-        } finally {
-          setBtnLoading(btn, false, "", defaultHtml);
-        }
-      }
 
-      document.getElementById("fpRequestForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const identifier = document.getElementById("fpIdentifier").value.trim();
-        await requestOtp(identifier, "fpAlert1", document.getElementById("fpSendBtn"), "Sending OTP...");
-      });
+            // Utility: Alerts
+            function showAlert(id, message, type = 'error') {
+                const el = document.getElementById(id);
+                const icon = type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
+                el.className = `lux-alert ${type} show`;
+                el.innerHTML = `<i class="bi ${icon}" style="margin-top:1px;"></i><span>${message}</span>`;
+            }
 
-      document.getElementById("resendOtpBtn").addEventListener("click", async () => {
-        if (!fpCurrentIdentifier) return;
-        const resendBtn = document.getElementById("resendOtpBtn");
-        hideAlert("fpAlert2");
-        resendBtn.disabled = true;
-        resendBtn.style.opacity = "0.45";
-        try {
-          const res = await fetch("/api/oeledger/forgot-password/request", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ identifier: fpCurrentIdentifier }),
-          });
-          const data = await res.json();
-          if (data.success) {
-            showAlert("fpAlert2", "A new OTP has been sent to your email.", "success");
-            startResendTimer(60);
-          } else {
-            showAlert("fpAlert2", data.message || "Failed to resend OTP.");
-            resendBtn.disabled = false;
-            resendBtn.style.opacity = "1";
-          }
-        } catch {
-          showAlert("fpAlert2", "Server error. Please try again.");
-          resendBtn.disabled = false;
-          resendBtn.style.opacity = "1";
-        }
-      });
+            function hideAlert(id) {
+                const el = document.getElementById(id);
+                el.classList.remove('show');
+                el.innerHTML = '';
+            }
 
-      document.getElementById("fpBackBtn").addEventListener("click", () => {
-        clearInterval(otpTimerInterval);
-        hideAlert("fpAlert1");
-        hideAlert("fpAlert2");
-        showFpStep(1);
-      });
+            function setBtnLoading(btn, loading, loadingText, defaultHtml) {
+                btn.disabled = loading;
+                btn.innerHTML = loading ? `<span class="spinner"></span><span>${loadingText}</span>` : defaultHtml;
+            }
 
-      document.getElementById("fpResetForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        hideAlert("fpAlert2");
+            // Modal Open / Close
+            function openModal(id) {
+                const modal = document.getElementById(id);
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+            }
 
-        const otp = getOtpValue();
-        const newPassword = document.getElementById("fpNewPassword").value;
-        const confirmPassword = document.getElementById("fpConfirmPassword").value;
+            function closeModal(id) {
+                const modal = document.getElementById(id);
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            }
 
-        if (otp.length !== 6) {
-          showAlert("fpAlert2", "Please enter the complete 6-digit OTP.");
-          return;
-        }
-        if (newPassword !== confirmPassword) {
-          showAlert("fpAlert2", "New passwords do not match.");
-          return;
-        }
+            document.querySelectorAll('[data-close]').forEach((btn) => {
+                btn.addEventListener('click', () => closeModal(btn.dataset.close));
+            });
 
-        const btn = document.getElementById("fpResetBtn");
-        const defaultHtml = btn.innerHTML;
-        setBtnLoading(btn, true, "Verifying...", defaultHtml);
+            document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+                backdrop.addEventListener('click', (e) => {
+                    if (e.target === backdrop) closeModal(backdrop.id);
+                });
+            });
 
-        try {
-          const res = await fetch("/api/oeledger/forgot-password/reset", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              identifier: fpCurrentIdentifier,
-              otp,
-              newPassword,
-            }),
-          });
-          const data = await res.json();
-          if (data.success) {
-            clearInterval(otpTimerInterval);
-            document.getElementById("fpSuccessMsg").textContent = data.message;
-            showFpStep(3);
-          } else {
-            showAlert("fpAlert2", data.message || "Could not reset password.");
-          }
-        } catch {
-          showAlert("fpAlert2", "Server error. Please try again.");
-        } finally {
-          setBtnLoading(btn, false, "", defaultHtml);
-        }
-      });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal('signupModal');
+                    closeModal('forgotModal');
+                }
+            });
 
-      document.getElementById("fpDoneBtn").addEventListener("click", () => {
-        closeModal("forgotModal");
-        document.getElementById("password").focus();
-      });
-    </script>
-  </body>
+            // Password Visibility Toggles
+            document.querySelectorAll('.pwd-toggle').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const input = document.getElementById(btn.dataset.toggle);
+                    const isPwd = input.type === 'password';
+                    input.type = isPwd ? 'text' : 'password';
+                    btn.innerHTML = `<i class="bi ${isPwd ? 'bi-eye-slash' : 'bi-eye'}"></i>`;
+                });
+            });
+
+            // =====================================
+            // LOGIN
+            // =====================================
+            document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('loginBtn');
+                const defaultHtml = btn.innerHTML;
+                hideAlert('loginAlert');
+                setBtnLoading(btn, true, 'Authenticating...', defaultHtml);
+
+                try {
+                    const res = await fetch('/api/oeledger/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: document.getElementById('username').value.trim(),
+                            password: document.getElementById('password').value,
+                        }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        localStorage.setItem('acc_token', data.token);
+                        localStorage.setItem('acc_user', JSON.stringify(data.user));
+                        window.location.href = 'index.html';
+                    } else {
+                        showAlert('loginAlert', data.message || 'Invalid credentials.');
+                    }
+                } catch {
+                    showAlert('loginAlert', 'Server error. Please try again.');
+                } finally {
+                    setBtnLoading(btn, false, '', defaultHtml);
+                }
+            });
+
+            // =====================================
+            // SIGNUP MODAL
+            // =====================================
+            document.getElementById('openSignupBtn').addEventListener('click', () => {
+                hideAlert('signupAlert');
+                document.getElementById('signupForm').reset();
+                document.getElementById('signupFormView').classList.remove('hidden');
+                document.getElementById('signupSuccessView').classList.add('hidden');
+                openModal('signupModal');
+            });
+
+            document.getElementById('signupForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('signupBtn');
+                const defaultHtml = btn.innerHTML;
+                hideAlert('signupAlert');
+
+                const username = document.getElementById('suUsername').value.trim();
+                const email = document.getElementById('suEmail').value.trim();
+                const password = document.getElementById('suPassword').value;
+                const confirmPassword = document.getElementById('suConfirmPassword').value;
+
+                if (password !== confirmPassword) {
+                    showAlert('signupAlert', 'Passwords do not match.');
+                    return;
+                }
+
+                setBtnLoading(btn, true, 'Creating Account...', defaultHtml);
+                try {
+                    const res = await fetch('/api/oeledger/signup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, email, password }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        document.getElementById('signupSuccessMsg').textContent = data.message;
+                        document.getElementById('signupFormView').classList.add('hidden');
+                        document.getElementById('signupSuccessView').classList.remove('hidden');
+                        document.getElementById('username').value = username;
+                    } else {
+                        showAlert('signupAlert', data.message || 'Could not create account.');
+                    }
+                } catch {
+                    showAlert('signupAlert', 'Server error. Please try again.');
+                } finally {
+                    setBtnLoading(btn, false, '', defaultHtml);
+                }
+            });
+
+            document.getElementById('signupDoneBtn').addEventListener('click', () => {
+                closeModal('signupModal');
+                document.getElementById('password').focus();
+            });
+
+            // =====================================
+            // FORGOT PASSWORD (OTP) MODAL
+            // =====================================
+            let fpCurrentIdentifier = '';
+            let otpTimerInterval = null;
+            const otpInputs = Array.from(document.querySelectorAll('.otp-box'));
+
+            function getOtpValue() {
+                return otpInputs.map((i) => i.value.trim()).join('');
+            }
+
+            function clearOtpInputs() {
+                otpInputs.forEach((i) => (i.value = ''));
+            }
+
+            function startResendTimer(seconds = 60) {
+                clearInterval(otpTimerInterval);
+                const timerText = document.getElementById('otpTimerText');
+                const resendBtn = document.getElementById('resendOtpBtn');
+                let remaining = seconds;
+                resendBtn.disabled = true;
+                resendBtn.style.opacity = '0.45';
+                timerText.textContent = `Resend available in ${remaining}s`;
+
+                otpTimerInterval = setInterval(() => {
+                    remaining -= 1;
+                    if (remaining <= 0) {
+                        clearInterval(otpTimerInterval);
+                        timerText.textContent = 'Didn’t receive the code?';
+                        resendBtn.disabled = false;
+                        resendBtn.style.opacity = '1';
+                    } else {
+                        timerText.textContent = `Resend available in ${remaining}s`;
+                    }
+                }, 1000);
+            }
+
+            function showFpStep(step) {
+                document.getElementById('fpStep1').classList.toggle('hidden', step !== 1);
+                document.getElementById('fpStep2').classList.toggle('hidden', step !== 2);
+                document.getElementById('fpSuccessView').classList.toggle('hidden', step !== 3);
+                document.getElementById('fpStepper').classList.toggle('hidden', step === 3);
+                document.getElementById('step1Pill').classList.toggle('active', step >= 1);
+                document.getElementById('step2Pill').classList.toggle('active', step >= 2);
+                document.getElementById('stepLine').classList.toggle('active', step >= 2);
+            }
+
+            // OTP Box UX: auto-advance, backspace, paste
+            otpInputs.forEach((input, idx) => {
+                input.addEventListener('input', (e) => {
+                    const val = e.target.value.replace(/\D/g, '');
+                    e.target.value = val.slice(-1);
+                    if (e.target.value && idx < otpInputs.length - 1) {
+                        otpInputs[idx + 1].focus();
+                    }
+                });
+
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && !input.value && idx > 0) {
+                        otpInputs[idx - 1].focus();
+                    }
+                });
+
+                input.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const digits = (e.clipboardData || window.clipboardData)
+                        .getData('text')
+                        .replace(/\D/g, '')
+                        .slice(0, 6);
+                    digits.split('').forEach((ch, i) => {
+                        if (otpInputs[i]) otpInputs[i].value = ch;
+                    });
+                    const focusIdx = Math.min(digits.length, otpInputs.length - 1);
+                    if (otpInputs[focusIdx]) otpInputs[focusIdx].focus();
+                });
+            });
+
+            document.getElementById('openForgotBtn').addEventListener('click', () => {
+                hideAlert('fpAlert1');
+                hideAlert('fpAlert2');
+                document.getElementById('fpRequestForm').reset();
+                document.getElementById('fpResetForm').reset();
+                clearOtpInputs();
+                showFpStep(1);
+                openModal('forgotModal');
+            });
+
+            async function requestOtp(identifier, alertId, btn, loadingText) {
+                const defaultHtml = btn.innerHTML;
+                hideAlert(alertId);
+                setBtnLoading(btn, true, loadingText, defaultHtml);
+                try {
+                    const res = await fetch('/api/oeledger/forgot-password/request', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ identifier }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        fpCurrentIdentifier = identifier;
+                        document.getElementById('fpMaskedEmail').textContent = data.maskedEmail || 'your email';
+                        showFpStep(2);
+                        clearOtpInputs();
+                        startResendTimer(60);
+                        otpInputs[0].focus();
+                        if (alertId === 'fpAlert2') {
+                            showAlert('fpAlert2', data.message, 'success');
+                        }
+                    } else {
+                        showAlert(alertId, data.message || 'Unable to send OTP.');
+                    }
+                } catch {
+                    showAlert(alertId, 'Server error. Please try again.');
+                } finally {
+                    setBtnLoading(btn, false, '', defaultHtml);
+                }
+            }
+
+            document.getElementById('fpRequestForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const identifier = document.getElementById('fpIdentifier').value.trim();
+                await requestOtp(identifier, 'fpAlert1', document.getElementById('fpSendBtn'), 'Sending OTP...');
+            });
+
+            document.getElementById('resendOtpBtn').addEventListener('click', async () => {
+                if (!fpCurrentIdentifier) return;
+                const resendBtn = document.getElementById('resendOtpBtn');
+                hideAlert('fpAlert2');
+                resendBtn.disabled = true;
+                resendBtn.style.opacity = '0.45';
+                try {
+                    const res = await fetch('/api/oeledger/forgot-password/request', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ identifier: fpCurrentIdentifier }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        showAlert('fpAlert2', 'A new OTP has been sent to your email.', 'success');
+                        startResendTimer(60);
+                    } else {
+                        showAlert('fpAlert2', data.message || 'Failed to resend OTP.');
+                        resendBtn.disabled = false;
+                        resendBtn.style.opacity = '1';
+                    }
+                } catch {
+                    showAlert('fpAlert2', 'Server error. Please try again.');
+                    resendBtn.disabled = false;
+                    resendBtn.style.opacity = '1';
+                }
+            });
+
+            document.getElementById('fpBackBtn').addEventListener('click', () => {
+                clearInterval(otpTimerInterval);
+                hideAlert('fpAlert1');
+                hideAlert('fpAlert2');
+                showFpStep(1);
+            });
+
+            document.getElementById('fpResetForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                hideAlert('fpAlert2');
+
+                const otp = getOtpValue();
+                const newPassword = document.getElementById('fpNewPassword').value;
+                const confirmPassword = document.getElementById('fpConfirmPassword').value;
+
+                if (otp.length !== 6) {
+                    showAlert('fpAlert2', 'Please enter the complete 6-digit OTP.');
+                    return;
+                }
+                if (newPassword !== confirmPassword) {
+                    showAlert('fpAlert2', 'New passwords do not match.');
+                    return;
+                }
+
+                const btn = document.getElementById('fpResetBtn');
+                const defaultHtml = btn.innerHTML;
+                setBtnLoading(btn, true, 'Verifying...', defaultHtml);
+
+                try {
+                    const res = await fetch('/api/oeledger/forgot-password/reset', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            identifier: fpCurrentIdentifier,
+                            otp,
+                            newPassword,
+                        }),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        clearInterval(otpTimerInterval);
+                        document.getElementById('fpSuccessMsg').textContent = data.message;
+                        showFpStep(3);
+                    } else {
+                        showAlert('fpAlert2', data.message || 'Could not reset password.');
+                    }
+                } catch {
+                    showAlert('fpAlert2', 'Server error. Please try again.');
+                } finally {
+                    setBtnLoading(btn, false, '', defaultHtml);
+                }
+            });
+
+            document.getElementById('fpDoneBtn').addEventListener('click', () => {
+                closeModal('forgotModal');
+                document.getElementById('password').focus();
+            });
+        </script>
+    </body>
 </html>

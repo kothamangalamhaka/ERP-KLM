@@ -1,272 +1,593 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Audit Logs - ERP Accounting</title>
-    <link
-      href="/node_xlsx_scripts/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="/node_xlsx_scripts/bootstrap-icons.min.css"
-    />
-    <style>
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #f8f9fa;
-      }
-      .sidebar {
-        min-height: 100vh;
-        background-color: #212529;
-        color: white;
-        padding-top: 20px;
-        width: 220px;
-        flex-shrink: 0;
-      }
-      .sidebar .brand {
-        font-size: 1rem;
-        font-weight: 700;
-        color: #fff;
-        text-align: center;
-        padding: 0 15px 15px;
-        border-bottom: 1px solid #444;
-        margin-bottom: 10px;
-      }
-      .sidebar a {
-        color: #adb5bd;
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 20px;
-        margin: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.9rem;
-      }
-      .sidebar a:hover,
-      .sidebar a.active {
-        background-color: #0d6efd;
-        color: #fff;
-      }
-      .sidebar .nav-section {
-        color: #6c757d;
-        font-size: 0.7rem;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        padding: 10px 20px 4px;
-        margin-top: 6px;
-      }
-      .main-content {
-        padding: 24px;
-        flex: 1;
-      }
-      .log-details-box {
-        background: #f8f9fa;
-        padding: 8px 12px;
-        border-radius: 5px;
-        border-left: 3px solid #6c757d;
-        font-size: 0.82rem;
-      }
-      .log-details-box ul {
-        margin: 0;
-        padding-left: 16px;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="d-flex">
-      <!-- Sidebar -->
-      <div class="sidebar d-none d-md-flex flex-column">
-        <div class="brand">
-          <i class="bi bi-journal-richtext me-2"></i>ERP Accounts
-        </div>
-        <span class="nav-section">Main Menu</span>
-        <a href="index.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
-        <a href="entry.html"
-          ><i class="bi bi-journal-plus"></i> Voucher Entry</a
-        >
-        <a href="daybook.html"><i class="bi bi-journal-text"></i> Daybook</a>
-        <span class="nav-section">Reports</span>
-        <a href="ledgers.html"><i class="bi bi-book"></i> Chart of Accounts</a>
-        <a href="reports.html"
-          ><i class="bi bi-file-earmark-bar-graph"></i> Financial Reports</a
-        >
-        <a href="log.html" class="active"
-          ><i class="bi bi-shield-lock"></i> Audit Logs</a
-        >
-        <span class="nav-section" id="adminSection" style="display: none"
-          >Admin</span
-        >
-        <a href="admin/index.html" id="adminLink" style="display: none"
-          ><i class="bi bi-shield-check"></i> User Approvals</a
-        >
-      </div>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Audit Logs - ERP Accounting</title>
+        <link href="/node_xlsx_scripts/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <style>
+            :root {
+                --lux-navy: #0f172a;
+                --lux-navy-2: #1e293b;
+                --lux-gold: #c5a059;
+                --lux-gold-dark: #9e7c38;
+                --lux-ivory: #f7f4ee;
+                --lux-border: #e5dfd3;
+                --lux-text: #1c2434;
+                --lux-muted: #64748b;
+            }
+            html,
+            body {
+                height: 100%;
+                overflow: hidden;
+                margin: 0;
+                font-family: 'Inter', 'Segoe UI', sans-serif;
+                background: var(--lux-ivory);
+                color: var(--lux-text);
+            }
+            .sidebar {
+                height: 100vh;
+                background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
+                width: 224px;
+                flex-shrink: 0;
+                padding-top: 22px;
+                border-right: 1px solid rgba(197, 160, 89, 0.25);
+                overflow-y: auto;
+                scrollbar-width: none;
+            }
+            .sidebar::-webkit-scrollbar {
+                width: 0;
+            }
+            .sidebar .brand {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-weight: 700;
+                font-size: 1.08rem;
+                letter-spacing: 0.4px;
+                color: #f4dc92;
+                text-align: center;
+                padding: 0 15px 16px;
+                border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+                margin-bottom: 12px;
+            }
+            .sidebar a {
+                color: #cbd5e1;
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 10px 18px;
+                margin: 3px 10px;
+                border-radius: 8px;
+                font-size: 0.88rem;
+                transition: all 0.2s ease;
+            }
+            .sidebar a:hover {
+                background: rgba(197, 160, 89, 0.14);
+                color: #f4dc92;
+            }
+            .sidebar a.active {
+                background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
+                color: #0b1120;
+                font-weight: 600;
+                box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
+            }
+            .sidebar .nav-section {
+                color: #8f9bb0;
+                font-size: 0.66rem;
+                text-transform: uppercase;
+                letter-spacing: 0.14em;
+                padding: 12px 20px 4px;
+                margin-top: 6px;
+            }
+            .sidebar-footer {
+                margin-top: auto;
+                padding: 14px 12px 18px;
+                border-top: 1px solid rgba(197, 160, 89, 0.22);
+            }
+            .btn-sidebar-logout {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 9px 14px;
+                border-radius: 10px;
+                background: rgba(180, 35, 24, 0.16);
+                border: 1px solid rgba(254, 202, 202, 0.35);
+                color: #fecaca;
+                font-size: 0.84rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .btn-sidebar-logout:hover {
+                background: #b42318;
+                border-color: #b42318;
+                color: #ffffff;
+                box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
+            }
 
-      <!-- Main -->
-      <div class="flex-grow-1 d-flex flex-column">
-        <nav class="navbar bg-white border-bottom px-3 py-2">
-          <button class="btn btn-outline-secondary btn-sm d-md-none me-2">
-            <i class="bi bi-list"></i>
-          </button>
-          <span class="fw-bold text-muted small">Audit Logs</span>
-          <div class="ms-auto d-flex align-items-center gap-3">
-            <span class="fw-bold" id="userNameDisplay">User</span>
-            <button class="btn btn-sm btn-danger" onclick="logout()">
-              <i class="bi bi-box-arrow-right"></i> Logout
-            </button>
-          </div>
-        </nav>
+            .main-content {
+                flex: 1;
+                min-height: 0;
+                min-width: 0;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                padding: 20px 26px 18px;
+            }
+            .page-heading {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-size: 1.85rem;
+                font-weight: 700;
+                color: var(--lux-navy);
+                letter-spacing: 0.2px;
+                margin-bottom: 2px;
+            }
+            .page-heading i {
+                color: var(--lux-gold-dark);
+            }
+            .btn-lux-primary {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                border: 1px solid var(--lux-gold);
+                color: #f4dc92;
+                font-weight: 600;
+                font-size: 0.82rem;
+                padding: 7px 16px;
+                border-radius: 9px;
+                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+                transition: all 0.2s ease;
+            }
+            .btn-lux-primary:hover {
+                background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
+                color: #0b1120;
+            }
 
-        <div class="main-content">
-          <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-              <h4 class="mb-0 fw-bold">
-                <i class="bi bi-shield-lock-fill me-2 text-danger"></i>System
-                Audit Logs
-              </h4>
-              <small class="text-danger fw-semibold"
-                >GST Compliant Edit Log — All changes are permanently
-                recorded</small
-              >
+            /* Filter Toolbar */
+            .filter-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-bottom: 14px;
+            }
+            .filter-pills {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .lux-filter-btn {
+                border: 1px solid #d8d1c5;
+                background: #ffffff;
+                color: #475569;
+                border-radius: 999px;
+                padding: 5px 15px;
+                font-size: 0.8rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .lux-filter-btn:hover:not(.active) {
+                border-color: var(--lux-gold);
+                color: var(--lux-navy);
+                background: #fffdf7;
+            }
+            .lux-filter-btn.active {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                border-color: var(--lux-gold);
+                color: #f4dc92;
+                box-shadow: 0 5px 14px rgba(15, 23, 42, 0.2);
+            }
+            .lux-search-wrap {
+                position: relative;
+                width: 260px;
+                max-width: 100%;
+            }
+            .lux-search-wrap i {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #94a3b8;
+                font-size: 0.85rem;
+            }
+            .lux-search {
+                width: 100%;
+                height: 36px;
+                padding: 0 12px 0 34px;
+                border: 1px solid #d8d1c5;
+                border-radius: 999px;
+                background: #ffffff;
+                font-size: 0.84rem;
+                color: var(--lux-navy);
+                outline: none;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s;
+            }
+            .lux-search:focus {
+                border-color: var(--lux-gold);
+                box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+            }
+
+            /* Table Card */
+            .lux-table-card {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                background: #ffffff;
+                border: 1px solid var(--lux-border);
+                border-radius: 16px;
+                overflow: hidden;
+                box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+                position: relative;
+            }
+            .lux-table-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
+                z-index: 6;
+            }
+            .lux-table-scroll {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: auto;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(197, 160, 89, 0.65) transparent;
+            }
+            .lux-table-scroll::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            .lux-table-scroll::-webkit-scrollbar-thumb {
+                background: rgba(197, 160, 89, 0.55);
+                border-radius: 999px;
+            }
+            #logTable {
+                border-collapse: separate;
+                border-spacing: 0;
+            }
+            #logTable thead th {
+                position: sticky;
+                top: 0;
+                z-index: 5;
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                color: #f4dc92;
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.09em;
+                padding: 13px 14px;
+                border-bottom: 2px solid var(--lux-gold);
+            }
+            #logTable tbody td {
+                padding: 11px 14px;
+                vertical-align: top;
+                border-bottom: 1px solid #eee9df;
+                color: #1e293b;
+                font-size: 0.86rem;
+            }
+            #logTable tbody tr:hover > td {
+                background-color: #f6f1e6;
+            }
+            #logTable tbody tr.log-row-update > td {
+                background-color: #fffcf0;
+            }
+            #logTable tbody tr.log-row-delete > td {
+                background-color: #fff7f7;
+            }
+
+            /* Action Pills */
+            .action-badge {
+                display: inline-block;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 0.7rem;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                white-space: nowrap;
+            }
+            .action-create {
+                background: #ecfdf3;
+                color: #067647;
+                border: 1px solid #abefc6;
+            }
+            .action-update {
+                background: #fffbeb;
+                color: #92400e;
+                border: 1px solid #fde68a;
+            }
+            .action-delete {
+                background: #fef3f2;
+                color: #b42318;
+                border: 1px solid #fecdca;
+            }
+            .action-login {
+                background: #eff6ff;
+                color: #1d4ed8;
+                border: 1px solid #bfdbfe;
+            }
+            .action-other {
+                background: #f3efe6;
+                color: #334155;
+                border: 1px solid #d8d1c5;
+            }
+
+            .log-details-box {
+                background: #faf8f4;
+                padding: 8px 12px;
+                border-radius: 8px;
+                border: 1px solid #eee9df;
+                border-left: 3px solid var(--lux-gold);
+                font-size: 0.8rem;
+            }
+            .log-details-box ul {
+                margin: 0;
+                padding-left: 16px;
+            }
+            .log-details-box li {
+                margin-bottom: 2px;
+            }
+            .log-count-pill {
+                font-size: 0.75rem;
+                font-weight: 600;
+                color: #475569;
+                background: #ede8dc;
+                padding: 3px 10px;
+                border-radius: 999px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="d-flex">
+            <!-- Sidebar -->
+            <div class="sidebar d-none d-md-flex flex-column">
+                <div class="brand"><i class="bi bi-journal-richtext me-2"></i>ERP Accounts</div>
+                <span class="nav-section">Main Menu</span>
+                <a href="index.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
+                <a href="entry.html"><i class="bi bi-journal-plus"></i> Voucher Entry</a>
+                <a href="daybook.html"><i class="bi bi-journal-text"></i> Daybook</a>
+                <span class="nav-section">Reports</span>
+                <a href="ledgers.html"><i class="bi bi-book"></i> Chart of Accounts</a>
+                <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Financial Reports</a>
+                <a href="log.html" class="active"><i class="bi bi-shield-lock"></i> Audit Logs</a>
+                <span class="nav-section" id="adminSection" style="display: none">Admin</span>
+                <a href="admin/index.html" id="adminLink" style="display: none"
+                    ><i class="bi bi-shield-check"></i> User Approvals</a
+                >
+                <div class="sidebar-footer">
+                    <div
+                        class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
+                        style="opacity: 0.92; font-weight: 600"
+                    >
+                        <i class="bi bi-person-circle" style="color: #f4dc92"></i>
+                        <span id="userNameDisplay">User</span>
+                    </div>
+                    <button type="button" class="btn-sidebar-logout" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </div>
             </div>
-            <button class="btn btn-outline-primary btn-sm" onclick="loadLogs()">
-              <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-            </button>
-          </div>
 
-          <div class="card shadow-sm">
-            <div class="card-body p-0">
-              <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                  <thead class="table-dark">
-                    <tr>
-                      <th style="width: 160px">Date & Time</th>
-                      <th style="width: 130px">User</th>
-                      <th style="width: 150px">Action</th>
-                      <th>Details</th>
-                    </tr>
-                  </thead>
-                  <tbody id="logTableBody">
-                    <tr>
-                      <td colspan="4" class="text-center py-4">
-                        <span class="spinner-border spinner-border-sm"></span>
-                        Loading logs...
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+            <!-- Main -->
+            <div class="main-content">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="page-heading"><i class="bi bi-shield-lock-fill me-2"></i>System Audit Logs</h2>
+                        <small style="color: #912018; font-weight: 600"
+                            >GST Compliant Edit Log — All changes are permanently recorded</small
+                        >
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="log-count-pill" id="logCountPill">0 records</span>
+                        <button class="btn btn-lux-primary" onclick="loadLogs()">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filter-bar">
+                    <div class="filter-pills">
+                        <button type="button" class="lux-filter-btn active" onclick="setActionFilter('', this)">
+                            All
+                        </button>
+                        <button type="button" class="lux-filter-btn" onclick="setActionFilter('CREATE', this)">
+                            Create
+                        </button>
+                        <button type="button" class="lux-filter-btn" onclick="setActionFilter('UPDATE', this)">
+                            Update / Edit
+                        </button>
+                        <button type="button" class="lux-filter-btn" onclick="setActionFilter('DELETE', this)">
+                            Delete
+                        </button>
+                        <button type="button" class="lux-filter-btn" onclick="setActionFilter('LOGIN', this)">
+                            Login
+                        </button>
+                    </div>
+                    <div class="lux-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input
+                            type="text"
+                            id="logSearch"
+                            class="lux-search"
+                            placeholder="Search user, action, details..."
+                            oninput="renderLogs()"
+                        />
+                    </div>
+                </div>
+
+                <div class="lux-table-card">
+                    <div class="lux-table-scroll">
+                        <table class="table mb-0" id="logTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 180px">Date &amp; Time</th>
+                                    <th style="width: 140px">User</th>
+                                    <th style="width: 190px">Action</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logTableBody">
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        Loading logs...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-          </div>
         </div>
-      </div>
-    </div>
 
-    <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
-    <script>
-      const token = localStorage.getItem("acc_token");
-      if (!token) window.location.href = "login.html";
+        <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
+        <script>
+            const token = localStorage.getItem('acc_token');
+            if (!token) window.location.href = 'login.html';
 
-      const userData = JSON.parse(localStorage.getItem("acc_user") || "{}");
-      document.getElementById("userNameDisplay").innerText =
-        userData.username || "User";
-      if (userData.role === "Admin" || userData.role === "Super Admin") {
-        document.getElementById("adminSection").style.display = "";
-        document.getElementById("adminLink").style.display = "";
-        const appLink = document.getElementById("approvalLink");
-        if (appLink) appLink.style.display = "";
-      }
+            const userData = JSON.parse(localStorage.getItem('acc_user') || '{}');
+            document.getElementById('userNameDisplay').innerText = userData.username || 'User';
+            if (userData.role === 'Admin' || userData.role === 'Super Admin') {
+                document.getElementById('adminSection').style.display = '';
+                document.getElementById('adminLink').style.display = '';
+            }
 
-      function logout() {
-        localStorage.removeItem("acc_token");
-        localStorage.removeItem("acc_user");
-        window.location.href = "login.html";
-      }
+            function logout() {
+                localStorage.removeItem('acc_token');
+                localStorage.removeItem('acc_user');
+                window.location.href = 'login.html';
+            }
 
-      function formatDate(dateString) {
-        return new Date(dateString).toLocaleString("en-IN", {
-          year: "numeric",
-          month: "short",
-          day: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        });
-      }
+            let allLogs = [];
+            let actionFilter = '';
 
-      function formatDetails(details) {
-        if (!details || Object.keys(details).length === 0)
-          return '<span class="text-muted small">No additional details.</span>';
-        let items = "";
-        for (const [key, value] of Object.entries(details)) {
-          const displayKey = key
-            .replace(/_/g, " ")
-            .replace(/\b\w/g, (c) => c.toUpperCase());
-          let displayValue = String(value);
-          if (key.includes("old") || key.includes("deleted"))
-            displayValue = `<span class="text-danger text-decoration-line-through">${value}</span>`;
-          else if (key.includes("new"))
-            displayValue = `<span class="text-success fw-semibold">${value}</span>`;
-          else if (key === "status" || key === "warning")
-            displayValue = `<span class="badge bg-danger">${value}</span>`;
-          items += `<li><strong>${displayKey}:</strong> ${displayValue}</li>`;
-        }
-        return `<div class="log-details-box"><ul>${items}</ul></div>`;
-      }
+            function formatDate(dateString) {
+                return new Date(dateString).toLocaleString('en-IN', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                });
+            }
 
-      async function loadLogs() {
-        const tbody = document.getElementById("logTableBody");
-        tbody.innerHTML =
-          '<tr><td colspan="4" class="text-center py-4"><span class="spinner-border spinner-border-sm text-primary"></span></td></tr>';
+            function formatDetails(details) {
+                if (!details || Object.keys(details).length === 0)
+                    return '<span class="text-muted small">No additional details.</span>';
+                let items = '';
+                for (const [key, value] of Object.entries(details)) {
+                    const displayKey = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+                    let displayValue = String(value);
+                    if (key.includes('old') || key.includes('deleted'))
+                        displayValue = `<span class="text-danger text-decoration-line-through">${value}</span>`;
+                    else if (key.includes('new'))
+                        displayValue = `<span class="text-success fw-semibold">${value}</span>`;
+                    else if (key === 'status' || key === 'warning')
+                        displayValue = `<span class="badge bg-danger">${value}</span>`;
+                    items += `<li><strong>${displayKey}:</strong> ${displayValue}</li>`;
+                }
+                return `<div class="log-details-box"><ul>${items}</ul></div>`;
+            }
 
-        try {
-          const res = await fetch("/api/oeledger/logs", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await res.json();
-          tbody.innerHTML = "";
+            function setActionFilter(type, btn) {
+                actionFilter = type;
+                document.querySelectorAll('.lux-filter-btn').forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderLogs();
+            }
 
-          if (data.success && data.logs.length > 0) {
-            data.logs.forEach((log) => {
-              let badgeClass = "bg-secondary";
-              let rowClass = "";
-              if (log.action.includes("CREATE") || log.action.includes("ENTRY"))
-                badgeClass = "bg-success";
-              if (log.action.includes("LOGIN"))
-                badgeClass = "bg-info text-dark";
-              if (
-                log.action.includes("UPDATE") ||
-                log.action.includes("EDIT")
-              ) {
-                badgeClass = "bg-warning text-dark";
-                rowClass = "table-warning";
-              }
-              if (log.action.includes("DELETE")) {
-                badgeClass = "bg-danger";
-                rowClass = "table-danger";
-              }
+            function renderLogs() {
+                const tbody = document.getElementById('logTableBody');
+                const q = (document.getElementById('logSearch').value || '').trim().toLowerCase();
 
-              tbody.innerHTML += `
+                const filtered = allLogs.filter((log) => {
+                    const act = String(log.action || '').toUpperCase();
+                    const matchAction =
+                        !actionFilter ||
+                        (actionFilter === 'UPDATE'
+                            ? act.includes('UPDATE') || act.includes('EDIT')
+                            : actionFilter === 'CREATE'
+                              ? act.includes('CREATE') || act.includes('ENTRY')
+                              : act.includes(actionFilter));
+                    const hay =
+                        `${log.username || ''} ${log.action || ''} ${JSON.stringify(log.details || {})}`.toLowerCase();
+                    const matchSearch = !q || hay.includes(q);
+                    return matchAction && matchSearch;
+                });
+
+                document.getElementById('logCountPill').textContent =
+                    `${filtered.length} ${filtered.length === 1 ? 'record' : 'records'}`;
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="4" class="text-center py-4 text-muted">No matching audit logs found.</td></tr>';
+                    return;
+                }
+
+                let html = '';
+                filtered.forEach((log) => {
+                    const act = String(log.action || '').toUpperCase();
+                    let badgeClass = 'action-other';
+                    let rowClass = '';
+                    if (act.includes('CREATE') || act.includes('ENTRY')) {
+                        badgeClass = 'action-create';
+                    } else if (act.includes('LOGIN')) {
+                        badgeClass = 'action-login';
+                    } else if (act.includes('UPDATE') || act.includes('EDIT')) {
+                        badgeClass = 'action-update';
+                        rowClass = 'log-row-update';
+                    } else if (act.includes('DELETE')) {
+                        badgeClass = 'action-delete';
+                        rowClass = 'log-row-delete';
+                    }
+
+                    html += `
             <tr class="${rowClass}">
-              <td class="small text-secondary fw-semibold" style="white-space:nowrap;">${formatDate(log.created_at)}</td>
-              <td class="fw-bold"><i class="bi bi-person-badge me-1"></i>${log.username}</td>
-              <td><span class="badge ${badgeClass} w-100 text-wrap">${log.action}</span></td>
+              <td class="small fw-semibold text-secondary" style="white-space:nowrap;">${formatDate(log.created_at)}</td>
+              <td class="fw-bold"><i class="bi bi-person-badge me-1" style="color:var(--lux-gold-dark);"></i>${log.username}</td>
+              <td><span class="action-badge ${badgeClass}">${log.action}</span></td>
               <td>${formatDetails(log.details)}</td>
             </tr>`;
-            });
-          } else {
-            tbody.innerHTML =
-              '<tr><td colspan="4" class="text-center py-4 text-muted">No audit logs found.</td></tr>';
-          }
-        } catch (err) {
-          tbody.innerHTML =
-            '<tr><td colspan="4" class="text-center text-danger py-4">Error loading logs from server.</td></tr>';
-        }
-      }
+                });
+                tbody.innerHTML = html;
+            }
 
-      loadLogs();
-    </script>
-  </body>
+            async function loadLogs() {
+                const tbody = document.getElementById('logTableBody');
+                tbody.innerHTML =
+                    '<tr><td colspan="4" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading logs...</td></tr>';
+
+                try {
+                    const res = await fetch('/api/oeledger/logs', {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    if (data.success && Array.isArray(data.logs)) {
+                        allLogs = data.logs;
+                        renderLogs();
+                    } else {
+                        allLogs = [];
+                        renderLogs();
+                    }
+                } catch (err) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="4" class="text-center text-danger py-4">Error loading logs from server.</td></tr>';
+                }
+            }
+
+            loadLogs();
+        </script>
+    </body>
 </html>

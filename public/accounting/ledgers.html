@@ -1,1409 +1,1336 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Chart of Accounts - ERP Accounting</title>
-    <link
-      href="/node_xlsx_scripts/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="/node_xlsx_scripts/bootstrap-icons.min.css"
-    />
-    <link rel="stylesheet" href="/webfonts/fonts.css" />
-    <style>
-      :root {
-        --lux-navy: #0f172a;
-        --lux-navy-2: #1e293b;
-        --lux-gold: #c5a059;
-        --lux-gold-dark: #9e7c38;
-        --lux-ivory: #f7f4ee;
-        --lux-border: #e5dfd3;
-        --lux-text: #1c2434;
-        --lux-muted: #64748b;
-      }
-      body {
-        font-family: "Inter", "Segoe UI", sans-serif;
-        background: var(--lux-ivory);
-        color: var(--lux-text);
-      }
-      .sidebar {
-        min-height: 100vh;
-        background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
-        width: 224px;
-        flex-shrink: 0;
-        padding-top: 22px;
-        border-right: 1px solid rgba(197, 160, 89, 0.25);
-      }
-      .sidebar .brand {
-        font-family: "EB Garamond", Georgia, serif;
-        font-weight: 700;
-        font-size: 1.08rem;
-        letter-spacing: 0.4px;
-        color: #f4dc92;
-        text-align: center;
-        padding: 0 15px 16px;
-        border-bottom: 1px solid rgba(197, 160, 89, 0.22);
-        margin-bottom: 12px;
-      }
-      .sidebar a {
-        color: #cbd5e1;
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 10px 18px;
-        margin: 3px 10px;
-        border-radius: 8px;
-        font-size: 0.88rem;
-        transition: all 0.2s ease;
-      }
-      .sidebar a:hover {
-        background: rgba(197, 160, 89, 0.14);
-        color: #f4dc92;
-      }
-      .sidebar a.active {
-        background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
-        color: #0b1120;
-        font-weight: 600;
-        box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
-      }
-      .sidebar .nav-section {
-        color: #8f9bb0;
-        font-size: 0.66rem;
-        text-transform: uppercase;
-        letter-spacing: 0.14em;
-        padding: 12px 20px 4px;
-        margin-top: 6px;
-      }
-      .main-content {
-        padding: 28px;
-        flex: 1;
-      }
-      .page-heading {
-        font-family: "EB Garamond", Georgia, serif;
-        font-size: 1.85rem;
-        font-weight: 700;
-        color: var(--lux-navy);
-        letter-spacing: 0.2px;
-        margin-bottom: 2px;
-      }
-      .btn-lux-primary {
-        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
-        border: 1px solid var(--lux-gold);
-        color: #f4dc92;
-        font-weight: 600;
-        font-size: 0.84rem;
-        padding: 8px 18px;
-        border-radius: 10px;
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
-        transition: all 0.2s ease;
-      }
-      .btn-lux-primary:hover {
-        background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
-        color: #0b1120;
-      }
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Chart of Accounts - ERP Accounting</title>
+        <link href="/node_xlsx_scripts/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <style>
+            :root {
+                --lux-navy: #0f172a;
+                --lux-navy-2: #1e293b;
+                --lux-gold: #c5a059;
+                --lux-gold-dark: #9e7c38;
+                --lux-ivory: #f7f4ee;
+                --lux-border: #e5dfd3;
+                --lux-text: #1c2434;
+                --lux-muted: #64748b;
+            }
+            body {
+                font-family: 'Inter', 'Segoe UI', sans-serif;
+                background: var(--lux-ivory);
+                color: var(--lux-text);
+            }
+            .sidebar {
+                min-height: 100vh;
+                background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
+                width: 224px;
+                flex-shrink: 0;
+                padding-top: 22px;
+                border-right: 1px solid rgba(197, 160, 89, 0.25);
+            }
+            .sidebar .brand {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-weight: 700;
+                font-size: 1.08rem;
+                letter-spacing: 0.4px;
+                color: #f4dc92;
+                text-align: center;
+                padding: 0 15px 16px;
+                border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+                margin-bottom: 12px;
+            }
+            .sidebar a {
+                color: #cbd5e1;
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 10px 18px;
+                margin: 3px 10px;
+                border-radius: 8px;
+                font-size: 0.88rem;
+                transition: all 0.2s ease;
+            }
+            .sidebar a:hover {
+                background: rgba(197, 160, 89, 0.14);
+                color: #f4dc92;
+            }
+            .sidebar a.active {
+                background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
+                color: #0b1120;
+                font-weight: 600;
+                box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
+            }
+            .sidebar .nav-section {
+                color: #8f9bb0;
+                font-size: 0.66rem;
+                text-transform: uppercase;
+                letter-spacing: 0.14em;
+                padding: 12px 20px 4px;
+                margin-top: 6px;
+            }
+            .main-content {
+                padding: 28px;
+                flex: 1;
+            }
+            .page-heading {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-size: 1.85rem;
+                font-weight: 700;
+                color: var(--lux-navy);
+                letter-spacing: 0.2px;
+                margin-bottom: 2px;
+            }
+            .btn-lux-primary {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                border: 1px solid var(--lux-gold);
+                color: #f4dc92;
+                font-weight: 600;
+                font-size: 0.84rem;
+                padding: 8px 18px;
+                border-radius: 10px;
+                box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+                transition: all 0.2s ease;
+            }
+            .btn-lux-primary:hover {
+                background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
+                color: #0b1120;
+            }
 
-      /* Filter Toolbar */
-      .filter-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-        margin-bottom: 18px;
-      }
-      .filter-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-      }
-      .lux-filter-btn {
-        border: 1px solid #d8d1c5;
-        background: #ffffff;
-        color: #475569;
-        border-radius: 999px;
-        padding: 6px 16px;
-        font-size: 0.82rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-      }
-      .lux-filter-btn:hover:not(.active) {
-        border-color: var(--lux-gold);
-        color: var(--lux-navy);
-        background: #fffdf7;
-      }
-      .lux-filter-btn.active {
-        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
-        border-color: var(--lux-gold);
-        color: #f4dc92;
-        box-shadow:
-          0 6px 16px rgba(15, 23, 42, 0.22),
-          0 0 0 2px rgba(197, 160, 89, 0.18);
-        transform: translateY(-1px);
-      }
-      .lux-search-wrap {
-        position: relative;
-        width: 260px;
-        max-width: 100%;
-      }
-      .lux-search-wrap i {
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #94a3b8;
-        font-size: 0.85rem;
-      }
-      .lux-search {
-        width: 100%;
-        height: 36px;
-        padding: 0 12px 0 34px;
-        border: 1px solid #d8d1c5;
-        border-radius: 999px;
-        background: #ffffff;
-        font-size: 0.84rem;
-        color: var(--lux-navy);
-        outline: none;
-        transition: border-color 0.2s, box-shadow 0.2s;
-      }
-      .lux-search:focus {
-        border-color: var(--lux-gold);
-        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
-      }
+            /* Filter Toolbar */
+            .filter-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-bottom: 18px;
+            }
+            .filter-pills {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                list-style: none;
+                padding: 0;
+                margin: 0;
+            }
+            .lux-filter-btn {
+                border: 1px solid #d8d1c5;
+                background: #ffffff;
+                color: #475569;
+                border-radius: 999px;
+                padding: 6px 16px;
+                font-size: 0.82rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            }
+            .lux-filter-btn:hover:not(.active) {
+                border-color: var(--lux-gold);
+                color: var(--lux-navy);
+                background: #fffdf7;
+            }
+            .lux-filter-btn.active {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                border-color: var(--lux-gold);
+                color: #f4dc92;
+                box-shadow:
+                    0 6px 16px rgba(15, 23, 42, 0.22),
+                    0 0 0 2px rgba(197, 160, 89, 0.18);
+                transform: translateY(-1px);
+            }
+            .lux-search-wrap {
+                position: relative;
+                width: 260px;
+                max-width: 100%;
+            }
+            .lux-search-wrap i {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #94a3b8;
+                font-size: 0.85rem;
+            }
+            .lux-search {
+                width: 100%;
+                height: 36px;
+                padding: 0 12px 0 34px;
+                border: 1px solid #d8d1c5;
+                border-radius: 999px;
+                background: #ffffff;
+                font-size: 0.84rem;
+                color: var(--lux-navy);
+                outline: none;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s;
+            }
+            .lux-search:focus {
+                border-color: var(--lux-gold);
+                box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+            }
 
-      /* Luxury Table Card */
-      .lux-table-card {
-        background: #ffffff;
-        border: 1px solid var(--lux-border);
-        border-radius: 16px;
-        overflow: hidden;
-        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
-        position: relative;
-      }
-      .lux-table-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
-        z-index: 2;
-      }
-      #ledgerTable thead th {
-        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
-        color: #f4dc92;
-        font-size: 0.72rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.09em;
-        padding: 13px 12px;
-        border-bottom: 2px solid var(--lux-gold);
-      }
-      #ledgerTable tbody td {
-        padding: 11px 12px;
-        vertical-align: middle;
-        border-color: #eee9df;
-        font-size: 0.88rem;
-      }
-      #ledgerTable tbody tr:hover td {
-        background: #faf7f0;
-      }
-      #ledgerTable .table-secondary td {
-        background: #f2ede2 !important;
-        color: var(--lux-navy);
-        font-size: 0.74rem;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        border-top: 1px solid var(--lux-border);
-      }
-      .grp-badge {
-        font-size: 0.84rem;
-        font-weight: 500;
-        color: #334155;
-      }
-      .grp-Assets,
-      .grp-Liabilities,
-      .grp-Capital,
-      .grp-Revenue,
-      .grp-Expenses {
-        background: none;
-        border: none;
-        padding: 0;
-      }
-      .sys-badge {
-        font-size: 0.66rem;
-        font-weight: 600;
-        background: #f1ede4;
-        color: #64748b;
-        border: 1px solid #e2dbd0;
-        border-radius: 999px;
-        padding: 1px 7px;
-        margin-left: 5px;
-      }
+            /* Luxury Table Card */
+            .lux-table-card {
+                background: #ffffff;
+                border: 1px solid var(--lux-border);
+                border-radius: 16px;
+                overflow: hidden;
+                box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+                position: relative;
+            }
+            .lux-table-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
+                z-index: 2;
+            }
+            #ledgerTable thead th {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                color: #f4dc92;
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.09em;
+                padding: 13px 12px;
+                border-bottom: 2px solid var(--lux-gold);
+            }
+            #ledgerTable tbody td {
+                padding: 11px 12px;
+                vertical-align: middle;
+                border-color: #eee9df;
+                font-size: 0.88rem;
+            }
+            #ledgerTable tbody tr:hover td {
+                background: #faf7f0;
+            }
+            #ledgerTable .table-secondary td {
+                background: #f2ede2 !important;
+                color: var(--lux-navy);
+                font-size: 0.74rem;
+                font-weight: 700;
+                letter-spacing: 0.1em;
+                border-top: 1px solid var(--lux-border);
+            }
+            .grp-badge {
+                font-size: 0.84rem;
+                font-weight: 500;
+                color: #334155;
+            }
+            .grp-Assets,
+            .grp-Liabilities,
+            .grp-Capital,
+            .grp-Revenue,
+            .grp-Expenses {
+                background: none;
+                border: none;
+                padding: 0;
+            }
+            .sys-badge {
+                font-size: 0.66rem;
+                font-weight: 600;
+                background: #f1ede4;
+                color: #64748b;
+                border: 1px solid #e2dbd0;
+                border-radius: 999px;
+                padding: 1px 7px;
+                margin-left: 5px;
+            }
 
-      /* Luxury Topbar */
-      .lux-topbar {
-        background: #ffffff;
-        border-bottom: 1px solid var(--lux-border);
-        padding: 10px 28px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-      }
-      .topbar-title {
-        font-size: 0.82rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: #64748b;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .topbar-title i {
-        color: var(--lux-gold);
-      }
-      .lux-user-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 5px 12px;
-        border-radius: 999px;
-        background: #f6f2e9;
-        border: 1px solid var(--lux-border);
-        color: var(--lux-navy);
-        font-size: 0.8rem;
-        font-weight: 600;
-      }
-      .lux-user-pill i {
-        color: var(--lux-gold-dark);
-      }
-      .btn-lux-logout {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 5px 14px;
-        border-radius: 999px;
-        background: #fff5f5;
-        border: 1px solid #fecaca;
-        color: #b42318;
-        font-size: 0.78rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-      }
-      .btn-lux-logout:hover {
-        background: #b42318;
-        border-color: #b42318;
-        color: #ffffff;
-      }
+            /* Luxury Topbar */
+            .lux-topbar {
+                background: #ffffff;
+                border-bottom: 1px solid var(--lux-border);
+                padding: 10px 28px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            }
+            .topbar-title {
+                font-size: 0.82rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #64748b;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .topbar-title i {
+                color: var(--lux-gold);
+            }
+            .lux-user-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 12px;
+                border-radius: 999px;
+                background: #f6f2e9;
+                border: 1px solid var(--lux-border);
+                color: var(--lux-navy);
+                font-size: 0.8rem;
+                font-weight: 600;
+            }
+            .lux-user-pill i {
+                color: var(--lux-gold-dark);
+            }
+            .btn-lux-logout {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 14px;
+                border-radius: 999px;
+                background: #fff5f5;
+                border: 1px solid #fecaca;
+                color: #b42318;
+                font-size: 0.78rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .btn-lux-logout:hover {
+                background: #b42318;
+                border-color: #b42318;
+                color: #ffffff;
+            }
 
-      /* LF No Plain Clean Text */
-      .lf-badge {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: #475569;
-        letter-spacing: 0.03em;
-      }
+            /* LF No Plain Clean Text */
+            .lf-badge {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: #475569;
+                letter-spacing: 0.03em;
+            }
 
-      /* Inline Table Header Filter Row */
-      #ledgerTable thead tr.filter-row th {
-        background: #f5f1e8 !important;
-        border-bottom: 1px solid var(--lux-border) !important;
-        padding: 6px 8px !important;
-      }
-      .th-filter {
-        width: 100%;
-        height: 28px;
-        font-size: 0.74rem;
-        font-weight: 500;
-        color: var(--lux-navy);
-        background: #ffffff;
-        border: 1px solid #d8d1c5;
-        border-radius: 6px;
-        padding: 0 7px;
-        outline: none;
-        transition: border-color 0.2s, box-shadow 0.2s;
-      }
-      .th-filter:focus {
-        border-color: var(--lux-gold);
-        box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.2);
-      }
-    /* High-contrast fix for muted text & hover row */
-      .text-muted,
-      small.text-muted {
-        color: #475569 !important;
-      }
-      #ledgerTable tbody td {
-        color: #1e293b;
-      }
-      #ledgerTable tbody td.text-muted,
-      #ledgerTable tbody td .text-muted {
-        color: #334155 !important;
-      }
-      #ledgerTable tbody tr:hover > td {
-        background-color: #f3ede0 !important;
-        color: #0f172a !important;
-      }
-      #ledgerTable tbody tr:hover td.text-muted,
-      #ledgerTable tbody tr:hover td .text-muted {
-        color: #0f172a !important;
-      }
-      .sys-badge {
-        background: #ebe4d5 !important;
-        color: #1e293b !important;
-        border: 1px solid #d5cab2 !important;
-        font-weight: 600 !important;
-      }
-      input::placeholder {
-        color: #64748b !important;
-        opacity: 1 !important;
-      }
-    /* App-shell: full page scroll off, fixed sidebar & top header */
-      html,
-      body {
-        height: 100%;
-        overflow: hidden;
-        margin: 0;
-      }
-      .sidebar {
-        height: 100vh !important;
-        min-height: 0 !important;
-        overflow-y: auto;
-        overflow-x: hidden;
-        flex-shrink: 0;
-        scrollbar-width: none;
-      }
-      .sidebar::-webkit-scrollbar {
-        width: 0;
-      }
-      .main-content {
-        flex: 1;
-        min-height: 0;
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        padding: 20px 26px 18px !important;
-      }
-      .lux-table-card {
-        flex: 1;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-      .lux-table-card::before {
-        z-index: 6;
-      }
-      .lux-table-scroll {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: auto;
-        scrollbar-width: thin;
-        scrollbar-color: rgba(197, 160, 89, 0.65) transparent;
-      }
-      .lux-table-scroll::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
-      }
-      .lux-table-scroll::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      .lux-table-scroll::-webkit-scrollbar-thumb {
-        background: rgba(197, 160, 89, 0.55);
-        border-radius: 999px;
-      }
-      .lux-table-scroll::-webkit-scrollbar-thumb:hover {
-        background: #c5a059;
-      }
-      #ledgerTable {
-        border-collapse: separate;
-        border-spacing: 0;
-      }
-      #ledgerTable thead th {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-      }
-      .ledger-name-cell {
-        cursor: context-menu;
-      }
-      .ledger-ctx-menu {
-        position: fixed;
-        z-index: 2000;
-        min-width: 220px;
-        background: #fff;
-        border: 1px solid #d8d1c5;
-        border-radius: 10px;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
-        padding: 6px;
-        display: none;
-      }
-      .ledger-ctx-header {
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: #64748b;
-        padding: 6px 10px;
-        border-bottom: 1px solid #eee9df;
-        margin-bottom: 4px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 250px;
-      }
-      .ledger-ctx-item {
-        width: 100%;
-        border: none;
-        background: transparent;
-        text-align: left;
-        padding: 8px 10px;
-        border-radius: 7px;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #0f172a;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-      }
-      .ledger-ctx-item:hover {
-        background: #fdf6e3;
-        color: #9e7c38;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="d-flex">
-      <div class="sidebar d-none d-md-flex flex-column">
-        <div class="brand">
-          <i class="bi bi-journal-richtext me-2"></i>ERP Accounts
+            /* Inline Table Header Filter Row */
+            #ledgerTable thead tr.filter-row th {
+                background: #f5f1e8 !important;
+                border-bottom: 1px solid var(--lux-border) !important;
+                padding: 6px 8px !important;
+            }
+            .th-filter {
+                width: 100%;
+                height: 28px;
+                font-size: 0.74rem;
+                font-weight: 500;
+                color: var(--lux-navy);
+                background: #ffffff;
+                border: 1px solid #d8d1c5;
+                border-radius: 6px;
+                padding: 0 7px;
+                outline: none;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s;
+            }
+            .th-filter:focus {
+                border-color: var(--lux-gold);
+                box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.2);
+            }
+            /* High-contrast fix for muted text & hover row */
+            .text-muted,
+            small.text-muted {
+                color: #475569 !important;
+            }
+            #ledgerTable tbody td {
+                color: #1e293b;
+            }
+            #ledgerTable tbody td.text-muted,
+            #ledgerTable tbody td .text-muted {
+                color: #334155 !important;
+            }
+            #ledgerTable tbody tr:hover > td {
+                background-color: #f3ede0 !important;
+                color: #0f172a !important;
+            }
+            #ledgerTable tbody tr:hover td.text-muted,
+            #ledgerTable tbody tr:hover td .text-muted {
+                color: #0f172a !important;
+            }
+            .sys-badge {
+                background: #ebe4d5 !important;
+                color: #1e293b !important;
+                border: 1px solid #d5cab2 !important;
+                font-weight: 600 !important;
+            }
+            input::placeholder {
+                color: #64748b !important;
+                opacity: 1 !important;
+            }
+            /* App-shell: full page scroll off, fixed sidebar & top header */
+            html,
+            body {
+                height: 100%;
+                overflow: hidden;
+                margin: 0;
+            }
+            .sidebar {
+                height: 100vh !important;
+                min-height: 0 !important;
+                overflow-y: auto;
+                overflow-x: hidden;
+                flex-shrink: 0;
+                scrollbar-width: none;
+            }
+            .sidebar::-webkit-scrollbar {
+                width: 0;
+            }
+            .main-content {
+                flex: 1;
+                min-height: 0;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                padding: 20px 26px 18px !important;
+            }
+            .lux-table-card {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .lux-table-card::before {
+                z-index: 6;
+            }
+            .lux-table-scroll {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: auto;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(197, 160, 89, 0.65) transparent;
+            }
+            .lux-table-scroll::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            .lux-table-scroll::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            .lux-table-scroll::-webkit-scrollbar-thumb {
+                background: rgba(197, 160, 89, 0.55);
+                border-radius: 999px;
+            }
+            .lux-table-scroll::-webkit-scrollbar-thumb:hover {
+                background: #c5a059;
+            }
+            input[type='number']::-webkit-inner-spin-button,
+            input[type='number']::-webkit-outer-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+            input[type='number'] {
+                appearance: textfield;
+                -moz-appearance: textfield;
+            }
+            #ledgerTable {
+                border-collapse: separate;
+                border-spacing: 0;
+            }
+            #ledgerTable thead th {
+                position: sticky;
+                top: 0;
+                z-index: 5;
+            }
+            .ledger-name-cell {
+                cursor: context-menu;
+            }
+            .ledger-ctx-menu {
+                position: fixed;
+                z-index: 2000;
+                min-width: 220px;
+                background: #fff;
+                border: 1px solid #d8d1c5;
+                border-radius: 10px;
+                box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+                padding: 6px;
+                display: none;
+            }
+            .ledger-ctx-header {
+                font-size: 0.72rem;
+                font-weight: 700;
+                color: #64748b;
+                padding: 6px 10px;
+                border-bottom: 1px solid #eee9df;
+                margin-bottom: 4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 250px;
+            }
+            .ledger-ctx-item {
+                width: 100%;
+                border: none;
+                background: transparent;
+                text-align: left;
+                padding: 8px 10px;
+                border-radius: 7px;
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: #0f172a;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                cursor: pointer;
+            }
+            .ledger-ctx-item:hover {
+                background: #fdf6e3;
+                color: #9e7c38;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="d-flex">
+            <div class="sidebar d-none d-md-flex flex-column">
+                <div class="brand"><i class="bi bi-journal-richtext me-2"></i>ERP Accounts</div>
+                <span class="nav-section">Main Menu</span>
+                <a href="index.html"><i class="bi bi-speedometer2"></i>Dashboard</a>
+                <a href="entry.html"><i class="bi bi-journal-plus"></i>Voucher Entry</a>
+                <a href="daybook.html"><i class="bi bi-journal-text"></i>Daybook</a>
+                <span class="nav-section">Reports</span>
+                <a href="ledgers.html" class="active"><i class="bi bi-book"></i>Chart of Accounts</a>
+                <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i>Financial Reports</a>
+                <a href="log.html"><i class="bi bi-shield-lock"></i>Audit Logs</a>
+                <span class="nav-section" id="adminSection" style="display: none">Admin</span>
+                <a href="admin/index.html" id="adminLink" style="display: none"
+                    ><i class="bi bi-shield-check"></i>User Approvals</a
+                >
+            </div>
+
+            <div class="flex-grow-1 d-flex flex-column" style="min-width: 0; height: 100vh; overflow: hidden">
+                <div class="main-content">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h4 class="page-heading">Chart of Accounts</h4>
+                            <small class="text-muted">All ledger accounts — system + custom</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button class="btn btn-lux-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+                                <i class="bi bi-plus-lg me-1"></i>Add Ledger
+                            </button>
+                            <span class="lux-user-pill">
+                                <i class="bi bi-person-circle"></i>
+                                <span id="userNameDisplay">User</span>
+                            </span>
+                            <button type="button" class="btn-lux-logout" onclick="logout()">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Pills & Search -->
+                    <div class="filter-bar">
+                        <ul class="filter-pills" id="filterTabs">
+                            <li>
+                                <button type="button" class="lux-filter-btn active" data-filter="" onclick="filter('')">
+                                    All
+                                </button>
+                            </li>
+                            <li>
+                                <button
+                                    type="button"
+                                    class="lux-filter-btn"
+                                    data-filter="Assets"
+                                    onclick="filter('Assets')"
+                                >
+                                    Assets
+                                </button>
+                            </li>
+                            <li>
+                                <button
+                                    type="button"
+                                    class="lux-filter-btn"
+                                    data-filter="Liabilities"
+                                    onclick="filter('Liabilities')"
+                                >
+                                    Liabilities
+                                </button>
+                            </li>
+                            <li>
+                                <button
+                                    type="button"
+                                    class="lux-filter-btn"
+                                    data-filter="Capital & Reserves"
+                                    onclick="filter('Capital & Reserves')"
+                                >
+                                    Capital
+                                </button>
+                            </li>
+                            <li>
+                                <button
+                                    type="button"
+                                    class="lux-filter-btn"
+                                    data-filter="Revenue"
+                                    onclick="filter('Revenue')"
+                                >
+                                    Revenue
+                                </button>
+                            </li>
+                            <li>
+                                <button
+                                    type="button"
+                                    class="lux-filter-btn"
+                                    data-filter="Expenses"
+                                    onclick="filter('Expenses')"
+                                >
+                                    Expenses
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="lux-search-wrap">
+                            <i class="bi bi-search"></i>
+                            <input
+                                type="text"
+                                id="ledgerSearch"
+                                class="lux-search"
+                                placeholder="Search ledger or sub-group..."
+                                oninput="renderLedgers()"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="lux-table-card">
+                        <div class="card-body p-0 lux-table-scroll">
+                            <table class="table table-hover mb-0" id="ledgerTable">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-3" style="width: 44px">#</th>
+                                        <th style="width: 88px">LF No</th>
+                                        <th>Ledger Name</th>
+                                        <th style="width: 170px">Main Group</th>
+                                        <th style="width: 180px">Sub Group</th>
+                                        <th class="text-end" style="width: 140px">Current Bal</th>
+                                        <th class="text-center" style="width: 80px">Flags</th>
+                                        <th class="text-center" style="width: 96px">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ledgerBody">
+                                    <tr>
+                                        <td colspan="8" class="text-center py-4">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        <span class="nav-section">Main Menu</span>
-        <a href="index.html"><i class="bi bi-speedometer2"></i>Dashboard</a>
-        <a href="entry.html"><i class="bi bi-journal-plus"></i>Voucher Entry</a>
-        <a href="daybook.html"><i class="bi bi-journal-text"></i>Daybook</a>
-        <span class="nav-section">Reports</span>
-        <a href="ledgers.html" class="active"
-          ><i class="bi bi-book"></i>Chart of Accounts</a
-        >
-        <a href="reports.html"
-          ><i class="bi bi-file-earmark-bar-graph"></i>Financial Reports</a
-        >
-        <a href="log.html"><i class="bi bi-shield-lock"></i>Audit Logs</a>
-        <span class="nav-section" id="adminSection" style="display: none"
-          >Admin</span
-        >
-        <a href="admin/index.html" id="adminLink" style="display: none"
-          ><i class="bi bi-shield-check"></i>User Approvals</a
-        >
-      </div>
 
-      <div class="flex-grow-1 d-flex flex-column" style="min-width: 0; height: 100vh; overflow: hidden;">
-        <div class="main-content">
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <div>
-              <h4 class="page-heading">Chart of Accounts</h4>
-              <small class="text-muted"
-                >All ledger accounts — system + custom</small
-              >
+        <!-- Add Ledger Modal -->
+        <div class="modal fade" id="addModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add New Ledger Account</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addForm" autocomplete="off">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold"
+                                        >Ledger Name <span class="text-danger">*</span></label
+                                    >
+                                    <input
+                                        type="text"
+                                        class="form-control"
+                                        id="lName"
+                                        required
+                                        placeholder="e.g. John Antony - Debtor"
+                                    />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold"
+                                        >Main Group <span class="text-danger">*</span></label
+                                    >
+                                    <select class="form-select" id="mGroup" required onchange="onGroupChange()">
+                                        <option value="">Select</option>
+                                        <option value="Assets">Assets</option>
+                                        <option value="Liabilities">Liabilities</option>
+                                        <option value="Capital & Reserves">Capital & Reserves</option>
+                                        <option value="Revenue">Revenue / Income</option>
+                                        <option value="Expenses">Expenses</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold"
+                                        >Sub Group <span class="text-danger">*</span></label
+                                    >
+                                    <select class="form-select" id="sGroup" required>
+                                        <option value="">Select Main Group first</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Account Type</label>
+                                    <select class="form-select" id="accType">
+                                        <option value="general">General</option>
+                                        <option value="debtor">Debtor</option>
+                                        <option value="creditor">Creditor</option>
+                                        <option value="employee">Employee (Staff)</option>
+                                        <option value="cash">Cash Account</option>
+                                        <option value="bank">Bank Account</option>
+                                        <option value="gst">GST Account</option>
+                                        <option value="salary">Salary / Payroll</option>
+                                        <option value="capital">Capital Account</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Opening Balance (₹)</label>
+                                    <input
+                                        type="number"
+                                        class="form-control"
+                                        id="obAmt"
+                                        value="0"
+                                        step="0.01"
+                                        min="0"
+                                    />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Dr / Cr</label>
+                                    <select class="form-select" id="obType">
+                                        <option value="Dr">Dr (Debit)</option>
+                                        <option value="Cr">Cr (Credit)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="isEmployee" />
+                                        <label class="form-check-label" for="isEmployee"
+                                            >Mark as Staff / Employee</label
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="addAlert" class="alert d-none mt-3"></div>
+                            <div class="mt-3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i>Save Ledger
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-              <button
-                class="btn btn-lux-primary"
-                data-bs-toggle="modal"
-                data-bs-target="#addModal"
-              >
-                <i class="bi bi-plus-lg me-1"></i>Add Ledger
-              </button>
-              <span class="lux-user-pill">
-                <i class="bi bi-person-circle"></i>
-                <span id="userNameDisplay">User</span>
-              </span>
-              <button type="button" class="btn-lux-logout" onclick="logout()">
-                <i class="bi bi-box-arrow-right"></i> Logout
-              </button>
-            </div>
-          </div>
-
-          <!-- Filter Pills & Search -->
-          <div class="filter-bar">
-            <ul class="filter-pills" id="filterTabs">
-              <li>
-                <button
-                  type="button"
-                  class="lux-filter-btn active"
-                  data-filter=""
-                  onclick="filter('')"
-                >
-                  All
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class="lux-filter-btn"
-                  data-filter="Assets"
-                  onclick="filter('Assets')"
-                >
-                  Assets
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class="lux-filter-btn"
-                  data-filter="Liabilities"
-                  onclick="filter('Liabilities')"
-                >
-                  Liabilities
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class="lux-filter-btn"
-                  data-filter="Capital & Reserves"
-                  onclick="filter('Capital & Reserves')"
-                >
-                  Capital
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class="lux-filter-btn"
-                  data-filter="Revenue"
-                  onclick="filter('Revenue')"
-                >
-                  Revenue
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class="lux-filter-btn"
-                  data-filter="Expenses"
-                  onclick="filter('Expenses')"
-                >
-                  Expenses
-                </button>
-              </li>
-            </ul>
-
-            <div class="lux-search-wrap">
-              <i class="bi bi-search"></i>
-              <input
-                type="text"
-                id="ledgerSearch"
-                class="lux-search"
-                placeholder="Search ledger or sub-group..."
-                oninput="renderLedgers()"
-              />
-            </div>
-          </div>
-
-          <div class="lux-table-card">
-            <div class="card-body p-0 lux-table-scroll">
-              <table class="table table-hover mb-0" id="ledgerTable">
-                <thead>
-                  <tr>
-                    <th class="ps-3" style="width: 44px">#</th>
-                    <th style="width: 88px">LF No</th>
-                    <th>Ledger Name</th>
-                    <th style="width: 170px">Main Group</th>
-                    <th style="width: 180px">Sub Group</th>
-                    <th class="text-end" style="width: 140px">Current Bal</th>
-                    <th class="text-center" style="width: 80px">Flags</th>
-                    <th class="text-center" style="width: 96px">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="ledgerBody">
-                  <tr>
-                    <td colspan="8" class="text-center py-4">Loading...</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Add Ledger Modal -->
-    <div class="modal fade" id="addModal" tabindex="-1">
-      <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">
-              <i class="bi bi-plus-circle me-2"></i>Add New Ledger Account
-            </h5>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <form id="addForm" autocomplete="off">
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold"
-                    >Ledger Name <span class="text-danger">*</span></label
-                  >
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="lName"
-                    required
-                    placeholder="e.g. John Antony - Debtor"
-                  />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold"
-                    >Main Group <span class="text-danger">*</span></label
-                  >
-                  <select
-                    class="form-select"
-                    id="mGroup"
-                    required
-                    onchange="onGroupChange()"
-                  >
-                    <option value="">Select</option>
-                    <option value="Assets">Assets</option>
-                    <option value="Liabilities">Liabilities</option>
-                    <option value="Capital & Reserves">
-                      Capital & Reserves
-                    </option>
-                    <option value="Revenue">Revenue / Income</option>
-                    <option value="Expenses">Expenses</option>
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold"
-                    >Sub Group <span class="text-danger">*</span></label
-                  >
-                  <select class="form-select" id="sGroup" required>
-                    <option value="">Select Main Group first</option>
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold">Account Type</label>
-                  <select class="form-select" id="accType">
-                    <option value="general">General</option>
-                    <option value="debtor">Debtor</option>
-                    <option value="creditor">Creditor</option>
-                    <option value="employee">Employee (Staff)</option>
-                    <option value="cash">Cash Account</option>
-                    <option value="bank">Bank Account</option>
-                    <option value="gst">GST Account</option>
-                    <option value="salary">Salary / Payroll</option>
-                    <option value="capital">Capital Account</option>
-                  </select>
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label fw-semibold"
-                    >Opening Balance (₹)</label
-                  >
-                  <input
-                    type="number"
-                    class="form-control"
-                    id="obAmt"
-                    value="0"
-                    step="0.01"
-                    min="0"
-                  />
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label fw-semibold">Dr / Cr</label>
-                  <select class="form-select" id="obType">
-                    <option value="Dr">Dr (Debit)</option>
-                    <option value="Cr">Cr (Credit)</option>
-                  </select>
-                </div>
-                <div class="col-md-4 d-flex align-items-end">
-                  <div class="form-check mb-2">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      id="isEmployee"
-                    />
-                    <label class="form-check-label" for="isEmployee"
-                      >Mark as Staff / Employee</label
-                    >
-                  </div>
-                </div>
-              </div>
-              <div id="addAlert" class="alert d-none mt-3"></div>
-              <div class="mt-3">
-                <button type="submit" class="btn btn-primary">
-                  <i class="bi bi-check-lg me-1"></i>Save Ledger
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Right-Click Context Menu -->
-    <div id="ledgerContextMenu" class="ledger-ctx-menu">
-      <div class="ledger-ctx-header" id="ctxLedgerTitle">Ledger</div>
-      <button
-        type="button"
-        class="ledger-ctx-item"
-        onclick="openOpeningBalanceModalFromCtx()"
-      >
-        <i class="bi bi-wallet2 text-warning"></i> Add / Edit Opening Balance
-      </button>
-    </div>
-
-    <!-- Opening Balance Modal -->
-    <div class="modal fade" id="openingBalanceModal" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered">
-        <div
-          class="modal-content"
-          style="border-radius: 14px; overflow: hidden; border: 1px solid #e5dfd3"
-        >
-          <div
-            class="modal-header"
-            style="
-              background: #0f172a;
-              color: #f4dc92;
-              border-bottom: 2px solid #c5a059;
-            "
-          >
-            <h5
-              class="modal-title fw-bold"
-              style="font-family: 'EB Garamond', Georgia, serif"
-            >
-              <i class="bi bi-wallet2 me-2"></i>Opening Balance
-            </h5>
-            <button
-              type="button"
-              class="btn-close btn-close-white"
-              data-bs-dismiss="modal"
-            ></button>
-          </div>
-          <form id="openingBalanceForm">
-            <div class="modal-body p-4">
-              <div class="mb-3">
-                <label class="form-label small fw-bold text-muted mb-1"
-                  >LEDGER NAME</label
-                >
-                <div
-                  class="fw-bold fs-6 text-dark"
-                  id="obLedgerNameDisplay"
-                ></div>
-              </div>
-              <div class="row g-3 mb-3">
-                <div class="col-md-7">
-                  <label class="form-label fw-semibold"
-                    >Financial Year <span class="text-danger">*</span></label
-                  >
-                  <select
-                    class="form-select"
-                    id="obFinYear"
-                    required
-                    onchange="updateOpEffectiveDate()"
-                  ></select>
-                </div>
-                <div class="col-md-5">
-                  <label class="form-label fw-semibold">Opening Date</label>
-                  <input
-                    type="text"
-                    class="form-control bg-light fw-semibold"
-                    id="obEffectiveDate"
-                    readonly
-                  />
-                </div>
-              </div>
-              <div class="row g-3">
-                <div class="col-md-7">
-                  <label class="form-label fw-semibold"
-                    >Opening Balance (₹) <span class="text-danger">*</span></label
-                  >
-                  <input
-                    type="number"
-                    class="form-control"
-                    id="obModalAmt"
-                    step="0.01"
-                    min="0"
-                    required
-                    placeholder="0.00"
-                  />
-                </div>
-                <div class="col-md-5">
-                  <label class="form-label fw-semibold">Dr / Cr</label>
-                  <select class="form-select" id="obModalType">
-                    <option value="Dr">Dr (Debit)</option>
-                    <option value="Cr">Cr (Credit)</option>
-                  </select>
-                </div>
-              </div>
-              <div id="obModalAlert" class="alert d-none mt-3 mb-0"></div>
-            </div>
-            <div class="modal-footer bg-light">
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                data-bs-dismiss="modal"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                class="btn btn-primary btn-sm px-3"
-                id="obSaveBtn"
-              >
-                <i class="bi bi-check-lg me-1"></i>Save Opening Balance
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-
-    <!-- Delete Ledger Warning Modal -->
-    <div class="modal fade" id="deleteLedgerModal" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border-radius: 14px; overflow: hidden; border: 1px solid #e5dfd3;">
-          <div class="modal-header" style="background: #0f172a; color: #f4dc92; border-bottom: 2px solid #c5a059;">
-            <h5 class="modal-title fw-bold" style="font-family: 'EB Garamond', Georgia, serif;">
-              <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Delete Ledger Account
-            </h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body p-4">
-            <p class="mb-3">
-              Are you sure you want to delete <strong id="delLedgerName"></strong>?
-            </p>
-            <div id="delBalanceWarning" class="d-none p-3 rounded-3 mb-2" style="background: #fef2f2; border: 1.5px solid #dc2626; color: #991b1b;">
-              <div class="fw-bold mb-1">
-                <i class="bi bi-shield-exclamation me-1"></i>Warning: Non-Zero Balance!
-              </div>
-              <div class="small">
-                Current balance is
-                <strong id="delBalanceAmount" class="px-2 py-0 rounded" style="background: #fee2e2; color: #7f1d1d;"></strong>.
-                Deleting an active account with balance/transactions is not recommended (and will be blocked if vouchers exist).
-              </div>
-            </div>
-            <div id="delZeroMsg" class="d-none small text-muted">
-              Current balance is <strong>0.00</strong>. This action cannot be undone.
-            </div>
-            <div id="delErrorBox" class="alert alert-danger mt-3 py-2 small d-none mb-0"></div>
-          </div>
-          <div class="modal-footer bg-light">
-            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteBtn" onclick="confirmDeleteLedger()">
-              <i class="bi bi-trash me-1"></i>Delete Permanently
+        <!-- Right-Click Context Menu -->
+        <div id="ledgerContextMenu" class="ledger-ctx-menu">
+            <div class="ledger-ctx-header" id="ctxLedgerTitle">Ledger</div>
+            <button type="button" class="ledger-ctx-item" onclick="openOpeningBalanceModalFromCtx()">
+                <i class="bi bi-wallet2 text-warning"></i> Add / Edit Opening Balance
             </button>
-          </div>
         </div>
-      </div>
-    </div>
 
-    <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
-    <script>
-      const token = localStorage.getItem("acc_token");
-      if (!token) window.location.href = "login.html";
-      const userData = JSON.parse(localStorage.getItem("acc_user") || "{}");
-      document.getElementById("userNameDisplay").innerText =
-        userData.username || "User";
-      if (userData.role === "Admin" || userData.role === "Super Admin") {
-        document.getElementById("adminSection").style.display = "";
-        document.getElementById("adminLink").style.display = "";
-        const appLink = document.getElementById("approvalLink");
-        if (appLink) appLink.style.display = "";
-      }
-      function logout() {
-        localStorage.removeItem("acc_token");
-        localStorage.removeItem("acc_user");
-        window.location.href = "login.html";
-      }
+        <!-- Opening Balance Modal -->
+        <div class="modal fade" id="openingBalanceModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="border-radius: 14px; overflow: hidden; border: 1px solid #e5dfd3">
+                    <div
+                        class="modal-header"
+                        style="background: #0f172a; color: #f4dc92; border-bottom: 2px solid #c5a059"
+                    >
+                        <h5 class="modal-title fw-bold" style="font-family: 'EB Garamond', Georgia, serif">
+                            <i class="bi bi-wallet2 me-2"></i>Opening Balance
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form id="openingBalanceForm">
+                        <div class="modal-body p-4">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted mb-1">LEDGER NAME</label>
+                                <div class="fw-bold fs-6 text-dark" id="obLedgerNameDisplay"></div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-7">
+                                    <label class="form-label fw-semibold"
+                                        >Financial Year <span class="text-danger">*</span></label
+                                    >
+                                    <select
+                                        class="form-select"
+                                        id="obFinYear"
+                                        required
+                                        onchange="updateOpEffectiveDate()"
+                                    ></select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label fw-semibold">Opening Date</label>
+                                    <input
+                                        type="text"
+                                        class="form-control bg-light fw-semibold"
+                                        id="obEffectiveDate"
+                                        readonly
+                                    />
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <label class="form-label fw-semibold"
+                                        >Opening Balance (₹) <span class="text-danger">*</span></label
+                                    >
+                                    <input
+                                        type="number"
+                                        class="form-control"
+                                        id="obModalAmt"
+                                        step="0.01"
+                                        min="0"
+                                        required
+                                        placeholder="0.00"
+                                    />
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label fw-semibold">Dr / Cr</label>
+                                    <select class="form-select" id="obModalType">
+                                        <option value="Dr">Dr (Debit)</option>
+                                        <option value="Cr">Cr (Credit)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="obModalAlert" class="alert d-none mt-3 mb-0"></div>
+                        </div>
+                        <div class="modal-footer bg-light">
+                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                                Cancel
+                            </button>
+                            <button type="submit" class="btn btn-primary btn-sm px-3" id="obSaveBtn">
+                                <i class="bi bi-check-lg me-1"></i>Save Opening Balance
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
 
-      const subGroupMap = {
-        Assets: [
-          "Cash & Bank",
-          "Current Assets",
-          "Fixed Assets",
-          "Loans & Advances",
-          "GST / Tax Receivables",
-          "Debtors",
-          "Inventory",
-        ],
-        Liabilities: [
-          "Current Liabilities",
-          "Long Term Liabilities",
-          "Creditors",
-          "Duties & Taxes",
-          "Loans",
-          "Salary Outstanding",
-        ],
-        "Capital & Reserves": ["Capital Accounts", "Reserves", "Drawings"],
-        Revenue: ["Direct Income", "Indirect Income", "Sales"],
-        Expenses: [
-          "Direct Expenses",
-          "Indirect Expenses",
-          "Office Expenses",
-          "Employee Expenses",
-          "Salary & Wages",
-        ],
-      };
+        <!-- Delete Ledger Warning Modal -->
+        <div class="modal fade" id="deleteLedgerModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="border-radius: 14px; overflow: hidden; border: 1px solid #e5dfd3">
+                    <div
+                        class="modal-header"
+                        style="background: #0f172a; color: #f4dc92; border-bottom: 2px solid #c5a059"
+                    >
+                        <h5 class="modal-title fw-bold" style="font-family: 'EB Garamond', Georgia, serif">
+                            <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Delete Ledger Account
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="mb-3">Are you sure you want to delete <strong id="delLedgerName"></strong>?</p>
+                        <div
+                            id="delBalanceWarning"
+                            class="d-none p-3 rounded-3 mb-2"
+                            style="background: #fef2f2; border: 1.5px solid #dc2626; color: #991b1b"
+                        >
+                            <div class="fw-bold mb-1">
+                                <i class="bi bi-shield-exclamation me-1"></i>Warning: Non-Zero Balance!
+                            </div>
+                            <div class="small">
+                                Current balance is
+                                <strong
+                                    id="delBalanceAmount"
+                                    class="px-2 py-0 rounded"
+                                    style="background: #fee2e2; color: #7f1d1d"
+                                ></strong
+                                >. Deleting an active account with balance/transactions is not recommended (and will be
+                                blocked if vouchers exist).
+                            </div>
+                        </div>
+                        <div id="delZeroMsg" class="d-none small text-muted">
+                            Current balance is <strong>0.00</strong>. This action cannot be undone.
+                        </div>
+                        <div id="delErrorBox" class="alert alert-danger mt-3 py-2 small d-none mb-0"></div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button
+                            type="button"
+                            class="btn btn-danger btn-sm px-3"
+                            id="confirmDeleteBtn"
+                            onclick="confirmDeleteLedger()"
+                        >
+                            <i class="bi bi-trash me-1"></i>Delete Permanently
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-      function onGroupChange() {
-        const g = document.getElementById("mGroup").value;
-        const sgs = subGroupMap[g] || [];
-        let html = `<option value="">-- Select Sub Group --</option>`;
-        sgs.forEach((sg) => (html += `<option value="${sg}">${sg}</option>`));
-        html += `<option value="__custom__">+ Type custom...</option>`;
-        document.getElementById("sGroup").innerHTML = html;
-        document.getElementById("sGroup").onchange = function () {
-          if (this.value === "__custom__") {
-            const v = prompt("Enter custom sub-group name:");
-            if (v) {
-              const o = new Option(v, v, true, true);
-              this.add(o);
-            } else this.value = "";
-          }
-        };
-      }
+        <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
+        <script>
+            const token = localStorage.getItem('acc_token');
+            if (!token) window.location.href = 'login.html';
+            const userData = JSON.parse(localStorage.getItem('acc_user') || '{}');
+            document.getElementById('userNameDisplay').innerText = userData.username || 'User';
+            if (userData.role === 'Admin' || userData.role === 'Super Admin') {
+                document.getElementById('adminSection').style.display = '';
+                document.getElementById('adminLink').style.display = '';
+                const appLink = document.getElementById('approvalLink');
+                if (appLink) appLink.style.display = '';
+            }
+            function logout() {
+                localStorage.removeItem('acc_token');
+                localStorage.removeItem('acc_user');
+                window.location.href = 'login.html';
+            }
 
-      let allLedgers = [];
-      let currentBalances = {};
-      let activeFilter = "";
+            const subGroupMap = {
+                Assets: [
+                    'Cash & Bank',
+                    'Current Assets',
+                    'Fixed Assets',
+                    'Loans & Advances',
+                    'GST / Tax Receivables',
+                    'Debtors',
+                    'Inventory',
+                ],
+                Liabilities: [
+                    'Current Liabilities',
+                    'Long Term Liabilities',
+                    'Creditors',
+                    'Duties & Taxes',
+                    'Loans',
+                    'Salary Outstanding',
+                ],
+                'Capital & Reserves': ['Capital Accounts', 'Reserves', 'Drawings'],
+                Revenue: ['Direct Income', 'Indirect Income', 'Sales'],
+                Expenses: [
+                    'Direct Expenses',
+                    'Indirect Expenses',
+                    'Office Expenses',
+                    'Employee Expenses',
+                    'Salary & Wages',
+                ],
+            };
 
-      const LF_BASE = {
-        "Capital & Reserves": 1000,
-        Revenue: 2000,
-        Expenses: 3000,
-        Assets: 4000,
-        Liabilities: 5000,
-      };
+            function onGroupChange() {
+                const g = document.getElementById('mGroup').value;
+                const sgs = subGroupMap[g] || [];
+                let html = `<option value="">-- Select Sub Group --</option>`;
+                sgs.forEach((sg) => (html += `<option value="${sg}">${sg}</option>`));
+                html += `<option value="__custom__">+ Type custom...</option>`;
+                document.getElementById('sGroup').innerHTML = html;
+                document.getElementById('sGroup').onchange = function () {
+                    if (this.value === '__custom__') {
+                        const v = prompt('Enter custom sub-group name:');
+                        if (v) {
+                            const o = new Option(v, v, true, true);
+                            this.add(o);
+                        } else this.value = '';
+                    }
+                };
+            }
 
-      function getLfMap() {
-        const counters = {};
-        const map = {};
-        const sorted = [...allLedgers].sort(
-          (a, b) =>
-            (a.main_group || "").localeCompare(b.main_group || "") ||
-            (a.sub_group || "").localeCompare(b.sub_group || "") ||
-            (a.ledger_name || "").localeCompare(b.ledger_name || ""),
-        );
-        sorted.forEach((l) => {
-          const grp = l.main_group || "Other";
-          if (!counters[grp]) counters[grp] = LF_BASE[grp] || 9000;
-          counters[grp] += 1;
-          map[l.id] = String(counters[grp]);
-        });
-        return map;
-      }
+            let allLedgers = [];
+            let currentBalances = {};
+            let activeFilter = '';
 
-      function filter(grp) {
-        activeFilter = grp;
-        document.querySelectorAll("#filterTabs button").forEach((b) => {
-          b.classList.toggle("active", (b.dataset.filter || "") === grp);
-        });
-        const sel = document.getElementById("colFilterGroup");
-        if (sel && sel.value !== grp) sel.value = grp;
-        renderLedgers();
-      }
+            const LF_BASE = {
+                'Capital & Reserves': 1000,
+                Revenue: 2000,
+                Expenses: 3000,
+                Assets: 4000,
+                Liabilities: 5000,
+            };
 
-      function clearTableFilters() {
-        ["ledgerSearch", "colFilterLf", "colFilterName", "colFilterSub", "colFilterFlag"].forEach(
-          (id) => {
-            const el = document.getElementById(id);
-            if (el) el.value = "";
-          },
-        );
-        filter("");
-      }
+            function getLfMap() {
+                const counters = {};
+                const map = {};
+                const sorted = [...allLedgers].sort(
+                    (a, b) =>
+                        (a.main_group || '').localeCompare(b.main_group || '') ||
+                        (a.sub_group || '').localeCompare(b.sub_group || '') ||
+                        (a.ledger_name || '').localeCompare(b.ledger_name || ''),
+                );
+                sorted.forEach((l) => {
+                    const grp = l.main_group || 'Other';
+                    if (!counters[grp]) counters[grp] = LF_BASE[grp] || 9000;
+                    counters[grp] += 1;
+                    map[l.id] = String(counters[grp]);
+                });
+                return map;
+            }
 
-      function renderLedgers() {
-        const tbody = document.getElementById("ledgerBody");
-        const lfMap = getLfMap();
+            function filter(grp) {
+                activeFilter = grp;
+                document.querySelectorAll('#filterTabs button').forEach((b) => {
+                    b.classList.toggle('active', (b.dataset.filter || '') === grp);
+                });
+                const sel = document.getElementById('colFilterGroup');
+                if (sel && sel.value !== grp) sel.value = grp;
+                renderLedgers();
+            }
 
-        const q = (document.getElementById("ledgerSearch")?.value || "").trim().toLowerCase();
-        const fLf = (document.getElementById("colFilterLf")?.value || "").trim().toLowerCase();
-        const fName = (document.getElementById("colFilterName")?.value || "").trim().toLowerCase();
-        const fSub = (document.getElementById("colFilterSub")?.value || "").trim().toLowerCase();
-        const fFlag = document.getElementById("colFilterFlag")?.value || "";
+            function clearTableFilters() {
+                ['ledgerSearch', 'colFilterLf', 'colFilterName', 'colFilterSub', 'colFilterFlag'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                filter('');
+            }
 
-        const data = allLedgers.filter((l) => {
-          const lfNo = (lfMap[l.id] || "").toLowerCase();
-          const matchGrp =
-            !activeFilter ||
-            l.main_group === activeFilter ||
-            l.main_group.startsWith(activeFilter);
-          const matchSearch =
-            !q ||
-            lfNo.includes(q) ||
-            (l.ledger_name || "").toLowerCase().includes(q) ||
-            (l.sub_group || "").toLowerCase().includes(q) ||
-            (l.main_group || "").toLowerCase().includes(q);
-          const matchLf = !fLf || lfNo.includes(fLf);
-          const matchName = !fName || (l.ledger_name || "").toLowerCase().includes(fName);
-          const matchSub = !fSub || (l.sub_group || "").toLowerCase().includes(fSub);
-          const matchFlag =
-            !fFlag ||
-            (fFlag === "system" && l.is_system) ||
-            (fFlag === "custom" && !l.is_system) ||
-            (fFlag === "staff" && l.is_employee);
-          return matchGrp && matchSearch && matchLf && matchName && matchSub && matchFlag;
-        });
+            function renderLedgers() {
+                const tbody = document.getElementById('ledgerBody');
+                const lfMap = getLfMap();
 
-        if (data.length === 0) {
-          tbody.innerHTML =
-            '<tr><td colspan="8" class="text-center py-4 text-muted">No ledgers found.</td></tr>';
-          return;
-        }
+                const q = (document.getElementById('ledgerSearch')?.value || '').trim().toLowerCase();
+                const fLf = (document.getElementById('colFilterLf')?.value || '').trim().toLowerCase();
+                const fName = (document.getElementById('colFilterName')?.value || '').trim().toLowerCase();
+                const fSub = (document.getElementById('colFilterSub')?.value || '').trim().toLowerCase();
+                const fFlag = document.getElementById('colFilterFlag')?.value || '';
 
-        let html = "";
-        let idx = 0;
-        let lastGrp = "";
+                const data = allLedgers.filter((l) => {
+                    const lfNo = (lfMap[l.id] || '').toLowerCase();
+                    const matchGrp =
+                        !activeFilter || l.main_group === activeFilter || l.main_group.startsWith(activeFilter);
+                    const matchSearch =
+                        !q ||
+                        lfNo.includes(q) ||
+                        (l.ledger_name || '').toLowerCase().includes(q) ||
+                        (l.sub_group || '').toLowerCase().includes(q) ||
+                        (l.main_group || '').toLowerCase().includes(q);
+                    const matchLf = !fLf || lfNo.includes(fLf);
+                    const matchName = !fName || (l.ledger_name || '').toLowerCase().includes(fName);
+                    const matchSub = !fSub || (l.sub_group || '').toLowerCase().includes(fSub);
+                    const matchFlag =
+                        !fFlag ||
+                        (fFlag === 'system' && l.is_system) ||
+                        (fFlag === 'custom' && !l.is_system) ||
+                        (fFlag === 'staff' && l.is_employee);
+                    return matchGrp && matchSearch && matchLf && matchName && matchSub && matchFlag;
+                });
 
-        data.forEach((l) => {
-          const grp = l.main_group;
-          if (grp !== lastGrp) {
-            html += `<tr class="table-secondary"><td colspan="8" class="ps-3 fw-bold small text-uppercase py-1" style="letter-spacing:.08em;">${grp}</td></tr>`;
-            lastGrp = grp;
-          }
-          idx++;
-          const grpKey = grp
-            .replace(" & Reserves", "")
-            .replace(" / Income", "");
-          const grpClass = `grp-${grpKey.split(" ")[0]}`;
-          const empTag = l.is_employee
-            ? '<i class="bi bi-person-badge text-info ms-1" title="Employee"></i>'
-            : "";
+                if (data.length === 0) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="8" class="text-center py-4 text-muted">No ledgers found.</td></tr>';
+                    return;
+                }
 
-          // CURRENT BALANCE LOGIC
-          const balInfo = currentBalances[l.id] || { dr: 0, cr: 0 };
-          let balText = '<span class="text-muted">0.00</span>';
-          let balVal = 0;
-          let balType = "";
+                let html = '';
+                let idx = 0;
+                let lastGrp = '';
 
-          if (balInfo.dr > 0) {
-            balVal = balInfo.dr;
-            balType = "Dr";
-            balText = `<span class="text-danger fw-semibold">${balInfo.dr.toLocaleString("en-IN", { minimumFractionDigits: 2 })} Dr</span>`;
-          } else if (balInfo.cr > 0) {
-            balVal = balInfo.cr;
-            balType = "Cr";
-            balText = `<span class="text-success fw-semibold">${balInfo.cr.toLocaleString("en-IN", { minimumFractionDigits: 2 })} Cr</span>`;
-          }
+                data.forEach((l) => {
+                    const grp = l.main_group;
+                    if (grp !== lastGrp) {
+                        html += `<tr class="table-secondary"><td colspan="8" class="ps-3 fw-bold small text-uppercase py-1" style="letter-spacing:.08em;">${grp}</td></tr>`;
+                        lastGrp = grp;
+                    }
+                    idx++;
+                    const grpKey = grp.replace(' & Reserves', '').replace(' / Income', '');
+                    const grpClass = `grp-${grpKey.split(' ')[0]}`;
+                    const empTag = l.is_employee
+                        ? '<i class="bi bi-person-badge text-info ms-1" title="Employee"></i>'
+                        : '';
 
-          let actionCell = '<span class="sys-badge">System</span>';
-          if (!l.is_system) {
-            actionCell =
-              userData.role === "Admin" || userData.role === "Super Admin"
-                ? `<button type="button" class="btn btn-outline-danger btn-sm p-1 lh-1" style="border-radius:6px;" title="Delete" onclick="openDeleteModal(${l.id}, '${l.ledger_name.replace(/'/g, "\\'")}', ${balVal}, '${balType}')"><i class="bi bi-trash" style="font-size:.82rem;"></i></button>`
-                : '<span class="text-muted small">Custom</span>';
-          }
+                    // CURRENT BALANCE LOGIC
+                    const balInfo = currentBalances[l.id] || { dr: 0, cr: 0 };
+                    let balText = '<span class="text-muted">0.00</span>';
+                    let balVal = 0;
+                    let balType = '';
 
-          html += `<tr>
+                    if (balInfo.dr > 0) {
+                        balVal = balInfo.dr;
+                        balType = 'Dr';
+                        balText = `<span class="text-danger fw-semibold">${balInfo.dr.toLocaleString('en-IN', { minimumFractionDigits: 2 })} Dr</span>`;
+                    } else if (balInfo.cr > 0) {
+                        balVal = balInfo.cr;
+                        balType = 'Cr';
+                        balText = `<span class="text-success fw-semibold">${balInfo.cr.toLocaleString('en-IN', { minimumFractionDigits: 2 })} Cr</span>`;
+                    }
+
+                    let actionCell = '<span class="sys-badge">System</span>';
+                    if (!l.is_system) {
+                        actionCell =
+                            userData.role === 'Admin' || userData.role === 'Super Admin'
+                                ? `<button type="button" class="btn btn-outline-danger btn-sm p-1 lh-1" style="border-radius:6px;" title="Delete" onclick="openDeleteModal(${l.id}, '${l.ledger_name.replace(/'/g, "\\'")}', ${balVal}, '${balType}')"><i class="bi bi-trash" style="font-size:.82rem;"></i></button>`
+                                : '<span class="text-muted small">Custom</span>';
+                    }
+
+                    html += `<tr>
       <td class="ps-3 text-muted small">${idx}</td>
-      <td><span class="lf-badge">${lfMap[l.id] || "—"}</span></td>
+      <td><span class="lf-badge">${lfMap[l.id] || '—'}</span></td>
       <td class="fw-semibold ledger-name-cell" title="Right-click to add/edit Opening Balance" oncontextmenu="showLedgerContextMenu(event, ${l.id})">${l.ledger_name}${empTag}</td>
       <td><span class="grp-badge ${grpClass}">${l.main_group}</span></td>
-      <td class="text-muted small">${l.sub_group || "—"}</td>
+      <td class="text-muted small">${l.sub_group || '—'}</td>
       <td class="text-end small">${balText}</td>
-      <td class="text-center">${l.is_employee ? '<span class="badge bg-info text-dark">Staff</span>' : ""}</td>
+      <td class="text-center">${l.is_employee ? '<span class="badge bg-info text-dark">Staff</span>' : ''}</td>
       <td class="text-center">${actionCell}</td>
     </tr>`;
-        });
-        tbody.innerHTML = html;
-      }
-
-      async function loadLedgers() {
-        try {
-          // 1. Fetch All Ledgers
-          const resL = await fetch("/api/oeledger/ledgers", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const dataL = await resL.json();
-          if (dataL.success) allLedgers = dataL.ledgers;
-
-          // 2. Fetch Current Balances (Wide range to get all cumulative amounts)
-          const resB = await fetch(
-            "/api/oeledger/reports/financials?fromDate=2000-01-01&toDate=2099-12-31",
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
-          const dataB = await resB.json();
-          if (dataB.success) {
-            dataB.trial_balance.forEach((l) => {
-              currentBalances[l.id] = {
-                dr: l.tb_net_dr || 0,
-                cr: l.tb_net_cr || 0,
-              };
-            });
-          }
-
-          renderLedgers();
-        } catch (err) {
-          console.error("Error loading ledger data:", err);
-          document.getElementById("ledgerBody").innerHTML =
-            '<tr><td colspan="7" class="text-center text-danger py-4">Failed to load data.</td></tr>';
-        }
-      }
-
-      let pendingDeleteId = null;
-
-      function openDeleteModal(id, name, balVal, balType) {
-        pendingDeleteId = id;
-        document.getElementById("delLedgerName").textContent = name;
-        const errBox = document.getElementById("delErrorBox");
-        errBox.classList.add("d-none");
-        errBox.textContent = "";
-
-        const warnBox = document.getElementById("delBalanceWarning");
-        const zeroBox = document.getElementById("delZeroMsg");
-
-        if (balVal > 0) {
-          document.getElementById("delBalanceAmount").textContent =
-            `₹ ${Number(balVal).toLocaleString("en-IN", { minimumFractionDigits: 2 })} ${balType}`;
-          warnBox.classList.remove("d-none");
-          zeroBox.classList.add("d-none");
-        } else {
-          warnBox.classList.add("d-none");
-          zeroBox.classList.remove("d-none");
-        }
-
-        new bootstrap.Modal(document.getElementById("deleteLedgerModal")).show();
-      }
-
-      async function confirmDeleteLedger() {
-        if (!pendingDeleteId) return;
-        const btn = document.getElementById("confirmDeleteBtn");
-        const errBox = document.getElementById("delErrorBox");
-        btn.disabled = true;
-        errBox.classList.add("d-none");
-
-        try {
-          const res = await fetch(`/api/oeledger/ledgers/delete/${pendingDeleteId}`, {
-            method: "DELETE",
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await res.json();
-          if (data.success) {
-            bootstrap.Modal.getInstance(document.getElementById("deleteLedgerModal")).hide();
-            pendingDeleteId = null;
-            loadLedgers();
-          } else {
-            errBox.textContent = data.message || "Cannot delete this ledger.";
-            errBox.classList.remove("d-none");
-          }
-        } catch {
-          errBox.textContent = "Server error. Please try again.";
-          errBox.classList.remove("d-none");
-        } finally {
-          btn.disabled = false;
-        }
-      }
-
-      document
-        .getElementById("addForm")
-        .addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const alertBox = document.getElementById("addAlert");
-          const payload = {
-            ledger_name: document.getElementById("lName").value,
-            main_group: document.getElementById("mGroup").value,
-            sub_group: document.getElementById("sGroup").value,
-            account_type: document.getElementById("accType").value,
-            is_employee: document.getElementById("isEmployee").checked,
-            opening_balance:
-              parseFloat(document.getElementById("obAmt").value) || 0,
-            opening_balance_type: document.getElementById("obType").value,
-          };
-          try {
-            const res = await fetch("/api/oeledger/ledgers/add", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify(payload),
-            });
-            const data = await res.json();
-            if (data.success) {
-              bootstrap.Modal.getInstance(
-                document.getElementById("addModal"),
-              ).hide();
-              document.getElementById("addForm").reset();
-              loadLedgers();
-            } else {
-              alertBox.className = "alert alert-danger mt-3";
-              alertBox.innerText = data.message;
-              alertBox.classList.remove("d-none");
+                });
+                tbody.innerHTML = html;
             }
-          } catch {
-            alertBox.className = "alert alert-danger mt-3";
-            alertBox.innerText = "Server error.";
-            alertBox.classList.remove("d-none");
-          }
-        });
 
-      let ctxLedgerId = null;
+            async function loadLedgers() {
+                try {
+                    // 1. Fetch All Ledgers
+                    const resL = await fetch('/api/oeledger/ledgers', {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const dataL = await resL.json();
+                    if (dataL.success) allLedgers = dataL.ledgers;
 
-      function getCurrentFYStartYear() {
-        const now = new Date();
-        return now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-      }
+                    // 2. Fetch Current Balances (Wide range to get all cumulative amounts)
+                    const resB = await fetch('/api/oeledger/reports/financials?fromDate=2000-01-01&toDate=2099-12-31', {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const dataB = await resB.json();
+                    if (dataB.success) {
+                        dataB.trial_balance.forEach((l) => {
+                            currentBalances[l.id] = {
+                                dr: l.tb_net_dr || 0,
+                                cr: l.tb_net_cr || 0,
+                            };
+                        });
+                    }
 
-      function populateOpFYDropdown(selectedStartYear = null) {
-        const activeStart = getCurrentFYStartYear();
-        const target = selectedStartYear || activeStart;
-        const firstYear = Math.min(2024, target);
-        const lastYear = Math.max(activeStart, target);
+                    renderLedgers();
+                } catch (err) {
+                    console.error('Error loading ledger data:', err);
+                    document.getElementById('ledgerBody').innerHTML =
+                        '<tr><td colspan="7" class="text-center text-danger py-4">Failed to load data.</td></tr>';
+                }
+            }
 
-        const sel = document.getElementById("obFinYear");
-        sel.innerHTML = "";
-        for (let y = firstYear; y <= lastYear; y++) {
-          const opt = document.createElement("option");
-          opt.value = y;
-          opt.text = `${y} - ${y + 1}`;
-          if (y === target) opt.selected = true;
-          sel.appendChild(opt);
-        }
-        updateOpEffectiveDate();
-      }
+            let pendingDeleteId = null;
 
-      function updateOpEffectiveDate() {
-        const y = document.getElementById("obFinYear").value;
-        document.getElementById("obEffectiveDate").value = y
-          ? `01-Apr-${y}`
-          : "";
-      }
+            function openDeleteModal(id, name, balVal, balType) {
+                pendingDeleteId = id;
+                document.getElementById('delLedgerName').textContent = name;
+                const errBox = document.getElementById('delErrorBox');
+                errBox.classList.add('d-none');
+                errBox.textContent = '';
 
-      function showLedgerContextMenu(e, ledgerId) {
-        e.preventDefault();
-        const ledger = allLedgers.find((l) => Number(l.id) === Number(ledgerId));
-        if (!ledger) return;
+                const warnBox = document.getElementById('delBalanceWarning');
+                const zeroBox = document.getElementById('delZeroMsg');
 
-        ctxLedgerId = ledger.id;
-        document.getElementById("ctxLedgerTitle").textContent =
-          ledger.ledger_name;
+                if (balVal > 0) {
+                    document.getElementById('delBalanceAmount').textContent =
+                        `₹ ${Number(balVal).toLocaleString('en-IN', { minimumFractionDigits: 2 })} ${balType}`;
+                    warnBox.classList.remove('d-none');
+                    zeroBox.classList.add('d-none');
+                } else {
+                    warnBox.classList.add('d-none');
+                    zeroBox.classList.remove('d-none');
+                }
 
-        const menu = document.getElementById("ledgerContextMenu");
-        menu.style.display = "block";
-        const menuW = menu.offsetWidth || 220;
-        const menuH = menu.offsetHeight || 90;
-        const x = Math.min(e.clientX, window.innerWidth - menuW - 8);
-        const y = Math.min(e.clientY, window.innerHeight - menuH - 8);
-        menu.style.left = `${Math.max(8, x)}px`;
-        menu.style.top = `${Math.max(8, y)}px`;
-      }
+                new bootstrap.Modal(document.getElementById('deleteLedgerModal')).show();
+            }
 
-      function hideLedgerContextMenu() {
-        const menu = document.getElementById("ledgerContextMenu");
-        if (menu) menu.style.display = "none";
-      }
+            async function confirmDeleteLedger() {
+                if (!pendingDeleteId) return;
+                const btn = document.getElementById('confirmDeleteBtn');
+                const errBox = document.getElementById('delErrorBox');
+                btn.disabled = true;
+                errBox.classList.add('d-none');
 
-      document.addEventListener("click", (e) => {
-        if (!e.target.closest("#ledgerContextMenu")) hideLedgerContextMenu();
-      });
-      document.addEventListener("scroll", hideLedgerContextMenu, true);
+                try {
+                    const res = await fetch(`/api/oeledger/ledgers/delete/${pendingDeleteId}`, {
+                        method: 'DELETE',
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('deleteLedgerModal')).hide();
+                        pendingDeleteId = null;
+                        loadLedgers();
+                    } else {
+                        errBox.textContent = data.message || 'Cannot delete this ledger.';
+                        errBox.classList.remove('d-none');
+                    }
+                } catch {
+                    errBox.textContent = 'Server error. Please try again.';
+                    errBox.classList.remove('d-none');
+                } finally {
+                    btn.disabled = false;
+                }
+            }
 
-      function openOpeningBalanceModalFromCtx() {
-        hideLedgerContextMenu();
-        const ledger = allLedgers.find(
-          (l) => Number(l.id) === Number(ctxLedgerId),
-        );
-        if (!ledger) return;
+            document.getElementById('addForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const alertBox = document.getElementById('addAlert');
+                const payload = {
+                    ledger_name: document.getElementById('lName').value,
+                    main_group: document.getElementById('mGroup').value,
+                    sub_group: document.getElementById('sGroup').value,
+                    account_type: document.getElementById('accType').value,
+                    is_employee: document.getElementById('isEmployee').checked,
+                    opening_balance: parseFloat(document.getElementById('obAmt').value) || 0,
+                    opening_balance_type: document.getElementById('obType').value,
+                };
+                try {
+                    const res = await fetch('/api/oeledger/ledgers/add', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+                        document.getElementById('addForm').reset();
+                        loadLedgers();
+                    } else {
+                        alertBox.className = 'alert alert-danger mt-3';
+                        alertBox.innerText = data.message;
+                        alertBox.classList.remove('d-none');
+                    }
+                } catch {
+                    alertBox.className = 'alert alert-danger mt-3';
+                    alertBox.innerText = 'Server error.';
+                    alertBox.classList.remove('d-none');
+                }
+            });
 
-        document.getElementById("obLedgerNameDisplay").textContent =
-          ledger.ledger_name;
-        document.getElementById("obModalAmt").value = parseFloat(
-          ledger.opening_balance || 0,
-        ).toFixed(2);
-        document.getElementById("obModalType").value =
-          ledger.opening_balance_type === "Cr" ? "Cr" : "Dr";
-
-        let startYear = getCurrentFYStartYear();
-        if (ledger.opening_balance_date) {
-          const dStr = String(ledger.opening_balance_date).split("T")[0];
-          const [vy, vm] = dStr.split("-").map(Number);
-          if (!isNaN(vy) && !isNaN(vm)) {
-            startYear = vm >= 4 ? vy : vy - 1;
-          }
-        }
-        populateOpFYDropdown(startYear);
-
-        const alertBox = document.getElementById("obModalAlert");
-        alertBox.classList.add("d-none");
-
-        bootstrap.Modal.getOrCreateInstance(
-          document.getElementById("openingBalanceModal"),
-        ).show();
-        setTimeout(() => document.getElementById("obModalAmt")?.select(), 200);
-      }
-
-      document
-        .getElementById("openingBalanceForm")
-        .addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const btn = document.getElementById("obSaveBtn");
-          const alertBox = document.getElementById("obModalAlert");
-
-          const payload = {
-            financial_year: parseInt(
-              document.getElementById("obFinYear").value,
-              10,
-            ),
-            opening_balance:
-              parseFloat(document.getElementById("obModalAmt").value) || 0,
-            opening_balance_type: document.getElementById("obModalType").value,
-          };
-
-          btn.disabled = true;
-          try {
-            const res = await fetch(
-              `/api/oeledger/ledgers/opening-balance/${ctxLedgerId}`,
-              {
-                method: "PUT",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
+            // Prevent mouse wheel from changing value in number inputs
+            document.addEventListener(
+                'wheel',
+                function (e) {
+                    if (document.activeElement && document.activeElement.type === 'number') {
+                        e.preventDefault();
+                    }
                 },
-                body: JSON.stringify(payload),
-              },
+                { passive: false },
             );
-            const data = await res.json();
-            if (data.success) {
-              bootstrap.Modal.getInstance(
-                document.getElementById("openingBalanceModal"),
-              ).hide();
-              await loadLedgers();
-            } else {
-              alertBox.className = "alert alert-danger mt-3 mb-0";
-              alertBox.textContent = data.message || "Failed to save.";
-              alertBox.classList.remove("d-none");
-            }
-          } catch {
-            alertBox.className = "alert alert-danger mt-3 mb-0";
-            alertBox.textContent = "Server error. Please try again.";
-            alertBox.classList.remove("d-none");
-          } finally {
-            btn.disabled = false;
-          }
-        });
 
-      loadLedgers();
-    </script>
-  </body>
+            let ctxLedgerId = null;
+
+            function getCurrentFYStartYear() {
+                const now = new Date();
+                return now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+            }
+
+            function populateOpFYDropdown(selectedStartYear = null) {
+                const activeStart = getCurrentFYStartYear();
+                const target = selectedStartYear || activeStart;
+                const firstYear = Math.min(2024, target);
+                const lastYear = Math.max(activeStart, target);
+
+                const sel = document.getElementById('obFinYear');
+                sel.innerHTML = '';
+                for (let y = firstYear; y <= lastYear; y++) {
+                    const opt = document.createElement('option');
+                    opt.value = y;
+                    opt.text = `${y} - ${y + 1}`;
+                    if (y === target) opt.selected = true;
+                    sel.appendChild(opt);
+                }
+                updateOpEffectiveDate();
+            }
+
+            function updateOpEffectiveDate() {
+                const y = document.getElementById('obFinYear').value;
+                document.getElementById('obEffectiveDate').value = y ? `01-Apr-${y}` : '';
+            }
+
+            function showLedgerContextMenu(e, ledgerId) {
+                e.preventDefault();
+                const ledger = allLedgers.find((l) => Number(l.id) === Number(ledgerId));
+                if (!ledger) return;
+
+                ctxLedgerId = ledger.id;
+                document.getElementById('ctxLedgerTitle').textContent = ledger.ledger_name;
+
+                const menu = document.getElementById('ledgerContextMenu');
+                menu.style.display = 'block';
+                const menuW = menu.offsetWidth || 220;
+                const menuH = menu.offsetHeight || 90;
+                const x = Math.min(e.clientX, window.innerWidth - menuW - 8);
+                const y = Math.min(e.clientY, window.innerHeight - menuH - 8);
+                menu.style.left = `${Math.max(8, x)}px`;
+                menu.style.top = `${Math.max(8, y)}px`;
+            }
+
+            function hideLedgerContextMenu() {
+                const menu = document.getElementById('ledgerContextMenu');
+                if (menu) menu.style.display = 'none';
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#ledgerContextMenu')) hideLedgerContextMenu();
+            });
+            document.addEventListener('scroll', hideLedgerContextMenu, true);
+
+            function openOpeningBalanceModalFromCtx() {
+                hideLedgerContextMenu();
+                const ledger = allLedgers.find((l) => Number(l.id) === Number(ctxLedgerId));
+                if (!ledger) return;
+
+                document.getElementById('obLedgerNameDisplay').textContent = ledger.ledger_name;
+                document.getElementById('obModalAmt').value = parseFloat(ledger.opening_balance || 0).toFixed(2);
+                document.getElementById('obModalType').value = ledger.opening_balance_type === 'Cr' ? 'Cr' : 'Dr';
+
+                let startYear = getCurrentFYStartYear();
+                if (ledger.opening_balance_date) {
+                    const dStr = String(ledger.opening_balance_date).split('T')[0];
+                    const [vy, vm] = dStr.split('-').map(Number);
+                    if (!isNaN(vy) && !isNaN(vm)) {
+                        startYear = vm >= 4 ? vy : vy - 1;
+                    }
+                }
+                populateOpFYDropdown(startYear);
+
+                const alertBox = document.getElementById('obModalAlert');
+                alertBox.classList.add('d-none');
+
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('openingBalanceModal')).show();
+                setTimeout(() => document.getElementById('obModalAmt')?.select(), 200);
+            }
+
+            document.getElementById('openingBalanceForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('obSaveBtn');
+                const alertBox = document.getElementById('obModalAlert');
+
+                const payload = {
+                    financial_year: parseInt(document.getElementById('obFinYear').value, 10),
+                    opening_balance: parseFloat(document.getElementById('obModalAmt').value) || 0,
+                    opening_balance_type: document.getElementById('obModalType').value,
+                };
+
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/api/oeledger/ledgers/opening-balance/${ctxLedgerId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('openingBalanceModal')).hide();
+                        await loadLedgers();
+                    } else {
+                        alertBox.className = 'alert alert-danger mt-3 mb-0';
+                        alertBox.textContent = data.message || 'Failed to save.';
+                        alertBox.classList.remove('d-none');
+                    }
+                } catch {
+                    alertBox.className = 'alert alert-danger mt-3 mb-0';
+                    alertBox.textContent = 'Server error. Please try again.';
+                    alertBox.classList.remove('d-none');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+
+            loadLedgers();
+        </script>
+    </body>
 </html>
