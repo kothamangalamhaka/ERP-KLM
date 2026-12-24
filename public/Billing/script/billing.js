@@ -3459,6 +3459,8 @@ async function openVendorBillForCard(cardId) {
     };
 
     // 🟢 Billing-ൽ നിന്ന് പോകുമ്പോൾ വെണ്ടർ ബിൽ ലോക്ക് തുറന്ന് നേരിട്ട് കാണിക്കുന്നു
+    const billingTok = localStorage.getItem('invoiceToken') || localStorage.getItem('token') || '';
+    if (billingTok) sessionStorage.setItem('ei_token', billingTok);
     sessionStorage.setItem('vbill_system_unlocked', 'true');
     sessionStorage.setItem('activeVendorBillData', JSON.stringify(payload));
     window.open('/Office/e-invoice/vendorbill.html', '_blank');

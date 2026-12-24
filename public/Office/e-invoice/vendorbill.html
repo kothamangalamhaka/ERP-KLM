@@ -3908,7 +3908,8 @@
             /* ================= SECURITY GATE ================= */
             document.addEventListener('DOMContentLoaded', () => {
                 const isUnlocked = sessionStorage.getItem('vbill_system_unlocked');
-                if (isUnlocked === 'true') {
+                const hasToken = sessionStorage.getItem('ei_token');
+                if (isUnlocked === 'true' && hasToken) {
                     document.getElementById('securityLockOverlay').style.display = 'none';
                     initVendorBill();
                 } else {
