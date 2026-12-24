@@ -12,82 +12,415 @@
       rel="stylesheet"
       href="/node_xlsx_scripts/bootstrap-icons.min.css"
     />
+    <link rel="stylesheet" href="/webfonts/fonts.css" />
     <style>
+      :root {
+        --lux-navy: #0f172a;
+        --lux-navy-2: #1e293b;
+        --lux-gold: #c5a059;
+        --lux-gold-dark: #9e7c38;
+        --lux-ivory: #f7f4ee;
+        --lux-border: #e5dfd3;
+        --lux-text: #1c2434;
+        --lux-muted: #64748b;
+      }
+      html,
       body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #f8f9fa;
+        height: 100%;
+        overflow: hidden;
+        margin: 0;
+        font-family: "Inter", "Segoe UI", sans-serif;
+        background: var(--lux-ivory);
+        color: var(--lux-text);
       }
       .sidebar {
-        min-height: 100vh;
-        background-color: #212529;
-        color: white;
-        padding-top: 20px;
-        width: 220px;
+        height: 100vh;
+        background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
+        width: 224px;
         flex-shrink: 0;
+        padding-top: 22px;
+        border-right: 1px solid rgba(197, 160, 89, 0.25);
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+      .sidebar::-webkit-scrollbar {
+        width: 0;
       }
       .sidebar .brand {
-        font-size: 1rem;
+        font-family: "EB Garamond", Georgia, serif;
         font-weight: 700;
-        color: #fff;
+        font-size: 1.08rem;
+        letter-spacing: 0.4px;
+        color: #f4dc92;
         text-align: center;
-        padding: 0 15px 15px;
-        border-bottom: 1px solid #444;
-        margin-bottom: 10px;
+        padding: 0 15px 16px;
+        border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+        margin-bottom: 12px;
       }
       .sidebar a {
-        color: #adb5bd;
+        color: #cbd5e1;
         text-decoration: none;
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 10px 20px;
-        margin: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.9rem;
+        gap: 9px;
+        padding: 10px 18px;
+        margin: 3px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        transition: all 0.2s ease;
       }
-      .sidebar a:hover,
+      .sidebar a:hover {
+        background: rgba(197, 160, 89, 0.14);
+        color: #f4dc92;
+      }
       .sidebar a.active {
-        background-color: #0d6efd;
-        color: #fff;
+        background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
+        color: #0b1120;
+        font-weight: 600;
+        box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
       }
       .sidebar .nav-section {
-        color: #6c757d;
-        font-size: 0.7rem;
+        color: #8f9bb0;
+        font-size: 0.66rem;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
-        padding: 10px 20px 4px;
+        letter-spacing: 0.14em;
+        padding: 12px 20px 4px;
         margin-top: 6px;
       }
-      .main-content {
-        padding: 24px;
-        flex: 1;
-        min-width: 0;
+      .sidebar-footer {
+        margin-top: auto;
+        padding: 14px 12px 18px;
+        border-top: 1px solid rgba(197, 160, 89, 0.22);
       }
-      .stat-card {
+      .btn-sidebar-logout {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px 14px;
         border-radius: 10px;
+        background: rgba(180, 35, 24, 0.16);
+        border: 1px solid rgba(254, 202, 202, 0.35);
+        color: #fecaca;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .btn-sidebar-logout:hover {
+        background: #b42318;
+        border-color: #b42318;
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
+      }
+
+      .main-content {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 20px 26px 18px;
+      }
+      .page-heading {
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 1.85rem;
+        font-weight: 700;
+        color: var(--lux-navy);
+        letter-spacing: 0.2px;
+        margin-bottom: 2px;
+      }
+      .text-muted,
+      small.text-muted {
+        color: #475569 !important;
+      }
+
+      /* FY Picker */
+      .fy-picker {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #ffffff;
+        border: 1px solid #d8d1c5;
+        border-radius: 10px;
+        padding: 5px 12px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      }
+      .fy-picker label {
+        color: #334155;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        margin: 0;
+      }
+      .fy-picker label i {
+        color: var(--lux-gold-dark);
+      }
+      #fySelect {
+        border: 1px solid #d8d1c5;
+        border-radius: 8px;
+        padding: 4px 28px 4px 10px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--lux-navy);
+        background-color: #fdfcfa;
+        cursor: pointer;
+        width: auto;
+        min-width: 128px;
+      }
+      #fySelect:focus {
+        border-color: var(--lux-gold);
+        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+        outline: none;
+      }
+      .lux-date-input {
+        border: 1px solid #d8d1c5;
+        border-radius: 9px;
+        padding: 5px 10px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--lux-navy);
+        background: #ffffff;
+      }
+      .lux-date-input:focus {
+        border-color: var(--lux-gold);
+        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+        outline: none;
+      }
+      .mode-toggle {
+        display: inline-flex;
+        background: #ece7dc;
+        border: 1px solid #d8d1c5;
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .mode-toggle button {
         border: none;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        background: transparent;
+        color: #475569;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 5px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+      }
+      .mode-toggle button.active {
+        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+        color: #f4dc92;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+      }
+      .btn-lux-primary {
+        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+        border: 1px solid var(--lux-gold);
+        color: #f4dc92;
+        font-weight: 600;
+        font-size: 0.82rem;
+        padding: 6px 14px;
+        border-radius: 9px;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+        transition: all 0.2s ease;
+      }
+      .btn-lux-primary:hover {
+        background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
+        color: #0b1120;
+      }
+
+      /* Luxury Stat Cards */
+      .stat-card {
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid var(--lux-border);
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.18s ease, box-shadow 0.2s ease;
+      }
+      .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
+      }
+      .stat-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+      }
+      .stat-income::before {
+        background: linear-gradient(90deg, #067647, #10b981);
+      }
+      .stat-expense::before {
+        background: linear-gradient(90deg, #b42318, #ef4444);
+      }
+      .stat-profit::before {
+        background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold));
+      }
+      .stat-profit.is-loss::before {
+        background: linear-gradient(90deg, #912018, #f04438);
+      }
+      .stat-vouchers::before {
+        background: linear-gradient(90deg, var(--lux-gold-dark), #f4dc92);
       }
       .stat-card .card-body {
-        padding: 20px 24px;
-      }
-      .stat-card h2 {
-        font-size: 1.8rem;
-        font-weight: 700;
-        margin-bottom: 0;
+        padding: 18px 20px;
       }
       .stat-card .label {
-        font-size: 0.85rem;
-        opacity: 0.9;
-      }
-      .stat-icon {
-        font-size: 2.2rem;
-        opacity: 0.3;
-      }
-      .recent-table th {
-        font-size: 0.8rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        color: #64748b;
+        margin-bottom: 6px;
+      }
+      .stat-card h2 {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: var(--lux-navy);
+        margin-bottom: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .stat-income h2 {
+        color: #067647;
+      }
+      .stat-expense h2 {
+        color: #b42318;
+      }
+      .stat-profit.is-loss h2 {
+        color: #b42318;
+      }
+      .stat-icon-wrap {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        flex-shrink: 0;
+      }
+      .stat-income .stat-icon-wrap {
+        background: #ecfdf3;
+        color: #067647;
+      }
+      .stat-expense .stat-icon-wrap {
+        background: #fef3f2;
+        color: #b42318;
+      }
+      .stat-profit .stat-icon-wrap {
+        background: #f3efe6;
+        color: var(--lux-gold-dark);
+      }
+      .stat-profit.is-loss .stat-icon-wrap {
+        background: #fef3f2;
+        color: #b42318;
+      }
+      .stat-vouchers .stat-icon-wrap {
+        background: #fffbeb;
+        color: #9e7c38;
+      }
+
+      /* Recent Vouchers Luxury Card */
+      .lux-table-card {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        border: 1px solid var(--lux-border);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+        position: relative;
+      }
+      .lux-table-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
+        z-index: 6;
+      }
+      .lux-card-header {
+        background: #ffffff;
+        padding: 13px 20px;
+        border-bottom: 1px solid var(--lux-border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .lux-card-title {
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--lux-navy);
+      }
+      .btn-lux-outline {
+        background: #fdfcfa;
+        border: 1px solid var(--lux-gold);
+        color: var(--lux-navy);
+        font-weight: 600;
+        font-size: 0.78rem;
+        padding: 5px 14px;
+        border-radius: 999px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+      }
+      .btn-lux-outline:hover {
+        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+        color: #f4dc92;
+      }
+      .lux-table-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(197, 160, 89, 0.65) transparent;
+      }
+      .lux-table-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      .lux-table-scroll::-webkit-scrollbar-thumb {
+        background: rgba(197, 160, 89, 0.55);
+        border-radius: 999px;
+      }
+      .recent-table {
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      .recent-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+        color: #f4dc92;
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        padding: 12px 12px;
+        border-bottom: 2px solid var(--lux-gold);
+      }
+      .recent-table tbody td {
+        padding: 11px 12px;
+        border-bottom: 1px solid #eee9df;
+        color: #1e293b;
+        font-size: 0.87rem;
+      }
+      .recent-table tbody tr:hover > td {
+        background-color: #f6f1e6;
       }
     </style>
   </head>
@@ -117,139 +450,184 @@
         <a href="admin/index.html" id="adminLink" style="display: none"
           ><i class="bi bi-shield-check"></i> User Approvals</a
         >
+        <div class="sidebar-footer">
+          <div
+            class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
+            style="opacity: 0.92; font-weight: 600"
+          >
+            <i class="bi bi-person-circle" style="color: #f4dc92"></i>
+            <span id="userNameDisplay">User</span>
+          </div>
+          <button
+            type="button"
+            class="btn-sidebar-logout"
+            onclick="logout()"
+          >
+            <i class="bi bi-box-arrow-right"></i> Logout
+          </button>
+        </div>
       </div>
 
-      <div class="flex-grow-1 d-flex flex-column min-vh-100">
-        <nav class="navbar bg-white border-bottom px-3 py-2">
-          <button
-            class="btn btn-outline-secondary btn-sm d-md-none me-2"
-            onclick="
-              document.querySelector('.sidebar').classList.toggle('d-flex')
-            "
-          >
-            <i class="bi bi-list"></i>
-          </button>
-          <span class="fw-bold text-muted small">Financial Dashboard</span>
-          <div class="ms-auto d-flex align-items-center gap-3">
-            <span class="fw-bold" id="userNameDisplay">User</span>
-            <button class="btn btn-sm btn-danger" onclick="logout()">
-              <i class="bi bi-box-arrow-right"></i> Logout
-            </button>
+      <div class="main-content">
+        <div
+          class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
+        >
+          <div>
+            <h2 class="page-heading" id="dashboardTitle">Financial Overview</h2>
+            <small class="text-muted">Income · Expenses · Net Profit · Recent Activity</small>
           </div>
-        </nav>
-
-        <div class="main-content">
-          <div
-            class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3"
-          >
-            <h4 class="mb-0 fw-bold" id="dashboardTitle">Financial Overview</h4>
-            <div class="d-flex align-items-center gap-2">
-              <label for="fySelect" class="text-muted small fw-bold text-nowrap"
-                ><i class="bi bi-calendar3 me-1"></i> Financial Year:</label
-              >
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div id="fyPickerWrap">
               <select
                 id="fySelect"
-                class="form-select form-select-sm shadow-sm"
-                style="width: 140px; font-weight: bold; cursor: pointer"
+                class="lux-date-input"
+                style="min-width: 132px; cursor: pointer"
                 onchange="loadDashboard()"
               ></select>
             </div>
-          </div>
 
-          <div class="row g-3 mb-4">
-            <div class="col-sm-6 col-lg-3">
-              <div class="card stat-card bg-success text-white">
-                <div
-                  class="card-body d-flex justify-content-between align-items-center"
-                >
-                  <div>
-                    <div class="label">Total Income</div>
-                    <h2 id="statIncome">₹ 0.00</h2>
-                  </div>
-                  <i class="bi bi-arrow-up-circle stat-icon"></i>
-                </div>
-              </div>
-            </div>
-            <div class="col-sm-6 col-lg-3">
-              <div class="card stat-card bg-danger text-white">
-                <div
-                  class="card-body d-flex justify-content-between align-items-center"
-                >
-                  <div>
-                    <div class="label">Total Expenses</div>
-                    <h2 id="statExpenses">₹ 0.00</h2>
-                  </div>
-                  <i class="bi bi-arrow-down-circle stat-icon"></i>
-                </div>
-              </div>
-            </div>
-            <div class="col-sm-6 col-lg-3">
-              <div
-                class="card stat-card text-white"
-                id="profitCard"
-                style="background: #0d6efd"
-              >
-                <div
-                  class="card-body d-flex justify-content-between align-items-center"
-                >
-                  <div>
-                    <div class="label">Net Profit / Loss</div>
-                    <h2 id="statProfit">₹ 0.00</h2>
-                  </div>
-                  <i class="bi bi-graph-up stat-icon"></i>
-                </div>
-              </div>
-            </div>
-            <div class="col-sm-6 col-lg-3">
-              <div class="card stat-card bg-warning text-white">
-                <div
-                  class="card-body d-flex justify-content-between align-items-center"
-                >
-                  <div>
-                    <div class="label">Total Vouchers</div>
-                    <h2 id="statVouchers">0</h2>
-                  </div>
-                  <i class="bi bi-receipt stat-icon"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card shadow-sm">
             <div
-              class="card-header bg-white d-flex justify-content-between align-items-center"
+              id="periodDateWrap"
+              class="d-none align-items-center gap-2"
             >
-              <span class="fw-bold" id="recentVouchersTitle"
-                >Recent Vouchers</span
-              >
-              <a href="daybook.html" class="btn btn-sm btn-outline-primary"
-                >View All</a
-              >
+              <input
+                type="date"
+                id="fromDate"
+                class="lux-date-input"
+                style="width: 142px"
+              />
+              <span class="text-muted small fw-semibold">to</span>
+              <input
+                type="date"
+                id="toDate"
+                class="lux-date-input"
+                style="width: 142px"
+              />
             </div>
-            <div class="card-body p-0">
-              <div class="table-responsive">
-                <table class="table table-hover mb-0 recent-table">
-                  <thead class="table-light">
-                    <tr>
-                      <th class="ps-3" style="width: 100px">Date</th>
-                      <th style="width: 110px">Type</th>
-                      <th>Particulars</th>
-                      <th>Narration</th>
-                      <th class="text-end pe-3" style="width: 150px">
-                        Amount (₹)
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody id="recentVouchers">
-                    <tr>
-                      <td colspan="5" class="text-center py-4 text-muted">
-                        Loading...
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+
+            <button
+              type="button"
+              id="fetchBtn"
+              class="btn btn-lux-primary d-none"
+              onclick="loadDashboard()"
+            >
+              <i class="bi bi-search me-1"></i>Fetch
+            </button>
+
+            <div class="mode-toggle" role="group" aria-label="Date Mode">
+              <button
+                type="button"
+                id="modeFYBtn"
+                class="active"
+                onclick="setDateMode('fy')"
+                title="Financial Year"
+              >
+                FY
+              </button>
+              <button
+                type="button"
+                id="modePeriodBtn"
+                onclick="setDateMode('period')"
+              >
+                Period
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card stat-income">
+              <div
+                class="card-body d-flex justify-content-between align-items-center gap-2"
+              >
+                <div>
+                  <div class="label">Total Income</div>
+                  <h2 id="statIncome">₹ 0.00</h2>
+                </div>
+                <div class="stat-icon-wrap">
+                  <i class="bi bi-arrow-up-circle"></i>
+                </div>
               </div>
             </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card stat-expense">
+              <div
+                class="card-body d-flex justify-content-between align-items-center gap-2"
+              >
+                <div>
+                  <div class="label">Total Expenses</div>
+                  <h2 id="statExpenses">₹ 0.00</h2>
+                </div>
+                <div class="stat-icon-wrap">
+                  <i class="bi bi-arrow-down-circle"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card stat-profit" id="profitCard">
+              <div
+                class="card-body d-flex justify-content-between align-items-center gap-2"
+              >
+                <div>
+                  <div class="label">Net Profit / Loss</div>
+                  <h2 id="statProfit">₹ 0.00</h2>
+                </div>
+                <div class="stat-icon-wrap">
+                  <i class="bi bi-graph-up"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card stat-vouchers">
+              <div
+                class="card-body d-flex justify-content-between align-items-center gap-2"
+              >
+                <div>
+                  <div class="label">Total Vouchers</div>
+                  <h2 id="statVouchers">0</h2>
+                </div>
+                <div class="stat-icon-wrap">
+                  <i class="bi bi-receipt"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lux-table-card">
+          <div class="lux-card-header">
+            <span class="lux-card-title" id="recentVouchersTitle"
+              >Recent Vouchers</span
+            >
+            <a href="daybook.html" class="btn-lux-outline"
+              >View All <i class="bi bi-arrow-right ms-1"></i
+            ></a>
+          </div>
+          <div class="lux-table-scroll">
+            <table class="table mb-0 recent-table">
+              <thead>
+                <tr>
+                  <th class="ps-3" style="width: 110px">Date</th>
+                  <th style="width: 110px">Type</th>
+                  <th>Particulars</th>
+                  <th>Narration</th>
+                  <th class="text-end pe-3" style="width: 150px">
+                    Amount (₹)
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="recentVouchers">
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">
+                    Loading...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -264,12 +642,9 @@
       document.getElementById("userNameDisplay").innerText =
         userData.username || "User";
 
-      // Show admin link if admin
       if (userData.role === "Admin" || userData.role === "Super Admin") {
         document.getElementById("adminSection").style.display = "";
         document.getElementById("adminLink").style.display = "";
-        const appLink = document.getElementById("approvalLink");
-        if (appLink) appLink.style.display = "";
       }
 
       function logout() {
@@ -298,21 +673,16 @@
         return "bg-dark";
       }
 
-      // Financial Year Initialization
       function initializeFYDropdown() {
         const now = new Date();
-        const currentYear = now.getFullYear();
-        const currentMonth = now.getMonth(); // 0-11
-
-        // In India, FY starts April 1st.
-        // If current month is Jan-Mar (0-2), FY started previous year
-        let activeStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
+        const activeStartYear =
+          now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+        const firstYear = Math.min(2024, activeStartYear);
 
         const fySelect = document.getElementById("fySelect");
         fySelect.innerHTML = "";
 
-        // Generate dropdown options: 1 year past, current, 1 year future
-        for (let y = activeStartYear - 1; y <= activeStartYear + 1; y++) {
+        for (let y = firstYear; y <= activeStartYear; y++) {
           const option = document.createElement("option");
           option.value = y;
           option.text = `${y} - ${y + 1}`;
@@ -321,7 +691,42 @@
         }
       }
 
-      // Returns fromDate and toDate string based on selected Start Year
+      let dateMode = "fy";
+
+      function getLocalDateStr(dateObj = new Date()) {
+        return new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000)
+          .toISOString()
+          .split("T")[0];
+      }
+
+      function setDateMode(mode) {
+        dateMode = mode;
+        const isFY = mode === "fy";
+        document.getElementById("modeFYBtn").classList.toggle("active", isFY);
+        document.getElementById("modePeriodBtn").classList.toggle("active", !isFY);
+        document.getElementById("fyPickerWrap").classList.toggle("d-none", !isFY);
+        const wrap = document.getElementById("periodDateWrap");
+        wrap.classList.toggle("d-none", isFY);
+        wrap.classList.toggle("d-flex", !isFY);
+        document.getElementById("fetchBtn").classList.toggle("d-none", isFY);
+
+        if (!isFY) {
+          const fyDates = getSelectedFYDates();
+          if (!document.getElementById("fromDate").value) {
+            document.getElementById("fromDate").value = fyDates.fromDate;
+          }
+          if (!document.getElementById("toDate").value) {
+            const today = getLocalDateStr(new Date());
+            document.getElementById("toDate").value =
+              today >= fyDates.fromDate && today <= fyDates.toDate
+                ? today
+                : fyDates.toDate;
+          }
+        } else {
+          loadDashboard();
+        }
+      }
+
       function getSelectedFYDates() {
         const startYear = parseInt(document.getElementById("fySelect").value);
         return {
@@ -331,19 +736,27 @@
       }
 
       async function loadDashboard() {
-        // Get Dates from the Financial Year Dropdown
-        const { fromDate, toDate } = getSelectedFYDates();
-        const startYear = parseInt(document.getElementById("fySelect").value);
-        const shortEndYear = (startYear + 1).toString().slice(-2);
+        let fromDate, toDate, labelText;
+        if (dateMode === "period") {
+          fromDate = document.getElementById("fromDate").value;
+          toDate = document.getElementById("toDate").value;
+          if (!fromDate || !toDate) return;
+          labelText = `${fromDate} to ${toDate}`;
+        } else {
+          const fy = getSelectedFYDates();
+          fromDate = fy.fromDate;
+          toDate = fy.toDate;
+          const startYear = parseInt(document.getElementById("fySelect").value);
+          const shortEndYear = (startYear + 1).toString().slice(-2);
+          labelText = `FY ${startYear}-${shortEndYear}`;
+        }
 
-        // Update Titles
         document.getElementById("dashboardTitle").innerText =
-          `Financial Overview (FY ${startYear}-${shortEndYear})`;
+          `Financial Overview (${labelText})`;
         document.getElementById("recentVouchersTitle").innerText =
-          `Recent Vouchers (FY ${startYear}-${shortEndYear})`;
+          `Recent Vouchers (${labelText})`;
 
         try {
-          // Fetch Financial Summary
           const resF = await fetch(
             `/api/oeledger/reports/financials?fromDate=${fromDate}&toDate=${toDate}`,
             {
@@ -360,15 +773,11 @@
             document.getElementById("statProfit").innerText = fmt(
               pl.net_profit,
             );
-            if (pl.net_profit < 0)
-              document.getElementById("profitCard").style.background =
-                "#dc3545";
-            else
-              document.getElementById("profitCard").style.background =
-                "#0d6efd";
+            document
+              .getElementById("profitCard")
+              .classList.toggle("is-loss", pl.net_profit < 0);
           }
 
-          // Fetch Recent Vouchers (within the selected FY)
           const resV = await fetch(
             `/api/oeledger/vouchers?fromDate=${fromDate}&toDate=${toDate}`,
             {
@@ -381,7 +790,7 @@
           if (dataV.success && dataV.vouchers.length > 0) {
             document.getElementById("statVouchers").innerText =
               dataV.vouchers.length;
-            const recent = dataV.vouchers.slice(0, 10); // Display only top 10 recent
+            const recent = dataV.vouchers.slice(0, 10);
 
             tbody.innerHTML = recent
               .map((v) => {
@@ -398,10 +807,10 @@
 
                 return `
             <tr class="align-middle">
-              <td class="ps-3 small">${new Date(v.voucher_date).toLocaleDateString("en-GB")}</td>
+              <td class="ps-3 small fw-semibold">${new Date(v.voucher_date).toLocaleDateString("en-GB")}</td>
               <td><span class="badge ${badgeClass(v.voucher_type)}">${v.voucher_type}</span></td>
               <td>${particularsHtml}</td>
-              <td class="text-muted small fst-italic" style="max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${v.narration || ""}</td>
+              <td class="text-muted small fst-italic" style="max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${v.narration || ""}</td>
               <td class="text-end pe-3 fw-bold font-monospace">${parseFloat(v.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
             </tr>`;
               })
@@ -417,7 +826,6 @@
         }
       }
 
-      // Initialize dropdown then load data for the first time
       initializeFYDropdown();
       loadDashboard();
     </script>
