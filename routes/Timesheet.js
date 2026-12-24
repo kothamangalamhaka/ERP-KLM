@@ -1544,6 +1544,7 @@ router.get('/api/grid-data', verifyToken, async (req, res) => {
 });
 
 router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
+    const client = await pool.connect();
     try {
         const { month, year, plate_no, record_date, col_name, col_value, calc_distance, calc_time, auto } = req.body;
         const allowedCols = ['wrk_start', 'wrk_end', 'hmr_start', 'hmr_end', 'fuel', 'bd', 'remark', 'nl_checked',
@@ -1556,9 +1557,14 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
             .trim()
             .toUpperCase();
 
-        // Fetch previous value, existing modified_by, and edit_history directly from DB
-        const oldRowRes = await pool.query(
-            `SELECT "${col_name}", modified_by, edit_history, updated_at FROM timesheet_daily_records WHERE month=$1 AND year=$2 AND UPPER(TRIM(plate_no))=$3 AND record_date=$4`,
+        await client.query('BEGIN');
+
+        // Lock existing row inside transaction to prevent concurrent edit_history races
+        const oldRowRes = await client.query(
+            `SELECT "${col_name}", modified_by, edit_history, updated_at
+             FROM timesheet_daily_records
+             WHERE month=$1 AND year=$2 AND UPPER(TRIM(plate_no))=$3 AND record_date=$4
+             FOR UPDATE`,
             [month, year, cleanPlate, record_date],
         );
         const existingRow = oldRowRes.rows.length > 0 ? oldRowRes.rows[0] : null;
@@ -1566,7 +1572,6 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
         const newVal = col_value === null || col_value === undefined ? '' : String(col_value);
 
         const historyItems = [];
-        // If existing row has a previous user in modified_by but empty edit_history, preserve first user first!
         if (
             existingRow &&
             existingRow.modified_by &&
@@ -1589,7 +1594,7 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
             v: newVal,
         });
 
-        const newAuditEntry = JSON.stringify(auto ? [] : historyItems); // auto save history-il venda
+        const newAuditEntry = JSON.stringify(auto ? [] : historyItems);
 
         const query = `
             INSERT INTO timesheet_daily_records (month, year, plate_no, record_date, "${col_name}", calc_distance, calc_time, modified_by, edit_history) 
@@ -1608,7 +1613,7 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
                 updated_at = CURRENT_TIMESTAMP
             RETURNING modified_by, edit_history
         `;
-        const upsertRes = await pool.query(query, [
+        const upsertRes = await client.query(query, [
             month,
             year,
             cleanPlate,
@@ -1619,6 +1624,8 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
             auto ? null : username,
             newAuditEntry,
         ]);
+
+        await client.query('COMMIT');
         const row = upsertRes.rows[0];
         res.json({
             success: true,
@@ -1626,7 +1633,10 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
             edit_history: row?.edit_history || [],
         });
     } catch (error) {
-        res.json({ success: false, message: error.message });
+        await client.query('ROLLBACK').catch(() => {});
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        client.release();
     }
 });
 

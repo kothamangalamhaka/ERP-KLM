@@ -1946,6 +1946,12 @@ window.addEventListener('online', () => {
     flushRetryQueue();
 });
 setInterval(flushRetryQueue, 15000);
+if (getRetryQueue().length > 0) {
+    setTimeout(() => {
+        updateSaveBadgeSaved();
+        flushRetryQueue();
+    }, 500);
+}
 
 window.addEventListener('beforeunload', function (e) {
     if (pendingSaves > 0 || getRetryQueue().length > 0) {
@@ -2366,18 +2372,25 @@ async function saveInvoiceData() {
     try {
         const res = await fetch('/payment/save-invoice', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + getAuthToken(),
+            },
             body: JSON.stringify(payload),
         });
-        const data = await res.json();
-        if (data.success) {
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401 || res.status === 403) {
+            openTimesheetReLoginModal(() => saveInvoiceData());
+            return;
+        }
+        if (res.ok && data.success) {
             await customAlert(data.message, 'Success');
             isEditingInvoice = true;
             let existingIdx = currentInvoices.findIndex((i) => i.site_name === site_name);
             if (existingIdx > -1) currentInvoices[existingIdx] = payload;
             else currentInvoices.push(payload);
         } else {
-            await customAlert('Error: ' + data.message, 'Error');
+            await customAlert('Error: ' + (data.message || `Server error (${res.status})`), 'Error');
         }
     } catch (e) {
         await customAlert('Failed to save data. Check connection.', 'Network Error');

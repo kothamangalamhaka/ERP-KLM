@@ -2288,11 +2288,46 @@
                                     <span class="filter-icon" data-key="accounts_note">▼</span>
                                 </th>
 
-                                <th class="th-gen" style="width: 150px" data-col-key="driver_name">Driver Name</th>
-                                <th class="th-gen" style="width: 120px" data-col-key="field_co">Field Co</th>
-                                <th class="th-gen" style="width: 120px" data-col-key="site_co">Site Co</th>
-                                <th class="th-gen-nr th-gen" style="width: 60px" data-col-key="alt_nr">NR</th>
-                                <th class="th-gen-nr th-gen" style="width: 60px" data-col-key="alt_ot">OT</th>
+                                <th
+                                    class="th-gen"
+                                    style="width: 150px; cursor: pointer"
+                                    data-col-key="driver_name"
+                                    onclick="openExcelFilterMenu(event, 'driver_name')"
+                                >
+                                    Driver Name <span class="filter-icon" data-key="driver_name">▼</span>
+                                </th>
+                                <th
+                                    class="th-gen"
+                                    style="width: 120px; cursor: pointer"
+                                    data-col-key="field_co"
+                                    onclick="openExcelFilterMenu(event, 'field_co')"
+                                >
+                                    Field Co <span class="filter-icon" data-key="field_co">▼</span>
+                                </th>
+                                <th
+                                    class="th-gen"
+                                    style="width: 120px; cursor: pointer"
+                                    data-col-key="site_co"
+                                    onclick="openExcelFilterMenu(event, 'site_co')"
+                                >
+                                    Site Co <span class="filter-icon" data-key="site_co">▼</span>
+                                </th>
+                                <th
+                                    class="th-gen-nr th-gen"
+                                    style="width: 60px; cursor: pointer"
+                                    data-col-key="alt_nr"
+                                    onclick="openExcelFilterMenu(event, 'alt_nr')"
+                                >
+                                    NR <span class="filter-icon" data-key="alt_nr">▼</span>
+                                </th>
+                                <th
+                                    class="th-gen-nr th-gen"
+                                    style="width: 60px; cursor: pointer"
+                                    data-col-key="alt_ot"
+                                    onclick="openExcelFilterMenu(event, 'alt_ot')"
+                                >
+                                    OT <span class="filter-icon" data-key="alt_ot">▼</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody id="reportBody">

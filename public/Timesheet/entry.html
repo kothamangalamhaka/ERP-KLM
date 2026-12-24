@@ -65,7 +65,13 @@
                                 <button class="month-nav-btn" onclick="prevMonth()" title="Previous Month">◀</button>
                                 <select
                                     id="selMonth"
+                                    onfocus="this.dataset.prevIdx = this.selectedIndex"
                                     onchange="
+                                        if (typeof canLeaveCurrentGrid === 'function' && !canLeaveCurrentGrid()) {
+                                            if (this.dataset.prevIdx !== undefined) this.selectedIndex = Number(this.dataset.prevIdx);
+                                            return;
+                                        }
+                                        this.dataset.prevIdx = this.selectedIndex;
                                         releaseLock();
                                         if (document.getElementById('selPlate').value) triggerFetch();
                                     "
