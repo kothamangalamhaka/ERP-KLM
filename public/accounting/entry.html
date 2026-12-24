@@ -1,1051 +1,932 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Voucher Entry - ERP Accounting</title>
-    <link rel="stylesheet" href="/webfonts/fonts.css" />
-    <link
-      href="/node_xlsx_scripts/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="/node_xlsx_scripts/bootstrap-icons.min.css"
-    />
-    <link
-      href="/node_xlsx_scripts/select2.min.css"
-      rel="stylesheet"
-    />
-    <script src="/node_xlsx_scripts/jquery-3.7.0.min.js"></script>
-    <script src="/node_xlsx_scripts/select2.min.js"></script>
-    <style>
-      :root {
-        --lux-navy: #0f172a;
-        --lux-navy-2: #1e293b;
-        --lux-gold: #c5a059;
-        --lux-gold-dark: #9e7c38;
-        --lux-ivory: #f7f4ee;
-        --lux-border: #e5dfd3;
-        --lux-text: #1c2434;
-        --lux-muted: #64748b;
-      }
-      body {
-        font-family: "Inter", "Segoe UI", sans-serif;
-        background: var(--lux-ivory);
-        color: var(--lux-text);
-      }
-      .sidebar {
-        min-height: 100vh;
-        background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
-        width: 224px;
-        flex-shrink: 0;
-        padding-top: 22px;
-        border-right: 1px solid rgba(197, 160, 89, 0.25);
-        position: sticky;
-        top: 0;
-        height: 100vh;
-        overflow-y: auto;
-        scrollbar-width: none;
-      }
-      .sidebar::-webkit-scrollbar {
-        width: 0;
-      }
-      .sidebar-footer {
-        margin-top: auto;
-        padding: 14px 12px 18px;
-        border-top: 1px solid rgba(197, 160, 89, 0.22);
-      }
-      .btn-sidebar-logout {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 9px 14px;
-        border-radius: 10px;
-        background: rgba(180, 35, 24, 0.16);
-        border: 1px solid rgba(254, 202, 202, 0.35);
-        color: #fecaca;
-        font-size: 0.84rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-      }
-      .btn-sidebar-logout:hover {
-        background: #b42318;
-        border-color: #b42318;
-        color: #ffffff;
-        box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
-      }
-      .sidebar .brand {
-        font-family: "EB Garamond", Georgia, serif;
-        font-weight: 700;
-        font-size: 1.08rem;
-        letter-spacing: 0.4px;
-        color: #f4dc92;
-        text-align: center;
-        padding: 0 15px 16px;
-        border-bottom: 1px solid rgba(197, 160, 89, 0.22);
-        margin-bottom: 12px;
-      }
-      .sidebar a {
-        color: #cbd5e1;
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 10px 18px;
-        margin: 3px 10px;
-        border-radius: 8px;
-        font-size: 0.88rem;
-        transition: all 0.2s ease;
-      }
-      .sidebar a:hover {
-        background: rgba(197, 160, 89, 0.14);
-        color: #f4dc92;
-      }
-      .sidebar a.active {
-        background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
-        color: #0b1120;
-        font-weight: 600;
-        box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
-      }
-      .sidebar .nav-section {
-        color: #8f9bb0;
-        font-size: 0.66rem;
-        text-transform: uppercase;
-        letter-spacing: 0.14em;
-        padding: 12px 20px 4px;
-        margin-top: 6px;
-      }
-      .main-content {
-        padding: 28px;
-        flex: 1;
-      }
-      .voucher-card {
-        background: #ffffff;
-        border-radius: 16px;
-        border: 1px solid var(--lux-border);
-        box-shadow:
-          0 16px 40px rgba(15, 23, 42, 0.08),
-          0 1px 0 rgba(255, 255, 255, 0.9) inset;
-        padding: 30px 32px;
-        position: relative;
-        overflow: hidden;
-      }
-      .voucher-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 4px;
-        background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
-      }
-      #pageTitle {
-        font-family: "EB Garamond", Georgia, serif;
-        color: var(--lux-navy) !important;
-        font-size: 1.65rem;
-        letter-spacing: 0.2px;
-      }
-      #pageTitle i {
-        color: var(--lux-gold);
-      }
-      .voucher-card .form-label {
-        color: #334155;
-        font-size: 0.74rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        margin-bottom: 6px;
-      }
-      .voucher-card .form-control {
-        border: 1px solid #d8d1c5;
-        border-radius: 9px;
-        padding: 9px 12px;
-        font-size: 0.9rem;
-        background: #fdfcfa;
-        transition: border-color 0.2s, box-shadow 0.2s;
-      }
-      .voucher-card .form-control:focus {
-        border-color: var(--lux-gold);
-        background: #fff;
-        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
-      }
-      .fy-picker {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: #fdfcfa;
-        border: 1px solid #d8d1c5;
-        border-radius: 10px;
-        padding: 6px 12px;
-      }
-      .fy-picker label {
-        color: #334155;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        white-space: nowrap;
-        margin: 0;
-      }
-      .fy-picker label i {
-        color: var(--lux-gold);
-      }
-      #fySelect {
-        border: 1px solid #d8d1c5;
-        border-radius: 8px;
-        padding: 4px 28px 4px 10px;
-        font-size: 0.84rem;
-        font-weight: 700;
-        color: var(--lux-navy);
-        background-color: #fff;
-        cursor: pointer;
-        width: auto;
-        min-width: 195px;
-      }
-      #fySelect:focus {
-        border-color: var(--lux-gold);
-        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
-        outline: none;
-      }
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Voucher Entry - ERP Accounting</title>
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <link href="/node_xlsx_scripts/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap-icons.min.css" />
+        <link href="/node_xlsx_scripts/select2.min.css" rel="stylesheet" />
+        <script src="/node_xlsx_scripts/jquery-3.7.0.min.js"></script>
+        <script src="/node_xlsx_scripts/select2.min.js"></script>
+        <style>
+            :root {
+                --lux-navy: #0f172a;
+                --lux-navy-2: #1e293b;
+                --lux-gold: #c5a059;
+                --lux-gold-dark: #9e7c38;
+                --lux-ivory: #f7f4ee;
+                --lux-border: #e5dfd3;
+                --lux-text: #1c2434;
+                --lux-muted: #64748b;
+            }
+            body {
+                font-family: 'Inter', 'Segoe UI', sans-serif;
+                background: var(--lux-ivory);
+                color: var(--lux-text);
+            }
+            .sidebar {
+                min-height: 100vh;
+                background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
+                width: 224px;
+                flex-shrink: 0;
+                padding-top: 22px;
+                border-right: 1px solid rgba(197, 160, 89, 0.25);
+                position: sticky;
+                top: 0;
+                height: 100vh;
+                overflow-y: auto;
+                scrollbar-width: none;
+            }
+            .sidebar::-webkit-scrollbar {
+                width: 0;
+            }
+            .sidebar-footer {
+                margin-top: auto;
+                padding: 14px 12px 18px;
+                border-top: 1px solid rgba(197, 160, 89, 0.22);
+            }
+            .btn-sidebar-logout {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 9px 14px;
+                border-radius: 10px;
+                background: rgba(180, 35, 24, 0.16);
+                border: 1px solid rgba(254, 202, 202, 0.35);
+                color: #fecaca;
+                font-size: 0.84rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .btn-sidebar-logout:hover {
+                background: #b42318;
+                border-color: #b42318;
+                color: #ffffff;
+                box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
+            }
+            .sidebar .brand {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-weight: 700;
+                font-size: 1.08rem;
+                letter-spacing: 0.4px;
+                color: #f4dc92;
+                text-align: center;
+                padding: 0 15px 16px;
+                border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+                margin-bottom: 12px;
+            }
+            .sidebar a {
+                color: #cbd5e1;
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 10px 18px;
+                margin: 3px 10px;
+                border-radius: 8px;
+                font-size: 0.88rem;
+                transition: all 0.2s ease;
+            }
+            .sidebar a:hover {
+                background: rgba(197, 160, 89, 0.14);
+                color: #f4dc92;
+            }
+            .sidebar a.active {
+                background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
+                color: #0b1120;
+                font-weight: 600;
+                box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
+            }
+            .sidebar .nav-section {
+                color: #8f9bb0;
+                font-size: 0.66rem;
+                text-transform: uppercase;
+                letter-spacing: 0.14em;
+                padding: 12px 20px 4px;
+                margin-top: 6px;
+            }
+            .main-content {
+                padding: 28px;
+                flex: 1;
+            }
+            .voucher-card {
+                background: #ffffff;
+                border-radius: 16px;
+                border: 1px solid var(--lux-border);
+                box-shadow:
+                    0 16px 40px rgba(15, 23, 42, 0.08),
+                    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+                padding: 30px 32px;
+                position: relative;
+                overflow: hidden;
+            }
+            .voucher-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
+            }
+            #pageTitle {
+                font-family: 'EB Garamond', Georgia, serif;
+                color: var(--lux-navy) !important;
+                font-size: 1.65rem;
+                letter-spacing: 0.2px;
+            }
+            #pageTitle i {
+                color: var(--lux-gold);
+            }
+            .voucher-card .form-label {
+                color: #334155;
+                font-size: 0.74rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                margin-bottom: 6px;
+            }
+            .voucher-card .form-control {
+                border: 1px solid #d8d1c5;
+                border-radius: 9px;
+                padding: 9px 12px;
+                font-size: 0.9rem;
+                background: #fdfcfa;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s;
+            }
+            .voucher-card .form-control:focus {
+                border-color: var(--lux-gold);
+                background: #fff;
+                box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+            }
+            .fy-picker {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                background: #fdfcfa;
+                border: 1px solid #d8d1c5;
+                border-radius: 10px;
+                padding: 6px 12px;
+            }
+            .fy-picker label {
+                color: #334155;
+                font-size: 0.72rem;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                white-space: nowrap;
+                margin: 0;
+            }
+            .fy-picker label i {
+                color: var(--lux-gold);
+            }
+            #fySelect {
+                border: 1px solid #d8d1c5;
+                border-radius: 8px;
+                padding: 4px 28px 4px 10px;
+                font-size: 0.84rem;
+                font-weight: 700;
+                color: var(--lux-navy);
+                background-color: #fff;
+                cursor: pointer;
+                width: auto;
+                min-width: 195px;
+            }
+            #fySelect:focus {
+                border-color: var(--lux-gold);
+                box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+                outline: none;
+            }
 
-      /* Entry grid */
-      .lines-table {
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
-        border: 1px solid var(--lux-border);
-        border-radius: 12px;
-        overflow: hidden;
-      }
-      .lines-table th {
-        background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
-        color: #f4dc92;
-        padding: 12px 12px;
-        font-size: 0.72rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.09em;
-        border-bottom: 2px solid var(--lux-gold);
-      }
-      .lines-table td {
-        padding: 10px 8px;
-        vertical-align: top;
-        border-bottom: 1px solid #eee9df;
-        background: #fff;
-      }
-      .lines-table tr:nth-child(even) td {
-        background: #faf8f4;
-      }
-      .dr-row td:first-child {
-        border-left: 4px solid #b42318;
-      }
-      .cr-row td:first-child {
-        border-left: 4px solid #067647;
-      }
+            /* Entry grid */
+            .lines-table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                border: 1px solid var(--lux-border);
+                border-radius: 12px;
+                overflow: hidden;
+            }
+            .lines-table th {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                color: #f4dc92;
+                padding: 12px 12px;
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.09em;
+                border-bottom: 2px solid var(--lux-gold);
+            }
+            .lines-table td {
+                padding: 10px 8px;
+                vertical-align: top;
+                border-bottom: 1px solid #eee9df;
+                background: #fff;
+            }
+            .lines-table tr:nth-child(even) td {
+                background: #faf8f4;
+            }
+            .dr-row td:first-child {
+                border-left: 4px solid #b42318;
+            }
+            .cr-row td:first-child {
+                border-left: 4px solid #067647;
+            }
 
-      input.amt-input {
-        width: 128px;
-        text-align: right;
-        padding: 7px 10px;
-        border: 1px solid #d8d1c5;
-        border-radius: 8px;
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: var(--lux-navy);
-        background: #fdfcfa;
-      }
-      input.narr-input {
-        width: 100%;
-        padding: 7px 10px;
-        border: 1px solid #d8d1c5;
-        border-radius: 8px;
-        font-size: 0.86rem;
-        background: #fdfcfa;
-      }
-      input.amt-input:focus,
-      input.narr-input:focus {
-        outline: none;
-        border-color: var(--lux-gold);
-        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.16);
-        background: #fff;
-      }
-      .type-badge {
-        font-size: 0.72rem;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        display: inline-block;
-        margin-top: 6px;
-      }
-      .dr-badge {
-        background: #fef3f2;
-        color: #b42318;
-        border: 1px solid #fecdca;
-      }
-      .cr-badge {
-        background: #ecfdf3;
-        color: #067647;
-        border: 1px solid #abefc6;
-      }
+            input.amt-input {
+                width: 128px;
+                text-align: right;
+                padding: 7px 10px;
+                border: 1px solid #d8d1c5;
+                border-radius: 8px;
+                font-size: 0.9rem;
+                font-weight: 600;
+                color: var(--lux-navy);
+                background: #fdfcfa;
+            }
+            input.narr-input {
+                width: 100%;
+                padding: 7px 10px;
+                border: 1px solid #d8d1c5;
+                border-radius: 8px;
+                font-size: 0.86rem;
+                background: #fdfcfa;
+            }
+            input.amt-input:focus,
+            input.narr-input:focus {
+                outline: none;
+                border-color: var(--lux-gold);
+                box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.16);
+                background: #fff;
+            }
+            .type-badge {
+                font-size: 0.72rem;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                display: inline-block;
+                margin-top: 6px;
+            }
+            .dr-badge {
+                background: #fef3f2;
+                color: #b42318;
+                border: 1px solid #fecdca;
+            }
+            .cr-badge {
+                background: #ecfdf3;
+                color: #067647;
+                border: 1px solid #abefc6;
+            }
 
-      .balance-bar {
-        background: #fffbeb;
-        border: 1px solid #f5d061;
-        border-radius: 999px;
-        padding: 6px 14px;
-        font-size: 0.79rem;
-        font-weight: 600;
-        white-space: nowrap;
-        display: inline-flex;
-        align-items: center;
-      }
-      .balance-bar.balanced {
-        background: #ecfdf3;
-        border-color: #6ce9a6;
-        color: #054f31;
-      }
-      .balance-bar.unbalanced {
-        background: #fef3f2;
-        border-color: #fecdca;
-        color: #912018;
-      }
+            .balance-bar {
+                background: #fffbeb;
+                border: 1px solid #f5d061;
+                border-radius: 999px;
+                padding: 6px 14px;
+                font-size: 0.79rem;
+                font-weight: 600;
+                white-space: nowrap;
+                display: inline-flex;
+                align-items: center;
+            }
+            .balance-bar.balanced {
+                background: #ecfdf3;
+                border-color: #6ce9a6;
+                color: #054f31;
+            }
+            .balance-bar.unbalanced {
+                background: #fef3f2;
+                border-color: #fecdca;
+                color: #912018;
+            }
 
-      .totals-row td {
-        font-weight: 700;
-        background: #f3efe6 !important;
-        font-size: 0.88rem;
-        padding: 11px 12px;
-        vertical-align: middle;
-        border-top: 2px solid var(--lux-border);
-        border-bottom: none;
-      }
-      .btn-addline {
-        font-size: 0.8rem;
-        font-weight: 600;
-        border-radius: 8px;
-        padding: 6px 14px;
-      }
-      #saveBtn,
-      .voucher-card .btn-primary {
-        background: linear-gradient(135deg, var(--lux-navy) 0%, #1e293b 100%);
-        border: 1px solid var(--lux-gold);
-        color: #f4dc92;
-        font-weight: 600;
-        letter-spacing: 0.03em;
-        padding: 9px 22px;
-        border-radius: 9px;
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
-      }
-      #saveBtn:hover,
-      .voucher-card .btn-primary:hover {
-        background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
-        color: #0b1120;
-      }
+            .totals-row td {
+                font-weight: 700;
+                background: #f3efe6 !important;
+                font-size: 0.88rem;
+                padding: 11px 12px;
+                vertical-align: middle;
+                border-top: 2px solid var(--lux-border);
+                border-bottom: none;
+            }
+            .btn-addline {
+                font-size: 0.8rem;
+                font-weight: 600;
+                border-radius: 8px;
+                padding: 6px 14px;
+            }
+            #saveBtn,
+            .voucher-card .btn-primary {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, #1e293b 100%);
+                border: 1px solid var(--lux-gold);
+                color: #f4dc92;
+                font-weight: 600;
+                letter-spacing: 0.03em;
+                padding: 9px 22px;
+                border-radius: 9px;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+            }
+            #saveBtn:hover,
+            .voucher-card .btn-primary:hover {
+                background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
+                color: #0b1120;
+            }
 
-      /* Classic Luxury Voucher type selector */
-      .vtype-btn {
-        border: 1px solid #d8d1c5;
-        border-radius: 999px;
-        padding: 7px 15px;
-        cursor: pointer;
-        font-size: 0.81rem;
-        font-weight: 600;
-        background: #fdfcfa;
-        color: #334155;
-        transition: all 0.2s ease;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-      }
-      .vtype-btn.active {
-        background: linear-gradient(135deg, var(--lux-navy) 0%, #1e293b 100%);
-        border-color: var(--lux-gold);
-        color: #f4dc92;
-        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
-      }
-      .vtype-btn:hover:not(.active) {
-        border-color: var(--lux-gold);
-        color: var(--lux-navy);
-        background: #fffdf7;
-      }
+            /* Classic Luxury Voucher type selector */
+            .vtype-btn {
+                border: 1px solid #d8d1c5;
+                border-radius: 999px;
+                padding: 7px 15px;
+                cursor: pointer;
+                font-size: 0.81rem;
+                font-weight: 600;
+                background: #fdfcfa;
+                color: #334155;
+                transition: all 0.2s ease;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            }
+            .vtype-btn.active {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, #1e293b 100%);
+                border-color: var(--lux-gold);
+                color: #f4dc92;
+                box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
+            }
+            .vtype-btn:hover:not(.active) {
+                border-color: var(--lux-gold);
+                color: var(--lux-navy);
+                background: #fffdf7;
+            }
 
-      /* Hide up/down arrows in number input */
-      input[type="number"]::-webkit-inner-spin-button,
-      input[type="number"]::-webkit-outer-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
-      input[type="number"] {
-        appearance: textfield;
-        -moz-appearance: textfield;
-      }
+            /* Hide up/down arrows in number input */
+            input[type='number']::-webkit-inner-spin-button,
+            input[type='number']::-webkit-outer-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+            input[type='number'] {
+                appearance: textfield;
+                -moz-appearance: textfield;
+            }
 
-      /* Select2 Compact & Searchable Style */
-      .select2-container .select2-selection--single {
-        height: 38px !important;
-        padding: 5px !important;
-        border: 1px solid #dee2e6 !important;
-      }
-      .select2-container--default
-        .select2-selection--single
-        .select2-selection__rendered {
-        line-height: 26px !important;
-      }
-      .select2-container--default
-        .select2-selection--single
-        .select2-selection__arrow {
-        height: 36px !important;
-      }
-      .select2-results__group {
-        background-color: #f8f9fa;
-        font-weight: bold;
-        padding: 5px 10px;
-        border-bottom: 1px solid #e9ecef;
-      }
-      .select2-results__option {
-        padding-left: 20px !important;
-      }
-      /* Responsive & User-Resizable Dropdown Height */
-      .select2-container--default
-        .select2-results
-        > .select2-results__options {
-        height: var(--acc-dd-height, clamp(220px, 42vh, 65vh));
-        min-height: 160px !important;
-        max-height: 80vh !important;
-        overflow-y: auto !important;
-        resize: vertical !important;
-      }
-      .select2-dropdown {
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
-      }
-      .acc-add-new-option {
-        font-weight: 700;
-        color: var(--lux-gold-dark);
-        border-top: 1px solid var(--lux-border);
-        margin-top: 4px;
-        padding-top: 6px;
-        display: block;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="d-flex">
-      <div class="sidebar d-none d-md-flex flex-column">
-        <div class="brand">
-          <i class="bi bi-journal-richtext me-2"></i>ERP Accounts
-        </div>
-        <span class="nav-section">Main Menu</span>
-        <a href="index.html"><i class="bi bi-speedometer2"></i>Dashboard</a>
-        <a href="entry.html" class="active"
-          ><i class="bi bi-journal-plus"></i>Voucher Entry</a
-        >
-        <a href="daybook.html"><i class="bi bi-journal-text"></i>Daybook</a>
-        <span class="nav-section">Reports</span>
-        <a href="ledgers.html"><i class="bi bi-book"></i>Chart of Accounts</a>
-        <a href="reports.html"
-          ><i class="bi bi-file-earmark-bar-graph"></i>Financial Reports</a
-        >
-        <a href="log.html"><i class="bi bi-shield-lock"></i>Audit Logs</a>
-        <span class="nav-section" id="adminSection" style="display: none"
-          >Admin</span
-        >
-        <a href="admin/index.html" id="adminLink" style="display: none"
-          ><i class="bi bi-shield-check"></i>User Approvals</a
-        >
-        <div class="sidebar-footer">
-          <div
-            class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
-            style="opacity: 0.9; font-weight: 600"
-          >
-            <i class="bi bi-person-circle" style="color: #f4dc92"></i>
-            <span id="userNameDisplay">User</span>
-          </div>
-          <button type="button" class="btn-sidebar-logout" onclick="logout()">
-            <i class="bi bi-box-arrow-right"></i> Logout
-          </button>
-        </div>
-      </div>
-
-      <div class="flex-grow-1 d-flex flex-column">
-        <div class="main-content">
-          <div class="voucher-card">
-            <div
-              class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"
-            >
-              <div>
-                <h4 class="mb-1 text-primary fw-bold" id="pageTitle">
-                  <i class="bi bi-pencil-square me-2"></i>New Voucher Entry
-                </h4>
-                <small class="text-muted" id="pageSubtitle"
-                  >Multi-line entry — Multiple Dr & Cr</small
+            /* Select2 Compact & Searchable Style */
+            .select2-container .select2-selection--single {
+                height: 38px !important;
+                padding: 5px !important;
+                border: 1px solid #dee2e6 !important;
+            }
+            .select2-container--default .select2-selection--single .select2-selection__rendered {
+                line-height: 26px !important;
+            }
+            .select2-container--default .select2-selection--single .select2-selection__arrow {
+                height: 36px !important;
+            }
+            .select2-results__group {
+                background-color: #f8f9fa;
+                font-weight: bold;
+                padding: 5px 10px;
+                border-bottom: 1px solid #e9ecef;
+            }
+            .select2-results__option {
+                padding-left: 20px !important;
+            }
+            /* Responsive & User-Resizable Dropdown Height */
+            .select2-container--default .select2-results > .select2-results__options {
+                height: var(--acc-dd-height, clamp(220px, 42vh, 65vh));
+                min-height: 160px !important;
+                max-height: 80vh !important;
+                overflow-y: auto !important;
+                resize: vertical !important;
+            }
+            .select2-dropdown {
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+            }
+            .acc-add-new-option {
+                font-weight: 700;
+                color: var(--lux-gold-dark);
+                border-top: 1px solid var(--lux-border);
+                margin-top: 4px;
+                padding-top: 6px;
+                display: block;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="d-flex">
+            <div class="sidebar d-none d-md-flex flex-column">
+                <div class="brand"><i class="bi bi-journal-richtext me-2"></i>ERP Accounts</div>
+                <span class="nav-section">Main Menu</span>
+                <a href="index.html"><i class="bi bi-speedometer2"></i>Dashboard</a>
+                <a href="entry.html" class="active"><i class="bi bi-journal-plus"></i>Voucher Entry</a>
+                <a href="daybook.html"><i class="bi bi-journal-text"></i>Daybook</a>
+                <span class="nav-section">Reports</span>
+                <a href="ledgers.html"><i class="bi bi-book"></i>Chart of Accounts</a>
+                <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i>Financial Reports</a>
+                <a href="log.html"><i class="bi bi-shield-lock"></i>Audit Logs</a>
+                <span class="nav-section" id="adminSection" style="display: none">Admin</span>
+                <a href="admin/index.html" id="adminLink" style="display: none"
+                    ><i class="bi bi-shield-check"></i>User Approvals</a
                 >
-              </div>
-              <div class="d-flex flex-column align-items-end gap-1">
-                <div class="fy-picker">
-                  <label for="fySelect"
-                    ><i class="bi bi-calendar3 me-1"></i>Financial Year</label
-                  >
-                  <select
-                    id="fySelect"
-                    class="form-select form-select-sm"
-                    onchange="onFYChange()"
-                  ></select>
-                </div>
-                <div
-                  id="voucherNoDisplay"
-                  class="text-muted small text-end"
-                ></div>
-              </div>
-            </div>
-
-            <div id="alertBox" class="alert d-none mb-3"></div>
-
-            <div class="row g-3 mb-3">
-              <div class="col-md-3">
-                <label class="form-label fw-semibold small">Voucher Date</label>
-                <input
-                  type="date"
-                  class="form-control"
-                  id="voucherDate"
-                  required
-                />
-              </div>
-              <div class="col-md-9">
-                <label class="form-label fw-semibold small">Voucher Type</label>
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                  <div class="d-flex gap-2 flex-wrap" id="vtypeButtons">
-                  <button
-                    class="vtype-btn active"
-                    data-type="Payment"
-                    onclick="setType(this)"
-                  >
-                    💸 Payment
-                  </button>
-                  <button
-                    class="vtype-btn"
-                    data-type="Receipt"
-                    onclick="setType(this)"
-                  >
-                    💰 Receipt
-                  </button>
-                  <button
-                    class="vtype-btn"
-                    data-type="Journal"
-                    onclick="setType(this)"
-                  >
-                    📋 Journal
-                  </button>
-                  <button
-                    class="vtype-btn"
-                    data-type="Contra"
-                    onclick="setType(this)"
-                  >
-                    🔄 Contra
-                  </button>
-                  <button
-                    class="vtype-btn"
-                    data-type="Sales"
-                    onclick="setType(this)"
-                  >
-                    🛒 Sales
-                  </button>
-                  <button
-                    class="vtype-btn"
-                    data-type="Purchase"
-                    onclick="setType(this)"
-                  >
-                    📦 Purchase
-                  </button>
-                  <button
-                    class="vtype-btn"
-                    data-type="Expense"
-                    onclick="setType(this)"
-                  >
-                    🧾 Expense
-                  </button>
-                  </div>
-                  <div class="balance-bar unbalanced ms-auto" id="balanceBar">
-                    <i class="bi bi-exclamation-triangle me-2"></i>
-                    Dr: ₹0.00 | Cr: ₹0.00 | Diff: ₹0.00
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="table-responsive mb-2">
-              <table class="lines-table" id="linesTable">
-                <thead>
-                  <tr>
-                    <th style="width: 60px">Dr / Cr</th>
-                    <th>Account</th>
-                    <th style="width: 150px">Amount (₹)</th>
-                    <th>Line Narration</th>
-                    <th style="width: 40px"></th>
-                  </tr>
-                </thead>
-                <tbody id="linesBody"></tbody>
-                <tfoot>
-                  <tr class="totals-row">
-                    <td colspan="2" class="text-end pe-3">Totals:</td>
-                    <td>
-                      <div class="text-danger small">
-                        Dr: ₹<span id="totalDr">0.00</span>
-                      </div>
-                      <div class="text-success small">
-                        Cr: ₹<span id="totalCr">0.00</span>
-                      </div>
-                    </td>
-                    <td colspan="2">
-                      <div class="d-inline-flex align-items-center gap-2">
-                        <span
-                          class="d-inline-flex align-items-center gap-1 me-1"
-                          aria-hidden="true"
-                        >
-                          <span
-                            style="
-                              width: 1px;
-                              height: 28px;
-                              background: var(--lux-gold);
-                            "
-                          ></span>
-                          <span
-                            style="
-                              width: 1px;
-                              height: 28px;
-                              background: var(--lux-gold);
-                            "
-                          ></span>
-                        </span>
-                        <div>
-                          <div
-                            class="text-muted"
-                            style="
-                              font-size: 0.65rem;
-                              text-transform: uppercase;
-                              letter-spacing: 0.08em;
-                              line-height: 1.1;
-                            "
-                          >
-                            Difference
-                          </div>
-                          <div
-                            id="totalDiff"
-                            class="small fw-bold text-danger"
-                          >
-                            ₹0.00
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-3 mt-2">
-              <div class="flex-grow-1" style="min-width: 240px">
-                <input
-                  type="text"
-                  class="form-control"
-                  id="narration"
-                  placeholder="Narration / Remarks (Being...)"
-                />
-              </div>
-              <div class="d-flex gap-2 flex-shrink-0">
-                <button
-                  type="button"
-                  class="btn btn-outline-danger btn-sm btn-addline text-nowrap"
-                  onclick="addLine('Dr')"
-                  style="height: 38px"
-                >
-                  <i class="bi bi-plus-circle me-1"></i>Add Debit Line
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-outline-success btn-sm btn-addline text-nowrap"
-                  onclick="addLine('Cr')"
-                  style="height: 38px"
-                >
-                  <i class="bi bi-plus-circle me-1"></i>Add Credit Line
-                </button>
-              </div>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center">
-              <small class="text-muted"
-                ><i class="bi bi-info-circle me-1"></i>All entries are
-                audit-logged</small
-              >
-              <div>
-                <button class="btn btn-secondary me-2" onclick="resetForm()">
-                  Clear
-                </button>
-                <button
-                  class="btn btn-primary px-4"
-                  id="submitBtn"
-                  onclick="submitVoucher()"
-                >
-                  <i class="bi bi-check-lg me-1"></i>Save Voucher
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Add Ledger Modal -->
-    <div class="modal fade" id="addModal" tabindex="-1">
-      <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">
-              <i class="bi bi-plus-circle me-2"></i>Add New Ledger Account
-            </h5>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <form id="addForm" autocomplete="off">
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold"
-                    >Ledger Name <span class="text-danger">*</span></label
-                  >
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="lName"
-                    required
-                    placeholder="e.g. John Antony - Debtor"
-                  />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold"
-                    >Main Group <span class="text-danger">*</span></label
-                  >
-                  <select
-                    class="form-select"
-                    id="mGroup"
-                    required
-                    onchange="onGroupChange()"
-                  >
-                    <option value="">Select</option>
-                    <option value="Assets">Assets</option>
-                    <option value="Liabilities">Liabilities</option>
-                    <option value="Capital & Reserves">
-                      Capital & Reserves
-                    </option>
-                    <option value="Revenue">Revenue / Income</option>
-                    <option value="Expenses">Expenses</option>
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold"
-                    >Sub Group <span class="text-danger">*</span></label
-                  >
-                  <select class="form-select" id="sGroup" required>
-                    <option value="">Select Main Group first</option>
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label fw-semibold">Account Type</label>
-                  <select class="form-select" id="accType">
-                    <option value="general">General</option>
-                    <option value="debtor">Debtor</option>
-                    <option value="creditor">Creditor</option>
-                    <option value="employee">Employee (Staff)</option>
-                    <option value="cash">Cash Account</option>
-                    <option value="bank">Bank Account</option>
-                    <option value="gst">GST Account</option>
-                    <option value="salary">Salary / Payroll</option>
-                    <option value="capital">Capital Account</option>
-                  </select>
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label fw-semibold"
-                    >Opening Balance (₹)</label
-                  >
-                  <input
-                    type="number"
-                    class="form-control"
-                    id="obAmt"
-                    value="0"
-                    step="0.01"
-                    min="0"
-                  />
-                </div>
-                <div class="col-md-4">
-                  <label class="form-label fw-semibold">Dr / Cr</label>
-                  <select class="form-select" id="obType">
-                    <option value="Dr">Dr (Debit)</option>
-                    <option value="Cr">Cr (Credit)</option>
-                  </select>
-                </div>
-                <div class="col-md-4 d-flex align-items-end">
-                  <div class="form-check mb-2">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      id="isEmployee"
-                    />
-                    <label class="form-check-label" for="isEmployee"
-                      >Mark as Staff / Employee</label
+                <div class="sidebar-footer">
+                    <div
+                        class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
+                        style="opacity: 0.9; font-weight: 600"
                     >
-                  </div>
+                        <i class="bi bi-person-circle" style="color: #f4dc92"></i>
+                        <span id="userNameDisplay">User</span>
+                    </div>
+                    <button type="button" class="btn-sidebar-logout" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
                 </div>
-              </div>
-              <div id="addAlert" class="alert d-none mt-3"></div>
-              <div class="mt-3">
-                <button type="submit" class="btn btn-primary">
-                  <i class="bi bi-check-lg me-1"></i>Save Ledger
-                </button>
-              </div>
-            </form>
-          </div>
+            </div>
+
+            <div class="flex-grow-1 d-flex flex-column">
+                <div class="main-content">
+                    <div class="voucher-card">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                            <div>
+                                <h4 class="mb-1 text-primary fw-bold" id="pageTitle">
+                                    <i class="bi bi-pencil-square me-2"></i>New Voucher Entry
+                                </h4>
+                                <small class="text-muted" id="pageSubtitle">Multi-line entry — Multiple Dr & Cr</small>
+                            </div>
+                            <div class="d-flex flex-column align-items-end gap-1">
+                                <div class="fy-picker">
+                                    <label for="fySelect"><i class="bi bi-calendar3 me-1"></i>Financial Year</label>
+                                    <select
+                                        id="fySelect"
+                                        class="form-select form-select-sm"
+                                        onchange="onFYChange()"
+                                    ></select>
+                                </div>
+                                <div id="voucherNoDisplay" class="text-muted small text-end"></div>
+                            </div>
+                        </div>
+
+                        <div id="alertBox" class="alert d-none mb-3"></div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small">Voucher Date</label>
+                                <input type="date" class="form-control" id="voucherDate" required />
+                            </div>
+                            <div class="col-md-9">
+                                <label class="form-label fw-semibold small">Voucher Type</label>
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div class="d-flex gap-2 flex-wrap" id="vtypeButtons">
+                                        <button class="vtype-btn active" data-type="Payment" onclick="setType(this)">
+                                            💸 Payment
+                                        </button>
+                                        <button class="vtype-btn" data-type="Receipt" onclick="setType(this)">
+                                            💰 Receipt
+                                        </button>
+                                        <button class="vtype-btn" data-type="Journal" onclick="setType(this)">
+                                            📋 Journal
+                                        </button>
+                                        <button class="vtype-btn" data-type="Contra" onclick="setType(this)">
+                                            🔄 Contra
+                                        </button>
+                                        <button class="vtype-btn" data-type="Sales" onclick="setType(this)">
+                                            🛒 Sales
+                                        </button>
+                                        <button class="vtype-btn" data-type="Purchase" onclick="setType(this)">
+                                            📦 Purchase
+                                        </button>
+                                        <button class="vtype-btn" data-type="Expense" onclick="setType(this)">
+                                            🧾 Expense
+                                        </button>
+                                    </div>
+                                    <div class="balance-bar unbalanced ms-auto" id="balanceBar">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>
+                                        Dr: ₹0.00 | Cr: ₹0.00 | Diff: ₹0.00
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive mb-2">
+                            <table class="lines-table" id="linesTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 60px">Dr / Cr</th>
+                                        <th>Account</th>
+                                        <th style="width: 150px">Amount (₹)</th>
+                                        <th>Line Narration</th>
+                                        <th style="width: 40px"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="linesBody"></tbody>
+                                <tfoot>
+                                    <tr class="totals-row">
+                                        <td colspan="2" class="text-end pe-3">Totals:</td>
+                                        <td>
+                                            <div class="text-danger small">Dr: ₹<span id="totalDr">0.00</span></div>
+                                            <div class="text-success small">Cr: ₹<span id="totalCr">0.00</span></div>
+                                        </td>
+                                        <td colspan="2">
+                                            <div class="d-inline-flex align-items-center gap-2">
+                                                <span
+                                                    class="d-inline-flex align-items-center gap-1 me-1"
+                                                    aria-hidden="true"
+                                                >
+                                                    <span
+                                                        style="width: 1px; height: 28px; background: var(--lux-gold)"
+                                                    ></span>
+                                                    <span
+                                                        style="width: 1px; height: 28px; background: var(--lux-gold)"
+                                                    ></span>
+                                                </span>
+                                                <div>
+                                                    <div
+                                                        class="text-muted"
+                                                        style="
+                                                            font-size: 0.65rem;
+                                                            text-transform: uppercase;
+                                                            letter-spacing: 0.08em;
+                                                            line-height: 1.1;
+                                                        "
+                                                    >
+                                                        Difference
+                                                    </div>
+                                                    <div id="totalDiff" class="small fw-bold text-danger">₹0.00</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3 mt-2">
+                            <div class="flex-grow-1" style="min-width: 240px">
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="narration"
+                                    placeholder="Narration / Remarks (Being...)"
+                                />
+                            </div>
+                            <div class="d-flex gap-2 flex-shrink-0">
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-danger btn-sm btn-addline text-nowrap"
+                                    onclick="addLine('Dr')"
+                                    style="height: 38px"
+                                >
+                                    <i class="bi bi-plus-circle me-1"></i>Add Debit Line
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-success btn-sm btn-addline text-nowrap"
+                                    onclick="addLine('Cr')"
+                                    style="height: 38px"
+                                >
+                                    <i class="bi bi-plus-circle me-1"></i>Add Credit Line
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted"
+                                ><i class="bi bi-info-circle me-1"></i>All entries are audit-logged</small
+                            >
+                            <div>
+                                <button class="btn btn-secondary me-2" onclick="resetForm()">Clear</button>
+                                <button class="btn btn-primary px-4" id="submitBtn" onclick="submitVoucher()">
+                                    <i class="bi bi-check-lg me-1"></i>Save Voucher
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
-    </div>
 
-    <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
-    <script>
-      const token = localStorage.getItem("acc_token");
-      if (!token) window.location.href = "login.html";
-      const userData = JSON.parse(localStorage.getItem("acc_user") || "{}");
-      document.getElementById("userNameDisplay").innerText =
-        userData.username || "User";
-      if (userData.role === "Admin" || userData.role === "Super Admin") {
-        document.getElementById("adminSection").style.display = "";
-        document.getElementById("adminLink").style.display = "";
-        const appLink = document.getElementById("approvalLink");
-        if (appLink) appLink.style.display = "";
-      }
-      function logout() {
-        localStorage.removeItem("acc_token");
-        localStorage.removeItem("acc_user");
-        window.location.href = "login.html";
-      }
+        <!-- Add Ledger Modal -->
+        <div class="modal fade" id="addModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add New Ledger Account</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addForm" autocomplete="off">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold"
+                                        >Ledger Name <span class="text-danger">*</span></label
+                                    >
+                                    <input
+                                        type="text"
+                                        class="form-control"
+                                        id="lName"
+                                        required
+                                        placeholder="e.g. John Antony - Debtor"
+                                    />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold"
+                                        >Main Group <span class="text-danger">*</span></label
+                                    >
+                                    <select class="form-select" id="mGroup" required onchange="onGroupChange()">
+                                        <option value="">Select</option>
+                                        <option value="Assets">Assets</option>
+                                        <option value="Liabilities">Liabilities</option>
+                                        <option value="Capital & Reserves">Capital & Reserves</option>
+                                        <option value="Revenue">Revenue / Income</option>
+                                        <option value="Expenses">Expenses</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold"
+                                        >Sub Group <span class="text-danger">*</span></label
+                                    >
+                                    <select class="form-select" id="sGroup" required>
+                                        <option value="">Select Main Group first</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Account Type</label>
+                                    <select class="form-select" id="accType">
+                                        <option value="general">General</option>
+                                        <option value="debtor">Debtor</option>
+                                        <option value="creditor">Creditor</option>
+                                        <option value="employee">Employee (Staff)</option>
+                                        <option value="cash">Cash Account</option>
+                                        <option value="bank">Bank Account</option>
+                                        <option value="gst">GST Account</option>
+                                        <option value="salary">Salary / Payroll</option>
+                                        <option value="capital">Capital Account</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Opening Balance (₹)</label>
+                                    <input
+                                        type="number"
+                                        class="form-control"
+                                        id="obAmt"
+                                        value="0"
+                                        step="0.01"
+                                        min="0"
+                                    />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Dr / Cr</label>
+                                    <select class="form-select" id="obType">
+                                        <option value="Dr">Dr (Debit)</option>
+                                        <option value="Cr">Cr (Credit)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="isEmployee" />
+                                        <label class="form-check-label" for="isEmployee"
+                                            >Mark as Staff / Employee</label
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="addAlert" class="alert d-none mt-3"></div>
+                            <div class="mt-3">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg me-1"></i>Save Ledger
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-      const FY_BASE_START_YEAR = 2024; // Starts from 2024-04-01 to 2025-03-31
+        <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
+        <script>
+            const token = localStorage.getItem('acc_token');
+            if (!token) window.location.href = 'login.html';
+            const userData = JSON.parse(localStorage.getItem('acc_user') || '{}');
+            document.getElementById('userNameDisplay').innerText = userData.username || 'User';
+            if (userData.role === 'Admin' || userData.role === 'Super Admin') {
+                document.getElementById('adminSection').style.display = '';
+                document.getElementById('adminLink').style.display = '';
+                const appLink = document.getElementById('approvalLink');
+                if (appLink) appLink.style.display = '';
+            }
+            function logout() {
+                localStorage.removeItem('acc_token');
+                localStorage.removeItem('acc_user');
+                window.location.href = 'login.html';
+            }
 
-      function getLocalDateStr(dateObj = new Date()) {
-        const y = dateObj.getFullYear();
-        const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-        const d = String(dateObj.getDate()).padStart(2, "0");
-        return `${y}-${m}-${d}`;
-      }
+            const FY_BASE_START_YEAR = 2024; // Starts from 2024-04-01 to 2025-03-31
 
-      function getFYStartYearForDate(dateObj = new Date()) {
-        // In India, FY starts April 1 (month index 3). Jan-Mar belongs to previous year's FY.
-        return dateObj.getMonth() >= 3
-          ? dateObj.getFullYear()
-          : dateObj.getFullYear() - 1;
-      }
+            function getLocalDateStr(dateObj = new Date()) {
+                const y = dateObj.getFullYear();
+                const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const d = String(dateObj.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
 
-      function initializeFYDropdown(selectedStartYear = null) {
-        const activeStartYear = getFYStartYearForDate(new Date());
-        const targetYear =
-          selectedStartYear !== null ? selectedStartYear : activeStartYear;
-        const firstYear = Math.min(FY_BASE_START_YEAR, targetYear);
-        const lastYear = Math.max(activeStartYear, targetYear);
+            function getFYStartYearForDate(dateObj = new Date()) {
+                // In India, FY starts April 1 (month index 3). Jan-Mar belongs to previous year's FY.
+                return dateObj.getMonth() >= 3 ? dateObj.getFullYear() : dateObj.getFullYear() - 1;
+            }
 
-        const fySelect = document.getElementById("fySelect");
-        fySelect.innerHTML = "";
+            function initializeFYDropdown(selectedStartYear = null) {
+                const activeStartYear = getFYStartYearForDate(new Date());
+                const targetYear = selectedStartYear !== null ? selectedStartYear : activeStartYear;
+                const firstYear = Math.min(FY_BASE_START_YEAR, targetYear);
+                const lastYear = Math.max(activeStartYear, targetYear);
 
-        for (let y = firstYear; y <= lastYear; y++) {
-          const opt = document.createElement("option");
-          opt.value = y;
-          opt.text = `Apr 1, ${y} – Mar 31, ${y + 1}`;
-          if (y === targetYear) opt.selected = true;
-          fySelect.appendChild(opt);
-        }
+                const fySelect = document.getElementById('fySelect');
+                fySelect.innerHTML = '';
 
-        applyFYDateBounds(false);
-      }
+                for (let y = firstYear; y <= lastYear; y++) {
+                    const opt = document.createElement('option');
+                    opt.value = y;
+                    opt.text = `Apr 1, ${y} – Mar 31, ${y + 1}`;
+                    if (y === targetYear) opt.selected = true;
+                    fySelect.appendChild(opt);
+                }
 
-      function getSelectedFYDates() {
-        const fySelect = document.getElementById("fySelect");
-        const startYear =
-          parseInt(fySelect?.value, 10) || getFYStartYearForDate(new Date());
-        return {
-          startYear,
-          fromDate: `${startYear}-04-01`,
-          toDate: `${startYear + 1}-03-31`,
-        };
-      }
+                applyFYDateBounds(false);
+            }
 
-      function applyFYDateBounds(adjustDateIfOutside = true) {
-        const dateInput = document.getElementById("voucherDate");
-        const { fromDate, toDate } = getSelectedFYDates();
-        dateInput.min = fromDate;
-        dateInput.max = toDate;
+            function getSelectedFYDates() {
+                const fySelect = document.getElementById('fySelect');
+                const startYear = parseInt(fySelect?.value, 10) || getFYStartYearForDate(new Date());
+                return {
+                    startYear,
+                    fromDate: `${startYear}-04-01`,
+                    toDate: `${startYear + 1}-03-31`,
+                };
+            }
 
-        if (
-          adjustDateIfOutside &&
-          (!dateInput.value ||
-            dateInput.value < fromDate ||
-            dateInput.value > toDate)
-        ) {
-          const todayStr = getLocalDateStr(new Date());
-          dateInput.value =
-            todayStr >= fromDate && todayStr <= toDate ? todayStr : fromDate;
-        }
-      }
+            function applyFYDateBounds(adjustDateIfOutside = true) {
+                const dateInput = document.getElementById('voucherDate');
+                const { fromDate, toDate } = getSelectedFYDates();
+                dateInput.min = fromDate;
+                dateInput.max = toDate;
 
-      function refreshVisibleBalances() {
-        document.querySelectorAll("#linesBody tr").forEach((row) => {
-          const id = row.id.replace("line-", "");
-          const val = $(`#acc-${id}`).val();
-          const balDiv = document.getElementById(`bal-${id}`);
-          if (!balDiv) return;
-          if (val && accountBalances[val]) {
-            balDiv.innerHTML = `Cur Bal: <strong>${accountBalances[val]}</strong>`;
-          } else {
-            balDiv.innerHTML = "";
-          }
-        });
-      }
+                if (
+                    adjustDateIfOutside &&
+                    (!dateInput.value || dateInput.value < fromDate || dateInput.value > toDate)
+                ) {
+                    const todayStr = getLocalDateStr(new Date());
+                    dateInput.value = todayStr >= fromDate && todayStr <= toDate ? todayStr : fromDate;
+                }
+            }
 
-      async function onFYChange() {
-        applyFYDateBounds(true);
-        await loadBalances();
-        refreshVisibleBalances();
-      }
+            function refreshVisibleBalances() {
+                document.querySelectorAll('#linesBody tr').forEach((row) => {
+                    const id = row.id.replace('line-', '');
+                    const val = $(`#acc-${id}`).val();
+                    const balDiv = document.getElementById(`bal-${id}`);
+                    if (!balDiv) return;
+                    if (val && accountBalances[val]) {
+                        balDiv.innerHTML = `Cur Bal: <strong>${accountBalances[val]}</strong>`;
+                    } else {
+                        balDiv.innerHTML = '';
+                    }
+                });
+            }
 
-      // ── Ledger data & Balances ────────────────────────────────
-      let allLedgers = [];
-      let ledgerGroups = {};
-      let accountBalances = {}; // Stores { id: "₹ 500.00 Dr" }
-      let selectedType = "Payment";
+            async function onFYChange() {
+                applyFYDateBounds(true);
+                await loadBalances();
+                refreshVisibleBalances();
+            }
 
-      async function loadBalances() {
-        try {
-          const { fromDate, toDate } = getSelectedFYDates();
-          const res = await fetch(
-            `/api/oeledger/reports/financials?fromDate=${fromDate}&toDate=${toDate}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
-          const data = await res.json();
-          if (data.success) {
-            accountBalances = {};
-            data.trial_balance.forEach((l) => {
-              let balText = "₹ 0.00";
-              if (l.tb_net_dr > 0) {
-                balText = `₹ ${parseFloat(l.tb_net_dr).toLocaleString("en-IN", { minimumFractionDigits: 2 })} <span class="text-danger">Dr</span>`;
-              } else if (l.tb_net_cr > 0) {
-                balText = `₹ ${parseFloat(l.tb_net_cr).toLocaleString("en-IN", { minimumFractionDigits: 2 })} <span class="text-success">Cr</span>`;
-              }
-              accountBalances[l.id] = balText;
-            });
-          }
-        } catch (e) {
-          console.error("Error loading balances:", e);
-        }
-      }
+            // ── Ledger data & Balances ────────────────────────────────
+            let allLedgers = [];
+            let ledgerGroups = {};
+            let accountBalances = {}; // Stores { id: "₹ 500.00 Dr" }
+            let selectedType = 'Payment';
 
-      async function loadLedgers() {
-        const res = await fetch("/api/oeledger/ledgers", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await res.json();
-        allLedgers = data.ledgers || [];
+            async function loadBalances() {
+                try {
+                    const { fromDate, toDate } = getSelectedFYDates();
+                    const res = await fetch(`/api/oeledger/reports/financials?fromDate=${fromDate}&toDate=${toDate}`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        accountBalances = {};
+                        data.trial_balance.forEach((l) => {
+                            let balText = '₹ 0.00';
+                            if (l.tb_net_dr > 0) {
+                                balText = `₹ ${parseFloat(l.tb_net_dr).toLocaleString('en-IN', { minimumFractionDigits: 2 })} <span class="text-danger">Dr</span>`;
+                            } else if (l.tb_net_cr > 0) {
+                                balText = `₹ ${parseFloat(l.tb_net_cr).toLocaleString('en-IN', { minimumFractionDigits: 2 })} <span class="text-success">Cr</span>`;
+                            }
+                            accountBalances[l.id] = balText;
+                        });
+                    }
+                } catch (e) {
+                    console.error('Error loading balances:', e);
+                }
+            }
 
-        const groups = {};
-        allLedgers.forEach((l) => {
-          const key = `${l.main_group} › ${l.sub_group || "General"}`;
-          if (!groups[key]) groups[key] = [];
-          groups[key].push(l);
-        });
+            async function loadLedgers() {
+                const res = await fetch('/api/oeledger/ledgers', {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await res.json();
+                allLedgers = data.ledgers || [];
 
-        let html = '<option value="">-- Select Account --</option>';
-        Object.keys(groups)
-          .sort()
-          .forEach((g) => {
-            html += `<optgroup label="${g}">`;
-            groups[g].forEach((l) => {
-              html += `<option value="${l.id}">${l.ledger_name}</option>`;
-            });
-            html += `</optgroup>`;
-          });
-        html += `<option value="__add_new_ledger__">+ Add New Ledger</option>`;
-        ledgerGroups = html;
-      }
+                const groups = {};
+                allLedgers.forEach((l) => {
+                    const key = `${l.main_group} › ${l.sub_group || 'General'}`;
+                    if (!groups[key]) groups[key] = [];
+                    groups[key].push(l);
+                });
 
-      // ── Voucher type ──────────────────────────────────────────
-      function setType(btn) {
-        document
-          .querySelectorAll(".vtype-btn")
-          .forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedType = btn.dataset.type;
-        applyTypeTemplate();
-      }
+                let html = '<option value="">-- Select Account --</option>';
+                Object.keys(groups)
+                    .sort()
+                    .forEach((g) => {
+                        html += `<optgroup label="${g}">`;
+                        groups[g].forEach((l) => {
+                            html += `<option value="${l.id}">${l.ledger_name}</option>`;
+                        });
+                        html += `</optgroup>`;
+                    });
+                html += `<option value="__add_new_ledger__">+ Add New Ledger</option>`;
+                ledgerGroups = html;
+            }
 
-      const typeTemplates = {
-        Payment: [
-          { t: "Dr", hint: "Expense / Asset" },
-          { t: "Cr", hint: "Cash / Bank" },
-        ],
-        Receipt: [
-          { t: "Dr", hint: "Cash / Bank" },
-          { t: "Cr", hint: "Income / Revenue" },
-        ],
-        Journal: [
-          { t: "Dr", hint: "Account Debited" },
-          { t: "Cr", hint: "Account Credited" },
-        ],
-        Contra: [
-          { t: "Dr", hint: "Bank A/c" },
-          { t: "Cr", hint: "Cash A/c" },
-        ],
-        Sales: [
-          { t: "Dr", hint: "Cash / Debtor" },
-          { t: "Cr", hint: "Sales A/c" },
-        ],
-        Purchase: [
-          { t: "Dr", hint: "Purchase A/c" },
-          { t: "Cr", hint: "Cash / Creditor" },
-        ],
-        Expense: [
-          { t: "Dr", hint: "Expense A/c" },
-          { t: "Cr", hint: "Cash / Bank" },
-        ],
-      };
+            // ── Voucher type ──────────────────────────────────────────
+            function setType(btn) {
+                document.querySelectorAll('.vtype-btn').forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedType = btn.dataset.type;
+                applyTypeTemplate();
+            }
 
-      function applyTypeTemplate() {
-        const tbody = document.getElementById("linesBody");
-        tbody.innerHTML = "";
-        lineCount = 0;
-        const tmpl = typeTemplates[selectedType] || typeTemplates.Journal;
-        tmpl.forEach((l) => addLine(l.t, l.hint));
-        updateTotals();
-      }
+            const typeTemplates = {
+                Payment: [
+                    { t: 'Dr', hint: 'Expense / Asset' },
+                    { t: 'Cr', hint: 'Cash / Bank' },
+                ],
+                Receipt: [
+                    { t: 'Dr', hint: 'Cash / Bank' },
+                    { t: 'Cr', hint: 'Income / Revenue' },
+                ],
+                Journal: [
+                    { t: 'Dr', hint: 'Account Debited' },
+                    { t: 'Cr', hint: 'Account Credited' },
+                ],
+                Contra: [
+                    { t: 'Dr', hint: 'Bank A/c' },
+                    { t: 'Cr', hint: 'Cash A/c' },
+                ],
+                Sales: [
+                    { t: 'Dr', hint: 'Cash / Debtor' },
+                    { t: 'Cr', hint: 'Sales A/c' },
+                ],
+                Purchase: [
+                    { t: 'Dr', hint: 'Purchase A/c' },
+                    { t: 'Cr', hint: 'Cash / Creditor' },
+                ],
+                Expense: [
+                    { t: 'Dr', hint: 'Expense A/c' },
+                    { t: 'Cr', hint: 'Cash / Bank' },
+                ],
+            };
 
-      // ── Line management ───────────────────────────────────────
-      let lineCount = 0;
+            function applyTypeTemplate() {
+                const tbody = document.getElementById('linesBody');
+                tbody.innerHTML = '';
+                lineCount = 0;
+                const tmpl = typeTemplates[selectedType] || typeTemplates.Journal;
+                tmpl.forEach((l) => addLine(l.t, l.hint));
+                updateTotals();
+            }
 
-      function addLine(type, hint = "") {
-        lineCount++;
-        const id = lineCount;
-        const isdr = type === "Dr";
-        const rowClass = isdr ? "dr-row" : "cr-row";
-        const badge = isdr
-          ? `<span class="type-badge dr-badge">Dr</span>`
-          : `<span class="type-badge cr-badge">Cr</span>`;
+            // ── Line management ───────────────────────────────────────
+            let lineCount = 0;
 
-        const row = document.createElement("tr");
-        row.className = rowClass;
-        row.id = `line-${id}`;
-        row.dataset.type = type;
-        row.innerHTML = `
+            function addLine(type, hint = '') {
+                lineCount++;
+                const id = lineCount;
+                const isdr = type === 'Dr';
+                const rowClass = isdr ? 'dr-row' : 'cr-row';
+                const badge = isdr
+                    ? `<span class="type-badge dr-badge">Dr</span>`
+                    : `<span class="type-badge cr-badge">Cr</span>`;
+
+                const row = document.createElement('tr');
+                row.className = rowClass;
+                row.id = `line-${id}`;
+                row.dataset.type = type;
+                row.innerHTML = `
     <td class="text-center">${badge}</td>
     <td>
       <select class="acc-select form-control select2-enabled" id="acc-${id}">
@@ -1065,467 +946,435 @@
       </button>
     </td>`;
 
-        const tbody = document.getElementById("linesBody");
+                const tbody = document.getElementById('linesBody');
 
-        if (isdr) {
-          const firstCrRow = tbody.querySelector(".cr-row");
-          if (firstCrRow) tbody.insertBefore(row, firstCrRow);
-          else tbody.appendChild(row);
-        } else {
-          tbody.appendChild(row);
-        }
-
-        // Arrow Navigation
-        row
-          .querySelector(".amt-input")
-          .addEventListener("keydown", function (e) {
-            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-              e.preventDefault();
-              const all = Array.from(document.querySelectorAll(".amt-input"));
-              const idx = all.indexOf(this);
-              if (e.key === "ArrowUp" && idx > 0) all[idx - 1].focus();
-              else if (e.key === "ArrowDown" && idx < all.length - 1)
-                all[idx + 1].focus();
-            }
-          });
-
-        // Select2 initialization with Current Balance & Add New Ledger Logic
-        $(`#acc-${id}`)
-          .select2({
-            width: "100%",
-            placeholder: "-- Select Account --",
-            allowClear: true,
-            templateResult: function (data) {
-              if (!data.id) return data.text;
-              if (data.id === "__add_new_ledger__") {
-                return $(
-                  `<span class="acc-add-new-option"><i class="bi bi-plus-circle me-1"></i>Add New Ledger</span>`,
-                );
-              }
-              return data.text;
-            },
-          })
-          .on("select2:open", function () {
-            const searchField = document.querySelector(".select2-search__field");
-            if (searchField) searchField.focus();
-
-            const listEl = document.querySelector(
-              ".select2-container--open .select2-results > .select2-results__options",
-            );
-            if (!listEl) return;
-
-            const savedHeight = localStorage.getItem("acc_dd_height");
-            if (savedHeight) {
-              listEl.style.height = savedHeight;
-            }
-
-            if (window.ResizeObserver) {
-              const observer = new ResizeObserver((entries) => {
-                const h = Math.round(entries[0].contentRect.height);
-                if (h >= 160) {
-                  const val = `${h}px`;
-                  document.documentElement.style.setProperty("--acc-dd-height", val);
-                  localStorage.setItem("acc_dd_height", val);
+                if (isdr) {
+                    const firstCrRow = tbody.querySelector('.cr-row');
+                    if (firstCrRow) tbody.insertBefore(row, firstCrRow);
+                    else tbody.appendChild(row);
+                } else {
+                    tbody.appendChild(row);
                 }
-              });
-              observer.observe(listEl);
-              $(this).one("select2:close", () => observer.disconnect());
+
+                // Arrow Navigation
+                row.querySelector('.amt-input').addEventListener('keydown', function (e) {
+                    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        const all = Array.from(document.querySelectorAll('.amt-input'));
+                        const idx = all.indexOf(this);
+                        if (e.key === 'ArrowUp' && idx > 0) all[idx - 1].focus();
+                        else if (e.key === 'ArrowDown' && idx < all.length - 1) all[idx + 1].focus();
+                    }
+                });
+
+                // Select2 initialization with Current Balance & Add New Ledger Logic
+                $(`#acc-${id}`)
+                    .select2({
+                        width: '100%',
+                        placeholder: '-- Select Account --',
+                        allowClear: true,
+                        templateResult: function (data) {
+                            if (!data.id) return data.text;
+                            if (data.id === '__add_new_ledger__') {
+                                return $(
+                                    `<span class="acc-add-new-option"><i class="bi bi-plus-circle me-1"></i>Add New Ledger</span>`,
+                                );
+                            }
+                            return data.text;
+                        },
+                    })
+                    .on('select2:open', function () {
+                        const searchField = document.querySelector('.select2-search__field');
+                        if (searchField) searchField.focus();
+
+                        const listEl = document.querySelector(
+                            '.select2-container--open .select2-results > .select2-results__options',
+                        );
+                        if (!listEl) return;
+
+                        const savedHeight = localStorage.getItem('acc_dd_height');
+                        if (savedHeight) {
+                            listEl.style.height = savedHeight;
+                        }
+
+                        if (window.ResizeObserver) {
+                            const observer = new ResizeObserver((entries) => {
+                                const h = Math.round(entries[0].contentRect.height);
+                                if (h >= 160) {
+                                    const val = `${h}px`;
+                                    document.documentElement.style.setProperty('--acc-dd-height', val);
+                                    localStorage.setItem('acc_dd_height', val);
+                                }
+                            });
+                            observer.observe(listEl);
+                            $(this).one('select2:close', () => observer.disconnect());
+                        }
+                    })
+                    .on('change', function () {
+                        const val = $(this).val();
+                        if (val === '__add_new_ledger__') {
+                            activeLedgerLineId = id;
+                            $(this).val('').trigger('change.select2');
+                            const balDiv = document.getElementById(`bal-${id}`);
+                            if (balDiv) balDiv.innerHTML = '';
+                            openAddLedgerModal();
+                            return;
+                        }
+                        updateTotals();
+                        const balDiv = document.getElementById(`bal-${id}`);
+                        if (val && accountBalances[val]) {
+                            balDiv.innerHTML = `Cur Bal: <strong>${accountBalances[val]}</strong>`;
+                        } else {
+                            balDiv.innerHTML = '';
+                        }
+                    });
+
+                updateTotals();
             }
-          })
-          .on("change", function () {
-            const val = $(this).val();
-            if (val === "__add_new_ledger__") {
-              activeLedgerLineId = id;
-              $(this).val("").trigger("change.select2");
-              const balDiv = document.getElementById(`bal-${id}`);
-              if (balDiv) balDiv.innerHTML = "";
-              openAddLedgerModal();
-              return;
+
+            function removeLine(id) {
+                const rows = document.querySelectorAll('#linesBody tr');
+                if (rows.length <= 2) {
+                    showAlert('Minimum 2 lines required.', 'warning');
+                    return;
+                }
+                document.getElementById(`line-${id}`)?.remove();
+                updateTotals();
             }
-            updateTotals();
-            const balDiv = document.getElementById(`bal-${id}`);
-            if (val && accountBalances[val]) {
-              balDiv.innerHTML = `Cur Bal: <strong>${accountBalances[val]}</strong>`;
-            } else {
-              balDiv.innerHTML = "";
+
+            function updateTotals() {
+                let dr = 0,
+                    cr = 0;
+                document.querySelectorAll('#linesBody tr').forEach((row) => {
+                    const id = row.id.replace('line-', '');
+                    const amt = parseFloat(document.getElementById(`amt-${id}`)?.value || 0) || 0;
+                    if (row.dataset.type === 'Dr') dr += amt;
+                    else cr += amt;
+                });
+                document.getElementById('totalDr').innerText = dr.toFixed(2);
+                document.getElementById('totalCr').innerText = cr.toFixed(2);
+
+                const bar = document.getElementById('balanceBar');
+                const totalDiffEl = document.getElementById('totalDiff');
+                const diff = Math.abs(dr - cr);
+                if (diff < 0.01 && dr > 0) {
+                    bar.className = 'balance-bar balanced ms-auto';
+                    bar.innerHTML = `<i class="bi bi-check-circle me-2"></i>Dr: ₹${dr.toFixed(2)} | Cr: ₹${cr.toFixed(2)} | Diff: ₹0.00`;
+                    if (totalDiffEl) {
+                        totalDiffEl.className = 'small fw-bold text-success';
+                        totalDiffEl.innerText = '₹0.00 ✓';
+                    }
+                } else {
+                    bar.className = 'balance-bar unbalanced ms-auto';
+                    bar.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>Dr: ₹${dr.toFixed(2)} | Cr: ₹${cr.toFixed(2)} | Diff: ₹${diff.toFixed(2)}`;
+                    if (totalDiffEl) {
+                        totalDiffEl.className = 'small fw-bold text-danger';
+                        totalDiffEl.innerText = `₹${diff.toFixed(2)}`;
+                    }
+                }
             }
-          });
 
-        updateTotals();
-      }
-
-      function removeLine(id) {
-        const rows = document.querySelectorAll("#linesBody tr");
-        if (rows.length <= 2) {
-          showAlert("Minimum 2 lines required.", "warning");
-          return;
-        }
-        document.getElementById(`line-${id}`)?.remove();
-        updateTotals();
-      }
-
-      function updateTotals() {
-        let dr = 0,
-          cr = 0;
-        document.querySelectorAll("#linesBody tr").forEach((row) => {
-          const id = row.id.replace("line-", "");
-          const amt =
-            parseFloat(document.getElementById(`amt-${id}`)?.value || 0) || 0;
-          if (row.dataset.type === "Dr") dr += amt;
-          else cr += amt;
-        });
-        document.getElementById("totalDr").innerText = dr.toFixed(2);
-        document.getElementById("totalCr").innerText = cr.toFixed(2);
-
-        const bar = document.getElementById("balanceBar");
-        const totalDiffEl = document.getElementById("totalDiff");
-        const diff = Math.abs(dr - cr);
-        if (diff < 0.01 && dr > 0) {
-          bar.className = "balance-bar balanced ms-auto";
-          bar.innerHTML = `<i class="bi bi-check-circle me-2"></i>Dr: ₹${dr.toFixed(2)} | Cr: ₹${cr.toFixed(2)} | Diff: ₹0.00`;
-          if (totalDiffEl) {
-            totalDiffEl.className = "small fw-bold text-success";
-            totalDiffEl.innerText = "₹0.00 ✓";
-          }
-        } else {
-          bar.className = "balance-bar unbalanced ms-auto";
-          bar.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>Dr: ₹${dr.toFixed(2)} | Cr: ₹${cr.toFixed(2)} | Diff: ₹${diff.toFixed(2)}`;
-          if (totalDiffEl) {
-            totalDiffEl.className = "small fw-bold text-danger";
-            totalDiffEl.innerText = `₹${diff.toFixed(2)}`;
-          }
-        }
-      }
-
-      function showAlert(msg, type) {
-        const a = document.getElementById("alertBox");
-        a.className = `alert alert-${type}`;
-        a.innerHTML = `<i class="bi bi-${type === "success" ? "check-circle" : "exclamation-triangle"} me-2"></i>${msg}`;
-        setTimeout(() => a.classList.add("d-none"), 6000);
-      }
-
-      function resetForm() {
-        document.getElementById("narration").value = "";
-        const { fromDate, toDate } = getSelectedFYDates();
-        const todayStr = getLocalDateStr(new Date());
-        document.getElementById("voucherDate").value =
-          todayStr >= fromDate && todayStr <= toDate ? todayStr : fromDate;
-        applyFYDateBounds(false);
-        document.getElementById("alertBox").classList.add("d-none");
-        applyTypeTemplate();
-      }
-
-      // ── Submit ────────────────────────────────────────────────
-      async function submitVoucher() {
-        const btn = document.getElementById("submitBtn");
-        const vDate = document.getElementById("voucherDate").value;
-        const { fromDate, toDate } = getSelectedFYDates();
-
-        if (!vDate || vDate < fromDate || vDate > toDate) {
-          showAlert(
-            `Voucher Date must be within the selected Financial Year (${fromDate} to ${toDate}).`,
-            "danger",
-          );
-          return;
-        }
-
-        const lines = [];
-        let valid = true;
-        document.querySelectorAll("#linesBody tr").forEach((row) => {
-          const id = row.id.replace("line-", "");
-          const accId = document.getElementById(`acc-${id}`)?.value;
-          const amt = parseFloat(
-            document.getElementById(`amt-${id}`)?.value || 0,
-          );
-          const narr = document.getElementById(`narr-${id}`)?.value || "";
-          if (!accId) {
-            valid = false;
-            return;
-          }
-          if (amt <= 0) {
-            valid = false;
-            return;
-          }
-          lines.push({
-            account_id: accId,
-            entry_type: row.dataset.type,
-            amount: amt,
-            line_narration: narr,
-          });
-        });
-
-        if (!valid) {
-          showAlert(
-            "Please select account and enter amount for all lines.",
-            "danger",
-          );
-          return;
-        }
-
-        const drTotal = lines
-          .filter((l) => l.entry_type === "Dr")
-          .reduce((s, l) => s + l.amount, 0);
-        const crTotal = lines
-          .filter((l) => l.entry_type === "Cr")
-          .reduce((s, l) => s + l.amount, 0);
-        if (Math.abs(drTotal - crTotal) > 0.01) {
-          showAlert(
-            `Voucher not balanced! Dr: ₹${drTotal.toFixed(2)}, Cr: ₹${crTotal.toFixed(2)}`,
-            "danger",
-          );
-          return;
-        }
-
-        btn.disabled = true;
-        btn.innerHTML =
-          '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
-
-        const payload = {
-          voucher_date: document.getElementById("voucherDate").value,
-          voucher_type: selectedType,
-          narration: document.getElementById("narration").value,
-          lines,
-        };
-
-        const url = editVoucherId
-          ? `/api/oeledger/vouchers/edit/${editVoucherId}`
-          : "/api/oeledger/vouchers/add";
-        const method = editVoucherId ? "PUT" : "POST";
-
-        try {
-          const res = await fetch(url, {
-            method: method,
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify(payload),
-          });
-          const data = await res.json();
-          if (data.success) {
-            showAlert(
-              `✅ ${data.message} ${data.voucher_no ? "(" + data.voucher_no + ")" : ""}`,
-              "success",
-            );
-
-            // Update Balances dynamically after save to keep it accurate for next entry
-            await loadBalances();
-
-            if (editVoucherId) {
-              setTimeout(() => (window.location.href = "daybook.html"), 1500);
-            } else {
-              resetForm();
+            function showAlert(msg, type) {
+                const a = document.getElementById('alertBox');
+                a.className = `alert alert-${type}`;
+                a.innerHTML = `<i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>${msg}`;
+                setTimeout(() => a.classList.add('d-none'), 6000);
             }
-          } else {
-            showAlert(data.message || "Error saving voucher.", "danger");
-          }
-        } catch {
-          showAlert("Server error. Please try again.", "danger");
-        } finally {
-          btn.disabled = false;
-          btn.innerHTML = editVoucherId
-            ? '<i class="bi bi-save me-1"></i>Update Voucher'
-            : '<i class="bi bi-check-lg me-1"></i>Save Voucher';
-        }
-      }
 
-      let editVoucherId = null;
+            function resetForm() {
+                document.getElementById('narration').value = '';
+                const { fromDate, toDate } = getSelectedFYDates();
+                const todayStr = getLocalDateStr(new Date());
+                document.getElementById('voucherDate').value =
+                    todayStr >= fromDate && todayStr <= toDate ? todayStr : fromDate;
+                applyFYDateBounds(false);
+                document.getElementById('alertBox').classList.add('d-none');
+                applyTypeTemplate();
+            }
 
-      async function checkEditMode() {
-        const urlParams = new URLSearchParams(window.location.search);
-        editVoucherId = urlParams.get("edit");
+            // ── Submit ────────────────────────────────────────────────
+            async function submitVoucher() {
+                const btn = document.getElementById('submitBtn');
+                const vDate = document.getElementById('voucherDate').value;
+                const { fromDate, toDate } = getSelectedFYDates();
 
-        if (editVoucherId) {
-          document.getElementById("pageTitle").innerHTML =
-            `<i class="bi bi-pencil-square me-2"></i>Edit Voucher (#${editVoucherId})`;
-          document.getElementById("pageSubtitle").innerText =
-            "Update existing voucher details";
-          document.getElementById("submitBtn").innerHTML =
-            '<i class="bi bi-save me-1"></i>Update Voucher';
+                if (!vDate || vDate < fromDate || vDate > toDate) {
+                    showAlert(
+                        `Voucher Date must be within the selected Financial Year (${fromDate} to ${toDate}).`,
+                        'danger',
+                    );
+                    return;
+                }
 
-          try {
-            const res = await fetch(`/api/oeledger/vouchers/${editVoucherId}`, {
-              headers: { Authorization: `Bearer ${token}` },
+                const lines = [];
+                let valid = true;
+                document.querySelectorAll('#linesBody tr').forEach((row) => {
+                    const id = row.id.replace('line-', '');
+                    const accId = document.getElementById(`acc-${id}`)?.value;
+                    const amt = parseFloat(document.getElementById(`amt-${id}`)?.value || 0);
+                    const narr = document.getElementById(`narr-${id}`)?.value || '';
+                    if (!accId) {
+                        valid = false;
+                        return;
+                    }
+                    if (amt <= 0) {
+                        valid = false;
+                        return;
+                    }
+                    lines.push({
+                        account_id: accId,
+                        entry_type: row.dataset.type,
+                        amount: amt,
+                        line_narration: narr,
+                    });
+                });
+
+                if (!valid) {
+                    showAlert('Please select account and enter amount for all lines.', 'danger');
+                    return;
+                }
+
+                const drTotal = lines.filter((l) => l.entry_type === 'Dr').reduce((s, l) => s + l.amount, 0);
+                const crTotal = lines.filter((l) => l.entry_type === 'Cr').reduce((s, l) => s + l.amount, 0);
+                if (Math.abs(drTotal - crTotal) > 0.01) {
+                    showAlert(`Voucher not balanced! Dr: ₹${drTotal.toFixed(2)}, Cr: ₹${crTotal.toFixed(2)}`, 'danger');
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
+                const payload = {
+                    voucher_date: document.getElementById('voucherDate').value,
+                    voucher_type: selectedType,
+                    narration: document.getElementById('narration').value,
+                    lines,
+                };
+
+                const url = editVoucherId
+                    ? `/api/oeledger/vouchers/edit/${editVoucherId}`
+                    : '/api/oeledger/vouchers/add';
+                const method = editVoucherId ? 'PUT' : 'POST';
+
+                try {
+                    const res = await fetch(url, {
+                        method: method,
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        showAlert(
+                            `✅ ${data.message} ${data.voucher_no ? '(' + data.voucher_no + ')' : ''}`,
+                            'success',
+                        );
+
+                        // Update Balances dynamically after save to keep it accurate for next entry
+                        await loadBalances();
+
+                        if (editVoucherId) {
+                            setTimeout(() => (window.location.href = 'daybook.html'), 1500);
+                        } else {
+                            resetForm();
+                        }
+                    } else {
+                        showAlert(data.message || 'Error saving voucher.', 'danger');
+                    }
+                } catch {
+                    showAlert('Server error. Please try again.', 'danger');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = editVoucherId
+                        ? '<i class="bi bi-save me-1"></i>Update Voucher'
+                        : '<i class="bi bi-check-lg me-1"></i>Save Voucher';
+                }
+            }
+
+            let editVoucherId = null;
+
+            async function checkEditMode() {
+                const urlParams = new URLSearchParams(window.location.search);
+                editVoucherId = urlParams.get('edit');
+
+                if (editVoucherId) {
+                    document.getElementById('pageTitle').innerHTML =
+                        `<i class="bi bi-pencil-square me-2"></i>Edit Voucher (#${editVoucherId})`;
+                    document.getElementById('pageSubtitle').innerText = 'Update existing voucher details';
+                    document.getElementById('submitBtn').innerHTML = '<i class="bi bi-save me-1"></i>Update Voucher';
+
+                    try {
+                        const res = await fetch(`/api/oeledger/vouchers/${editVoucherId}`, {
+                            headers: { Authorization: `Bearer ${token}` },
+                        });
+                        const data = await res.json();
+
+                        if (data.success) {
+                            const v = data.voucher;
+                            const vDateStr = v.voucher_date.split('T')[0];
+                            const [vy, vm] = vDateStr.split('-').map(Number);
+                            const voucherFYStart = vm >= 4 ? vy : vy - 1;
+                            initializeFYDropdown(voucherFYStart);
+                            await loadBalances();
+                            document.getElementById('voucherDate').value = vDateStr;
+                            document.getElementById('narration').value = v.narration || '';
+
+                            document.querySelectorAll('.vtype-btn').forEach((b) => b.classList.remove('active'));
+                            const typeBtn = document.querySelector(`.vtype-btn[data-type="${v.voucher_type}"]`);
+                            if (typeBtn) typeBtn.classList.add('active');
+                            selectedType = v.voucher_type;
+
+                            document.getElementById('linesBody').innerHTML = '';
+                            lineCount = 0;
+
+                            data.lines.forEach((line) => {
+                                addLine(line.entry_type);
+                                // Set values and trigger change to show Current Balance
+                                $(`#acc-${lineCount}`).val(line.account_id).trigger('change');
+                                document.getElementById(`amt-${lineCount}`).value = parseFloat(line.amount).toFixed(2);
+                                document.getElementById(`narr-${lineCount}`).value = line.line_narration || '';
+                            });
+                            updateTotals();
+                        } else {
+                            showAlert('Failed to load voucher for editing.', 'danger');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        showAlert('Error loading voucher.', 'danger');
+                    }
+                } else {
+                    resetForm();
+                }
+            }
+
+            async function initPage() {
+                initializeFYDropdown();
+                await loadLedgers();
+                await loadBalances(); // Fetch balances before rendering lines
+                await checkEditMode();
+            }
+
+            let activeLedgerLineId = null;
+
+            const subGroupMap = {
+                Assets: [
+                    'Cash & Bank',
+                    'Current Assets',
+                    'Fixed Assets',
+                    'Loans & Advances',
+                    'GST / Tax Receivables',
+                    'Debtors',
+                    'Inventory',
+                ],
+                Liabilities: [
+                    'Current Liabilities',
+                    'Long Term Liabilities',
+                    'Creditors',
+                    'Duties & Taxes',
+                    'Loans',
+                    'Salary Outstanding',
+                ],
+                'Capital & Reserves': ['Capital Accounts', 'Reserves', 'Drawings'],
+                Revenue: ['Direct Income', 'Indirect Income', 'Sales'],
+                Expenses: [
+                    'Direct Expenses',
+                    'Indirect Expenses',
+                    'Office Expenses',
+                    'Employee Expenses',
+                    'Salary & Wages',
+                ],
+            };
+
+            function onGroupChange() {
+                const g = document.getElementById('mGroup').value;
+                const sgs = subGroupMap[g] || [];
+                let html = `<option value="">-- Select Sub Group --</option>`;
+                sgs.forEach((sg) => (html += `<option value="${sg}">${sg}</option>`));
+                html += `<option value="__custom__">+ Type custom...</option>`;
+                document.getElementById('sGroup').innerHTML = html;
+                document.getElementById('sGroup').onchange = function () {
+                    if (this.value === '__custom__') {
+                        const v = prompt('Enter custom sub-group name:');
+                        if (v) {
+                            const o = new Option(v, v, true, true);
+                            this.add(o);
+                        } else this.value = '';
+                    }
+                };
+            }
+
+            function openAddLedgerModal() {
+                document.getElementById('addForm').reset();
+                document.getElementById('sGroup').innerHTML = '<option value="">Select Main Group first</option>';
+                document.getElementById('addAlert').classList.add('d-none');
+                const modalEl = document.getElementById('addModal');
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                setTimeout(() => document.getElementById('lName')?.focus(), 200);
+            }
+
+            function refreshAllAccountDropdowns(selectLineId = null, newLedgerId = null) {
+                document.querySelectorAll('.acc-select').forEach((sel) => {
+                    const lineId = Number(sel.id.replace('acc-', ''));
+                    const prevVal = $(sel).val();
+                    sel.innerHTML = ledgerGroups;
+                    if (selectLineId === lineId && newLedgerId) {
+                        $(sel).val(String(newLedgerId)).trigger('change');
+                    } else if (prevVal && prevVal !== '__add_new_ledger__') {
+                        $(sel).val(String(prevVal)).trigger('change.select2');
+                    } else {
+                        $(sel).val('').trigger('change.select2');
+                    }
+                });
+            }
+
+            document.getElementById('addForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const alertBox = document.getElementById('addAlert');
+                const payload = {
+                    ledger_name: document.getElementById('lName').value,
+                    main_group: document.getElementById('mGroup').value,
+                    sub_group: document.getElementById('sGroup').value,
+                    account_type: document.getElementById('accType').value,
+                    is_employee: document.getElementById('isEmployee').checked,
+                    opening_balance: parseFloat(document.getElementById('obAmt').value) || 0,
+                    opening_balance_type: document.getElementById('obType').value,
+                };
+                try {
+                    const res = await fetch('/api/oeledger/ledgers/add', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+                        document.getElementById('addForm').reset();
+                        await loadLedgers();
+                        await loadBalances();
+                        refreshAllAccountDropdowns(activeLedgerLineId, data.ledger?.id);
+                        activeLedgerLineId = null;
+                        showAlert(
+                            `Ledger "${data.ledger?.ledger_name || payload.ledger_name}" added successfully.`,
+                            'success',
+                        );
+                    } else {
+                        alertBox.className = 'alert alert-danger mt-3';
+                        alertBox.innerText = data.message;
+                        alertBox.classList.remove('d-none');
+                    }
+                } catch {
+                    alertBox.className = 'alert alert-danger mt-3';
+                    alertBox.innerText = 'Server error.';
+                    alertBox.classList.remove('d-none');
+                }
             });
-            const data = await res.json();
 
-            if (data.success) {
-              const v = data.voucher;
-              const vDateStr = v.voucher_date.split("T")[0];
-              const [vy, vm] = vDateStr.split("-").map(Number);
-              const voucherFYStart = vm >= 4 ? vy : vy - 1;
-              initializeFYDropdown(voucherFYStart);
-              await loadBalances();
-              document.getElementById("voucherDate").value = vDateStr;
-              document.getElementById("narration").value = v.narration || "";
-
-              document
-                .querySelectorAll(".vtype-btn")
-                .forEach((b) => b.classList.remove("active"));
-              const typeBtn = document.querySelector(
-                `.vtype-btn[data-type="${v.voucher_type}"]`,
-              );
-              if (typeBtn) typeBtn.classList.add("active");
-              selectedType = v.voucher_type;
-
-              document.getElementById("linesBody").innerHTML = "";
-              lineCount = 0;
-
-              data.lines.forEach((line) => {
-                addLine(line.entry_type);
-                // Set values and trigger change to show Current Balance
-                $(`#acc-${lineCount}`).val(line.account_id).trigger("change");
-                document.getElementById(`amt-${lineCount}`).value = parseFloat(
-                  line.amount,
-                ).toFixed(2);
-                document.getElementById(`narr-${lineCount}`).value =
-                  line.line_narration || "";
-              });
-              updateTotals();
-            } else {
-              showAlert("Failed to load voucher for editing.", "danger");
-            }
-          } catch (err) {
-            console.error(err);
-            showAlert("Error loading voucher.", "danger");
-          }
-        } else {
-          resetForm();
-        }
-      }
-
-      async function initPage() {
-        initializeFYDropdown();
-        await loadLedgers();
-        await loadBalances(); // Fetch balances before rendering lines
-        await checkEditMode();
-      }
-
-      let activeLedgerLineId = null;
-
-      const subGroupMap = {
-        Assets: [
-          "Cash & Bank",
-          "Current Assets",
-          "Fixed Assets",
-          "Loans & Advances",
-          "GST / Tax Receivables",
-          "Debtors",
-          "Inventory",
-        ],
-        Liabilities: [
-          "Current Liabilities",
-          "Long Term Liabilities",
-          "Creditors",
-          "Duties & Taxes",
-          "Loans",
-          "Salary Outstanding",
-        ],
-        "Capital & Reserves": ["Capital Accounts", "Reserves", "Drawings"],
-        Revenue: ["Direct Income", "Indirect Income", "Sales"],
-        Expenses: [
-          "Direct Expenses",
-          "Indirect Expenses",
-          "Office Expenses",
-          "Employee Expenses",
-          "Salary & Wages",
-        ],
-      };
-
-      function onGroupChange() {
-        const g = document.getElementById("mGroup").value;
-        const sgs = subGroupMap[g] || [];
-        let html = `<option value="">-- Select Sub Group --</option>`;
-        sgs.forEach((sg) => (html += `<option value="${sg}">${sg}</option>`));
-        html += `<option value="__custom__">+ Type custom...</option>`;
-        document.getElementById("sGroup").innerHTML = html;
-        document.getElementById("sGroup").onchange = function () {
-          if (this.value === "__custom__") {
-            const v = prompt("Enter custom sub-group name:");
-            if (v) {
-              const o = new Option(v, v, true, true);
-              this.add(o);
-            } else this.value = "";
-          }
-        };
-      }
-
-      function openAddLedgerModal() {
-        document.getElementById("addForm").reset();
-        document.getElementById("sGroup").innerHTML =
-          '<option value="">Select Main Group first</option>';
-        document.getElementById("addAlert").classList.add("d-none");
-        const modalEl = document.getElementById("addModal");
-        bootstrap.Modal.getOrCreateInstance(modalEl).show();
-        setTimeout(() => document.getElementById("lName")?.focus(), 200);
-      }
-
-      function refreshAllAccountDropdowns(selectLineId = null, newLedgerId = null) {
-        document.querySelectorAll(".acc-select").forEach((sel) => {
-          const lineId = Number(sel.id.replace("acc-", ""));
-          const prevVal = $(sel).val();
-          sel.innerHTML = ledgerGroups;
-          if (selectLineId === lineId && newLedgerId) {
-            $(sel).val(String(newLedgerId)).trigger("change");
-          } else if (prevVal && prevVal !== "__add_new_ledger__") {
-            $(sel).val(String(prevVal)).trigger("change.select2");
-          } else {
-            $(sel).val("").trigger("change.select2");
-          }
-        });
-      }
-
-      document
-        .getElementById("addForm")
-        .addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const alertBox = document.getElementById("addAlert");
-          const payload = {
-            ledger_name: document.getElementById("lName").value,
-            main_group: document.getElementById("mGroup").value,
-            sub_group: document.getElementById("sGroup").value,
-            account_type: document.getElementById("accType").value,
-            is_employee: document.getElementById("isEmployee").checked,
-            opening_balance:
-              parseFloat(document.getElementById("obAmt").value) || 0,
-            opening_balance_type: document.getElementById("obType").value,
-          };
-          try {
-            const res = await fetch("/api/oeledger/ledgers/add", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify(payload),
-            });
-            const data = await res.json();
-            if (data.success) {
-              bootstrap.Modal.getInstance(
-                document.getElementById("addModal"),
-              ).hide();
-              document.getElementById("addForm").reset();
-              await loadLedgers();
-              await loadBalances();
-              refreshAllAccountDropdowns(activeLedgerLineId, data.ledger?.id);
-              activeLedgerLineId = null;
-              showAlert(
-                `Ledger "${data.ledger?.ledger_name || payload.ledger_name}" added successfully.`,
-                "success",
-              );
-            } else {
-              alertBox.className = "alert alert-danger mt-3";
-              alertBox.innerText = data.message;
-              alertBox.classList.remove("d-none");
-            }
-          } catch {
-            alertBox.className = "alert alert-danger mt-3";
-            alertBox.innerText = "Server error.";
-            alertBox.classList.remove("d-none");
-          }
-        });
-
-      initPage();
-    </script>
-  </body>
+            initPage();
+        </script>
+    </body>
 </html>

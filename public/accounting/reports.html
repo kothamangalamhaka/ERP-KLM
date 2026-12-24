@@ -658,12 +658,22 @@
                                     </button>
                                 </li>
                                 <li class="nav-item">
-                                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bs_stmt" type="button">
+                                    <button
+                                        class="nav-link"
+                                        data-bs-toggle="tab"
+                                        data-bs-target="#bs_stmt"
+                                        type="button"
+                                    >
                                         <i class="bi bi-bank me-1"></i>Balance Sheet
                                     </button>
                                 </li>
                                 <li class="nav-item">
-                                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bs_old" type="button">
+                                    <button
+                                        class="nav-link"
+                                        data-bs-toggle="tab"
+                                        data-bs-target="#bs_old"
+                                        type="button"
+                                    >
                                         <i class="bi bi-layout-split me-1"></i>Balance Sheet (Old)
                                     </button>
                                 </li>
@@ -673,7 +683,12 @@
                                     </button>
                                 </li>
                                 <li class="nav-item">
-                                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#ledger" type="button">
+                                    <button
+                                        class="nav-link"
+                                        data-bs-toggle="tab"
+                                        data-bs-target="#ledger"
+                                        type="button"
+                                    >
                                         <i class="bi bi-journal-bookmark me-1"></i>Ledger Statement
                                     </button>
                                 </li>
@@ -804,7 +819,12 @@
                                 <div
                                     id="ledgerReportTitle"
                                     class="mb-3"
-                                    style="display: none; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px"
+                                    style="
+                                        display: none;
+                                        grid-template-columns: 1fr auto 1fr;
+                                        align-items: center;
+                                        gap: 12px;
+                                    "
                                 >
                                     <div class="text-start">
                                         <span
@@ -821,12 +841,7 @@
                                             >Statement</span
                                         >
                                     </div>
-                                    <h5
-                                        id="ledgerTitleName"
-                                        class="mb-0 text-center fw-bold text-primary"
-                                    >
-                                        Ledger
-                                    </h5>
+                                    <h5 id="ledgerTitleName" class="mb-0 text-center fw-bold text-primary">Ledger</h5>
                                     <div class="text-end">
                                         <span
                                             id="ledgerTitleGroup"
@@ -1204,9 +1219,7 @@
                 }
 
                 if (liabRows.length === 0) {
-                    liabRows.push(
-                        '<tr><td colspan="2" class="text-muted text-center">No liability accounts</td></tr>',
-                    );
+                    liabRows.push('<tr><td colspan="2" class="text-muted text-center">No liability accounts</td></tr>');
                 }
                 if (astRows.length === 0) {
                     astRows.push('<tr><td colspan="2" class="text-muted text-center">No asset accounts</td></tr>');
@@ -1698,7 +1711,8 @@
 
                     if (addedCount === 0) {
                         const ws = wb.addWorksheet('No Data');
-                        ws.getCell('A1').value = `No ledger balances or transactions found for ${fromDate} to ${toDate}.`;
+                        ws.getCell('A1').value =
+                            `No ledger balances or transactions found for ${fromDate} to ${toDate}.`;
                     }
 
                     const buffer = await wb.xlsx.writeBuffer();

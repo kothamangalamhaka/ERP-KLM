@@ -1,970 +1,946 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Daybook - ERP Accounting</title>
-    <link rel="stylesheet" href="/webfonts/fonts.css" />
-    <link href="/node_xlsx_scripts/bootstrap.min.css" rel="stylesheet" />
-    <link
-      rel="stylesheet"
-      href="/node_xlsx_scripts/bootstrap-icons.min.css"
-    />
-    <style>
-      :root {
-        --lux-navy: #0f172a;
-        --lux-navy-2: #1e293b;
-        --lux-gold: #c5a059;
-        --lux-gold-dark: #9e7c38;
-        --lux-ivory: #f7f4ee;
-        --lux-border: #e5dfd3;
-        --lux-text: #1c2434;
-        --lux-muted: #64748b;
-      }
-      body {
-        font-family: "Inter", "Segoe UI", sans-serif;
-        background: var(--lux-ivory);
-        color: var(--lux-text);
-      }
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Daybook - ERP Accounting</title>
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <link href="/node_xlsx_scripts/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/node_xlsx_scripts/bootstrap-icons.min.css" />
+        <style>
+            :root {
+                --lux-navy: #0f172a;
+                --lux-navy-2: #1e293b;
+                --lux-gold: #c5a059;
+                --lux-gold-dark: #9e7c38;
+                --lux-ivory: #f7f4ee;
+                --lux-border: #e5dfd3;
+                --lux-text: #1c2434;
+                --lux-muted: #64748b;
+            }
+            body {
+                font-family: 'Inter', 'Segoe UI', sans-serif;
+                background: var(--lux-ivory);
+                color: var(--lux-text);
+            }
 
-      /* Luxury Sticky Sidebar */
-      .sidebar {
-        min-height: 100vh;
-        background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
-        width: 224px;
-        flex-shrink: 0;
-        padding-top: 22px;
-        border-right: 1px solid rgba(197, 160, 89, 0.25);
-        position: sticky;
-        top: 0;
-        height: 100vh;
-        overflow-y: auto;
-        scrollbar-width: none;
-      }
-      .sidebar::-webkit-scrollbar {
-        width: 0;
-      }
-      .sidebar .brand {
-        font-family: "EB Garamond", Georgia, serif;
-        font-weight: 700;
-        font-size: 1.08rem;
-        letter-spacing: 0.4px;
-        color: #f4dc92;
-        text-align: center;
-        padding: 0 15px 16px;
-        border-bottom: 1px solid rgba(197, 160, 89, 0.22);
-        margin-bottom: 12px;
-      }
-      .sidebar a {
-        color: #cbd5e1;
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 10px 18px;
-        margin: 3px 10px;
-        border-radius: 8px;
-        font-size: 0.88rem;
-        transition: all 0.2s ease;
-      }
-      .sidebar a:hover {
-        background: rgba(197, 160, 89, 0.14);
-        color: #f4dc92;
-      }
-      .sidebar a.active {
-        background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
-        color: #0b1120;
-        font-weight: 600;
-        box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
-      }
-      .sidebar .nav-section {
-        color: #8f9bb0;
-        font-size: 0.66rem;
-        text-transform: uppercase;
-        letter-spacing: 0.14em;
-        padding: 12px 20px 4px;
-        margin-top: 6px;
-      }
-      .sidebar-footer {
-        margin-top: auto;
-        padding: 14px 12px 18px;
-        border-top: 1px solid rgba(197, 160, 89, 0.22);
-      }
-      .btn-sidebar-logout {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 9px 14px;
-        border-radius: 10px;
-        background: rgba(180, 35, 24, 0.16);
-        border: 1px solid rgba(254, 202, 202, 0.35);
-        color: #fecaca;
-        font-size: 0.84rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-      }
-      .btn-sidebar-logout:hover {
-        background: #b42318;
-        border-color: #b42318;
-        color: #ffffff;
-        box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
-      }
+            /* Luxury Sticky Sidebar */
+            .sidebar {
+                min-height: 100vh;
+                background: linear-gradient(180deg, #0b1120 0%, #111a2e 100%);
+                width: 224px;
+                flex-shrink: 0;
+                padding-top: 22px;
+                border-right: 1px solid rgba(197, 160, 89, 0.25);
+                position: sticky;
+                top: 0;
+                height: 100vh;
+                overflow-y: auto;
+                scrollbar-width: none;
+            }
+            .sidebar::-webkit-scrollbar {
+                width: 0;
+            }
+            .sidebar .brand {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-weight: 700;
+                font-size: 1.08rem;
+                letter-spacing: 0.4px;
+                color: #f4dc92;
+                text-align: center;
+                padding: 0 15px 16px;
+                border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+                margin-bottom: 12px;
+            }
+            .sidebar a {
+                color: #cbd5e1;
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 10px 18px;
+                margin: 3px 10px;
+                border-radius: 8px;
+                font-size: 0.88rem;
+                transition: all 0.2s ease;
+            }
+            .sidebar a:hover {
+                background: rgba(197, 160, 89, 0.14);
+                color: #f4dc92;
+            }
+            .sidebar a.active {
+                background: linear-gradient(135deg, #9e7c38 0%, #c5a059 100%);
+                color: #0b1120;
+                font-weight: 600;
+                box-shadow: 0 6px 16px rgba(197, 160, 89, 0.28);
+            }
+            .sidebar .nav-section {
+                color: #8f9bb0;
+                font-size: 0.66rem;
+                text-transform: uppercase;
+                letter-spacing: 0.14em;
+                padding: 12px 20px 4px;
+                margin-top: 6px;
+            }
+            .sidebar-footer {
+                margin-top: auto;
+                padding: 14px 12px 18px;
+                border-top: 1px solid rgba(197, 160, 89, 0.22);
+            }
+            .btn-sidebar-logout {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 9px 14px;
+                border-radius: 10px;
+                background: rgba(180, 35, 24, 0.16);
+                border: 1px solid rgba(254, 202, 202, 0.35);
+                color: #fecaca;
+                font-size: 0.84rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .btn-sidebar-logout:hover {
+                background: #b42318;
+                border-color: #b42318;
+                color: #ffffff;
+                box-shadow: 0 6px 16px rgba(180, 35, 24, 0.35);
+            }
 
-      /* Main Area */
-      .main-content {
-        padding: 22px 28px 28px;
-        flex: 1;
-        min-width: 0;
-      }
-      .page-heading {
-        font-family: "EB Garamond", Georgia, serif;
-        font-size: 1.85rem;
-        font-weight: 700;
-        color: var(--lux-navy);
-        letter-spacing: 0.2px;
-        margin-bottom: 2px;
-      }
-      .text-muted,
-      small.text-muted {
-        color: #475569 !important;
-      }
+            /* Main Area */
+            .main-content {
+                padding: 22px 28px 28px;
+                flex: 1;
+                min-width: 0;
+            }
+            .page-heading {
+                font-family: 'EB Garamond', Georgia, serif;
+                font-size: 1.85rem;
+                font-weight: 700;
+                color: var(--lux-navy);
+                letter-spacing: 0.2px;
+                margin-bottom: 2px;
+            }
+            .text-muted,
+            small.text-muted {
+                color: #475569 !important;
+            }
 
-      /* Controls */
-      .lux-date-input {
-        border: 1px solid #d8d1c5;
-        border-radius: 9px;
-        padding: 6px 10px;
-        font-size: 0.84rem;
-        font-weight: 600;
-        color: var(--lux-navy);
-        background: #ffffff;
-        transition:
-          border-color 0.2s,
-          box-shadow 0.2s;
-      }
-      .lux-date-input:focus {
-        border-color: var(--lux-gold);
-        box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
-        outline: none;
-      }
-      .mode-toggle {
-        display: inline-flex;
-        background: #ece7dc;
-        border: 1px solid #d8d1c5;
-        border-radius: 999px;
-        padding: 3px;
-        gap: 2px;
-      }
-      .mode-toggle button {
-        border: none;
-        background: transparent;
-        color: #475569;
-        font-size: 0.78rem;
-        font-weight: 700;
-        padding: 5px 13px;
-        border-radius: 999px;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        white-space: nowrap;
-      }
-      .mode-toggle button.active {
-        background: linear-gradient(
-          135deg,
-          var(--lux-navy) 0%,
-          var(--lux-navy-2) 100%
-        );
-        color: #f4dc92;
-        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
-      }
-      .btn-lux-primary {
-        background: linear-gradient(
-          135deg,
-          var(--lux-navy) 0%,
-          var(--lux-navy-2) 100%
-        );
-        border: 1px solid var(--lux-gold);
-        color: #f4dc92;
-        font-weight: 600;
-        font-size: 0.82rem;
-        padding: 7px 16px;
-        border-radius: 9px;
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
-        transition: all 0.2s ease;
-      }
-      .btn-lux-primary:hover {
-        background: linear-gradient(
-          135deg,
-          var(--lux-gold-dark) 0%,
-          var(--lux-gold) 100%
-        );
-        color: #0b1120;
-      }
-      .btn-lux-outline {
-        background: #ffffff;
-        border: 1px solid #d8d1c5;
-        color: var(--lux-navy);
-        font-weight: 600;
-        font-size: 0.8rem;
-        padding: 6px 14px;
-        border-radius: 999px;
-        transition: all 0.2s ease;
-      }
-      .btn-lux-outline:hover {
-        border-color: var(--lux-gold);
-        background: #fffdf7;
-        color: var(--lux-gold-dark);
-      }
+            /* Controls */
+            .lux-date-input {
+                border: 1px solid #d8d1c5;
+                border-radius: 9px;
+                padding: 6px 10px;
+                font-size: 0.84rem;
+                font-weight: 600;
+                color: var(--lux-navy);
+                background: #ffffff;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s;
+            }
+            .lux-date-input:focus {
+                border-color: var(--lux-gold);
+                box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.18);
+                outline: none;
+            }
+            .mode-toggle {
+                display: inline-flex;
+                background: #ece7dc;
+                border: 1px solid #d8d1c5;
+                border-radius: 999px;
+                padding: 3px;
+                gap: 2px;
+            }
+            .mode-toggle button {
+                border: none;
+                background: transparent;
+                color: #475569;
+                font-size: 0.78rem;
+                font-weight: 700;
+                padding: 5px 13px;
+                border-radius: 999px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                white-space: nowrap;
+            }
+            .mode-toggle button.active {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                color: #f4dc92;
+                box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+            }
+            .btn-lux-primary {
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                border: 1px solid var(--lux-gold);
+                color: #f4dc92;
+                font-weight: 600;
+                font-size: 0.82rem;
+                padding: 7px 16px;
+                border-radius: 9px;
+                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+                transition: all 0.2s ease;
+            }
+            .btn-lux-primary:hover {
+                background: linear-gradient(135deg, var(--lux-gold-dark) 0%, var(--lux-gold) 100%);
+                color: #0b1120;
+            }
+            .btn-lux-outline {
+                background: #ffffff;
+                border: 1px solid #d8d1c5;
+                color: var(--lux-navy);
+                font-weight: 600;
+                font-size: 0.8rem;
+                padding: 6px 14px;
+                border-radius: 999px;
+                transition: all 0.2s ease;
+            }
+            .btn-lux-outline:hover {
+                border-color: var(--lux-gold);
+                background: #fffdf7;
+                color: var(--lux-gold-dark);
+            }
 
-      /* Summary Pills */
-      .lux-stat-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 14px;
-        border-radius: 999px;
-        font-size: 0.82rem;
-        font-weight: 700;
-        background: #0f172a;
-        color: #f4dc92;
-        border: 1px solid var(--lux-gold);
-      }
-      .lux-stat-pill.amount {
-        background: #ecfdf3;
-        color: #067647;
-        border: 1px solid #abefc6;
-      }
+            /* Summary Pills */
+            .lux-stat-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 14px;
+                border-radius: 999px;
+                font-size: 0.82rem;
+                font-weight: 700;
+                background: #0f172a;
+                color: #f4dc92;
+                border: 1px solid var(--lux-gold);
+            }
+            .lux-stat-pill.amount {
+                background: #ecfdf3;
+                color: #067647;
+                border: 1px solid #abefc6;
+            }
 
-      /* Luxury Table Card */
-      .daybook-card {
-        background: #ffffff;
-        border-radius: 16px;
-        border: 1px solid var(--lux-border);
-        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
-        position: relative;
-        overflow: hidden;
-      }
-      .daybook-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: linear-gradient(
-          90deg,
-          var(--lux-navy),
-          var(--lux-gold),
-          var(--lux-navy)
-        );
-        z-index: 5;
-      }
-      .daybook-table-wrap {
-        max-height: calc(100vh - 205px);
-        overflow-y: auto;
-      }
-      .daybook-card table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 3;
-        background: linear-gradient(
-          135deg,
-          var(--lux-navy) 0%,
-          var(--lux-navy-2) 100%
-        ) !important;
-        color: #f4dc92 !important;
-        font-size: 0.72rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.09em;
-        padding: 12px 12px;
-        border-bottom: 2px solid var(--lux-gold) !important;
-      }
-      .filter-row th {
-        position: sticky;
-        top: 41px;
-        z-index: 2;
-        background: #172033 !important;
-        padding: 6px 8px !important;
-        border-bottom: 1px solid rgba(197, 160, 89, 0.35) !important;
-      }
-      .filter-row input,
-      .filter-row select {
-        font-size: 0.78rem;
-        border-radius: 7px;
-        border: 1px solid rgba(197, 160, 89, 0.45);
-        background: #fdfcfa;
-      }
-      .daybook-card table tbody td {
-        padding: 10px 12px;
-        vertical-align: middle;
-        border-color: #eee9df;
-        color: #1e293b;
-        font-size: 0.87rem;
-      }
-      .daybook-card table tbody tr:hover > td {
-        background-color: #f3ede0 !important;
-        color: #0f172a !important;
-      }
-      .amount-col {
-        text-align: right;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.88rem;
-      }
-      .dr-text {
-        color: #b42318;
-        font-weight: 600;
-      }
-      .cr-text {
-        color: #067647;
-      }
-      .amt-cell-bg {
-        background: #faf8f4 !important;
-      }
+            /* Luxury Table Card */
+            .daybook-card {
+                background: #ffffff;
+                border-radius: 16px;
+                border: 1px solid var(--lux-border);
+                box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+                position: relative;
+                overflow: hidden;
+            }
+            .daybook-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, var(--lux-navy), var(--lux-gold), var(--lux-navy));
+                z-index: 5;
+            }
+            .daybook-table-wrap {
+                max-height: calc(100vh - 205px);
+                overflow-y: auto;
+            }
+            .daybook-card table thead th {
+                position: sticky;
+                top: 0;
+                z-index: 3;
+                background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%) !important;
+                color: #f4dc92 !important;
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.09em;
+                padding: 12px 12px;
+                border-bottom: 2px solid var(--lux-gold) !important;
+            }
+            .filter-row th {
+                position: sticky;
+                top: 41px;
+                z-index: 2;
+                background: #172033 !important;
+                padding: 6px 8px !important;
+                border-bottom: 1px solid rgba(197, 160, 89, 0.35) !important;
+            }
+            .filter-row input,
+            .filter-row select {
+                font-size: 0.78rem;
+                border-radius: 7px;
+                border: 1px solid rgba(197, 160, 89, 0.45);
+                background: #fdfcfa;
+            }
+            .daybook-card table tbody td {
+                padding: 10px 12px;
+                vertical-align: middle;
+                border-color: #eee9df;
+                color: #1e293b;
+                font-size: 0.87rem;
+            }
+            .daybook-card table tbody tr:hover > td {
+                background-color: #f3ede0 !important;
+                color: #0f172a !important;
+            }
+            .amount-col {
+                text-align: right;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.88rem;
+            }
+            .dr-text {
+                color: #b42318;
+                font-weight: 600;
+            }
+            .cr-text {
+                color: #067647;
+            }
+            .amt-cell-bg {
+                background: #faf8f4 !important;
+            }
 
-      /* Hide number input arrows */
-      input[type="number"]::-webkit-inner-spin-button,
-      input[type="number"]::-webkit-outer-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
-      input[type="number"] {
-        appearance: textfield;
-        -moz-appearance: textfield;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="d-flex">
-      <div class="sidebar d-none d-md-flex flex-column">
-        <div class="brand">
-          <i class="bi bi-journal-richtext me-2"></i>ERP Accounts
-        </div>
-        <span class="nav-section">Main Menu</span>
-        <a href="index.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
-        <a href="entry.html"
-          ><i class="bi bi-journal-plus"></i> Voucher Entry</a
-        >
-        <a href="daybook.html" class="active"
-          ><i class="bi bi-journal-text"></i> Daybook</a
-        >
-        <span class="nav-section">Reports</span>
-        <a href="ledgers.html"><i class="bi bi-book"></i> Chart of Accounts</a>
-        <a href="reports.html"
-          ><i class="bi bi-file-earmark-bar-graph"></i> Financial Reports</a
-        >
-        <a href="log.html"><i class="bi bi-shield-lock"></i> Audit Logs</a>
-        <span class="nav-section" id="adminSection" style="display: none"
-          >Admin</span
-        >
-        <a href="admin/index.html" id="adminLink" style="display: none"
-          ><i class="bi bi-shield-check"></i> User Approvals</a
-        >
-        <div class="sidebar-footer">
-          <div
-            class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
-            style="opacity: 0.9; font-weight: 600"
-          >
-            <i class="bi bi-person-circle" style="color: #f4dc92"></i>
-            <span id="userNameDisplay">User</span>
-          </div>
-          <button type="button" class="btn-sidebar-logout" onclick="logout()">
-            <i class="bi bi-box-arrow-right"></i> Logout
-          </button>
-        </div>
-      </div>
-
-      <div class="flex-grow-1 d-flex flex-column">
-        <div class="main-content">
-          <div
-            class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2"
-          >
-            <div>
-              <h2 class="page-heading">Daybook</h2>
-              <small class="text-muted"
-                >Voucher Log · All transactions recorded in the system</small
-              >
-            </div>
-            <div class="d-flex gap-2 align-items-center flex-wrap">
-              <select
-                id="fySelect"
-                class="lux-date-input"
-                style="width: 148px; cursor: pointer"
-                onchange="onFYSelectChange()"
-              ></select>
-
-              <div id="periodDateWrap" class="d-none align-items-center gap-2">
-                <input
-                  type="date"
-                  id="fromDate"
-                  class="lux-date-input"
-                  style="width: 142px"
-                />
-                <span class="text-muted small fw-semibold">to</span>
-                <input
-                  type="date"
-                  id="toDate"
-                  class="lux-date-input"
-                  style="width: 142px"
-                />
-              </div>
-
-              <button class="btn btn-lux-primary" onclick="loadDaybook()">
-                <i class="bi bi-arrow-clockwise me-1"></i>Fetch
-              </button>
-
-              <div class="mode-toggle" role="group" aria-label="Date Mode">
-                <button
-                  type="button"
-                  id="modeFYBtn"
-                  class="active"
-                  onclick="setDateMode('fy')"
-                  title="Financial Year"
+            /* Hide number input arrows */
+            input[type='number']::-webkit-inner-spin-button,
+            input[type='number']::-webkit-outer-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+            input[type='number'] {
+                appearance: textfield;
+                -moz-appearance: textfield;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="d-flex">
+            <div class="sidebar d-none d-md-flex flex-column">
+                <div class="brand"><i class="bi bi-journal-richtext me-2"></i>ERP Accounts</div>
+                <span class="nav-section">Main Menu</span>
+                <a href="index.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
+                <a href="entry.html"><i class="bi bi-journal-plus"></i> Voucher Entry</a>
+                <a href="daybook.html" class="active"><i class="bi bi-journal-text"></i> Daybook</a>
+                <span class="nav-section">Reports</span>
+                <a href="ledgers.html"><i class="bi bi-book"></i> Chart of Accounts</a>
+                <a href="reports.html"><i class="bi bi-file-earmark-bar-graph"></i> Financial Reports</a>
+                <a href="log.html"><i class="bi bi-shield-lock"></i> Audit Logs</a>
+                <span class="nav-section" id="adminSection" style="display: none">Admin</span>
+                <a href="admin/index.html" id="adminLink" style="display: none"
+                    ><i class="bi bi-shield-check"></i> User Approvals</a
                 >
-                  FY
-                </button>
-                <button
-                  type="button"
-                  id="modePeriodBtn"
-                  onclick="setDateMode('period')"
+                <div class="sidebar-footer">
+                    <div
+                        class="d-flex align-items-center gap-2 px-2 pb-2 mb-2 text-light small"
+                        style="opacity: 0.9; font-weight: 600"
+                    >
+                        <i class="bi bi-person-circle" style="color: #f4dc92"></i>
+                        <span id="userNameDisplay">User</span>
+                    </div>
+                    <button type="button" class="btn-sidebar-logout" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-grow-1 d-flex flex-column">
+                <div class="main-content">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <div>
+                            <h2 class="page-heading">Daybook</h2>
+                            <small class="text-muted">Voucher Log · All transactions recorded in the system</small>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <select
+                                id="fySelect"
+                                class="lux-date-input"
+                                style="width: 148px; cursor: pointer"
+                                onchange="onFYSelectChange()"
+                            ></select>
+
+                            <div id="periodDateWrap" class="d-none align-items-center gap-2">
+                                <input type="date" id="fromDate" class="lux-date-input" style="width: 142px" />
+                                <span class="text-muted small fw-semibold">to</span>
+                                <input type="date" id="toDate" class="lux-date-input" style="width: 142px" />
+                            </div>
+
+                            <button class="btn btn-lux-primary" onclick="loadDaybook()">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Fetch
+                            </button>
+
+                            <div class="mode-toggle" role="group" aria-label="Date Mode">
+                                <button
+                                    type="button"
+                                    id="modeFYBtn"
+                                    class="active"
+                                    onclick="setDateMode('fy')"
+                                    title="Financial Year"
+                                >
+                                    FY
+                                </button>
+                                <button type="button" id="modePeriodBtn" onclick="setDateMode('period')">Period</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="daybookAlert" class="alert d-none"></div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="d-flex flex-wrap gap-2" id="summaryRow" style="display: none !important">
+                            <div class="lux-stat-pill">
+                                <i class="bi bi-receipt"></i>
+                                Total Vouchers: <span id="sumCount">0</span>
+                            </div>
+                            <div class="lux-stat-pill amount">
+                                <i class="bi bi-currency-rupee"></i>
+                                Total Amount: ₹<span id="sumAmount">0.00</span>
+                            </div>
+                        </div>
+
+                        <button
+                            class="btn btn-lux-outline ms-auto"
+                            onclick="toggleFilterRow()"
+                            title="Toggle Column Filters"
+                        >
+                            <i class="bi bi-funnel-fill me-1"></i> Filter Columns
+                        </button>
+                    </div>
+
+                    <div class="daybook-card">
+                        <div class="table-responsive daybook-table-wrap">
+                            <table class="table table-hover table-striped mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 105px">Date</th>
+                                        <th style="width: 108px">Type</th>
+                                        <th>Particulars</th>
+                                        <th>Line Narration</th>
+                                        <th>Narration</th>
+                                        <th class="text-end" style="width: 120px">Debit (₹)</th>
+                                        <th class="text-end" style="width: 120px">Credit (₹)</th>
+                                        <th class="text-center" style="width: 128px">Action</th>
+                                    </tr>
+                                    <tr class="filter-row d-none" id="columnFilterRow">
+                                        <th>
+                                            <input
+                                                type="text"
+                                                class="form-control form-control-sm col-filter"
+                                                data-col="0"
+                                                placeholder="Filter Date..."
+                                            />
+                                        </th>
+                                        <th>
+                                            <select class="form-select form-select-sm col-filter" data-col="1">
+                                                <option value="">All</option>
+                                                <option value="Payment">Payment</option>
+                                                <option value="Receipt">Receipt</option>
+                                                <option value="Journal">Journal</option>
+                                                <option value="Contra">Contra</option>
+                                                <option value="Sales">Sales</option>
+                                                <option value="Purchase">Purchase</option>
+                                                <option value="Expense">Expense</option>
+                                            </select>
+                                        </th>
+                                        <th>
+                                            <input
+                                                type="text"
+                                                class="form-control form-control-sm col-filter"
+                                                data-col="2"
+                                                placeholder="Search Ledgers..."
+                                            />
+                                        </th>
+                                        <th>
+                                            <input
+                                                type="text"
+                                                class="form-control form-control-sm col-filter"
+                                                data-col="3"
+                                                placeholder="Search Line Narr..."
+                                            />
+                                        </th>
+                                        <th>
+                                            <input
+                                                type="text"
+                                                class="form-control form-control-sm col-filter"
+                                                data-col="4"
+                                                placeholder="Search Narration..."
+                                            />
+                                        </th>
+                                        <th></th>
+                                        <th></th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="daybookBody">
+                                    <tr>
+                                        <td colspan="8" class="text-center py-4 text-muted">Loading vouchers...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="editModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Edit Voucher</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="editId" />
+                        <div class="mb-3">
+                            <label class="form-label">Date</label>
+                            <input type="date" class="form-control" id="editDate" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Voucher Type</label>
+                            <select class="form-select" id="editType">
+                                <option value="Payment">Payment</option>
+                                <option value="Receipt">Receipt</option>
+                                <option value="Journal">Journal</option>
+                                <option value="Contra">Contra</option>
+                                <option value="Sales">Sales</option>
+                                <option value="Purchase">Purchase</option>
+                                <option value="Expense">Expense</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Amount (₹)</label>
+                            <input type="number" class="form-control" id="editAmount" step="0.01" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Narration</label>
+                            <textarea class="form-control" id="editNarration" rows="2"></textarea>
+                        </div>
+                        <div id="editAlert" class="alert d-none"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-warning" onclick="saveEdit()">
+                            <i class="bi bi-save me-1"></i>Update Voucher
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Delete Confirmation Modal -->
+        <div class="modal fade" id="deleteConfirmModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 420px">
+                <div
+                    class="modal-content"
+                    style="
+                        border-radius: 16px;
+                        border: 1px solid var(--lux-border);
+                        overflow: hidden;
+                        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+                    "
                 >
-                  Period
-                </button>
-              </div>
+                    <div
+                        class="modal-header"
+                        style="
+                            background: linear-gradient(135deg, var(--lux-navy) 0%, var(--lux-navy-2) 100%);
+                            border-bottom: 2px solid var(--lux-gold);
+                        "
+                    >
+                        <h5 class="modal-title fw-bold" style="color: #f4dc92">
+                            <i class="bi bi-trash3 me-2 text-danger"></i>Confirm Delete
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body text-center py-4 px-4">
+                        <div
+                            class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle"
+                            style="
+                                width: 56px;
+                                height: 56px;
+                                background: #fef3f2;
+                                border: 1px solid #fecdca;
+                                color: #b42318;
+                                font-size: 1.5rem;
+                            "
+                        >
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <p class="fw-semibold mb-1" style="color: var(--lux-navy)">
+                            Are you sure you want to delete this voucher?
+                        </p>
+                        <p class="small text-muted mb-2" id="deleteVoucherMeta"></p>
+                        <div
+                            class="small px-3 py-2 rounded"
+                            style="background: #fff5f5; border: 1px solid #fecaca; color: #b42318"
+                        >
+                            This action is permanent and will be recorded in the Audit Log.
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-center gap-2 border-top-0 pb-4">
+                        <button type="button" class="btn btn-lux-outline px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button
+                            type="button"
+                            class="btn btn-danger px-4 fw-semibold"
+                            id="confirmDeleteBtn"
+                            style="border-radius: 999px"
+                            onclick="confirmDeleteVoucher()"
+                        >
+                            <i class="bi bi-trash me-1"></i>Yes, Delete
+                        </button>
+                    </div>
+                </div>
             </div>
-          </div>
-
-          <div id="daybookAlert" class="alert d-none"></div>
-
-          <div
-            class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"
-          >
-            <div
-              class="d-flex flex-wrap gap-2"
-              id="summaryRow"
-              style="display: none !important"
-            >
-              <div class="lux-stat-pill">
-                <i class="bi bi-receipt"></i>
-                Total Vouchers: <span id="sumCount">0</span>
-              </div>
-              <div class="lux-stat-pill amount">
-                <i class="bi bi-currency-rupee"></i>
-                Total Amount: ₹<span id="sumAmount">0.00</span>
-              </div>
-            </div>
-
-            <button
-              class="btn btn-lux-outline ms-auto"
-              onclick="toggleFilterRow()"
-              title="Toggle Column Filters"
-            >
-              <i class="bi bi-funnel-fill me-1"></i> Filter Columns
-            </button>
-          </div>
-
-          <div class="daybook-card">
-            <div class="table-responsive daybook-table-wrap">
-              <table class="table table-hover table-striped mb-0">
-                <thead>
-                  <tr>
-                    <th style="width: 105px">Date</th>
-                    <th style="width: 108px">Type</th>
-                    <th>Particulars</th>
-                    <th>Line Narration</th>
-                    <th>Narration</th>
-                    <th class="text-end" style="width: 120px">Debit (₹)</th>
-                    <th class="text-end" style="width: 120px">Credit (₹)</th>
-                    <th class="text-center" style="width: 128px">Action</th>
-                  </tr>
-                  <tr class="filter-row d-none" id="columnFilterRow">
-                    <th>
-                      <input
-                        type="text"
-                        class="form-control form-control-sm col-filter"
-                        data-col="0"
-                        placeholder="Filter Date..."
-                      />
-                    </th>
-                    <th>
-                      <select
-                        class="form-select form-select-sm col-filter"
-                        data-col="1"
-                      >
-                        <option value="">All</option>
-                        <option value="Payment">Payment</option>
-                        <option value="Receipt">Receipt</option>
-                        <option value="Journal">Journal</option>
-                        <option value="Contra">Contra</option>
-                        <option value="Sales">Sales</option>
-                        <option value="Purchase">Purchase</option>
-                        <option value="Expense">Expense</option>
-                      </select>
-                    </th>
-                    <th>
-                      <input
-                        type="text"
-                        class="form-control form-control-sm col-filter"
-                        data-col="2"
-                        placeholder="Search Ledgers..."
-                      />
-                    </th>
-                    <th>
-                      <input
-                        type="text"
-                        class="form-control form-control-sm col-filter"
-                        data-col="3"
-                        placeholder="Search Line Narr..."
-                      />
-                    </th>
-                    <th>
-                      <input
-                        type="text"
-                        class="form-control form-control-sm col-filter"
-                        data-col="4"
-                        placeholder="Search Narration..."
-                      />
-                    </th>
-                    <th></th>
-                    <th></th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="daybookBody">
-                  <tr>
-                    <td colspan="8" class="text-center py-4 text-muted">
-                      Loading vouchers...
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
-      </div>
-    </div>
 
-    <div class="modal fade" id="editModal" tabindex="-1">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">
-              <i class="bi bi-pencil-square me-2"></i>Edit Voucher
-            </h5>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <input type="hidden" id="editId" />
-            <div class="mb-3">
-              <label class="form-label">Date</label>
-              <input type="date" class="form-control" id="editDate" />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Voucher Type</label>
-              <select class="form-select" id="editType">
-                <option value="Payment">Payment</option>
-                <option value="Receipt">Receipt</option>
-                <option value="Journal">Journal</option>
-                <option value="Contra">Contra</option>
-                <option value="Sales">Sales</option>
-                <option value="Purchase">Purchase</option>
-                <option value="Expense">Expense</option>
-              </select>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Amount (₹)</label>
-              <input
-                type="number"
-                class="form-control"
-                id="editAmount"
-                step="0.01"
-              />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Narration</label>
-              <textarea
-                class="form-control"
-                id="editNarration"
-                rows="2"
-              ></textarea>
-            </div>
-            <div id="editAlert" class="alert d-none"></div>
-          </div>
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              data-bs-dismiss="modal"
-            >
-              Cancel
-            </button>
-            <button type="button" class="btn btn-warning" onclick="saveEdit()">
-              <i class="bi bi-save me-1"></i>Update Voucher
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+        <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
+        <script>
+            const token = localStorage.getItem('acc_token');
+            if (!token) window.location.href = 'login.html';
 
-    <script src="/node_xlsx_scripts/bootstrap.bundle.min.js"></script>
-    <script>
-      const token = localStorage.getItem("acc_token");
-      if (!token) window.location.href = "login.html";
+            const userData = JSON.parse(localStorage.getItem('acc_user') || '{}');
+            const isAdmin = userData.role === 'Admin' || userData.role === 'Super Admin';
+            document.getElementById('userNameDisplay').innerText = userData.username || 'User';
+            if (isAdmin) {
+                document.getElementById('adminSection').style.display = '';
+                document.getElementById('adminLink').style.display = '';
+                const appLink = document.getElementById('approvalLink');
+                if (appLink) appLink.style.display = '';
+            }
 
-      const userData = JSON.parse(localStorage.getItem("acc_user") || "{}");
-      const isAdmin =
-        userData.role === "Admin" || userData.role === "Super Admin";
-      document.getElementById("userNameDisplay").innerText =
-        userData.username || "User";
-      if (isAdmin) {
-        document.getElementById("adminSection").style.display = "";
-        document.getElementById("adminLink").style.display = "";
-        const appLink = document.getElementById("approvalLink");
-        if (appLink) appLink.style.display = "";
-      }
+            // Prevent mouse wheel changing number input values
+            document.addEventListener(
+                'wheel',
+                function (e) {
+                    if (document.activeElement && document.activeElement.type === 'number') {
+                        document.activeElement.blur();
+                    }
+                },
+                { passive: true },
+            );
 
-      // Prevent mouse wheel changing number input values
-      document.addEventListener(
-        "wheel",
-        function (e) {
-          if (
-            document.activeElement &&
-            document.activeElement.type === "number"
-          ) {
-            document.activeElement.blur();
-          }
-        },
-        { passive: true },
-      );
+            // Ensure local timezone date is used to prevent UTC shift
+            function getLocalDate(dateObj) {
+                return new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+            }
 
-      // Ensure local timezone date is used to prevent UTC shift
-      function getLocalDate(dateObj) {
-        return new Date(dateObj.getTime() - dateObj.getTimezoneOffset() * 60000)
-          .toISOString()
-          .split("T")[0];
-      }
+            const now = new Date();
+            const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
 
-      const now = new Date();
-      const fyStartYear =
-        now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+            function initFYDropdown() {
+                const fySelect = document.getElementById('fySelect');
+                fySelect.innerHTML = '';
+                const startFrom = Math.min(2024, fyStartYear);
+                for (let y = startFrom; y <= fyStartYear; y++) {
+                    const opt = document.createElement('option');
+                    opt.value = y;
+                    opt.text = `FY ${y}-${String(y + 1).slice(-2)}`;
+                    if (y === fyStartYear) opt.selected = true;
+                    fySelect.appendChild(opt);
+                }
+                applySelectedFYDates();
+            }
 
-      function initFYDropdown() {
-        const fySelect = document.getElementById("fySelect");
-        fySelect.innerHTML = "";
-        const startFrom = Math.min(2024, fyStartYear);
-        for (let y = startFrom; y <= fyStartYear; y++) {
-          const opt = document.createElement("option");
-          opt.value = y;
-          opt.text = `FY ${y}-${String(y + 1).slice(-2)}`;
-          if (y === fyStartYear) opt.selected = true;
-          fySelect.appendChild(opt);
-        }
-        applySelectedFYDates();
-      }
+            function applySelectedFYDates() {
+                const y = parseInt(document.getElementById('fySelect').value, 10) || fyStartYear;
+                document.getElementById('fromDate').value = `${y}-04-01`;
+                const fyEnd = `${y + 1}-03-31`;
+                const today = getLocalDate(now);
+                document.getElementById('toDate').value = y === fyStartYear && today < fyEnd ? today : fyEnd;
+            }
 
-      function applySelectedFYDates() {
-        const y =
-          parseInt(document.getElementById("fySelect").value, 10) ||
-          fyStartYear;
-        document.getElementById("fromDate").value = `${y}-04-01`;
-        const fyEnd = `${y + 1}-03-31`;
-        const today = getLocalDate(now);
-        document.getElementById("toDate").value =
-          y === fyStartYear && today < fyEnd ? today : fyEnd;
-      }
+            function setDateMode(mode) {
+                const isFY = mode === 'fy';
+                document.getElementById('modeFYBtn').classList.toggle('active', isFY);
+                document.getElementById('modePeriodBtn').classList.toggle('active', !isFY);
+                document.getElementById('fySelect').classList.toggle('d-none', !isFY);
+                const wrap = document.getElementById('periodDateWrap');
+                wrap.classList.toggle('d-none', isFY);
+                wrap.classList.toggle('d-flex', !isFY);
+                if (isFY) {
+                    applySelectedFYDates();
+                    loadDaybook();
+                }
+            }
 
-      function setDateMode(mode) {
-        const isFY = mode === "fy";
-        document.getElementById("modeFYBtn").classList.toggle("active", isFY);
-        document
-          .getElementById("modePeriodBtn")
-          .classList.toggle("active", !isFY);
-        document.getElementById("fySelect").classList.toggle("d-none", !isFY);
-        const wrap = document.getElementById("periodDateWrap");
-        wrap.classList.toggle("d-none", isFY);
-        wrap.classList.toggle("d-flex", !isFY);
-        if (isFY) {
-          applySelectedFYDates();
-          loadDaybook();
-        }
-      }
+            function onFYSelectChange() {
+                applySelectedFYDates();
+                loadDaybook();
+            }
 
-      function onFYSelectChange() {
-        applySelectedFYDates();
-        loadDaybook();
-      }
+            initFYDropdown();
 
-      initFYDropdown();
+            function logout() {
+                localStorage.removeItem('acc_token');
+                localStorage.removeItem('acc_user');
+                window.location.href = 'login.html';
+            }
 
-      function logout() {
-        localStorage.removeItem("acc_token");
-        localStorage.removeItem("acc_user");
-        window.location.href = "login.html";
-      }
+            function showAlert(msg, type) {
+                const a = document.getElementById('daybookAlert');
+                a.className = `alert alert-${type}`;
+                a.innerHTML = `<i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>${msg}`;
+                setTimeout(() => a.classList.add('d-none'), 4000);
+            }
 
-      function showAlert(msg, type) {
-        const a = document.getElementById("daybookAlert");
-        a.className = `alert alert-${type}`;
-        a.innerHTML = `<i class="bi bi-${type === "success" ? "check-circle" : "exclamation-triangle"} me-2"></i>${msg}`;
-        setTimeout(() => a.classList.add("d-none"), 4000);
-      }
+            function fmtDate(d) {
+                return new Date(d).toLocaleDateString('en-GB');
+            }
 
-      function fmtDate(d) {
-        return new Date(d).toLocaleDateString("en-GB");
-      }
+            function badgeClass(type) {
+                if (type === 'Payment') return 'bg-danger';
+                if (type === 'Receipt') return 'bg-success';
+                if (type === 'Journal') return 'bg-warning text-dark';
+                if (type === 'Contra') return 'bg-info text-dark';
+                if (type === 'Sales') return 'bg-primary';
+                if (type === 'Purchase') return 'bg-secondary';
+                if (type === 'Expense') return 'bg-danger';
+                return 'bg-dark';
+            }
 
-      function badgeClass(type) {
-        if (type === "Payment") return "bg-danger";
-        if (type === "Receipt") return "bg-success";
-        if (type === "Journal") return "bg-warning text-dark";
-        if (type === "Contra") return "bg-info text-dark";
-        if (type === "Sales") return "bg-primary";
-        if (type === "Purchase") return "bg-secondary";
-        if (type === "Expense") return "bg-danger";
-        return "bg-dark";
-      }
+            // Toggle Column Filter Row
+            function toggleFilterRow() {
+                const filterRow = document.getElementById('columnFilterRow');
+                filterRow.classList.toggle('d-none');
+            }
 
-      // Toggle Column Filter Row
-      function toggleFilterRow() {
-        const filterRow = document.getElementById("columnFilterRow");
-        filterRow.classList.toggle("d-none");
-      }
+            // Store vouchers for edit
+            let voucherMap = {};
 
-      // Store vouchers for edit
-      let voucherMap = {};
+            function openEdit(id) {
+                const v = voucherMap[id];
+                if (!v) return;
+                document.getElementById('editId').value = v.id;
+                document.getElementById('editDate').value = v.voucher_date.split('T')[0];
+                document.getElementById('editType').value = v.voucher_type;
+                document.getElementById('editAmount').value = v.amount;
+                document.getElementById('editNarration').value = v.narration;
+                document.getElementById('editAlert').classList.add('d-none');
+                new bootstrap.Modal(document.getElementById('editModal')).show();
+            }
 
-      function openEdit(id) {
-        const v = voucherMap[id];
-        if (!v) return;
-        document.getElementById("editId").value = v.id;
-        document.getElementById("editDate").value =
-          v.voucher_date.split("T")[0];
-        document.getElementById("editType").value = v.voucher_type;
-        document.getElementById("editAmount").value = v.amount;
-        document.getElementById("editNarration").value = v.narration;
-        document.getElementById("editAlert").classList.add("d-none");
-        new bootstrap.Modal(document.getElementById("editModal")).show();
-      }
+            async function saveEdit() {
+                const id = document.getElementById('editId').value;
+                const v = voucherMap[id];
+                const payload = {
+                    voucher_date: document.getElementById('editDate').value,
+                    voucher_type: document.getElementById('editType').value,
+                    dr_account_id: v.dr_account_id,
+                    cr_account_id: v.cr_account_id,
+                    amount: parseFloat(document.getElementById('editAmount').value),
+                    narration: document.getElementById('editNarration').value,
+                };
+                try {
+                    const res = await fetch(`/api/oeledger/vouchers/edit/${id}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    const ea = document.getElementById('editAlert');
+                    if (data.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+                        showAlert('Voucher updated successfully.', 'success');
+                        loadDaybook();
+                    } else {
+                        ea.className = 'alert alert-danger';
+                        ea.innerText = data.message;
+                        ea.classList.remove('d-none');
+                    }
+                } catch {}
+            }
 
-      async function saveEdit() {
-        const id = document.getElementById("editId").value;
-        const v = voucherMap[id];
-        const payload = {
-          voucher_date: document.getElementById("editDate").value,
-          voucher_type: document.getElementById("editType").value,
-          dr_account_id: v.dr_account_id,
-          cr_account_id: v.cr_account_id,
-          amount: parseFloat(document.getElementById("editAmount").value),
-          narration: document.getElementById("editNarration").value,
-        };
-        try {
-          const res = await fetch(`/api/oeledger/vouchers/edit/${id}`, {
-            method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify(payload),
-          });
-          const data = await res.json();
-          const ea = document.getElementById("editAlert");
-          if (data.success) {
-            bootstrap.Modal.getInstance(
-              document.getElementById("editModal"),
-            ).hide();
-            showAlert("Voucher updated successfully.", "success");
-            loadDaybook();
-          } else {
-            ea.className = "alert alert-danger";
-            ea.innerText = data.message;
-            ea.classList.remove("d-none");
-          }
-        } catch {}
-      }
+            async function unlockVoucher(id) {
+                if (!confirm('Unlock this voucher for 24 hours? All users will be able to edit it until it re-locks.'))
+                    return;
+                try {
+                    const res = await fetch(`/api/oeledger/vouchers/unlock/${id}`, {
+                        method: 'PUT',
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        showAlert('Voucher unlocked for 24 hours.', 'success');
+                        loadDaybook();
+                    } else showAlert(data.message || 'Unlock failed.', 'danger');
+                } catch {
+                    showAlert('Server Error.', 'danger');
+                }
+            }
 
-      async function unlockVoucher(id) {
-        if (!confirm("Unlock this voucher for 24 hours? All users will be able to edit it until it re-locks."))
-          return;
-        try {
-          const res = await fetch(`/api/oeledger/vouchers/unlock/${id}`, {
-            method: "PUT",
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await res.json();
-          if (data.success) {
-            showAlert("Voucher unlocked for 24 hours.", "success");
-            loadDaybook();
-          } else showAlert(data.message || "Unlock failed.", "danger");
-        } catch {
-          showAlert("Server Error.", "danger");
-        }
-      }
+            async function lockVoucher(id) {
+                if (!confirm('Lock this voucher back now?')) return;
+                try {
+                    const res = await fetch(`/api/oeledger/vouchers/lock/${id}`, {
+                        method: 'PUT',
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        showAlert('Voucher re-locked.', 'success');
+                        loadDaybook();
+                    } else showAlert(data.message || 'Lock failed.', 'danger');
+                } catch {
+                    showAlert('Server Error.', 'danger');
+                }
+            }
 
-      async function lockVoucher(id) {
-        if (!confirm("Lock this voucher back now?")) return;
-        try {
-          const res = await fetch(`/api/oeledger/vouchers/lock/${id}`, {
-            method: "PUT",
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await res.json();
-          if (data.success) {
-            showAlert("Voucher re-locked.", "success");
-            loadDaybook();
-          } else showAlert(data.message || "Lock failed.", "danger");
-        } catch {
-          showAlert("Server Error.", "danger");
-        }
-      }
+            let pendingDeleteVoucherId = null;
 
-      async function deleteVoucher(id) {
-        if (
-          !confirm(
-            "Delete this voucher? This action will be recorded in the audit log.",
-          )
-        )
-          return;
-        try {
-          const res = await fetch(`/api/oeledger/vouchers/delete/${id}`, {
-            method: "DELETE",
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await res.json();
-          if (data.success) {
-            showAlert("Voucher deleted.", "success");
-            loadDaybook();
-          } else showAlert("Error: " + data.message, "danger");
-        } catch {
-          showAlert("Server Error.", "danger");
-        }
-      }
+            function deleteVoucher(id) {
+                pendingDeleteVoucherId = id;
+                const v = voucherMap[id];
+                const metaEl = document.getElementById('deleteVoucherMeta');
+                if (metaEl && v) {
+                    const amt = parseFloat(v.amount || 0).toLocaleString('en-IN', {
+                        minimumFractionDigits: 2,
+                    });
+                    metaEl.innerText = `${v.voucher_type} · ${fmtDate(v.voucher_date)} · ₹${amt}`;
+                } else if (metaEl) {
+                    metaEl.innerText = '';
+                }
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteConfirmModal')).show();
+            }
 
-      async function loadDaybook() {
-        const tbody = document.getElementById("daybookBody");
-        tbody.innerHTML =
-          '<tr><td colspan="8" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</td></tr>';
-        const fromDate = document.getElementById("fromDate").value;
-        const toDate = document.getElementById("toDate").value;
+            async function confirmDeleteVoucher() {
+                if (!pendingDeleteVoucherId) return;
+                const btn = document.getElementById('confirmDeleteBtn');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deleting...';
+                try {
+                    const res = await fetch(`/api/oeledger/vouchers/delete/${pendingDeleteVoucherId}`, {
+                        method: 'DELETE',
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'))?.hide();
+                    if (data.success) {
+                        showAlert('Voucher deleted.', 'success');
+                        loadDaybook();
+                    } else showAlert('Error: ' + data.message, 'danger');
+                } catch {
+                    showAlert('Server Error.', 'danger');
+                } finally {
+                    pendingDeleteVoucherId = null;
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-trash me-1"></i>Yes, Delete';
+                }
+            }
 
-        try {
-          const res = await fetch(
-            `/api/oeledger/vouchers?fromDate=${fromDate}&toDate=${toDate}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
-          const data = await res.json();
-          tbody.innerHTML = "";
-          voucherMap = {};
+            async function loadDaybook() {
+                const tbody = document.getElementById('daybookBody');
+                tbody.innerHTML =
+                    '<tr><td colspan="8" class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</td></tr>';
+                const fromDate = document.getElementById('fromDate').value;
+                const toDate = document.getElementById('toDate').value;
 
-          if (data.success && data.vouchers.length > 0) {
-            let total = 0;
-            data.vouchers.forEach((v) => {
-              voucherMap[v.id] = v;
-              total += parseFloat(v.amount);
+                try {
+                    const res = await fetch(`/api/oeledger/vouchers?fromDate=${fromDate}&toDate=${toDate}`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    tbody.innerHTML = '';
+                    voucherMap = {};
 
-              let particularsHtml = "";
-              let lineNarrHtml = "";
-              let drAmtHtml = "";
-              let crAmtHtml = "";
+                    if (data.success && data.vouchers.length > 0) {
+                        let total = 0;
+                        data.vouchers.forEach((v) => {
+                            voucherMap[v.id] = v;
+                            total += parseFloat(v.amount);
 
-              if (v.lines && v.lines.length > 0) {
-                v.lines.forEach((line) => {
-                  if (line.entry_type === "Dr") {
-                    particularsHtml += `<div class="d-flex justify-content-between text-dark mb-1"><span>${line.ledger_name}</span><span class="ms-3 dr-text small">Dr</span></div>`;
-                    drAmtHtml += `<div class="mb-1 text-dark">${parseFloat(line.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>`;
-                    crAmtHtml += `<div class="mb-1">&nbsp;</div>`;
-                  } else {
-                    particularsHtml += `<div class="mb-1 text-muted" style="padding-left: 25px;">To ${line.ledger_name}</div>`;
-                    drAmtHtml += `<div class="mb-1">&nbsp;</div>`;
-                    crAmtHtml += `<div class="mb-1 text-dark">${parseFloat(line.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div>`;
-                  }
-                  lineNarrHtml += `<div class="mb-1 text-muted small text-truncate" style="max-width:150px;">${line.line_narration || "&nbsp;"}</div>`;
-                });
-              }
+                            let particularsHtml = '';
+                            let lineNarrHtml = '';
+                            let drAmtHtml = '';
+                            let crAmtHtml = '';
 
-              tbody.innerHTML += `
+                            if (v.lines && v.lines.length > 0) {
+                                v.lines.forEach((line) => {
+                                    if (line.entry_type === 'Dr') {
+                                        particularsHtml += `<div class="d-flex justify-content-between text-dark mb-1"><span>${line.ledger_name}</span><span class="ms-3 dr-text small">Dr</span></div>`;
+                                        drAmtHtml += `<div class="mb-1 text-dark">${parseFloat(line.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>`;
+                                        crAmtHtml += `<div class="mb-1">&nbsp;</div>`;
+                                    } else {
+                                        particularsHtml += `<div class="mb-1 text-muted" style="padding-left: 25px;">To ${line.ledger_name}</div>`;
+                                        drAmtHtml += `<div class="mb-1">&nbsp;</div>`;
+                                        crAmtHtml += `<div class="mb-1 text-dark">${parseFloat(line.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>`;
+                                    }
+                                    lineNarrHtml += `<div class="mb-1 text-muted small text-truncate" style="max-width:150px;">${line.line_narration || '&nbsp;'}</div>`;
+                                });
+                            }
+
+                            tbody.innerHTML += `
             <tr class="align-middle border-bottom data-row">
               <td class="small fw-semibold">${fmtDate(v.voucher_date)}</td>
               <td><span class="badge rounded-pill ${badgeClass(v.voucher_type)}">${v.voucher_type}</span></td>
               <td>${particularsHtml}</td>
               <td>${lineNarrHtml}</td>
-              <td class="small text-muted fst-italic" style="max-width:200px;">${v.narration || ""}</td>
+              <td class="small text-muted fst-italic" style="max-width:200px;">${v.narration || ''}</td>
               <td class="amount-col text-end border-start amt-cell-bg">${drAmtHtml}</td>
               <td class="amount-col text-end border-start amt-cell-bg">${crAmtHtml}</td>
               <td class="text-center border-start text-nowrap">
                 ${
-                  v.is_locked
-                    ? isAdmin
-                      ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="unlockVoucher(${v.id})" title="Locked (15+ days) — Click to unlock for 24 hrs">🔒</button>`
-                      : `<span class="d-inline-block px-2 py-1 rounded border bg-light text-muted small" title="Locked after 15 days. Ask Admin / Super Admin to unlock.">🔒</span>`
-                    : `<a href="entry.html?edit=${v.id}" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>` +
-                      (v.is_temp_unlocked && isAdmin
-                        ? `<button class="btn btn-sm btn-outline-secondary me-1" onclick="lockVoucher(${v.id})" title="Unlocked until ${v.unlocked_until ? new Date(v.unlocked_until).toLocaleString('en-GB') : '24h'} — Click to re-lock now">🔒</button>`
-                        : "") +
-                      `<button class="btn btn-sm btn-outline-danger" onclick="deleteVoucher(${v.id})" title="Delete"><i class="bi bi-trash"></i></button>`
+                    v.is_locked
+                        ? isAdmin
+                            ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="unlockVoucher(${v.id})" title="Locked (15+ days) — Click to unlock for 24 hrs">🔒</button>`
+                            : `<span class="d-inline-block px-2 py-1 rounded border bg-light text-muted small" title="Locked after 15 days. Ask Admin / Super Admin to unlock.">🔒</span>`
+                        : `<a href="entry.html?edit=${v.id}" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>` +
+                          (v.is_temp_unlocked && isAdmin
+                              ? `<button class="btn btn-sm btn-outline-secondary me-1" onclick="lockVoucher(${v.id})" title="Unlocked until ${v.unlocked_until ? new Date(v.unlocked_until).toLocaleString('en-GB') : '24h'} — Click to re-lock now">🔒</button>`
+                              : '') +
+                          `<button class="btn btn-sm btn-outline-danger" onclick="deleteVoucher(${v.id})" title="Delete"><i class="bi bi-trash"></i></button>`
                 }
               </td>
             </tr>`;
+                        });
+
+                        document.getElementById('sumCount').innerText = data.vouchers.length;
+                        document.getElementById('sumAmount').innerText = total.toLocaleString('en-IN', {
+                            minimumFractionDigits: 2,
+                        });
+                        document.getElementById('summaryRow').style.removeProperty('display');
+
+                        applyFilters();
+                    } else {
+                        tbody.innerHTML =
+                            '<tr><td colspan="8" class="text-center py-4 text-muted">No vouchers found in this period.</td></tr>';
+                        document.getElementById('summaryRow').style.display = 'none';
+                    }
+                } catch {
+                    tbody.innerHTML =
+                        '<tr><td colspan="8" class="text-center text-danger py-4">Error loading daybook.</td></tr>';
+                }
+            }
+
+            // EXCEL-LIKE FILTER LOGIC
+            document.addEventListener('input', function (e) {
+                if (e.target.classList.contains('col-filter')) {
+                    applyFilters();
+                }
             });
 
-            document.getElementById("sumCount").innerText =
-              data.vouchers.length;
-            document.getElementById("sumAmount").innerText =
-              total.toLocaleString("en-IN", { minimumFractionDigits: 2 });
-            document
-              .getElementById("summaryRow")
-              .style.removeProperty("display");
+            function applyFilters() {
+                const filters = document.querySelectorAll('.col-filter');
+                const rows = document.querySelectorAll('#daybookBody .data-row');
 
-            applyFilters();
-          } else {
-            tbody.innerHTML =
-              '<tr><td colspan="8" class="text-center py-4 text-muted">No vouchers found in this period.</td></tr>';
-            document.getElementById("summaryRow").style.display = "none";
-          }
-        } catch {
-          tbody.innerHTML =
-            '<tr><td colspan="8" class="text-center text-danger py-4">Error loading daybook.</td></tr>';
-        }
-      }
+                rows.forEach((row) => {
+                    let displayRow = true;
+                    filters.forEach((filter) => {
+                        let colIndex = filter.getAttribute('data-col');
+                        let filterValue = filter.value.toLowerCase().trim();
 
-      // EXCEL-LIKE FILTER LOGIC
-      document.addEventListener("input", function (e) {
-        if (e.target.classList.contains("col-filter")) {
-          applyFilters();
-        }
-      });
-
-      function applyFilters() {
-        const filters = document.querySelectorAll(".col-filter");
-        const rows = document.querySelectorAll("#daybookBody .data-row");
-
-        rows.forEach((row) => {
-          let displayRow = true;
-          filters.forEach((filter) => {
-            let colIndex = filter.getAttribute("data-col");
-            let filterValue = filter.value.toLowerCase().trim();
-
-            if (filterValue) {
-              let cellText =
-                row.cells[colIndex].textContent ||
-                row.cells[colIndex].innerText;
-              if (cellText.toLowerCase().indexOf(filterValue) === -1) {
-                displayRow = false;
-              }
+                        if (filterValue) {
+                            let cellText = row.cells[colIndex].textContent || row.cells[colIndex].innerText;
+                            if (cellText.toLowerCase().indexOf(filterValue) === -1) {
+                                displayRow = false;
+                            }
+                        }
+                    });
+                    row.style.display = displayRow ? '' : 'none';
+                });
             }
-          });
-          row.style.display = displayRow ? "" : "none";
-        });
-      }
 
-      loadDaybook();
-    </script>
-  </body>
+            loadDaybook();
+        </script>
+    </body>
 </html>
