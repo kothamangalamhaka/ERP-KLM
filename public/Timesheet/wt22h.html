@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Afif - Master Gas :: We1 Track :: Water Tanker - Double Shift Logsheet Pending List</title>
+        <style>
+            * {
+                box-sizing: border-box;
+                font-family:
+                    'Inter',
+                    'Segoe UI',
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+            }
+            body {
+                margin: 0;
+                min-height: 100vh;
+                background: #0f172a;
+                color: #f8fafc;
+            }
+            .ribbon {
+                position: sticky;
+                top: 0;
+                z-index: 50;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                padding: 10px 16px;
+                background: linear-gradient(90deg, #0b1220 0%, #111c33 100%);
+                border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+            }
+            .ribbon-title {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-right: 6px;
+                font-size: 15px;
+                font-weight: 800;
+                color: #f3d27a;
+                letter-spacing: 0.2px;
+                white-space: nowrap;
+            }
+            .ctrl {
+                height: 34px;
+                padding: 0 10px;
+                border: 1px solid rgba(148, 163, 184, 0.32);
+                border-radius: 7px;
+                background: #020617;
+                color: #f8fafc;
+                font-size: 13px;
+                font-weight: 600;
+                outline: none;
+            }
+            .ctrl:focus {
+                border-color: #d4af37;
+            }
+            .day-stepper {
+                display: inline-flex;
+                align-items: center;
+                height: 34px;
+                border: 1px solid rgba(148, 163, 184, 0.32);
+                border-radius: 7px;
+                background: #020617;
+                overflow: hidden;
+            }
+            .day-stepper:focus-within {
+                border-color: #d4af37;
+            }
+            .step-btn {
+                width: 28px;
+                height: 100%;
+                border: none;
+                background: rgba(148, 163, 184, 0.1);
+                color: #f3d27a;
+                font-size: 16px;
+                font-weight: 700;
+                line-height: 1;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: background 0.15s ease;
+            }
+            .step-btn:hover {
+                background: rgba(212, 175, 55, 0.24);
+            }
+            .ctrl-num {
+                width: 42px;
+                height: 100%;
+                padding: 0;
+                border: none;
+                border-radius: 0;
+                background: transparent;
+                color: #f8fafc;
+                text-align: center;
+                font-size: 13px;
+                font-weight: 700;
+                outline: none;
+                appearance: textfield;
+                -moz-appearance: textfield;
+            }
+            .ctrl-num::-webkit-outer-spin-button,
+            .ctrl-num::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
+            .btn {
+                height: 34px;
+                padding: 0 13px;
+                border: 1px solid transparent;
+                border-radius: 7px;
+                font-size: 12.5px;
+                font-weight: 700;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                text-decoration: none;
+                white-space: nowrap;
+                transition:
+                    transform 0.15s ease,
+                    filter 0.15s ease;
+            }
+            .btn:hover:not(:disabled) {
+                transform: translateY(-1px);
+                filter: brightness(1.08);
+            }
+            .btn:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+            .btn-load {
+                background: linear-gradient(135deg, #f3d27a, #d4af37);
+                color: #111827;
+            }
+            .btn-img {
+                background: linear-gradient(135deg, #0ea5e9, #0284c7);
+                color: #fff;
+            }
+            .btn-pdf {
+                background: linear-gradient(135deg, #ef4444, #b91c1c);
+                color: #fff;
+            }
+            .btn-excel {
+                background: linear-gradient(135deg, #10b981, #047857);
+                color: #fff;
+            }
+            .btn-back {
+                background: rgba(148, 163, 184, 0.16);
+                border-color: rgba(148, 163, 184, 0.3);
+                color: #e2e8f0;
+            }
+            .spacer {
+                flex: 1;
+            }
+            .status-bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 14px;
+                padding: 10px 18px;
+                background: #111827;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+                font-size: 12.5px;
+                color: #cbd5e1;
+            }
+            .ribbon-legend {
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                margin-left: 8px;
+                padding: 4px 10px;
+                border-radius: 7px;
+                background: rgba(15, 23, 42, 0.72);
+                border: 1px solid rgba(148, 163, 184, 0.22);
+                font-size: 11.5px;
+                color: #e2e8f0;
+            }
+            .legend-item {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+            .kpi-plates {
+                background: #dbeafe;
+                border-color: #60a5fa;
+                color: #1e3a8a;
+            }
+            .swatch {
+                width: 14px;
+                height: 14px;
+                border-radius: 3px;
+                border: 1px solid rgba(15, 23, 42, 0.25);
+                display: inline-block;
+            }
+            .swatch-day {
+                background: #fef3c7;
+            }
+            .swatch-night {
+                background: #dbeafe;
+            }
+            .swatch-both {
+                background: #fee2e2;
+            }
+            .swatch-done {
+                background: #cbd5e1;
+            }
+            .page-wrap {
+                padding: 18px;
+                overflow-x: auto;
+            }
+            .capture-sheet {
+                display: inline-block;
+                min-width: 100%;
+                background: #ffffff;
+                color: #0f172a;
+                border-radius: 10px;
+                padding: 18px 20px 20px;
+                box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+            }
+            .sheet-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+                gap: 16px;
+                margin-bottom: 12px;
+                padding-bottom: 10px;
+                border-bottom: 2px solid #0f172a;
+            }
+            .sheet-title {
+                margin: 0;
+                font-size: 19px;
+                font-weight: 800;
+                color: #0f172a;
+                letter-spacing: -0.2px;
+            }
+            .sheet-sub {
+                margin: 3px 0 0;
+                font-size: 12px;
+                font-weight: 600;
+                color: #475569;
+            }
+            .sheet-meta {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-end;
+                gap: 6px;
+                text-align: right;
+                font-size: 11.5px;
+                font-weight: 600;
+                color: #334155;
+                white-space: nowrap;
+            }
+            .meta-generated {
+                font-size: 11px;
+                font-weight: 600;
+                color: #64748b;
+            }
+            .meta-kpis {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .kpi-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 4px 10px;
+                border-radius: 6px;
+                font-size: 11.5px;
+                font-weight: 700;
+                border: 1px solid transparent;
+            }
+            .kpi-total {
+                background: #e2e8f0;
+                border-color: #cbd5e1;
+                color: #0f172a;
+            }
+            .kpi-received {
+                background: #dcfce7;
+                border-color: #86efac;
+                color: #166534;
+            }
+            .kpi-pending {
+                background: #fee2e2;
+                border-color: #fca5a5;
+                color: #991b1b;
+            }
+            table.matrix-table {
+                border-collapse: collapse;
+                width: auto;
+                min-width: 100%;
+                font-size: 12px;
+                color: #0f172a;
+            }
+            table.matrix-table th,
+            table.matrix-table td {
+                border: 1px solid #94a3b8;
+                padding: 6px 10px;
+                text-align: center;
+                white-space: nowrap;
+                vertical-align: middle;
+            }
+            table.matrix-table thead th {
+                background: #0f172a;
+                color: #f8fafc;
+                font-weight: 700;
+                font-size: 12px;
+                letter-spacing: 0.2px;
+                padding: 8px 10px;
+            }
+            table.matrix-table thead th.date-col {
+                background: #1e293b;
+                color: #f3d27a;
+                min-width: 104px;
+            }
+            table.matrix-table tbody td.date-cell {
+                background: #f8fafc;
+                font-weight: 700;
+                color: #0f172a;
+                text-align: center;
+            }
+            td.cell-day {
+                background: #fef3c7;
+                color: #92400e;
+                font-weight: 700;
+            }
+            td.cell-night {
+                background: #dbeafe;
+                color: #1e40af;
+                font-weight: 700;
+            }
+            td.cell-both {
+                background: #fee2e2;
+                color: #991b1b;
+                font-weight: 700;
+            }
+            td.cell-done {
+                background: #cbd5e1;
+                color: #475569;
+                font-weight: 600;
+            }
+            td.cell-na {
+                background: #f1f5f9;
+                color: #94a3b8;
+            }
+            table.matrix-table tfoot td {
+                background: #e2e8f0;
+                font-weight: 800;
+                color: #0f172a;
+                font-size: 11.5px;
+                padding: 7px 10px;
+            }
+            .empty-msg {
+                padding: 48px 24px;
+                text-align: center;
+                color: #64748b;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .toast {
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                z-index: 9999;
+                padding: 11px 16px;
+                border-radius: 9px;
+                background: #0f172a;
+                color: #f8fafc;
+                border: 1px solid #d4af37;
+                box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+                font-size: 13px;
+                font-weight: 600;
+                display: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="ribbon">
+            <div class="ribbon-title">⏱️ 22 Hr Pending (Z AFIF)</div>
+            <select id="selMonth" class="ctrl"></select>
+            <select id="selYear" class="ctrl"></select>
+            <label style="font-size: 12px; color: #cbd5e1; font-weight: 600">Up to:</label>
+            <div class="day-stepper">
+                <button type="button" class="step-btn" onclick="stepUpToDate(-1)" title="Previous Day">‹</button>
+                <input
+                    type="text"
+                    inputmode="numeric"
+                    id="upToDate"
+                    class="ctrl-num"
+                    maxlength="2"
+                    value="31"
+                    oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                />
+                <button type="button" class="step-btn" onclick="stepUpToDate(1)" title="Next Day">›</button>
+            </div>
+            <button type="button" id="btnLoad" class="btn btn-load" onclick="loadWt22h()">Load Data</button>
+
+            <div class="spacer"></div>
+
+            <button type="button" id="btnCopyImg" class="btn btn-img" onclick="copyHighResImage()">
+                📋 Copy Image
+            </button>
+            <button type="button" id="btnPdf" class="btn btn-pdf" onclick="downloadFitPdf()">📄 PDF Download</button>
+            <button type="button" id="btnExcel" class="btn btn-excel" onclick="exportStyledExcel()">
+                📊 Export Excel
+            </button>
+            <a href="./blank.html" class="btn btn-back">Pending</a>
+        </div>
+
+        <div class="page-wrap">
+            <div id="captureArea" class="capture-sheet">
+                <div class="sheet-header">
+                    <div>
+                        <h1 class="sheet-title">
+                            Afif - Master Gas :: We1 Track :: Water Tanker - Double Shift Logsheet Pending List
+                        </h1>
+                        <p class="sheet-sub" id="sheetSubtitle">Loading data...</p>
+                    </div>
+                    <div class="sheet-meta" id="sheetMeta"></div>
+                </div>
+                <div id="tableMount">
+                    <div class="empty-msg">Loading Z AFIF vehicles...</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="toast"></div>
+
+        <script src="/node_xlsx_scripts/html2canvas.min.js"></script>
+        <script src="/node_xlsx_scripts/jspdf.umd.min.js"></script>
+        <script src="/node_xlsx_scripts/exceljs.min.js"></script>
+        <script src="/node_xlsx_scripts/FileSaver.min.js"></script>
+        <script>
+            const MONTHS = [
+                'January',
+                'February',
+                'March',
+                'April',
+                'May',
+                'June',
+                'July',
+                'August',
+                'September',
+                'October',
+                'November',
+                'December',
+            ];
+            const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const DONE_CODES = ['BD', 'NW', 'NS', 'NR', 'H', 'ID', 'NP'];
+
+            let currentMatrix = {
+                month: '',
+                year: 0,
+                upToDay: 0,
+                plates: [],
+                rows: [],
+                totals: [],
+            };
+
+            function showToast(msg, duration = 2600) {
+                const t = document.getElementById('toast');
+                t.textContent = msg;
+                t.style.display = 'block';
+                clearTimeout(window.__wt22hToastTimer);
+                window.__wt22hToastTimer = setTimeout(() => {
+                    t.style.display = 'none';
+                }, duration);
+            }
+
+            function initControls() {
+                const mSel = document.getElementById('selMonth');
+                const ySel = document.getElementById('selYear');
+                const now = new Date();
+
+                MONTHS.forEach((m, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = m;
+                    opt.textContent = m;
+                    if (idx === now.getMonth()) opt.selected = true;
+                    mSel.appendChild(opt);
+                });
+
+                const curY = now.getFullYear();
+                for (let y = curY - 2; y <= curY + 1; y++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(y);
+                    opt.textContent = String(y);
+                    if (y === curY) opt.selected = true;
+                    ySel.appendChild(opt);
+                }
+
+                document.getElementById('upToDate').value = String(now.getDate());
+
+                mSel.addEventListener('change', () => {
+                    const mIdx = MONTHS.indexOf(mSel.value);
+                    const yVal = parseInt(ySel.value, 10);
+                    const today = new Date();
+                    const daysInMonth = new Date(yVal, mIdx + 1, 0).getDate();
+                    document.getElementById('upToDate').value =
+                        yVal === today.getFullYear() && mIdx === today.getMonth()
+                            ? String(today.getDate())
+                            : String(daysInMonth);
+                });
+
+                document.getElementById('upToDate').addEventListener(
+                    'wheel',
+                    (e) => {
+                        e.preventDefault();
+                    },
+                    { passive: false },
+                );
+            }
+
+            function stepUpToDate(delta) {
+                const input = document.getElementById('upToDate');
+                const mIdx = MONTHS.indexOf(document.getElementById('selMonth').value);
+                const yVal = parseInt(document.getElementById('selYear').value, 10);
+                const maxDay = new Date(yVal, mIdx + 1, 0).getDate();
+                let val = parseInt(input.value, 10) || 1;
+                val = Math.max(1, Math.min(maxDay, val + delta));
+                input.value = String(val);
+            }
+
+            function parseLogDate(dStr, defaultDate) {
+                if (!dStr) return defaultDate;
+                const parts = String(dStr).split('T')[0].split('-');
+                return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            }
+
+            function isZAfifName(name) {
+                return String(name || '')
+                    .trim()
+                    .toUpperCase()
+                    .includes('Z AFIF');
+            }
+
+            function isVehicleActiveOnDate(d, sLogs, dLogs) {
+                let sActive = false;
+                if (!sLogs || sLogs.length === 0) {
+                    sActive = true;
+                } else {
+                    for (const s of sLogs) {
+                        const st = parseLogDate(s.work_start_date, new Date(2000, 0, 1));
+                        const ed = parseLogDate(s.work_end_date, new Date(2099, 0, 1));
+                        if (d >= st && d <= ed) {
+                            sActive = true;
+                            break;
+                        }
+                    }
+                }
+
+                let dActive = false;
+                if (!dLogs || dLogs.length === 0) {
+                    dActive = true;
+                } else {
+                    for (const dl of dLogs) {
+                        const st = parseLogDate(dl.work_start_date, new Date(2000, 0, 1));
+                        const ed = parseLogDate(dl.work_end_date, new Date(2099, 0, 1));
+                        if (d >= st && d <= ed) {
+                            dActive = true;
+                            break;
+                        }
+                    }
+                }
+                return sActive && dActive;
+            }
+
+            function isVehicleZAfifOnMonth(v, sLogs, monthStart, monthEnd) {
+                if (sLogs && sLogs.length > 0) {
+                    return sLogs.some((s) => {
+                        if (!isZAfifName(s.site_name)) return false;
+                        const st = parseLogDate(s.work_start_date, new Date(2000, 0, 1));
+                        const ed = parseLogDate(s.work_end_date, new Date(2099, 0, 1));
+                        return st <= monthEnd && ed >= monthStart;
+                    });
+                }
+                return isZAfifName(v.site_name) || isZAfifName(v.actual_name);
+            }
+
+            function isVehicleZAfifOnDate(v, sLogs, checkDate) {
+                if (sLogs && sLogs.length > 0) {
+                    return sLogs.some((s) => {
+                        if (!isZAfifName(s.site_name)) return false;
+                        const st = parseLogDate(s.work_start_date, new Date(2000, 0, 1));
+                        const ed = parseLogDate(s.work_end_date, new Date(2099, 0, 1));
+                        return checkDate >= st && checkDate <= ed;
+                    });
+                }
+                return isZAfifName(v.site_name) || isZAfifName(v.actual_name);
+            }
+
+            function resolveDisplayPlate(plate, pLogs, curYearInt, mIdx, monthStart, monthEnd) {
+                const masterPlate = String(plate || '')
+                    .trim()
+                    .toUpperCase();
+                let displayPlate = masterPlate;
+                const changes = pLogs.filter(
+                    (pl) =>
+                        String(pl.old_plate_no || '')
+                            .trim()
+                            .toUpperCase() === masterPlate ||
+                        String(pl.new_plate_no || '')
+                            .trim()
+                            .toUpperCase() === masterPlate,
+                );
+                for (const pl of changes) {
+                    if (!pl.change_date) continue;
+                    const [cYear, cMonth, cDay] = pl.change_date.split('-').map(Number);
+                    const cDate = new Date(cYear, cMonth - 1, cDay);
+                    if (cYear === curYearInt && cMonth - 1 === mIdx) {
+                        displayPlate = `${pl.old_plate_no.trim().toUpperCase()} → ${pl.new_plate_no.trim().toUpperCase()}`;
+                    } else if (monthEnd < cDate) {
+                        displayPlate = pl.old_plate_no.trim().toUpperCase();
+                    } else if (monthStart >= cDate) {
+                        displayPlate = pl.new_plate_no.trim().toUpperCase();
+                    }
+                }
+                return displayPlate;
+            }
+
+            function shiftDone(startVal, endVal) {
+                const s = String(startVal || '').trim();
+                const e = String(endVal || '').trim();
+                if (DONE_CODES.includes(s.toUpperCase())) return true;
+                if (s !== '' && e !== '' && !isNaN(parseFloat(s)) && !isNaN(parseFloat(e))) return true;
+                return false;
+            }
+
+            async function loadWt22h() {
+                const month = document.getElementById('selMonth').value;
+                const year = parseInt(document.getElementById('selYear').value, 10);
+                const mIdx = MONTHS.indexOf(month);
+                const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
+                let upToDay = parseInt(document.getElementById('upToDate').value, 10);
+                if (!upToDay || upToDay < 1) upToDay = daysInMonth;
+                if (upToDay > daysInMonth) upToDay = daysInMonth;
+                document.getElementById('upToDate').value = String(upToDay);
+
+                const btn = document.getElementById('btnLoad');
+                const mount = document.getElementById('tableMount');
+                btn.disabled = true;
+                mount.innerHTML = '<div class="empty-msg">Fetching Z AFIF logsheets...</div>';
+
+                try {
+                    const res = await fetch('/timesheet/api/public/view-report', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ month, year: String(year), filterType: 'All', filterValue: '' }),
+                    });
+                    const data = await res.json();
+                    if (!data.success) throw new Error(data.message || 'Failed to load data');
+
+                    const monthStart = new Date(year, mIdx, 1);
+                    const monthEnd = new Date(year, mIdx + 1, 0, 23, 59, 59, 999);
+                    const pLogs = (data.logs && data.logs.plates) || [];
+
+                    const zVehicles = (data.vehicles || [])
+                        .map((v) => {
+                            const plate = v.plate_no;
+                            const sLogs = ((data.logs && data.logs.sites) || []).filter((l) => l.plate_no === plate);
+                            const dLogs = ((data.logs && data.logs.drivers) || []).filter((l) => l.plate_no === plate);
+                            const vRecords = (data.records || []).filter((r) => r.plate_no === plate);
+                            const displayPlate = resolveDisplayPlate(plate, pLogs, year, mIdx, monthStart, monthEnd);
+                            return { v, plate, displayPlate, sLogs, dLogs, vRecords };
+                        })
+                        .filter((entry) => isVehicleZAfifOnMonth(entry.v, entry.sLogs, monthStart, monthEnd))
+                        .sort((a, b) => a.displayPlate.localeCompare(b.displayPlate));
+
+                    if (zVehicles.length === 0) {
+                        currentMatrix = { month, year, upToDay, plates: [], rows: [], totals: [] };
+                        document.getElementById('sheetMeta').innerHTML = '';
+                        document.getElementById('sheetSubtitle').textContent =
+                            `${month} ${year} (Day 1 to ${upToDay}) — No Z AFIF vehicles found`;
+                        mount.innerHTML =
+                            '<div class="empty-msg">No vehicles found for Z AFIF in the selected month.</div>';
+                        return;
+                    }
+
+                    const rows = [];
+                    const totals = zVehicles.map(() => 0);
+
+                    for (let day = 1; day <= upToDay; day++) {
+                        const checkDate = new Date(year, mIdx, day);
+                        const dateLabel = `${String(day).padStart(2, '0')}-${SHORT_MONTHS[mIdx]}-${year}`;
+                        const cells = zVehicles.map((entry, idx) => {
+                            const active =
+                                isVehicleActiveOnDate(checkDate, entry.sLogs, entry.dLogs) &&
+                                isVehicleZAfifOnDate(entry.v, entry.sLogs, checkDate);
+                            if (!active) return { text: '—', kind: 'na' };
+
+                            const rec = entry.vRecords.find((r) => parseInt(r.record_date, 10) === day) || {};
+                            const hasValidBd = String(rec.bd || '').trim() !== '';
+                            if (hasValidBd) {
+                                return { text: '', kind: 'done' };
+                            }
+
+                            const hasDn = [rec.day_start, rec.day_end, rec.night_start, rec.night_end].some(Boolean);
+                            let dayDone = false;
+                            let nightDone = false;
+
+                            if (hasDn) {
+                                dayDone = shiftDone(rec.day_start, rec.day_end);
+                                nightDone = shiftDone(rec.night_start, rec.night_end);
+                            } else {
+                                const timeRaw = parseFloat(rec.calc_time) || 0;
+                                const wsStr = String(rec.wrk_start || '').trim();
+                                const weStr = String(rec.wrk_end || '').trim();
+                                const hasSingle = timeRaw > 0 || (wsStr !== '' && weStr !== '');
+                                if (hasSingle) {
+                                    dayDone = true;
+                                    nightDone = true;
+                                }
+                            }
+
+                            if (dayDone && nightDone) return { text: '', kind: 'done' };
+                            if (!dayDone && !nightDone) {
+                                totals[idx] += 2;
+                                return { text: 'Day & Night', kind: 'both' };
+                            }
+                            if (!dayDone) {
+                                totals[idx] += 1;
+                                return { text: 'Day', kind: 'day' };
+                            }
+                            totals[idx] += 1;
+                            return { text: 'Night', kind: 'night' };
+                        });
+
+                        rows.push({ dateLabel, cells });
+                    }
+
+                    let totalShifts = 0;
+                    let receivedShifts = 0;
+                    rows.forEach((r) => {
+                        r.cells.forEach((c) => {
+                            if (c.kind === 'na') return;
+                            totalShifts += 2;
+                            if (c.kind === 'done') receivedShifts += 2;
+                            else if (c.kind === 'day' || c.kind === 'night') receivedShifts += 1;
+                        });
+                    });
+
+                    currentMatrix = {
+                        month,
+                        year,
+                        upToDay,
+                        plates: zVehicles.map((z) => z.displayPlate),
+                        rows,
+                        totals,
+                        totalShifts,
+                        receivedShifts,
+                    };
+
+                    renderMatrixTable();
+                } catch (err) {
+                    mount.innerHTML = `<div class="empty-msg" style="color:#dc2626">Error: ${err.message}</div>`;
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
+            function renderMatrixTable() {
+                const {
+                    month,
+                    year,
+                    upToDay,
+                    plates,
+                    rows,
+                    totals,
+                    totalShifts = 0,
+                    receivedShifts = 0,
+                } = currentMatrix;
+                const totalPendingShifts = totals.reduce((a, b) => a + b, 0);
+
+                document.getElementById('sheetSubtitle').textContent =
+                    `${month} ${year} • Dates 01 to ${String(upToDay).padStart(2, '0')} • ${plates.length} Vehicles`;
+                document.getElementById('sheetMeta').innerHTML = `
+                    <div class="meta-generated">Generated: ${new Date().toLocaleString()}</div>
+                    <div class="meta-kpis">
+                        <span class="kpi-pill kpi-plates">Plates: ${plates.length}</span>
+                        <span class="kpi-pill kpi-total">Total Shifts: ${totalShifts}</span>
+                        <span class="kpi-pill kpi-received">Received: ${receivedShifts}</span>
+                        <span class="kpi-pill kpi-pending">Pending: ${totalPendingShifts}</span>
+                    </div>
+                `;
+
+                const table = document.createElement('table');
+                table.className = 'matrix-table';
+
+                const thead = document.createElement('thead');
+                const hRow = document.createElement('tr');
+                const dateTh = document.createElement('th');
+                dateTh.className = 'date-col';
+                dateTh.textContent = 'Date';
+                hRow.appendChild(dateTh);
+                plates.forEach((p) => {
+                    const th = document.createElement('th');
+                    th.textContent = p;
+                    hRow.appendChild(th);
+                });
+                thead.appendChild(hRow);
+                table.appendChild(thead);
+
+                const tbody = document.createElement('tbody');
+                rows.forEach((r) => {
+                    const tr = document.createElement('tr');
+                    const tdDate = document.createElement('td');
+                    tdDate.className = 'date-cell';
+                    tdDate.textContent = r.dateLabel;
+                    tr.appendChild(tdDate);
+
+                    r.cells.forEach((c) => {
+                        const td = document.createElement('td');
+                        td.className = `cell-${c.kind}`;
+                        td.textContent = c.text;
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                });
+                table.appendChild(tbody);
+
+                const tfoot = document.createElement('tfoot');
+                const fRow = document.createElement('tr');
+                const labelTd = document.createElement('td');
+                labelTd.textContent = 'Pending Shifts';
+                fRow.appendChild(labelTd);
+                totals.forEach((t) => {
+                    const td = document.createElement('td');
+                    td.textContent = String(t);
+                    fRow.appendChild(td);
+                });
+                tfoot.appendChild(fRow);
+                table.appendChild(tfoot);
+
+                const mount = document.getElementById('tableMount');
+                mount.innerHTML = '';
+                mount.appendChild(table);
+            }
+
+            async function copyHighResImage() {
+                if (currentMatrix.plates.length === 0) {
+                    showToast('No data to copy.');
+                    return;
+                }
+                const btn = document.getElementById('btnCopyImg');
+                const orig = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '⏳ Rendering...';
+                try {
+                    const target = document.getElementById('captureArea');
+                    const canvas = await html2canvas(target, {
+                        scale: 3,
+                        backgroundColor: '#ffffff',
+                        useCORS: true,
+                        logging: false,
+                        width: target.scrollWidth,
+                        height: target.scrollHeight,
+                        windowWidth: target.scrollWidth + 40,
+                        windowHeight: target.scrollHeight + 40,
+                    });
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png', 1.0));
+                    if (navigator.clipboard && window.ClipboardItem) {
+                        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                        showToast('✅ High-quality image copied to clipboard!');
+                    } else {
+                        saveAs(blob, `Z_AFIF_22Hr_${currentMatrix.month}_${currentMatrix.year}.png`);
+                        showToast('Image downloaded (clipboard requires HTTPS).');
+                    }
+                } catch (err) {
+                    showToast('Copy failed: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = orig;
+                }
+            }
+
+            async function downloadFitPdf() {
+                if (currentMatrix.plates.length === 0) {
+                    showToast('No data to export.');
+                    return;
+                }
+                const btn = document.getElementById('btnPdf');
+                const orig = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '⏳ Building PDF...';
+                try {
+                    const target = document.getElementById('captureArea');
+                    const canvas = await html2canvas(target, {
+                        scale: 2.5,
+                        backgroundColor: '#ffffff',
+                        useCORS: true,
+                        logging: false,
+                        width: target.scrollWidth,
+                        height: target.scrollHeight,
+                        windowWidth: target.scrollWidth + 40,
+                        windowHeight: target.scrollHeight + 40,
+                    });
+                    const imgData = canvas.toDataURL('image/png', 1.0);
+                    const { jsPDF } = window.jspdf;
+                    const pxToMm = 0.264583;
+                    const pdfW = canvas.width * pxToMm;
+                    const pdfH = canvas.height * pxToMm;
+                    const orientation = pdfW >= pdfH ? 'landscape' : 'portrait';
+                    const pdf = new jsPDF({
+                        orientation,
+                        unit: 'mm',
+                        format: [pdfW, pdfH],
+                        compress: true,
+                    });
+                    pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH, undefined, 'FAST');
+                    pdf.save(`Z_AFIF_22Hr_${currentMatrix.month}_${currentMatrix.year}.pdf`);
+                    showToast('✅ Fit-size PDF downloaded!');
+                } catch (err) {
+                    showToast('PDF failed: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = orig;
+                }
+            }
+
+            async function exportStyledExcel() {
+                if (currentMatrix.plates.length === 0) {
+                    showToast('No data to export.');
+                    return;
+                }
+                const btn = document.getElementById('btnExcel');
+                const orig = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '⏳ Exporting...';
+                try {
+                    const { month, year, upToDay, plates, rows, totals } = currentMatrix;
+                    const wb = new ExcelJS.Workbook();
+                    const ws = wb.addWorksheet('Z AFIF 22Hr');
+
+                    const totalCols = plates.length + 1;
+                    ws.mergeCells(1, 1, 1, totalCols);
+                    const titleCell = ws.getCell(1, 1);
+                    titleCell.value = `Afif - Master Gas :: We1 Track  ::  Water Tanker - Double Shift Logsheet Pending List (${month} ${year}, Day 1 to ${upToDay})`;
+                    titleCell.font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
+                    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+                    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    ws.getRow(1).height = 28;
+
+                    const headerRow = ws.addRow(['Date', ...plates]);
+                    headerRow.height = 24;
+                    headerRow.eachCell((cell, colNum) => {
+                        cell.font = { bold: true, size: 11, color: { argb: colNum === 1 ? 'FFF3D27A' : 'FFFFFFFF' } };
+                        cell.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: { argb: colNum === 1 ? 'FF1E293B' : 'FF0F172A' },
+                        };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        cell.border = {
+                            top: { style: 'thin', color: { argb: 'FF64748B' } },
+                            left: { style: 'thin', color: { argb: 'FF64748B' } },
+                            bottom: { style: 'thin', color: { argb: 'FF64748B' } },
+                            right: { style: 'thin', color: { argb: 'FF64748B' } },
+                        };
+                    });
+
+                    const styleMap = {
+                        day: { bg: 'FFFEF3C7', fg: 'FF92400E', bold: true },
+                        night: { bg: 'FFDBEAFE', fg: 'FF1E40AF', bold: true },
+                        both: { bg: 'FFFEE2E2', fg: 'FF991B1B', bold: true },
+                        done: { bg: 'FFCBD5E1', fg: 'FF475569', bold: false },
+                        na: { bg: 'FFF1F5F9', fg: 'FF94A3B8', bold: false },
+                    };
+
+                    rows.forEach((r) => {
+                        const row = ws.addRow([r.dateLabel, ...r.cells.map((c) => c.text)]);
+                        row.height = 20;
+                        row.eachCell((cell, colNum) => {
+                            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                            cell.border = {
+                                top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+                                left: { style: 'thin', color: { argb: 'FF94A3B8' } },
+                                bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
+                                right: { style: 'thin', color: { argb: 'FF94A3B8' } },
+                            };
+                            if (colNum === 1) {
+                                cell.font = { bold: true, size: 10.5, color: { argb: 'FF0F172A' } };
+                                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+                            } else {
+                                const kind = r.cells[colNum - 2].kind;
+                                const st = styleMap[kind] || styleMap.na;
+                                cell.font = { bold: st.bold, size: 10, color: { argb: st.fg } };
+                                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: st.bg } };
+                            }
+                        });
+                    });
+
+                    const footRow = ws.addRow(['Pending Shifts', ...totals]);
+                    footRow.height = 22;
+                    footRow.eachCell((cell) => {
+                        cell.font = { bold: true, size: 10.5, color: { argb: 'FF0F172A' } };
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        cell.border = {
+                            top: { style: 'thin', color: { argb: 'FF64748B' } },
+                            left: { style: 'thin', color: { argb: 'FF64748B' } },
+                            bottom: { style: 'thin', color: { argb: 'FF64748B' } },
+                            right: { style: 'thin', color: { argb: 'FF64748B' } },
+                        };
+                    });
+
+                    ws.getColumn(1).width = 16;
+                    for (let c = 2; c <= totalCols; c++) {
+                        ws.getColumn(c).width = Math.max(14, String(plates[c - 2] || '').length + 4);
+                    }
+
+                    const buffer = await wb.xlsx.writeBuffer();
+                    saveAs(
+                        new Blob([buffer], {
+                            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        }),
+                        `Z_AFIF_22Hr_${month}_${year}.xlsx`,
+                    );
+                    showToast('✅ Excel exported!');
+                } catch (err) {
+                    showToast('Excel export failed: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = orig;
+                }
+            }
+
+            initControls();
+            loadWt22h();
+        </script>
+    </body>
+</html>
