@@ -1909,7 +1909,15 @@
                     }
 
                     // Z Afif: OT illa
-                    if (String(siteForRule).toUpperCase().includes('Z AFIF L&T WE1')) {
+                    // Aa divasathe original site peru ("Z" kalayaathe)
+                    const isoDate = `${year}-${String(mIdx + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                    const dayLog = sLogs.find(
+                        (s) =>
+                            String(s.work_start_date || '2000-01-01').split('T')[0] <= isoDate &&
+                            String(s.work_end_date || '2099-01-01').split('T')[0] >= isoDate,
+                    );
+                    const daySite = dayLog ? dayLog.site_name : rawCurrSite;
+                    if (String(daySite).toUpperCase().includes('Z AFIF L&T WE1')) {
                         normalHr += otHr;
                         otHr = 0;
                     }
