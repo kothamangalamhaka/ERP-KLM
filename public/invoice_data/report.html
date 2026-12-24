@@ -4386,6 +4386,7 @@
                     });
                     const data = await res.json();
                     if (data.success) {
+                        if (data.editToken) sessionStorage.setItem('paymentEditToken', data.editToken);
                         isSecurityVerified = true;
                         isEditMode = true;
                         updateEditButtonsState(true);
@@ -6970,6 +6971,7 @@
                     });
                     const data = await res.json();
                     if (data.success) {
+                        if (data.editToken) sessionStorage.setItem('paymentEditToken', data.editToken);
                         isMasterSecurityVerified = true;
                         isSecurityVerified = true;
                         isSpecialSecurityVerified = true;
@@ -7257,6 +7259,7 @@
                         headers: {
                             'Content-Type': 'application/json',
                             Authorization: 'Bearer ' + token,
+                            'x-edit-token': sessionStorage.getItem('paymentEditToken') || '',
                         },
                         body: JSON.stringify({
                             invoiceRecords: normalUpdates,
@@ -7435,6 +7438,7 @@
                     });
                     const data = await res.json();
                     if (data.success) {
+                        if (data.editToken) sessionStorage.setItem('paymentEditToken', data.editToken);
                         isSpecialSecurityVerified = true; // 🟢 പാസ്‌വേഡ് വെരിഫൈഡ് എന്ന് സേവ് ചെയ്തു വെക്കുന്നു
                         activateSpecialEditMode();
                     } else {
@@ -7628,6 +7632,7 @@
                         headers: {
                             'Content-Type': 'application/json',
                             Authorization: 'Bearer ' + token,
+                            'x-edit-token': sessionStorage.getItem('paymentEditToken') || '',
                         },
                         body: JSON.stringify({ records: updates }),
                     });

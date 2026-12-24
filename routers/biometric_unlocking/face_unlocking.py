@@ -670,6 +670,7 @@ def own_equipment_face_login(payload: FaceRequest, request: Request):
 
         token = jwt.encode(
             {
+                "module": "own_equipment",
                 "id": user_id,
                 "username": username,
                 "role": role,

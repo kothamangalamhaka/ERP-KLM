@@ -25,7 +25,7 @@ def verify_erp_token(authorization: Optional[str] = Header(None)):
     if (
         decoded.get("scope")
         or decoded.get("purpose")
-        or decoded.get("module")
+        or (decoded.get("module") and decoded.get("module") != "own_equipment")
         or (not decoded.get("id") and not decoded.get("role"))
     ):
         raise HTTPException(

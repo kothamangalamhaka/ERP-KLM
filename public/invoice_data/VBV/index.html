@@ -2055,6 +2055,7 @@
                     const data = await res.json();
                     if (data.success) {
                         isMasterSecurityVerified = true;
+                        if (data.editToken) sessionStorage.setItem('paymentEditToken', data.editToken);
                         const targetIdx = pendingEditIndex;
                         closeMasterPrompt();
                         if (targetIdx !== -1) {
@@ -2172,6 +2173,7 @@
                         headers: {
                             'Content-Type': 'application/json',
                             Authorization: 'Bearer ' + token,
+                            'x-edit-token': sessionStorage.getItem('paymentEditToken') || '',
                         },
                         body: JSON.stringify({ records: [vbillData] }),
                     });

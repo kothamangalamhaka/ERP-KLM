@@ -170,7 +170,12 @@ app.use((req, res, next) => {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        if (decoded.scope || decoded.purpose || decoded.module || (!decoded.id && !decoded.role)) {
+        if (
+            decoded.scope ||
+            decoded.purpose ||
+            (decoded.module && decoded.module !== 'employee_tracker') ||
+            (!decoded.id && !decoded.role)
+        ) {
             return res.status(403).send('Forbidden');
         }
         res.setHeader('Cache-Control', 'private, max-age=3600');
@@ -295,7 +300,7 @@ app.use('/api/spare-parts/jv-list', sparePartsJvListRoutes);
 // ==========================================
 // 🔄 REVERSE PROXY FOR PYTHON API (Port 8001)
 // ==========================================
-const BLOCKED_INTERNAL_PY_PATHS = ['/import-excel', '/bulk-update-cells', '/export-excel'];
+const BLOCKED_INTERNAL_PY_PATHS = ['/import-excel', '/bulk-update-cells'];
 
 app.use(
     '/api/python',
