@@ -2168,7 +2168,7 @@
                         driver_amount: getNum(getVal('mdl_driver_amount')),
                         inv_deduct: getNum(getVal('mdl_inv_deduct')) || 0,
                     };
-                    await fetch('/payment/save-bulk-vbill-notes', {
+                    const vbillRes = await fetch('/payment/save-bulk-vbill-notes', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -2177,6 +2177,10 @@
                         },
                         body: JSON.stringify({ records: [vbillData] }),
                     });
+                    const vbillJson = await vbillRes.json().catch(() => ({}));
+                    if (!vbillRes.ok || vbillJson.success === false) {
+                        throw new Error(vbillJson.message || 'V.Bill save failed. Please re-enter security code.');
+                    }
 
                     // 3. Text Notes & Diff Clear Checkbox API
                     const textFields = ['pwas', 'erp', 'payment_status', 'accounts_note'];

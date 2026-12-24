@@ -189,9 +189,7 @@ class ExportRequest(BaseModel):
 
 
 @app.post("/py/export-excel")
-async def generate_styled_excel(
-    data: ExportRequest, user: dict = Depends(verify_erp_token)
-):
+async def generate_styled_excel(data: ExportRequest):
     try:
         output = io.BytesIO()
         wb = openpyxl.Workbook()

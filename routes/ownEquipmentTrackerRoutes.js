@@ -2,9 +2,25 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
 const excelJS = require('exceljs');
-const { verifyModuleToken } = require('../middlewares/auth');
+const jwt = require('jsonwebtoken');
 
-router.use(verifyModuleToken('own_equipment'));
+router.use((req, res, next) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : String(req.query.token || '').trim();
+    if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (decoded.scope || decoded.purpose || decoded.module !== 'own_equipment' || (!decoded.id && !decoded.role)) {
+            return res.status(403).json({ success: false, message: 'Access Denied: Invalid module token.' });
+        }
+        req.user = decoded;
+        next();
+    } catch (_) {
+        return res.status(401).json({ success: false, message: 'Invalid session' });
+    }
+});
 
 // Active users tracking memory store
 const activeUsers = new Map();
