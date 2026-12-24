@@ -2147,7 +2147,7 @@
                         deduct_reason: getVal('mdl_deduct_reason'),
                         crn_no: getVal('mdl_crn_no'),
                     };
-                    await fetch('/py/payment/bulk-save-invoices', {
+                    const invRes = await fetch('/py/payment/bulk-save-invoices', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -2155,6 +2155,10 @@
                         },
                         body: JSON.stringify({ records: [invData] }),
                     });
+                    const invJson = await invRes.json().catch(() => ({}));
+                    if (!invRes.ok || invJson.success === false) {
+                        throw new Error(invJson.message || invJson.detail || 'Invoice save failed.');
+                    }
 
                     // 2. Billing & Driver Data API
                     const vbillData = {
@@ -2220,7 +2224,13 @@
                         }),
                     );
 
-                    await Promise.all(textPromises);
+                    const textResponses = await Promise.all(textPromises);
+                    for (const tRes of textResponses) {
+                        const tJson = await tRes.json().catch(() => ({}));
+                        if (!tRes.ok || tJson.success === false) {
+                            throw new Error(tJson.message || 'Text note save failed. Please try again.');
+                        }
+                    }
 
                     // Update Row Data Locally for Immediate UI Reflection
                     row.inv_no = invData.inv_no;

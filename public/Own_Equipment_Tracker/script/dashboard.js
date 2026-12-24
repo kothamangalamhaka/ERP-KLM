@@ -1361,7 +1361,9 @@ function confirmDashboardExport() {
 
     if (type === 'batch') {
         closeModal('exportModal');
-        window.location.href = `/api/own-equipment/tracker/export-excel?type=batch&include_non_kafil=${includeNonKafil}`;
+        window.location.href = window.ownEquipmentSession.eqAuthExportUrl(
+            `/api/own-equipment/tracker/export-excel?type=batch&include_non_kafil=${includeNonKafil}`,
+        );
         return;
     }
 
@@ -1376,7 +1378,9 @@ function confirmDashboardExport() {
             return;
         }
         closeModal('exportModal');
-        window.location.href = `/api/own-equipment/tracker/export-excel?type=period&start_year=${sy}&start_month=${sm}&end_year=${ey}&end_month=${em}&include_non_kafil=${includeNonKafil}`;
+        window.location.href = window.ownEquipmentSession.eqAuthExportUrl(
+            `/api/own-equipment/tracker/export-excel?type=period&start_year=${sy}&start_month=${sm}&end_year=${ey}&end_month=${em}&include_non_kafil=${includeNonKafil}`,
+        );
         return;
     }
 
@@ -1399,12 +1403,16 @@ function confirmDashboardExport() {
             params.set('plates', visiblePlates.join(','));
         }
         closeModal('exportModal');
-        window.location.href = `/api/own-equipment/tracker/export-excel?${params.toString()}`;
+        window.location.href = window.ownEquipmentSession.eqAuthExportUrl(
+            `/api/own-equipment/tracker/export-excel?${params.toString()}`,
+        );
         return;
     }
 
     closeModal('exportModal');
-    window.location.href = `/api/own-equipment/tracker/export-excel?type=single&year=${y}&months=${vM.join(',')}&include_non_kafil=${includeNonKafil}`;
+    window.location.href = window.ownEquipmentSession.eqAuthExportUrl(
+        `/api/own-equipment/tracker/export-excel?type=single&year=${y}&months=${vM.join(',')}&include_non_kafil=${includeNonKafil}`,
+    );
 }
 
 window.onclick = (e) => {

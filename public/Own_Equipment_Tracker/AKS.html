@@ -2174,7 +2174,9 @@
                 }
                 closeCombinedExportModal();
                 showToast('Generating AKS Master Excel...', 'success');
-                window.location.href = `/py/aks-combined/export?${params.toString()}`;
+                window.location.href = window.ownEquipmentSession.eqAuthExportUrl(
+                    `/py/aks-combined/export?${params.toString()}`,
+                );
             }
 
             function filterRows() {

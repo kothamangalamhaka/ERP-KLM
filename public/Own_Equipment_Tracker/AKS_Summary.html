@@ -1891,7 +1891,7 @@
 
             function exportSummaryExcel() {
                 showToast('Generating Excel file...', 'success');
-                window.location.href = '/py/aks-summary/export-excel';
+                window.location.href = window.ownEquipmentSession.eqAuthExportUrl('/py/aks-summary/export-excel');
             }
 
             function openCombinedExportModal() {
@@ -1908,7 +1908,9 @@
                 const scope = document.querySelector('input[name="combinedScope"]:checked')?.value || 'all';
                 closeCombinedExportModal();
                 showToast('Generating 3-Tab Master Excel...', 'success');
-                window.location.href = `/py/aks-combined/export?scope=${scope}`;
+                window.location.href = window.ownEquipmentSession.eqAuthExportUrl(
+                    `/py/aks-combined/export?scope=${scope}`,
+                );
             }
 
             function filterRows() {
