@@ -1946,13 +1946,9 @@
                 try {
                     const cleanText = text.replace(/\(.*?\)/g, '').trim();
                     if (!cleanText) return '';
-                    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${encodeURIComponent(cleanText)}`;
-                    const res = await fetch(url);
-                    const data = await res.json();
-                    if (data && data[0] && data[0][0] && data[0][0][0]) {
-                        return data[0][0][0].trim();
-                    }
-                    return '';
+                    const res = await fetch(`/vendor-bill/api/translate?q=${encodeURIComponent(cleanText)}`);
+                    const data = await res.json().catch(() => ({}));
+                    return data.text || '';
                 } catch (e) {
                     console.warn('Translation failed for:', text, e);
                     return '';

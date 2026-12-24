@@ -589,4 +589,18 @@ router.post('/api/sync-to-billing', async (req, res) => {
     }
 });
 
+router.get('/api/translate', async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    if (!q) return res.json({ text: '' });
+    try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=${encodeURIComponent(q)}`;
+        const r = await fetch(url);
+        const data = await r.json();
+        const text = data?.[0]?.[0]?.[0] ? String(data[0][0][0]).trim() : '';
+        res.json({ text });
+    } catch (e) {
+        res.json({ text: '' });
+    }
+});
+
 module.exports = router;

@@ -254,7 +254,21 @@ app.use('/e-invoice', eInvoiceRoutes);
 app.use('/purchase-order', verifyToken, poRoutes);
 app.use('/rfq', verifyToken, rfqRoutes);
 app.use('/quotation', verifyToken, quotationRoutes);
-app.use('/vendor-bill', verifyToken, vendorBillRouter);
+const verifyVendorBillToken = (req, res, next) => {
+    const authToken = req.headers.authorization?.split(' ')[1];
+    if (!authToken) return res.status(401).json({ success: false, message: 'No token provided' });
+    try {
+        const decoded = require('jsonwebtoken').verify(authToken, process.env.JWT_SECRET);
+        if (decoded.scope === 'einvoice' || decoded.module === 'e-invoice' || decoded.id || decoded.role) {
+            req.user = decoded;
+            return next();
+        }
+        return res.status(403).json({ success: false, message: 'Access Denied: Invalid token scope.' });
+    } catch (e) {
+        return res.status(401).json({ success: false, message: 'Invalid session' });
+    }
+};
+app.use('/vendor-bill', verifyVendorBillToken, vendorBillRouter);
 app.use('/api/own-equipment/company-helper', companyIdentifierRoutes);
 app.use('/office/nonvat-clearance', paymentClearanceRoutes);
 app.use('/api/material-shifting/files', materialShiftingFilesRoute);
