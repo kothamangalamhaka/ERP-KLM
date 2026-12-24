@@ -4,7 +4,7 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const { startEmailCron } = require('./services/autoEmailer');
-const { verifyToken, verifySuperAdmin, verifyEditor } = require('./middlewares/auth');
+const { verifyToken, verifySuperAdmin, verifyEditor, verifyOwnEqToken } = require('./middlewares/auth');
 const express = require('express');
 const cors = require('cors');
 const pool = require('./config/db');
@@ -1170,7 +1170,7 @@ app.post('/api/admin/trigger-own-eq-alerts', verifySuperAdmin, async (req, res) 
     });
 });
 
-app.post('/api/we1-own-eq/send-expiry-mail', verifyToken, async (req, res) => {
+app.post('/api/we1-own-eq/send-expiry-mail', verifyOwnEqToken, async (req, res) => {
     try {
         await sendExpiryExcelReportNow('we1trackco@gmail.com');
         res.json({

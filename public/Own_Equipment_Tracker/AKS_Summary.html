@@ -481,6 +481,51 @@
                 border-bottom-left-radius: 8px;
                 border-bottom-right-radius: 8px;
             }
+            .plate-select-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 8px;
+                max-height: 62vh;
+                overflow-y: auto;
+                padding: 4px 2px;
+                margin-bottom: 14px;
+            }
+            @media (min-width: 1120px) {
+                .plate-select-grid {
+                    grid-template-columns: repeat(10, minmax(0, 1fr));
+                }
+            }
+            .plate-grid-item {
+                background: rgba(6, 12, 26, 0.85);
+                border: 1px solid rgba(148, 163, 184, 0.35);
+                color: #f8fafc;
+                border-radius: 8px;
+                padding: 10px 6px;
+                font-size: 12px;
+                font-weight: 700;
+                text-align: center;
+                cursor: pointer;
+                transition: all 0.15s ease;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                word-break: break-word;
+            }
+            .plate-grid-item:hover,
+            .plate-grid-item.active {
+                background: rgba(14, 165, 233, 0.22);
+                border-color: #38bdf8;
+                color: #ffffff;
+                box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+                transform: translateY(-1px);
+            }
+            .plate-grid-sn {
+                font-size: 10px;
+                font-weight: 600;
+                color: #94a3b8;
+            }
         </style>
     </head>
     <body>
@@ -596,28 +641,17 @@
                 style="
                     background: #ffffff;
                     border-radius: 8px;
-                    width: 350px;
+                    width: min(94vw, 1140px);
+                    max-height: 88vh;
+                    display: flex;
+                    flex-direction: column;
                     padding: 20px;
                     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
                 "
             >
-                <h4 style="margin: 0 0 15px 0; color: #1e293b">🛠️ Select Plate No to Edit</h4>
-                <div style="margin-bottom: 15px">
-                    <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 5px"
-                        >Plate No / Asset Code</label
-                    >
-                    <select
-                        id="selectPlateToEdit"
-                        style="
-                            width: 100%;
-                            padding: 8px;
-                            border: 1px solid #cbd5e1;
-                            border-radius: 4px;
-                            font-size: 13px;
-                            outline: none;
-                        "
-                    ></select>
-                </div>
+                <h4 style="margin: 0 0 12px 0; color: #1e293b">🛠️ Select Plate No to Edit</h4>
+                <input type="hidden" id="selectPlateToEdit" />
+                <div id="plateSelectGrid" class="plate-select-grid"></div>
                 <div style="display: flex; justify-content: flex-end; gap: 8px">
                     <button
                         type="button"
@@ -627,7 +661,6 @@
                     >
                         Cancel
                     </button>
-                    <button type="button" class="btn btn-blue" onclick="fetchAndOpenAssetEdit()">Fetch Data</button>
                 </div>
             </div>
         </div>
@@ -1778,18 +1811,40 @@
             }
 
             function openEditAssetSelectModal() {
-                const sel = document.getElementById('selectPlateToEdit');
-                sel.innerHTML = '';
-                rawData.forEach((item) => {
-                    sel.innerHTML += `<option value="${item.id}">${item.plate_no || 'Asset ID: ' + item.id}</option>`;
+                const grid = document.getElementById('plateSelectGrid');
+                const hiddenInput = document.getElementById('selectPlateToEdit');
+                grid.innerHTML = '';
+                const currentSelected = hiddenInput ? hiddenInput.value : '';
+
+                rawData.forEach((item, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'plate-grid-item' + (String(item.id) === String(currentSelected) ? ' active' : '');
+                    const snSpan = document.createElement('span');
+                    snSpan.className = 'plate-grid-sn';
+                    snSpan.textContent = `#${idx + 1}`;
+                    const plateSpan = document.createElement('span');
+                    plateSpan.textContent = item.plate_no || 'Asset ID: ' + item.id;
+                    btn.appendChild(snSpan);
+                    btn.appendChild(plateSpan);
+                    btn.onclick = () => {
+                        if (hiddenInput) hiddenInput.value = item.id;
+                        fetchAndOpenAssetEdit(item.id);
+                    };
+                    grid.appendChild(btn);
                 });
                 document.getElementById('editAssetSelectModal').style.display = 'flex';
             }
 
-            function fetchAndOpenAssetEdit() {
-                const eqId = Number(document.getElementById('selectPlateToEdit').value);
+            function fetchAndOpenAssetEdit(selectedId = null) {
+                const eqId =
+                    selectedId !== null
+                        ? Number(selectedId)
+                        : Number(document.getElementById('selectPlateToEdit').value);
                 const item = rawData.find((x) => x.id === eqId);
                 if (!item) return;
+                const hiddenInput = document.getElementById('selectPlateToEdit');
+                if (hiddenInput) hiddenInput.value = eqId;
 
                 closeModal('editAssetSelectModal');
                 document.getElementById('editEquipmentId').value = eqId;

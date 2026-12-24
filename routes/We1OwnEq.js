@@ -1,6 +1,6 @@
 const express = require('express');
 const pool = require('../config/db');
-const { verifyToken, verifyEditor } = require('../middlewares/auth');
+const { verifyOwnEqToken, verifyOwnEqEditor } = require('../middlewares/auth');
 const jwt = require('jsonwebtoken');
 const router = express.Router();
 
@@ -15,7 +15,7 @@ const logTableMapping = {
 };
 
 // 1. Fetch all EQ Master Data (With Latest Driver Log Details Joined)
-router.get('/data', verifyToken, async (req, res) => {
+router.get('/data', verifyOwnEqToken, async (req, res) => {
     try {
         const query = `
       SELECT 
@@ -74,7 +74,7 @@ const dateColumnMapping = {
     SanthookLog: 'start_date',
 };
 
-router.post('/log/history', verifyToken, async (req, res) => {
+router.post('/log/history', verifyOwnEqToken, async (req, res) => {
     try {
         const { type, plate } = req.body;
         const tableName = logTableMapping[type];
@@ -115,7 +115,7 @@ const allowedLogColumns = {
 };
 
 // 3. Add or Update Log Entry
-router.post('/log/save', verifyEditor, async (req, res) => {
+router.post('/log/save', verifyOwnEqEditor, async (req, res) => {
     const client = await pool.connect();
     try {
         const { type, plate_no, id, data } = req.body;
@@ -226,7 +226,7 @@ router.post('/log/save', verifyEditor, async (req, res) => {
 });
 
 // 3.1 Delete Log Entry & Re-sync Master Table
-router.post('/log/delete', verifyEditor, async (req, res) => {
+router.post('/log/delete', verifyOwnEqEditor, async (req, res) => {
     const client = await pool.connect();
     try {
         const { type, plate_no, id, santhook_log_id } = req.body;
@@ -327,7 +327,7 @@ router.post('/log/delete', verifyEditor, async (req, res) => {
 });
 
 // 3.2 Plate Change Log History, Save (Cascade Update) & Delete
-router.post('/plate-log/history', verifyToken, async (req, res) => {
+router.post('/plate-log/history', verifyOwnEqToken, async (req, res) => {
     try {
         const { plate } = req.body;
         const result = await pool.query(
@@ -343,7 +343,7 @@ router.post('/plate-log/history', verifyToken, async (req, res) => {
     }
 });
 
-router.post('/plate-log/save', verifyEditor, async (req, res) => {
+router.post('/plate-log/save', verifyOwnEqEditor, async (req, res) => {
     const client = await pool.connect();
     try {
         const { id, old_plate_no, new_plate_no, change_date, reason, fix_typo_only } = req.body;
@@ -486,7 +486,7 @@ router.post('/plate-log/save', verifyEditor, async (req, res) => {
     }
 });
 
-router.post('/plate-log/delete', verifyEditor, async (req, res) => {
+router.post('/plate-log/delete', verifyOwnEqEditor, async (req, res) => {
     try {
         const { id } = req.body;
         if (!id) throw new Error('Log ID is required.');
@@ -498,7 +498,7 @@ router.post('/plate-log/delete', verifyEditor, async (req, res) => {
 });
 
 // 4. Add New Vehicle (With Auto-Log Generation and Full Details)
-router.post('/add', verifyEditor, async (req, res) => {
+router.post('/add', verifyOwnEqEditor, async (req, res) => {
     const client = await pool.connect();
     try {
         const {
@@ -650,7 +650,7 @@ router.post('/add', verifyEditor, async (req, res) => {
 });
 
 // 5. Update Note (Double-click inline edit)
-router.post('/update-note', verifyEditor, async (req, res) => {
+router.post('/update-note', verifyOwnEqEditor, async (req, res) => {
     try {
         const { plate_no, note } = req.body;
         if (!plate_no) throw new Error('Plate number is missing.');
@@ -666,7 +666,7 @@ router.post('/update-note', verifyEditor, async (req, res) => {
 });
 
 // 5.1 Update Equipment Master Specs (Direct Data Edit)
-router.post('/equipment/update-specs', verifyEditor, async (req, res) => {
+router.post('/equipment/update-specs', verifyOwnEqEditor, async (req, res) => {
     try {
         const { plate_no, chassis_no, serial_no, eq_insurance_exp, fahs_mvpi_exp, op_card_exp, isthimaara_exp } =
             req.body;

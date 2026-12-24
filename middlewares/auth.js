@@ -152,9 +152,54 @@ const verifyEditor = async (req, res, next) => {
     }
 };
 
+const verifyOwnEqToken = async (req, res, next) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
+
+    let decoded;
+    try {
+        decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded.scope || decoded.purpose || decoded.module !== 'own_equipment') {
+            return res.status(403).json({ success: false, message: 'Access Denied: Invalid token scope.' });
+        }
+        if (!decoded.id || !decoded.username) {
+            return res.status(401).json({ success: false, message: 'Invalid token identity.' });
+        }
+    } catch (e) {
+        return res.status(401).json({ success: false, message: 'Invalid session' });
+    }
+
+    try {
+        const userRes = await pool.query(
+            'SELECT role, status FROM employloguser WHERE id = $1 AND LOWER(username) = LOWER($2)',
+            [decoded.id, String(decoded.username).trim()],
+        );
+        if (userRes.rows.length === 0 || userRes.rows[0].status !== 'approved') {
+            return res.status(401).json({ success: false, message: 'Account disabled or not found.' });
+        }
+        req.user = { ...decoded, role: userRes.rows[0].role };
+        next();
+    } catch (dbErr) {
+        console.error('Own EQ Auth DB check error:', dbErr.message);
+        return res.status(503).json({ success: false, message: 'Temporary authentication error.' });
+    }
+};
+
+const verifyOwnEqEditor = async (req, res, next) => {
+    verifyOwnEqToken(req, res, () => {
+        const roleNorm = String(req.user?.role || '').trim().toLowerCase();
+        if (!['super_admin', 'super admin', 'admin', 'editor', 'site coordinator'].includes(roleNorm)) {
+            return res.status(403).json({ success: false, message: 'Access Denied.' });
+        }
+        next();
+    });
+};
+
 module.exports = {
     verifyToken,
     verifyModuleToken,
     verifySuperAdmin,
-    verifyEditor
+    verifyEditor,
+    verifyOwnEqToken,
+    verifyOwnEqEditor
 };

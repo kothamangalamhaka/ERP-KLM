@@ -308,21 +308,31 @@
                 position: absolute;
                 top: 14px;
                 left: 14px;
-                width: 32px;
-                height: 32px;
+                width: 34px;
+                height: 34px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                border: 1px solid rgba(243, 210, 122, 0.42);
+                padding: 0;
+                border: 1px solid rgba(243, 210, 122, 0.45);
                 border-radius: 50%;
                 background: rgba(212, 175, 55, 0.14);
-                font-size: 15px;
+                color: #f3d98c;
+                font-size: 20px;
+                font-weight: 700;
                 line-height: 1;
                 cursor: pointer;
                 transition:
                     transform 0.2s ease,
                     background 0.2s ease,
                     box-shadow 0.2s ease;
+            }
+
+            .face-corner-btn.is-ready {
+                font-size: 16px;
+                background: rgba(16, 185, 129, 0.18);
+                border-color: rgba(74, 222, 128, 0.48);
+                color: #bbf7d0;
             }
 
             .face-corner-btn:hover {
@@ -422,8 +432,15 @@
             <div id="alertBox" class="alert"></div>
 
             <form id="loginForm" onsubmit="handleLogin(event)">
-                <button type="button" class="face-corner-btn" title="Face Login" onclick="startWe1FaceAuth('login')">
-                    📸
+                <button
+                    type="button"
+                    id="we1FaceCornerBtn"
+                    class="face-corner-btn"
+                    title="Enable Face Login"
+                    aria-label="Enable Face Login"
+                    onclick="handleWe1FaceCornerClick()"
+                >
+                    +
                 </button>
                 <h2>We1 EQ Login</h2>
                 <p class="auth-subtitle">Sign in to manage own equipment operations</p>
@@ -456,7 +473,6 @@
                 </div>
                 <button type="submit" id="loginBtn" class="btn">Login</button>
                 <div class="toggle-link" onclick="toggleView('signup')">New User? Sign Up Here</div>
-                <div class="toggle-link sub-link" onclick="openWe1ResetFaceModal()">📸 Enable / Reset Face Login</div>
             </form>
 
             <form id="signupForm" onsubmit="handleSignup(event)" style="display: none">
@@ -625,6 +641,9 @@
 
                     if (data.success && data.token) {
                         localStorage.setItem('emp_token', data.token);
+                        if (data.face_trust_token) {
+                            localStorage.setItem('eq_face_trust_token', data.face_trust_token);
+                        }
                         localStorage.setItem('emp_user', JSON.stringify(data.user));
                         window.location.replace(getLoginDestination());
                     } else {
@@ -835,6 +854,11 @@
                             localStorage.setItem('emp_user', JSON.stringify(data.user));
                             window.location.replace(getLoginDestination());
                         } else {
+                            if (data.code === 'DEVICE_NOT_TRUSTED') {
+                                localStorage.removeItem('eq_face_trust_token');
+                                localStorage.removeItem('eq_face_enabled');
+                                updateWe1FaceBtnVisibility();
+                            }
                             showAlert(data.message || 'Face recognition failed.', 'error');
                         }
                     } catch (err) {
@@ -878,6 +902,11 @@
                             const resetData = await resetRes.json();
                             we1RfTempCreds = null;
                             if (resetData.success) {
+                                if (resetData.face_trust_token) {
+                                    localStorage.setItem('eq_face_trust_token', resetData.face_trust_token);
+                                }
+                                localStorage.setItem('eq_face_enabled', '1');
+                                updateWe1FaceBtnVisibility();
                                 toggleView('login');
                                 showAlert(resetData.message || 'Face data updated successfully!', 'success');
                             } else {
@@ -917,10 +946,29 @@
                 }
             });
 
+            function isWe1FaceEnabled() {
+                return Boolean(
+                    localStorage.getItem('eq_face_trust_token') || localStorage.getItem('eq_face_enabled') === '1',
+                );
+            }
+
             function updateWe1FaceBtnVisibility() {
-                const faceBtn = document.querySelector('.face-corner-btn');
-                if (faceBtn) {
-                    faceBtn.style.display = localStorage.getItem('eq_face_trust_token') ? 'flex' : 'none';
+                const faceBtn = document.getElementById('we1FaceCornerBtn') || document.querySelector('.face-corner-btn');
+                if (!faceBtn) return;
+
+                const ready = isWe1FaceEnabled();
+                faceBtn.style.display = 'flex';
+                faceBtn.textContent = ready ? '📸' : '+';
+                faceBtn.title = ready ? 'Face Login' : 'Enable Face Login';
+                faceBtn.setAttribute('aria-label', faceBtn.title);
+                faceBtn.classList.toggle('is-ready', ready);
+            }
+
+            function handleWe1FaceCornerClick() {
+                if (isWe1FaceEnabled()) {
+                    startWe1FaceAuth('login');
+                } else {
+                    openWe1ResetFaceModal();
                 }
             }
             document.addEventListener('DOMContentLoaded', updateWe1FaceBtnVisibility);
