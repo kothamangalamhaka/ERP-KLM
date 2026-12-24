@@ -8,7 +8,6 @@ require('dotenv').config();
 const { verifyToken } = require('../middlewares/auth');
 
 const router = express.Router();
-router.use(verifyToken);
 
 /*
  * ============================================================
@@ -48,7 +47,7 @@ const VENDORS = {
  * ============================================================
  */
 
-router.get('/invoice-vendors', (req, res) => {
+router.get('/invoice-vendors', verifyToken, (req, res) => {
     return res.json(VENDORS);
 });
 
@@ -574,7 +573,7 @@ function getVendor(req, res) {
  * ============================================================
  */
 
-router.post('/invoice-download', async (req, res) => {
+router.post('/invoice-download', verifyToken, async (req, res) => {
     try {
         const vendor = getVendor(req, res);
         if (!vendor) return;
@@ -622,7 +621,7 @@ router.post('/invoice-download', async (req, res) => {
 - ============================================================
  */
 
-router.post('/invoice-bill-download', async (req, res) => {
+router.post('/invoice-bill-download', verifyToken, async (req, res) => {
     try {
         const vendor = getVendor(req, res);
         if (!vendor) return;

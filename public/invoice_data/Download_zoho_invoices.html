@@ -623,6 +623,14 @@
             /* ============================================================
          PAGE INITIALIZATION
          ============================================================ */
+            function getAuthHeaders(extra = {}) {
+                const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || '';
+                return {
+                    ...extra,
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                };
+            }
+
             window.addEventListener('DOMContentLoaded', () => {
                 updateBrowserHint();
                 loadVendors();
@@ -639,7 +647,7 @@
                 try {
                     const response = await fetch('/api/invoice-vendors', {
                         method: 'GET',
-                        headers: { Accept: 'application/json' },
+                        headers: getAuthHeaders({ Accept: 'application/json' }),
                         cache: 'no-store',
                     });
 
@@ -732,10 +740,10 @@
                 try {
                     const response = await fetch('/api/invoice-download', {
                         method: 'POST',
-                        headers: {
+                        headers: getAuthHeaders({
                             'Content-Type': 'application/json',
                             Accept: 'application/json',
-                        },
+                        }),
                         body: JSON.stringify({
                             vendorKey: vendor.vendorKey,
                             countOnly: true,
@@ -858,10 +866,10 @@
                 try {
                     const response = await fetch('/api/invoice-bill-download', {
                         method: 'POST',
-                        headers: {
+                        headers: getAuthHeaders({
                             'Content-Type': 'application/json',
                             Accept: 'application/json',
-                        },
+                        }),
                         body: JSON.stringify({
                             vendorKey: vendor.vendorKey,
                             dateMode: dateParams.dateMode,
@@ -920,10 +928,10 @@
                 try {
                     const response = await fetch('/api/invoice-download', {
                         method: 'POST',
-                        headers: {
+                        headers: getAuthHeaders({
                             'Content-Type': 'application/json',
                             Accept: 'application/json',
-                        },
+                        }),
                         body: JSON.stringify({
                             vendorKey: vendor.vendorKey,
                             dateMode: dateParams.dateMode,
