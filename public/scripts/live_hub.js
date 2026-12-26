@@ -29,9 +29,35 @@
         };
     }
 
+    function getActiveToken() {
+        const localKeys = [
+            'token',
+            'erp_token',
+            'timesheetToken',
+            'eq_token',
+            'invoiceToken',
+            'sc_admin_token',
+            'emp_token',
+            'dn_token',
+            'debitNoteSecurityCode',
+        ];
+        for (const k of localKeys) {
+            const v = localStorage.getItem(k);
+            if (v && v.split('.').length === 3) return v;
+        }
+        const sessionKeys = ['ei_token', 'token', 'erp_token'];
+        for (const k of sessionKeys) {
+            const v = sessionStorage.getItem(k);
+            if (v && v.split('.').length === 3) return v;
+        }
+        return '';
+    }
+
     function openStream() {
         if (es && es.readyState !== EventSource.CLOSED) return;
-        es = new EventSource(STREAM_URL);
+        const token = getActiveToken();
+        if (!token) return;
+        es = new EventSource(`${STREAM_URL}?token=${encodeURIComponent(token)}`);
         es.onmessage = (e) => {
             try {
                 const msg = JSON.parse(e.data);

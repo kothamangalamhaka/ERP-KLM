@@ -1,6 +1,30 @@
+const jwt = require('jsonwebtoken');
 const clients = new Set();
 
+function verifySseToken(req) {
+    const authHeader = req.headers.authorization || '';
+    const rawToken = authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : String(req.query?.token || '').trim();
+    if (!rawToken) return null;
+
+    const secrets = [process.env.JWT_SECRET, process.env.DEBIT_NOTE_JWT_SECRET].filter(Boolean);
+    for (const secret of secrets) {
+        try {
+            return jwt.verify(rawToken, secret);
+        } catch {
+            // Try next secret
+        }
+    }
+    return null;
+}
+
 function sseHandler(req, res) {
+    const user = verifySseToken(req);
+    if (!user) {
+        return res.status(401).json({ success: false, message: 'Unauthorized live stream access.' });
+    }
+
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
