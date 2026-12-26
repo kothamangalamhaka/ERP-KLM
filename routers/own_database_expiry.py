@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Body
+from fastapi import APIRouter, Depends, HTTPException, Body
 from fastapi.responses import StreamingResponse
 import io
 import openpyxl
@@ -7,6 +7,17 @@ import os
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from datetime import datetime
+from utils.erp_auth import make_erp_auth_dependency
+
+verify_expiry_read = make_erp_auth_dependency(
+    allowed_roles=("user", "editor", "admin", "super_admin", "super admin", "superadmin", "site coordinator"),
+    allowed_modules=("employee_tracker", "own_equipment"),
+)
+
+verify_expiry_editor = make_erp_auth_dependency(
+    allowed_roles=("editor", "admin", "super_admin", "super admin", "superadmin", "site coordinator"),
+    allowed_modules=("employee_tracker", "own_equipment"),
+)
 
 router = APIRouter()
 
@@ -26,7 +37,7 @@ def get_db_connection():
 
 
 @router.get("/py/api/we1-own-eq/expiry-tracker")
-def get_we1_own_eq_expiry_data():
+def get_we1_own_eq_expiry_data(current_user: dict = Depends(verify_expiry_read)):
     conn = get_db_connection()
     if not conn:
         raise HTTPException(status_code=500, detail="Database connection failed")
@@ -163,7 +174,10 @@ def get_we1_own_eq_expiry_data():
 
 
 @router.post("/py/api/we1-own-eq/expiry-tracker/update-date")
-def update_we1_own_eq_expiry_date(payload: dict = Body(...)):
+def update_we1_own_eq_expiry_date(
+    payload: dict = Body(...),
+    current_user: dict = Depends(verify_expiry_editor),
+):
     master_id = payload.get("master_id")
     driver_log_id = payload.get("driver_log_id")
     plate_no = str(payload.get("plate_no") or "").strip().upper()
@@ -241,7 +255,7 @@ def update_we1_own_eq_expiry_date(payload: dict = Body(...)):
 
 
 @router.get("/py/api/we1-own-eq/expiry-tracker/export")
-def export_we1_own_eq_expiry_excel():
+def export_we1_own_eq_expiry_excel(current_user: dict = Depends(verify_expiry_read)):
     conn = get_db_connection()
     if not conn:
         raise HTTPException(status_code=500, detail="Database connection failed")
