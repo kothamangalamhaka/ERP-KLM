@@ -393,18 +393,7 @@
                 try {
                     showDashToast('Generating Excel file...', true);
 
-                    // Tailscale / Funnel-ലും ലോക്കലിലും ഒരുപോലെ വർക്ക് ചെയ്യാൻ പോർട്ട് ഹാർഡ്‌കോഡ് ചെയ്യാതെ പ്രോക്സി വഴി അല്ലെങ്കിൽ കറക്റ്റ് പോർട്ടിലേക്ക് റൂട്ട് ചെയ്യുക
-                    const isTailscaleOrRemote =
-                        window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
-
-                    // Funnel / Remote ആണെങ്കിൽ റിലേറ്റീവ് പാത്ത് (പ്രോക്സി ഉള്ളതെങ്കിൽ) അല്ലെങ്കിൽ കറക്റ്റ് സ്കീം ഉപയോഗിക്കുക
-                    let exportUrl = `/py/einvoice/export-dashboard-excel`;
-
-                    // ഒരുപക്ഷേ Node.js റിവേഴ്സ് പ്രോക്സി ഇല്ലാതെ 8001 നേരിട്ടാണ് തുറന്നിട്ടിരിക്കുന്നതെങ്കിൽ മാത്രം:
-                    if (!isTailscaleOrRemote) {
-                        exportUrl = `http://${window.location.hostname}:8001/py/einvoice/export-dashboard-excel`;
-                    }
-
+                    const exportUrl = `/py/einvoice/export-dashboard-excel`;
                     const response = await fetch(exportUrl);
 
                     if (!response.ok) throw new Error('Excel generation failed: ' + response.statusText);

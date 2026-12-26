@@ -33,9 +33,17 @@ def verify_driver_payroll_auth(
         raise HTTPException(status_code=401, detail="Session expired")
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid session")
+    scope = str(decoded.get("scope") or "").strip().lower()
+    purpose = str(decoded.get("purpose") or "").strip().lower()
+    module = str(decoded.get("module") or "").strip().lower()
     role = str(decoded.get("role") or "").strip().lower()
-    if role and role in ("viewer", "read_only", "readonly"):
-        raise HTTPException(status_code=403, detail="Insufficient role for payroll export")
+    if scope or purpose:
+        raise HTTPException(status_code=403, detail="Access Denied: Invalid token scope.")
+    allowed_modules = ("employee_admin", "klm_payroll", "own_equipment", "")
+    if module not in allowed_modules:
+        raise HTTPException(status_code=403, detail="Access Denied: Invalid module token.")
+    if role in ("viewer", "read_only", "readonly", ""):
+        raise HTTPException(status_code=403, detail="Insufficient role for payroll export.")
     return decoded
 
 def parse_excel_date(val):

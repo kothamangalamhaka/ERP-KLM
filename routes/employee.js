@@ -3,7 +3,7 @@ const router = express.Router();
 const pool = require('../config/db');
 const jwt = require('jsonwebtoken');
 const { verifyModuleToken } = require('../middlewares/auth');
-const { otpVerifyLimiter } = require('../middlewares/otpSecurity');
+const { loginLimiter } = require('../middlewares/otpSecurity');
 const verifyToken = verifyModuleToken('employee_admin');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -12,7 +12,7 @@ if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
 }
 
 // 🟢 Secure PIN Verification (Generates JWT Token)
-router.post('/verify-pin', otpVerifyLimiter, (req, res) => {
+router.post('/verify-pin', loginLimiter, (req, res) => {
     const { pin } = req.body;
     const validPin = process.env.EMP_PIN;
 

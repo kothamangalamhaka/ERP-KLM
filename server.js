@@ -87,6 +87,7 @@ const siteCoordinatorExpenseRoutes = require('./routes/site_coordinator_app/expe
 const { router: siteCoordinatorExpenseFileRoutes } = require('./routes/site_coordinator_app/expense_files');
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(
     compression({
         filter: (req, res) => {

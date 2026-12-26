@@ -45,6 +45,15 @@ const otpVerifyLimiter = rateLimit({
     message: { success: false, message: 'Too many OTP verification attempts. Please try again after 15 minutes.' },
 });
 
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 15,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many failed login attempts. Please try again after 15 minutes.' },
+});
+
 module.exports = {
     MAX_OTP_ATTEMPTS,
     generateSecureOtp,
@@ -53,4 +62,5 @@ module.exports = {
     registerFailedOtpAttempt,
     otpRequestLimiter,
     otpVerifyLimiter,
+    loginLimiter,
 };

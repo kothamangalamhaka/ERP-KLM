@@ -28,11 +28,20 @@ def verify_einvoice_token(
     if not raw_token:
         raise HTTPException(status_code=401, detail="No token provided")
     try:
-        return jwt.decode(raw_token, secret, algorithms=["HS256"])
+        decoded = jwt.decode(raw_token, secret, algorithms=["HS256"])
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Session expired")
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid session")
+
+    scope = str(decoded.get("scope") or "").strip().lower()
+    module = str(decoded.get("module") or "").strip().lower()
+    role = str(decoded.get("role") or "").strip().lower()
+    is_einvoice = scope == "einvoice" or module == "e-invoice"
+    is_admin = (not scope and not module) and role in ("super_admin", "super admin", "superadmin", "admin")
+    if not (is_einvoice or is_admin):
+        raise HTTPException(status_code=403, detail="Access Denied: Invalid token scope.")
+    return decoded
 
 router = APIRouter(
     prefix="/py/einvoice",

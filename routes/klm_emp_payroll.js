@@ -11,6 +11,7 @@ const {
     registerFailedOtpAttempt,
     otpRequestLimiter,
     otpVerifyLimiter,
+    loginLimiter,
 } = require('../middlewares/otpSecurity');
 const verifyToken = verifyModuleToken('klm_payroll');
 
@@ -22,7 +23,7 @@ if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
 // In-memory OTP storage
 let activeOtpStore = { otp: null, expiresAt: 0 };
 
-router.post('/verify-pin', otpVerifyLimiter, (req, res) => {
+router.post('/verify-pin', loginLimiter, (req, res) => {
     const { pin } = req.body;
     const validPin = process.env.SAL_PIN;
 

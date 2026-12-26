@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
+const { loginLimiter } = require('../../middlewares/otpSecurity');
 const { PDFDocument, PDFName } = require('pdf-lib');
 const DN_UNLOCK_SECRET = process.env.DEBIT_NOTE_JWT_SECRET || process.env.JWT_SECRET;
 const router = express.Router();
@@ -404,7 +405,7 @@ async function applySealToPdf(filePath, companyName) {
     }
 }
 
-router.post('/api/verify-code', (req, res) => {
+router.post('/api/verify-code', loginLimiter, (req, res) => {
     const { code } = req.body;
     const validCode = process.env.VAT_TRACKER_CODE || process.env.KLM_SECURITY_CODE;
     if (code && code === validCode) {
@@ -414,7 +415,7 @@ router.post('/api/verify-code', (req, res) => {
 });
 
 // 1. Register Face Descriptor for Debit Notes (Requires valid Access Code)
-router.post('/api/face/register', async (req, res) => {
+router.post('/api/face/register', loginLimiter, async (req, res) => {
     try {
         const { code, faceDescriptor, deviceLabel } = req.body;
         const validCode = process.env.VAT_TRACKER_CODE || process.env.KLM_SECURITY_CODE;
@@ -448,7 +449,7 @@ router.post('/api/face/register', async (req, res) => {
 });
 
 // 2. Verify Face Descriptor & Unlock Debit Notes
-router.post('/api/face/verify', async (req, res) => {
+router.post('/api/face/verify', loginLimiter, async (req, res) => {
     try {
         const { faceDescriptor } = req.body;
         if (!Array.isArray(faceDescriptor) || faceDescriptor.length === 0) {
