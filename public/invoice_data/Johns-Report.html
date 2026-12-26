@@ -1360,8 +1360,9 @@
                         body: JSON.stringify({ code }),
                     });
                     const data = await res.json();
-                    if (data.success) {
+                    if (data.success && data.token) {
                         sessionStorage.setItem('johns_report_auth', 'true');
+                        sessionStorage.setItem('johns_report_token', data.token);
                         isAuthorizedSession = true;
                         document.getElementById('securityPromptModal').style.display = 'none';
                     } else {
@@ -1374,8 +1375,36 @@
                 }
             }
 
+            // Auto-attach Johns Report JWT to all /py/johns-report/* calls
+            (function () {
+                const origFetch = window.fetch.bind(window);
+                window.fetch = async function (input, init = {}) {
+                    const url = typeof input === 'string' ? input : input?.url || '';
+                    if (url.startsWith('/py/johns-report/') && !url.includes('/verify-code')) {
+                        const jrToken = sessionStorage.getItem('johns_report_token') || '';
+                        const headers = new Headers(init.headers || {});
+                        if (jrToken && !headers.has('Authorization')) {
+                            headers.set('Authorization', `Bearer ${jrToken}`);
+                        }
+                        const res = await origFetch(input, { ...init, headers });
+                        if (res.status === 401 || res.status === 403) {
+                            sessionStorage.removeItem('johns_report_auth');
+                            sessionStorage.removeItem('johns_report_token');
+                            isAuthorizedSession = false;
+                            const modal = document.getElementById('securityPromptModal');
+                            if (modal) modal.style.display = 'flex';
+                        }
+                        return res;
+                    }
+                    return origFetch(input, init);
+                };
+            })();
+
             document.addEventListener('DOMContentLoaded', () => {
-                if (sessionStorage.getItem('johns_report_auth') === 'true') {
+                if (
+                    sessionStorage.getItem('johns_report_auth') === 'true' &&
+                    sessionStorage.getItem('johns_report_token')
+                ) {
                     isAuthorizedSession = true;
                     document.getElementById('securityPromptModal').style.display = 'none';
                 } else {

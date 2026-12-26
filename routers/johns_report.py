@@ -1,9 +1,12 @@
 import os
 import io
-from datetime import datetime
+import hmac
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+import jwt
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
 import openpyxl
@@ -11,6 +14,28 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 router = APIRouter(prefix="/py/johns-report", tags=["Johns Report"])
+JWT_ALGO = "HS256"
+
+def _get_jwt_secret() -> str:
+    secret = os.getenv("JWT_SECRET")
+    if not secret or secret == "fallback_secret":
+        raise HTTPException(status_code=500, detail="JWT_SECRET not configured")
+    return secret
+
+def verify_johns_report_token(authorization: Optional[str] = Header(None)):
+    secret = _get_jwt_secret()
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="No token provided")
+    raw_token = authorization.split(" ", 1)[1].strip()
+    try:
+        decoded = jwt.decode(raw_token, secret, algorithms=[JWT_ALGO])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired")
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid session")
+    if decoded.get("scope") != "johns_report":
+        raise HTTPException(status_code=403, detail="Access Denied: Invalid token scope.")
+    return decoded
 
 def get_db_connection():
     return psycopg2.connect(
@@ -58,12 +83,24 @@ def verify_security_code(payload: VerifyCodePayload):
     valid_code = os.getenv("JOHN_REPORT_CODE")
     if not valid_code:
         return {"success": False, "message": "JOHN_REPORT_CODE is not configured!"}
-    if payload.code == valid_code:
-        return {"success": True}
+    if hmac.compare_digest(payload.code, valid_code):
+        secret = _get_jwt_secret()
+        token = jwt.encode(
+            {
+                "scope": "johns_report",
+                "exp": datetime.now(timezone.utc) + timedelta(hours=12),
+            },
+            secret,
+            algorithm=JWT_ALGO,
+        )
+        return {"success": True, "token": token}
     return {"success": False, "message": "Invalid Security Code!"}
 
 @router.post("/create-backup")
-def create_report_backup(payload: CreateBackupPayload):
+def create_report_backup(
+    payload: CreateBackupPayload,
+    current_session: dict = Depends(verify_johns_report_token),
+):
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -84,7 +121,7 @@ def create_report_backup(payload: CreateBackupPayload):
         return {"success": False, "message": str(e)}
 
 @router.get("/list-backups")
-def get_backup_list():
+def get_backup_list(current_session: dict = Depends(verify_johns_report_token)):
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
@@ -103,7 +140,10 @@ def get_backup_list():
         return {"success": False, "message": str(e)}
 
 @router.get("/get-backup/{backup_id}")
-def get_backup_detail(backup_id: int):
+def get_backup_detail(
+    backup_id: int,
+    current_session: dict = Depends(verify_johns_report_token),
+):
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
@@ -121,7 +161,11 @@ def get_backup_detail(backup_id: int):
         return {"success": False, "message": str(e)}
 
 @router.post("/delete-backup/{backup_id}")
-def delete_report_backup(backup_id: int, payload: DeleteBackupPayload):
+def delete_report_backup(
+    backup_id: int,
+    payload: DeleteBackupPayload,
+    current_session: dict = Depends(verify_johns_report_token),
+):
     try:
         valid_key = os.getenv("JOHN_REPORT_DELETE_KEY")
         if not valid_key:
@@ -140,7 +184,10 @@ def delete_report_backup(backup_id: int, payload: DeleteBackupPayload):
         return {"success": False, "message": str(e)}
 
 @router.post("/fetch-data")
-def fetch_report_data(payload: FetchBatchPayload):
+def fetch_report_data(
+    payload: FetchBatchPayload,
+    current_session: dict = Depends(verify_johns_report_token),
+):
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
@@ -194,7 +241,10 @@ def fetch_report_data(payload: FetchBatchPayload):
         return {"success": False, "message": str(e)}
 
 @router.post("/export-excel")
-def export_johns_excel(payload: ExportPayload):
+def export_johns_excel(
+    payload: ExportPayload,
+    current_session: dict = Depends(verify_johns_report_token),
+):
     try:
         output = io.BytesIO()
         wb = openpyxl.Workbook()
