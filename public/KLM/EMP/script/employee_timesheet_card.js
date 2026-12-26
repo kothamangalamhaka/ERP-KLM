@@ -566,7 +566,7 @@ async function updateExpenseAPI(id, desc, amt) {
     const token = sessionStorage.getItem('emp_token');
     document.getElementById('saveIndicator').style.display = 'block';
     try {
-        await fetch(`/api/employees/expenses/${id}`, {
+        const res = await fetch(`/api/employees/expenses/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
@@ -574,7 +574,11 @@ async function updateExpenseAPI(id, desc, amt) {
             },
             body: JSON.stringify({ description: desc, amount: amt }),
         });
+        const data = await res.json().catch(() => ({}));
         document.getElementById('saveIndicator').style.display = 'none';
+        if (!res.ok || data.success === false) {
+            alert(data.message || 'Error updating expense');
+        }
     } catch (e) {
         document.getElementById('saveIndicator').style.display = 'none';
         alert('Error updating expense');

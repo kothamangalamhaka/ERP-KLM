@@ -3889,12 +3889,18 @@
                     },
                 };
                 try {
-                    await fetch('/e-invoice/api/save-invoice-record', {
+                    const res = await fetch('/e-invoice/api/save-invoice-record', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(body),
                     });
-                } catch (e) {}
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.success === false) {
+                        alert(data.message || 'Failed to save invoice record. Please try again.');
+                    }
+                } catch (e) {
+                    alert('Network error: Invoice record could not be saved.');
+                }
             }
 
             /* ================= CREATE NEW BILL LOGIC ================= */

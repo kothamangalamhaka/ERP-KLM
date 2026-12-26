@@ -3726,10 +3726,15 @@
             async function deleteVatNote(noteId) {
                 if (!confirm('Delete this note?')) return;
                 try {
-                    await fetch(`/timesheet/api/vat-tracking/notes/${noteId}`, {
+                    const res = await fetch(`/timesheet/api/vat-tracking/notes/${noteId}`, {
                         method: 'DELETE',
                         headers: { 'x-vat-code': vatCode },
                     });
+                    const json = await res.json().catch(() => ({}));
+                    if (!res.ok || json.success === false) {
+                        showStatus(json.message || 'Delete Failed', 'error');
+                        return;
+                    }
                     showStatus('Note Deleted', 'saved');
                     await fetchVatSupplierNotes(selectedSupplierKey);
                 } catch (e) {

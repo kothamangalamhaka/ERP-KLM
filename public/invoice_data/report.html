@@ -6774,7 +6774,7 @@
                 const preciseMonth = `${rMonth} ${rYear}`;
                 const token = localStorage.getItem('timesheetToken');
                 try {
-                    await fetch('/payment/save-text-note', {
+                    const res = await fetch('/payment/save-text-note', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -6788,6 +6788,10 @@
                             value: newVal,
                         }),
                     });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.success === false) {
+                        window.alert(data.message || 'Failed to save Zoho status.');
+                    }
                 } catch (e) {
                     console.error(e);
                     window.alert('Failed to save Zoho status. Please check your connection.');

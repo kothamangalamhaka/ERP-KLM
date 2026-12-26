@@ -181,7 +181,7 @@ async function updateRule(id) {
             deduct_under_11: document.getElementById(`u11_${id}`).value,
             deduct_over_12: document.getElementById(`o12_${id}`).value,
         };
-        await fetch('/timesheet/api/update-rule', {
+        const res = await fetch('/timesheet/api/update-rule', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -189,6 +189,10 @@ async function updateRule(id) {
             },
             body: JSON.stringify(payload),
         });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            return customAlert('Error', data.message || 'Failed to update rule.');
+        }
         customAlert('Success', 'Rule Updated Successfully');
     } catch (e) {
         customAlert('Error', 'Failed to update rule.');
