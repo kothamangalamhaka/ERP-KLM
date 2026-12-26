@@ -812,6 +812,137 @@
                 color: #79c0ff;
                 border-color: #1f6feb;
             }
+
+            /* Plate Selection Grid (AKS Style) */
+            .plate-grid-modal-box {
+                width: min(1080px, 94vw) !important;
+                max-height: 86vh;
+                display: flex;
+                flex-direction: column;
+            }
+            .plate-header-tools {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .plate-search-toggle {
+                width: 30px;
+                height: 30px;
+                border: 1px solid #cbd5e1;
+                border-radius: 7px;
+                background: #f8fafc;
+                color: #334155;
+                font-size: 13px;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.15s ease;
+            }
+            .plate-search-toggle:hover {
+                border-color: #0969da;
+                color: #0969da;
+                background: #eff6ff;
+            }
+            .plate-grid-search {
+                width: 0;
+                padding: 0;
+                opacity: 0;
+                pointer-events: none;
+                border: 1px solid transparent;
+                border-radius: 7px;
+                font-size: 12.5px;
+                outline: none;
+                box-sizing: border-box;
+                height: 30px;
+                transition: width 0.2s ease, opacity 0.18s ease, padding 0.2s ease;
+            }
+            .plate-grid-search.open {
+                width: 190px;
+                padding: 0 10px;
+                opacity: 1;
+                pointer-events: auto;
+                border-color: #cbd5e1;
+                background: #ffffff;
+            }
+            .plate-grid-search.open:focus {
+                border-color: #0969da;
+                box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.15);
+            }
+            body.dark-theme .plate-search-toggle {
+                background: #161b22;
+                border-color: #30363d;
+                color: #c9d1d9;
+            }
+            body.dark-theme .plate-grid-search.open {
+                background: #0d1117;
+                border-color: #30363d;
+                color: #f0f6fc;
+            }
+            .plate-select-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+                gap: 8px;
+                max-height: 62vh;
+                overflow-y: auto;
+                padding: 4px 2px;
+            }
+            @media (min-width: 1120px) {
+                .plate-select-grid {
+                    grid-template-columns: repeat(8, minmax(0, 1fr));
+                }
+            }
+            .plate-grid-item {
+                background: #f8fafc;
+                border: 1px solid #cbd5e1;
+                color: #0f172a;
+                border-radius: 8px;
+                padding: 10px 6px;
+                font-size: 12px;
+                font-weight: 700;
+                text-align: center;
+                cursor: pointer;
+                transition: all 0.15s ease;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                word-break: break-word;
+            }
+            .plate-grid-item:hover,
+            .plate-grid-item.active {
+                background: #e0f2fe;
+                border-color: #0284c7;
+                color: #0c4a6e;
+                box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.35);
+                transform: translateY(-1px);
+            }
+            .plate-grid-sn {
+                font-size: 10px;
+                font-weight: 600;
+                color: #64748b;
+            }
+            body.dark-theme .plate-grid-search {
+                background: #0d1117;
+                border-color: #30363d;
+                color: #f0f6fc;
+            }
+            body.dark-theme .plate-grid-item {
+                background: rgba(6, 12, 26, 0.85);
+                border-color: rgba(148, 163, 184, 0.35);
+                color: #f8fafc;
+            }
+            body.dark-theme .plate-grid-item:hover,
+            body.dark-theme .plate-grid-item.active {
+                background: rgba(14, 165, 233, 0.22);
+                border-color: #38bdf8;
+                color: #ffffff;
+                box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+            }
+            body.dark-theme .plate-grid-sn {
+                color: #94a3b8;
+            }
         </style>
     </head>
     <body>
@@ -1032,38 +1163,39 @@
             </div>
         </div>
 
-        <!-- Plate Selection Modal -->
+        <!-- Plate Selection Modal (AKS Grid Style) -->
         <div id="plateSelectModal" class="modal-overlay" style="z-index: 2000">
-            <div class="modal-content" style="width: 300px">
+            <div class="modal-content plate-grid-modal-box">
                 <div class="modal-header">
                     <span>Select Plate for Log</span>
-                    <button
-                        class="close-btn"
-                        onclick="document.getElementById('plateSelectModal').style.display = 'none'"
-                    >
-                        ✖
-                    </button>
+                    <div class="plate-header-tools">
+                        <input
+                            type="text"
+                            id="logPlateGridSearch"
+                            class="plate-grid-search"
+                            placeholder="Search plate..."
+                            oninput="renderLogPlateGrid(this.value)"
+                            onblur="if (!this.value.trim()) this.classList.remove('open')"
+                        />
+                        <button
+                            type="button"
+                            class="plate-search-toggle"
+                            title="Search Plate"
+                            onclick="toggleLogPlateSearch()"
+                        >
+                            🔍
+                        </button>
+                        <button
+                            class="close-btn"
+                            onclick="document.getElementById('plateSelectModal').style.display = 'none'"
+                        >
+                            ✖
+                        </button>
+                    </div>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 10px">
-                    <input type="hidden" id="tempLogType" />
-                    <select
-                        id="logPlateDropdown"
-                        style="padding: 8px; border: 1px solid #d0d7de; border-radius: 4px; width: 100%"
-                    ></select>
-                    <button
-                        onclick="fetchLogData()"
-                        style="
-                            padding: 8px;
-                            background: #0969da;
-                            color: white;
-                            border: none;
-                            border-radius: 4px;
-                            cursor: pointer;
-                        "
-                    >
-                        Fetch Data
-                    </button>
-                </div>
+                <input type="hidden" id="tempLogType" />
+                <input type="hidden" id="logPlateDropdown" />
+                <div id="logPlateSelectGrid" class="plate-select-grid"></div>
             </div>
         </div>
 
@@ -2825,18 +2957,72 @@
                 document.getElementById('commonModal').style.display = 'none';
             }
 
+            let logPlateGridList = [];
+
+            function renderLogPlateGrid(query = '') {
+                const grid = document.getElementById('logPlateSelectGrid');
+                if (!grid) return;
+                const q = String(query || '').trim().toUpperCase();
+                const filtered = q
+                    ? logPlateGridList.filter((p) => String(p).toUpperCase().includes(q))
+                    : logPlateGridList;
+
+                if (filtered.length === 0) {
+                    grid.innerHTML =
+                        '<div style="grid-column: 1 / -1; text-align: center; padding: 24px; color: #64748b;">No matching plates found.</div>';
+                    return;
+                }
+
+                grid.innerHTML = filtered
+                    .map(
+                        (p, idx) => `
+                        <button
+                            type="button"
+                            class="plate-grid-item"
+                            onclick="selectLogPlateFromGrid(${JSON.stringify(p).replace(/"/g, '&quot;')})"
+                        >
+                            <span class="plate-grid-sn">#${idx + 1}</span>
+                            <span>${p}</span>
+                        </button>
+                    `,
+                    )
+                    .join('');
+            }
+
+            function toggleLogPlateSearch() {
+                const searchEl = document.getElementById('logPlateGridSearch');
+                if (!searchEl) return;
+                const willOpen = !searchEl.classList.contains('open');
+                searchEl.classList.toggle('open', willOpen);
+                if (willOpen) {
+                    setTimeout(() => searchEl.focus(), 60);
+                } else {
+                    searchEl.value = '';
+                    renderLogPlateGrid('');
+                }
+            }
+
+            function selectLogPlateFromGrid(plate) {
+                document.getElementById('logPlateDropdown').value = plate;
+                fetchLogData();
+            }
+
             function openLog(logName) {
                 document.getElementById('quickLogSidebar').style.display = 'none';
                 document.getElementById('tempLogType').value = logName;
-                const drop = document.getElementById('logPlateDropdown');
+                document.getElementById('logPlateDropdown').value = '';
 
-                // 🟢 UI-ൽ കാണുന്ന ഫിൽട്ടർ/സോർട്ട് ഓർഡറിലുള്ള പ്ലേറ്റുകൾ ഡ്രോപ്പ്ഡൗണിൽ നൽകുന്നു
+                // 🟢 UI-ൽ കാണുന്ന ഫിൽട്ടർ/സോർട്ട് ഓർഡറിലുള്ള പ്ലേറ്റുകൾ ഗ്രിഡിൽ നൽകുന്നു
                 const currentList = getCurrentGridPlates();
-                const platesToUse = currentList.length > 0 ? currentList : [...new Set(globalPlates)];
+                logPlateGridList = currentList.length > 0 ? currentList : [...new Set(globalPlates)];
 
-                drop.innerHTML =
-                    '<option value="">Select Plate No...</option>' +
-                    platesToUse.map((p) => `<option value="${p}">${p}</option>`).join('');
+                const searchEl = document.getElementById('logPlateGridSearch');
+                if (searchEl) {
+                    searchEl.value = '';
+                    searchEl.classList.remove('open');
+                }
+                renderLogPlateGrid('');
+
                 document.getElementById('plateSelectModal').style.display = 'flex';
             }
 
