@@ -2447,7 +2447,10 @@
                 try {
                     const res = await fetch('/py/export-excel', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-KLM-Assets-Code': accessCode,
+                        },
                         body: JSON.stringify({
                             headers,
                             rows: dataRows,

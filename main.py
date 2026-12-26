@@ -188,7 +188,26 @@ class ExportRequest(BaseModel):
     sheet_name: str = "Master Data"
 
 
-@app.post("/py/export-excel")
+def verify_export_excel_auth(
+    authorization: Optional[str] = Header(None),
+    x_klm_assets_code: Optional[str] = Header(None, alias="X-KLM-Assets-Code"),
+):
+    klm_code = (os.getenv("KLM_ASSETS_CODE") or "").strip()
+    if klm_code and x_klm_assets_code and x_klm_assets_code.strip() == klm_code:
+        return {"source": "klm_assets"}
+    secret = os.getenv("JWT_SECRET")
+    if authorization and authorization.startswith("Bearer ") and secret:
+        raw_tok = authorization.split(" ", 1)[1].strip()
+        if klm_code and raw_tok == klm_code:
+            return {"source": "klm_assets"}
+        try:
+            return jwt.decode(raw_tok, secret, algorithms=["HS256"])
+        except Exception:
+            pass
+    raise HTTPException(status_code=401, detail="Unauthorized export request")
+
+
+@app.post("/py/export-excel", dependencies=[Depends(verify_export_excel_auth)])
 async def generate_styled_excel(data: ExportRequest):
     try:
         output = io.BytesIO()

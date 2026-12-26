@@ -1570,6 +1570,50 @@ router.get('/api/grid-data', verifyToken, async (req, res) => {
     }
 });
 
+const VALID_MONTHS = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+async function checkServerLocksAndValidate({ month, year, plate_no, record_date, username }) {
+    const monthIdx = VALID_MONTHS.indexOf(String(month || '').trim());
+    const yr = parseInt(year, 10);
+    const day = parseInt(record_date, 10);
+    const cleanPlate = String(plate_no || '').trim().toUpperCase();
+
+    if (monthIdx === -1 || isNaN(yr) || yr < 2020 || yr > 2100 || !cleanPlate || isNaN(day) || day < 1 || day > 31) {
+        return { ok: false, status: 400, message: 'Invalid month, year, plate, or date.' };
+    }
+
+    // 1. Server-side Record Lock check (മറ്റൊരാൾ lock ചെയ്തിട്ടുണ്ടെങ്കിൽ block)
+    const lockKey = `${cleanPlate.replace(/\s+/g, '')}_${month}_${yr}`;
+    const recLock = activeRecordLocks.get(lockKey);
+    if (recLock && Date.now() - recLock.timestamp <= 10 * 60 * 1000) {
+        const owner = String(recLock.username || '').trim();
+        if (owner.toLowerCase() !== String(username || '').trim().toLowerCase()) {
+            return { ok: false, status: 423, message: `Record is currently locked by ${owner}.` };
+        }
+    }
+
+    // 2. Server-side Period Lock check (timesheet_lock_period)
+    const lockRes = await pool.query('SELECT lock_month, lock_year FROM timesheet_lock_period WHERE id = 1');
+    if (lockRes.rows.length > 0 && lockRes.rows[0].lock_month && lockRes.rows[0].lock_year) {
+        const lockMIdx = VALID_MONTHS.indexOf(String(lockRes.rows[0].lock_month).trim());
+        const lockY = parseInt(lockRes.rows[0].lock_year, 10);
+        if (lockMIdx !== -1 && !isNaN(lockY)) {
+            if (yr < lockY || (yr === lockY && monthIdx <= lockMIdx)) {
+                return {
+                    ok: false,
+                    status: 423,
+                    message: `Period ${month} ${yr} is locked. Unlock with OTP or Master Code first.`,
+                };
+            }
+        }
+    }
+
+    return { ok: true, cleanPlate };
+}
+
 router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
     const client = await pool.connect();
     try {
@@ -1577,12 +1621,23 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
         const allowedCols = ['wrk_start', 'wrk_end', 'hmr_start', 'hmr_end', 'fuel', 'bd', 'remark', 'nl_checked',
             'day_start', 'day_end', 'night_start', 'night_end',
             'day_hmr_start', 'day_hmr_end', 'night_hmr_start', 'night_hmr_end'];
-        if (!allowedCols.includes(col_name)) return res.json({ success: false, message: 'Invalid column parameter' });
+        if (!allowedCols.includes(col_name)) return res.status(400).json({ success: false, message: 'Invalid column parameter' });
 
         const username = req.user.username;
-        const cleanPlate = String(plate_no || '')
-            .trim()
-            .toUpperCase();
+        const guard = await checkServerLocksAndValidate({ month, year, plate_no, record_date, username });
+        if (!guard.ok) {
+            return res.status(guard.status).json({ success: false, message: guard.message });
+        }
+
+        // Numeric sanity check for fuel / HMR fields
+        if (['fuel', 'hmr_start', 'hmr_end', 'day_hmr_start', 'day_hmr_end', 'night_hmr_start', 'night_hmr_end'].includes(col_name)) {
+            const strVal = col_value === null || col_value === undefined ? '' : String(col_value).trim();
+            if (strVal !== '' && (isNaN(Number(strVal)) || Number(strVal) < 0)) {
+                return res.status(400).json({ success: false, message: `Invalid numeric value for ${col_name}.` });
+            }
+        }
+
+        const cleanPlate = guard.cleanPlate;
 
         await client.query('BEGIN');
 

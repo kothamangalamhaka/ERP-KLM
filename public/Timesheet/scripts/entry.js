@@ -1,4 +1,47 @@
 let currentLockedRecord = null;
+const TAB_LOCK_ID = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+const TAB_LOCKS_STORAGE_KEY = 'timesheet_open_lock_tabs';
+
+function getLockStorageKey(rec) {
+    if (!rec || !rec.plate || !rec.month || !rec.year) return '';
+    return `${String(rec.plate).replace(/\s+/g, '').toUpperCase()}_${rec.month}_${rec.year}`;
+}
+
+function registerTabLock(rec) {
+    const key = getLockStorageKey(rec);
+    if (!key) return;
+    try {
+        const map = JSON.parse(localStorage.getItem(TAB_LOCKS_STORAGE_KEY) || '{}');
+        const now = Date.now();
+        if (!map[key]) map[key] = {};
+        // 12 മണിക്കൂറിൽ പഴയ dead tab entries ഒഴിവാക്കുക
+        Object.keys(map[key]).forEach((tid) => {
+            if (now - map[key][tid] > 12 * 60 * 60 * 1000) delete map[key][tid];
+        });
+        map[key][TAB_LOCK_ID] = now;
+        localStorage.setItem(TAB_LOCKS_STORAGE_KEY, JSON.stringify(map));
+    } catch {}
+}
+
+function unregisterTabLockAndCheckIfLast(rec) {
+    const key = getLockStorageKey(rec);
+    if (!key) return true;
+    try {
+        const map = JSON.parse(localStorage.getItem(TAB_LOCKS_STORAGE_KEY) || '{}');
+        const now = Date.now();
+        if (map[key]) {
+            delete map[key][TAB_LOCK_ID];
+            Object.keys(map[key]).forEach((tid) => {
+                if (now - map[key][tid] > 12 * 60 * 60 * 1000) delete map[key][tid];
+            });
+            const remaining = Object.keys(map[key]).length;
+            if (remaining === 0) delete map[key];
+            localStorage.setItem(TAB_LOCKS_STORAGE_KEY, JSON.stringify(map));
+            return remaining === 0;
+        }
+    } catch {}
+    return true;
+}
 
 // 🟢 FIX: Token dynamic getter aakkunnu, token refresh aayal ellaa requestilum puthiya token kittum
 function getAuthToken() {
@@ -148,8 +191,9 @@ function nextMonth() {
 
 function releaseLock() {
     if (currentLockedRecord) {
+        const isLastTab = unregisterTabLockAndCheckIfLast(currentLockedRecord);
         const lockToken = localStorage.getItem('timesheetToken');
-        if (lockToken) {
+        if (isLastTab && lockToken) {
             const payload = JSON.stringify(currentLockedRecord);
             fetch('/timesheet/api/record-lock/release', {
                 method: 'POST',
@@ -644,6 +688,7 @@ async function triggerFetch() {
             // 🟢 Same user thanne vere tab-il thurannaalum poornnamaaya edit access nalkunnu
             isReadOnlyMode = false;
             currentLockedRecord = { plate: p, month: m, year: y };
+            registerTabLock(currentLockedRecord);
             const btnReq = document.getElementById('btnRequestEdit');
             if (btnReq) btnReq.style.display = 'none';
         }
@@ -2899,7 +2944,18 @@ async function applyLockStatus(selectedMonthStr, selectedYearStr, silent = false
     }
 }
 
-window.addEventListener('focus', async () => {});
+let lastFocusReloadAt = 0;
+window.addEventListener('focus', async () => {
+    const now = Date.now();
+    if (now - lastFocusReloadAt < 2500) return;
+    const plateVal = document.getElementById('selPlate')?.value?.trim();
+    const activeTag = document.activeElement?.tagName;
+    if (!plateVal || pendingSaves > 0 || activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+    lastFocusReloadAt = now;
+    try {
+        await triggerFetch();
+    } catch {}
+});
 
 // ==========================================
 // 🟢 LIVE LOCK TRANSFER & POLLING LOGIC
