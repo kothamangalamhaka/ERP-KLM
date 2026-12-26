@@ -7,6 +7,15 @@ const { verifyToken } = require('../../middlewares/auth');
 const router = express.Router();
 router.use(verifyToken);
 
+function requireAdmin(req, res, next) {
+    const role = String(req.user?.role || '').trim().toLowerCase();
+    if (!['admin', 'super_admin', 'super admin', 'superadmin'].includes(role)) {
+        return res.status(403).json({ success: false, message: 'Admin access required.' });
+    }
+    return next();
+}
+router.use(requireAdmin);
+
 function formatCoordinator(row) {
     return {
         id: row.id,

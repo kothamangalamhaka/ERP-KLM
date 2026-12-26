@@ -75,7 +75,11 @@ router.get('/api/stream', verifyVatTrackerCode, (req, res) => {
 });
 
 function verifyVatTrackerCode(req, res, next) {
-    const code = req.headers['x-security-code'] || req.body.security_code || req.query.security_code;
+    const code =
+        req.headers['x-security-code'] ||
+        req.body?.security_code ||
+        req.query?.security_code ||
+        req.query?.code;
     const validCode = process.env.VAT_TRACKER_CODE || process.env.KLM_SECURITY_CODE;
     if (validCode && code === validCode) {
         return next();

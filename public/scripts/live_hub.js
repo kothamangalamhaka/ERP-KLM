@@ -29,6 +29,17 @@
         };
     }
 
+    function isFreshJwt(v) {
+        if (!v || v.split('.').length !== 3) return false;
+        try {
+            const payload = JSON.parse(atob(v.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+            if (payload.exp && payload.exp * 1000 <= Date.now()) return false;
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
     function getActiveToken() {
         const localKeys = [
             'token',
@@ -38,17 +49,18 @@
             'invoiceToken',
             'sc_admin_token',
             'emp_token',
+            'dnAuthToken',
             'dn_token',
             'debitNoteSecurityCode',
         ];
         for (const k of localKeys) {
             const v = localStorage.getItem(k);
-            if (v && v.split('.').length === 3) return v;
+            if (isFreshJwt(v)) return v;
         }
         const sessionKeys = ['ei_token', 'token', 'erp_token'];
         for (const k of sessionKeys) {
             const v = sessionStorage.getItem(k);
-            if (v && v.split('.').length === 3) return v;
+            if (isFreshJwt(v)) return v;
         }
         return '';
     }
