@@ -682,7 +682,7 @@ async function executeBatchExport() {
     closeExportModal();
 
     if (currentExportType === 'excel') {
-        window.location.href = `/py/monthly-summary/export-excel?from_y=${fromY}&from_m=${fromM}&to_y=${toY}&to_m=${toM}`;
+        window.location.href = window.ownEquipmentSession.eqAuthExportUrl(`/py/monthly-summary/export-excel?from_y=${fromY}&from_m=${fromM}&to_y=${toY}&to_m=${toM}`);
         showToast('Generating Excel...', 'success');
     } else {
         showToast('Generating Batch PDF, please wait...', 'success');
@@ -753,7 +753,7 @@ async function executeBatchExport() {
 }
 
 function exportSingleExcel(month, year) {
-    window.location.href = `/py/monthly-summary/export-excel?from_y=${year}&from_m=${month}&to_y=${year}&to_m=${month}`;
+    window.location.href = window.ownEquipmentSession.eqAuthExportUrl(`/py/monthly-summary/export-excel?from_y=${year}&from_m=${month}&to_y=${year}&to_m=${month}`);
     showToast('Generating Excel...', 'success');
 }
 

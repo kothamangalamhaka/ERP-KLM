@@ -2536,7 +2536,7 @@
                 }
                 closeModal('exportModal');
                 showToast('Generating Excel file...', 'success');
-                window.location.href = url;
+                window.location.href = window.ownEquipmentSession.eqAuthExportUrl(url);
             }
 
             function openUserNavigationModal() {

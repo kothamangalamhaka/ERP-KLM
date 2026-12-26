@@ -95,6 +95,7 @@
   const nativeFetch = window.fetch.bind(window);
   const EQ_AUTH_PREFIXES = [
     "/api/own-equipment/tracker/",
+    "/py/own-equipment/",
     "/py/aks/",
     "/py/aks-summary/",
     "/py/aks-combined/",
