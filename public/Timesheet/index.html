@@ -448,12 +448,23 @@
                 </h4>
                 <video
                     id="tsUniversalVideo"
-                    width="320"
+                    width="240"
                     height="240"
                     autoplay
                     muted
                     playsinline
-                    style="border-radius: 8px; transform: scaleX(-1); max-width: 100%; background: #000"
+                    style="
+                        width: 240px;
+                        height: 240px;
+                        object-fit: cover;
+                        border-radius: 50%;
+                        border: 3px solid #0284c7;
+                        box-shadow: 0 0 24px rgba(2, 132, 199, 0.3);
+                        transform: scaleX(-1);
+                        display: block;
+                        margin: 0 auto;
+                        background: #000;
+                    "
                 ></video>
                 <canvas id="tsUniversalCanvas" width="320" height="240" style="display: none"></canvas>
                 <div style="margin-top: 15px">

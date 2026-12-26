@@ -2454,7 +2454,7 @@ function logout() {
     const currentPage = encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
 
     setTimeout(() => {
-        window.location.href = 'index.html?redirect=' + currentPage;
+        window.location.replace('index.html?redirect=' + currentPage);
     }, 300);
 }
 

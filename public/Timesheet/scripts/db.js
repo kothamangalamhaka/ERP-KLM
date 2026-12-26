@@ -1096,8 +1096,9 @@ function handleUnauthorizedSession() {
     isRedirectingToLogin = true;
     if (window.liveSyncTimer) clearInterval(window.liveSyncTimer);
     localStorage.removeItem('timesheetToken');
+    localStorage.removeItem('timesheetUser');
     const currentPage = encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
-    window.location.href = 'index.html?redirect=' + currentPage;
+    window.location.replace('index.html?redirect=' + currentPage);
 }
 
 let reLoginPromise = null;
