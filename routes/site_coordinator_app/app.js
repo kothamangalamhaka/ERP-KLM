@@ -4,6 +4,15 @@ const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const pool = require('../../config/db');
 const liveHub = require('../../services/liveHub');
+const { verifyToken } = require('../../middlewares/auth');
+
+function requireAdmin(req, res, next) {
+    const roleNorm = String(req.user?.role || '').trim().toLowerCase();
+    if (!['admin', 'super admin', 'super_admin', 'superadmin'].includes(roleNorm)) {
+        return res.status(403).json({ success: false, message: 'Access Denied: Admin only.' });
+    }
+    next();
+}
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -278,7 +287,7 @@ router.get('/me', verifyCoordinatorToken, async (req, res) => {
 // ==========================================
 // 5. ADMIN LIST (Pending FIRST, then Approved A–Z)
 // ==========================================
-router.get('/admin/list', async (req, res) => {
+router.get('/admin/list', verifyToken, requireAdmin, async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT id, full_name, phone, requested_site, approval_status, reject_reason,
@@ -312,12 +321,12 @@ router.get('/admin/list', async (req, res) => {
 // ==========================================
 // 6. ADMIN APPROVE / REJECT DECISION
 // ==========================================
-router.patch('/admin/:id/decision', async (req, res) => {
+router.patch('/admin/:id/decision', verifyToken, requireAdmin, async (req, res) => {
     try {
         const id = parseInt(req.params.id, 10);
         const decision = String(req.body.decision || '').trim().toLowerCase();
         const reason = String(req.body.reason || '').trim() || null;
-        const adminName = String(req.body.admin_name || 'Admin').trim();
+        const adminName = String(req.user?.username || 'Admin').trim();
 
         if (!Number.isInteger(id) || id <= 0) {
             return res.status(400).json({ success: false, message: 'Invalid coordinator ID.' });
