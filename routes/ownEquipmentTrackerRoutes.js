@@ -6,14 +6,17 @@ const jwt = require('jsonwebtoken');
 
 router.use(async (req, res, next) => {
     const authHeader = req.headers.authorization || '';
-    const token = authHeader.startsWith('Bearer ')
-        ? authHeader.slice(7).trim()
-        : String(req.query.token || '').trim();
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : String(req.query.token || '').trim();
     if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
     let decoded;
     try {
         decoded = jwt.verify(token, process.env.JWT_SECRET);
-        if (decoded.scope || decoded.purpose || decoded.module !== 'own_equipment' || (!decoded.id && !decoded.username)) {
+        if (
+            decoded.scope ||
+            decoded.purpose ||
+            decoded.module !== 'own_equipment' ||
+            (!decoded.id && !decoded.username)
+        ) {
             return res.status(403).json({ success: false, message: 'Access Denied: Invalid module token.' });
         }
     } catch (_) {

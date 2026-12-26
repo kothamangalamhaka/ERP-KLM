@@ -30,26 +30,123 @@
                     transform: rotate(1turn);
                 }
             }
-            .login-box {
-                position: relative;
+            #loginScreen {
+                background:
+                    radial-gradient(ellipse at 18% 20%, rgba(212, 175, 55, 0.16) 0%, transparent 45%),
+                    radial-gradient(ellipse at 85% 80%, rgba(168, 130, 38, 0.12) 0%, transparent 48%),
+                    linear-gradient(155deg, #07090e 0%, #0d111a 52%, #131823 100%) !important;
             }
-            .login-box .face-corner-btn {
+            #loginScreen .login-box {
+                position: relative;
+                background: linear-gradient(180deg, rgba(20, 24, 34, 0.96) 0%, rgba(11, 14, 21, 0.98) 100%) !important;
+                border: 1px solid rgba(212, 175, 55, 0.34) !important;
+                border-radius: 22px !important;
+                padding: 40px 34px 32px !important;
+                width: 370px !important;
+                max-width: 92vw !important;
+                box-sizing: border-box !important;
+                color: #f4efe3 !important;
+                box-shadow:
+                    0 32px 80px rgba(0, 0, 0, 0.72),
+                    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+                    0 1px 0 rgba(243, 217, 140, 0.35) inset !important;
+                backdrop-filter: blur(18px);
+                -webkit-backdrop-filter: blur(18px);
+                text-align: center;
+                overflow: hidden;
+            }
+            #loginScreen .login-box::before {
+                content: '';
                 position: absolute;
-                top: 14px;
-                right: 14px;
-                width: 38px;
-                height: 38px;
-                padding: 0;
-                display: flex;
+                top: 0;
+                left: 28px;
+                right: 28px;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, #f3d98c, #d4af37, transparent);
+                opacity: 0.9;
+            }
+            #loginScreen .login-box h2 {
+                color: #f7f0dc !important;
+                font-family: Georgia, 'Times New Roman', serif !important;
+                font-weight: 600 !important;
+                letter-spacing: 0.4px !important;
+                margin-top: 0 !important;
+                margin-bottom: 22px !important;
+                text-shadow: 0 2px 12px rgba(212, 175, 55, 0.16);
+            }
+            #loginScreen .login-box input {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 12px 14px;
+                margin-bottom: 14px;
+                background: rgba(6, 9, 15, 0.78) !important;
+                border: 1px solid rgba(212, 175, 55, 0.22) !important;
+                border-radius: 11px !important;
+                color: #f8f5ec !important;
+                font-size: 14px;
+                outline: none;
+                transition:
+                    border-color 0.2s ease,
+                    box-shadow 0.2s ease,
+                    background 0.2s ease;
+            }
+            #loginScreen .login-box input::placeholder {
+                color: #9ca3af !important;
+            }
+            #loginScreen .login-box input:focus {
+                border-color: rgba(243, 217, 140, 0.72) !important;
+                background: rgba(9, 12, 20, 0.95) !important;
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15) !important;
+            }
+            #loginScreen .login-box button {
+                width: 100%;
+                padding: 12px 16px;
+                border-radius: 11px !important;
+                border: 1px solid rgba(243, 217, 140, 0.45) !important;
+                background: linear-gradient(135deg, #e5c46a 0%, #c89d34 55%, #a87e22 100%) !important;
+                color: #14120c !important;
+                font-size: 14.5px;
+                font-weight: 700;
+                letter-spacing: 0.3px;
+                cursor: pointer;
+                box-shadow: 0 10px 26px rgba(212, 175, 55, 0.24) !important;
+                transition:
+                    transform 0.2s ease,
+                    box-shadow 0.2s ease,
+                    filter 0.2s ease;
+            }
+            #loginScreen .login-box button:hover {
+                transform: translateY(-1px);
+                filter: brightness(1.06);
+                box-shadow: 0 14px 32px rgba(212, 175, 55, 0.34) !important;
+            }
+            #loginScreen .login-box a {
+                color: #e8cb76 !important;
+                text-decoration: none;
+                transition: color 0.2s ease;
+            }
+            #loginScreen .login-box a:hover {
+                color: #fff3c9 !important;
+                text-decoration: underline;
+            }
+            #loginScreen .login-box .face-corner-btn {
+                position: absolute !important;
+                top: 16px;
+                right: 16px;
+                width: 38px !important;
+                height: 38px !important;
+                padding: 0 !important;
+                display: flex !important;
                 align-items: center;
                 justify-content: center;
-                border: 1px solid rgba(255, 255, 255, 0.35);
-                border-radius: 10px;
-                background: rgba(16, 185, 129, 0.18);
+                border: 1px solid rgba(212, 175, 55, 0.42) !important;
+                border-radius: 50% !important;
+                background: rgba(212, 175, 55, 0.12) !important;
+                color: #f3d98c !important;
                 backdrop-filter: blur(10px);
                 -webkit-backdrop-filter: blur(10px);
-                box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
-                font-size: 18px;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38) !important;
+                font-size: 17px !important;
                 line-height: 1;
                 cursor: pointer;
                 transition:
@@ -57,10 +154,24 @@
                     background 0.2s ease,
                     box-shadow 0.2s ease;
             }
-            .login-box .face-corner-btn:hover {
-                background: rgba(16, 185, 129, 0.34);
-                box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
-                transform: translateY(-1px);
+            #loginScreen .login-box .face-corner-btn:hover {
+                background: rgba(212, 175, 55, 0.26) !important;
+                box-shadow: 0 0 18px rgba(212, 175, 55, 0.32) !important;
+                transform: scale(1.06);
+            }
+            #billingAppFaceModalTitle {
+                color: #f7f0dc !important;
+            }
+            #billingAppUniversalInstruction {
+                color: #e8cb76 !important;
+            }
+            #billingAppUniversalFaceModal button {
+                background: rgba(239, 68, 68, 0.18) !important;
+                border: 1px solid rgba(248, 113, 113, 0.5) !important;
+                color: #fecaca !important;
+            }
+            #billingAppUniversalFaceModal button:hover {
+                background: rgba(239, 68, 68, 0.32) !important;
             }
         </style>
 
@@ -248,12 +359,23 @@
                     </h4>
                     <video
                         id="billingAppUniversalVideo"
-                        width="300"
-                        height="225"
+                        width="230"
+                        height="230"
                         autoplay
                         muted
                         playsinline
-                        style="border-radius: 8px; transform: scaleX(-1); max-width: 100%; border: 2px solid #cbd5e1"
+                        style="
+                            width: 230px;
+                            height: 230px;
+                            object-fit: cover;
+                            border-radius: 50%;
+                            border: 2px solid rgba(212, 175, 55, 0.72);
+                            box-shadow: 0 0 28px rgba(212, 175, 55, 0.25);
+                            transform: scaleX(-1);
+                            display: block;
+                            margin: 0 auto;
+                            background: #020617;
+                        "
                     ></video>
                     <canvas id="billingAppUniversalCanvas" width="300" height="225" style="display: none"></canvas>
                     <div style="margin-top: 20px">

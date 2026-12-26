@@ -28,18 +28,21 @@
                 justify-content: center;
                 align-items: center;
                 padding: 20px;
-                background: radial-gradient(circle at 15% 20%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+                background:
+                    radial-gradient(ellipse at 18% 20%, rgba(212, 175, 55, 0.16) 0%, transparent 45%),
+                    radial-gradient(ellipse at 85% 80%, rgba(168, 130, 38, 0.12) 0%, transparent 48%),
+                    linear-gradient(155deg, #07090e 0%, #0d111a 52%, #131823 100%);
                 overflow: hidden;
                 position: relative;
             }
 
-            /* Ambient Glowing Glass Orbs */
+            /* Subtle Classic Gold Ambient Glow */
             body::before,
             body::after {
                 content: '';
                 position: absolute;
                 border-radius: 50%;
-                filter: blur(75px);
+                filter: blur(95px);
                 z-index: 0;
                 pointer-events: none;
             }
@@ -47,65 +50,80 @@
             body::before {
                 width: 340px;
                 height: 340px;
-                background: rgba(56, 189, 248, 0.35);
-                top: -80px;
-                left: -80px;
+                background: rgba(212, 175, 55, 0.14);
+                top: -90px;
+                left: -90px;
             }
 
             body::after {
-                width: 380px;
-                height: 380px;
-                background: rgba(99, 102, 241, 0.32);
-                bottom: -100px;
-                right: -90px;
+                width: 360px;
+                height: 360px;
+                background: rgba(168, 130, 38, 0.1);
+                bottom: -110px;
+                right: -100px;
             }
 
-            /* Glassmorphism Card */
+            /* Classic Obsidian & Champagne-Gold Card */
             .auth-card {
                 position: relative;
                 z-index: 1;
                 width: 100%;
-                max-width: 390px;
-                padding: 34px 30px;
-                border-radius: 20px;
-                background: rgba(255, 255, 255, 0.08);
-                backdrop-filter: blur(22px);
-                -webkit-backdrop-filter: blur(22px);
-                border: 1px solid rgba(255, 255, 255, 0.22);
+                max-width: 392px;
+                padding: 38px 32px 32px;
+                border-radius: 22px;
+                background: linear-gradient(180deg, rgba(20, 24, 34, 0.96) 0%, rgba(11, 14, 21, 0.98) 100%);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border: 1px solid rgba(212, 175, 55, 0.34);
                 box-shadow:
-                    0 25px 50px rgba(0, 0, 0, 0.45),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.25);
-                color: #f8fafc;
+                    0 32px 80px rgba(0, 0, 0, 0.72),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.03),
+                    inset 0 1px 0 rgba(243, 217, 140, 0.35);
+                color: #f4efe3;
+                overflow: hidden;
+            }
+
+            .auth-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 28px;
+                right: 28px;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, #f3d98c, #d4af37, transparent);
+                opacity: 0.9;
             }
 
             .brand-badge {
-                width: 54px;
-                height: 54px;
+                width: 56px;
+                height: 56px;
                 margin: 0 auto 14px auto;
-                border-radius: 15px;
-                background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(99, 102, 241, 0.35));
-                border: 1px solid rgba(255, 255, 255, 0.3);
+                border-radius: 50%;
+                background: rgba(212, 175, 55, 0.12);
+                border: 1px solid rgba(212, 175, 55, 0.42);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 26px;
-                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+                font-size: 25px;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
             }
 
             .auth-card h2 {
                 text-align: center;
                 margin: 0 0 6px 0;
-                font-size: 22px;
-                font-weight: 700;
-                letter-spacing: 0.3px;
-                color: #ffffff;
+                font-family: Georgia, 'Times New Roman', serif;
+                font-size: 23px;
+                font-weight: 600;
+                letter-spacing: 0.4px;
+                color: #f7f0dc;
+                text-shadow: 0 2px 12px rgba(212, 175, 55, 0.16);
             }
 
             .auth-subtitle {
                 text-align: center;
                 margin: 0 0 24px 0;
                 font-size: 12.5px;
-                color: rgba(226, 232, 240, 0.75);
+                color: #a8a29e;
             }
 
             .form-group {
@@ -116,9 +134,10 @@
                 display: block;
                 margin-bottom: 6px;
                 font-weight: 600;
-                font-size: 12.5px;
-                color: rgba(241, 245, 249, 0.9);
-                letter-spacing: 0.2px;
+                font-size: 12px;
+                letter-spacing: 0.35px;
+                text-transform: uppercase;
+                color: #d6c596;
             }
 
             .input-wrap {
@@ -127,24 +146,124 @@
 
             .form-group input {
                 width: 100%;
-                padding: 11px 14px;
-                border-radius: 10px;
-                border: 1px solid rgba(255, 255, 255, 0.22);
-                background: rgba(255, 255, 255, 0.1);
-                color: #ffffff;
+                padding: 12px 14px;
+                border-radius: 11px;
+                border: 1px solid rgba(212, 175, 55, 0.22);
+                background: rgba(6, 9, 15, 0.78);
+                color: #f8f5ec;
                 font-size: 14px;
                 outline: none;
                 transition: all 0.2s ease;
             }
 
             .form-group input::placeholder {
-                color: rgba(203, 213, 225, 0.55);
+                color: #9ca3af;
             }
 
             .form-group input:focus {
-                border-color: #38bdf8;
-                background: rgba(255, 255, 255, 0.16);
-                box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+                border-color: rgba(243, 217, 140, 0.72);
+                background: rgba(9, 12, 20, 0.95);
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+            }
+
+            .pass-toggle {
+                position: absolute;
+                right: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                background: none;
+                border: none;
+                color: #cbb882;
+                cursor: pointer;
+                font-size: 15px;
+                padding: 2px;
+            }
+
+            .pass-toggle:hover {
+                color: #f7f0dc;
+            }
+
+            .btn {
+                width: 100%;
+                padding: 12px;
+                margin-top: 8px;
+                border: 1px solid rgba(243, 217, 140, 0.45);
+                border-radius: 11px;
+                font-size: 14.5px;
+                font-weight: 700;
+                letter-spacing: 0.35px;
+                color: #14120c;
+                cursor: pointer;
+                background: linear-gradient(135deg, #e5c46a 0%, #c89d34 55%, #a87e22 100%);
+                box-shadow: 0 10px 26px rgba(212, 175, 55, 0.24);
+                transition:
+                    transform 0.15s ease,
+                    box-shadow 0.15s ease,
+                    filter 0.15s ease;
+            }
+
+            .btn:hover {
+                transform: translateY(-1px);
+                filter: brightness(1.06);
+                box-shadow: 0 14px 32px rgba(212, 175, 55, 0.34);
+            }
+
+            .btn:active {
+                transform: translateY(0);
+            }
+
+            .btn:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
+            .btn-signup {
+                background: rgba(212, 175, 55, 0.12);
+                border: 1px solid rgba(212, 175, 55, 0.45);
+                color: #f3d98c;
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+            }
+
+            .btn-signup:hover {
+                background: rgba(212, 175, 55, 0.22);
+                box-shadow: 0 10px 24px rgba(212, 175, 55, 0.2);
+            }
+
+            .toggle-link {
+                text-align: center;
+                margin-top: 18px;
+                font-size: 13px;
+                cursor: pointer;
+                color: #e8cb76;
+                font-weight: 500;
+                transition: color 0.15s;
+            }
+
+            .toggle-link:hover {
+                color: #fff3c9;
+                text-decoration: underline;
+            }
+
+            .alert {
+                display: none;
+                padding: 10px 12px;
+                margin-bottom: 16px;
+                border-radius: 10px;
+                font-size: 13px;
+                font-weight: 500;
+                backdrop-filter: blur(10px);
+            }
+
+            .alert-error {
+                background: rgba(239, 68, 68, 0.18);
+                border: 1px solid rgba(248, 113, 113, 0.45);
+                color: #fecaca;
+            }
+
+            .alert-success {
+                background: rgba(16, 185, 129, 0.18);
+                border: 1px solid rgba(52, 211, 153, 0.45);
+                color: #a7f3d0;
             }
 
             .pass-toggle {

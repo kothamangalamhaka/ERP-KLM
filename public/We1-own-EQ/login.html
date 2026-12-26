@@ -24,8 +24,7 @@
                 padding: 20px;
                 background:
                     radial-gradient(circle at 25% 20%, rgba(212, 175, 55, 0.14), transparent 42%),
-                    radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.12), transparent 45%),
-                    #030712;
+                    radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.12), transparent 45%), #030712;
                 overflow: hidden;
                 position: relative;
             }
@@ -414,11 +413,14 @@
             }
 
             .face-video {
-                width: 100%;
-                max-width: 300px;
-                height: auto;
-                border: 2px solid rgba(56, 189, 248, 0.55);
-                border-radius: 12px;
+                display: block;
+                width: 230px;
+                height: 230px;
+                margin: 0 auto;
+                object-fit: cover;
+                border: 2px solid rgba(56, 189, 248, 0.65);
+                border-radius: 50%;
+                box-shadow: 0 0 26px rgba(56, 189, 248, 0.28);
                 background: #020617;
                 transform: scaleX(-1);
             }
@@ -953,7 +955,8 @@
             }
 
             function updateWe1FaceBtnVisibility() {
-                const faceBtn = document.getElementById('we1FaceCornerBtn') || document.querySelector('.face-corner-btn');
+                const faceBtn =
+                    document.getElementById('we1FaceCornerBtn') || document.querySelector('.face-corner-btn');
                 if (!faceBtn) return;
 
                 const ready = isWe1FaceEnabled();
