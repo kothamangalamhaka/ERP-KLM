@@ -5,14 +5,19 @@ from typing import Any
 
 import openpyxl
 import psycopg2
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from psycopg2.extras import RealDictCursor, execute_batch
 from pydantic import BaseModel
+from utils.erp_auth import verify_erp_token
 
-router = APIRouter(prefix="/py/own-equipment", tags=["Own Equipment Tracker"])
+router = APIRouter(
+    prefix="/py/own-equipment",
+    tags=["Own Equipment Tracker"],
+    dependencies=[Depends(verify_erp_token)],
+)
 
 
 class InlineLogEdit(BaseModel):

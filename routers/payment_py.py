@@ -3,11 +3,16 @@
 import os
 import psycopg2
 from psycopg2.extras import execute_batch
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional
+from utils.erp_auth import verify_erp_token
 
-router = APIRouter(prefix="/py/payment", tags=["Payment Report"])
+router = APIRouter(
+    prefix="/py/payment",
+    tags=["Payment Report"],
+    dependencies=[Depends(verify_erp_token)],
+)
 
 from typing import List, Optional, Any
 
