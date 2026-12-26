@@ -2,8 +2,10 @@ const express = require('express');
 const pool = require('../../config/db');
 const path = require('path');
 const fs = require('fs');
+const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const { PDFDocument, PDFName } = require('pdf-lib');
+const DN_UNLOCK_SECRET = process.env.DEBIT_NOTE_JWT_SECRET || process.env.JWT_SECRET;
 const router = express.Router();
 const { router: dnAuthRouter, requireDnAuth, requireDnRole } = require('./debit_note_auth');
 router.use('/auth', dnAuthRouter);
@@ -79,8 +81,18 @@ router.get('/api/stream', (req, res) => {
 function verifyVatTrackerCode(req, res, next) {
     const code = req.headers['x-security-code'] || req.body.security_code || req.query.security_code;
     const validCode = process.env.VAT_TRACKER_CODE || process.env.KLM_SECURITY_CODE;
-    if (!validCode || code === validCode) {
+    if (validCode && code === validCode) {
         return next();
+    }
+    if (code && DN_UNLOCK_SECRET) {
+        try {
+            const decoded = jwt.verify(String(code), DN_UNLOCK_SECRET);
+            if (decoded && decoded.scope === 'debit_note_unlock') {
+                return next();
+            }
+        } catch (err) {
+            // Invalid or expired unlock token
+        }
     }
     return res.status(403).json({ success: false, message: 'Security Code Verification Failed' });
 }
@@ -424,9 +436,10 @@ router.post('/api/face/register', async (req, res) => {
             deviceLabel || 'Authorized Face',
         ]);
 
+        const unlockToken = jwt.sign({ scope: 'debit_note_unlock' }, DN_UNLOCK_SECRET, { expiresIn: '12h' });
         res.json({
             success: true,
-            code: validCode,
+            token: unlockToken,
             message: 'Face Registered & Unlocked!',
         });
     } catch (err) {
@@ -465,10 +478,10 @@ router.post('/api/face/verify', async (req, res) => {
 
         // Standard face recognition threshold (0.48)
         if (bestDistance <= 0.48) {
-            const validCode = process.env.VAT_TRACKER_CODE || process.env.KLM_SECURITY_CODE || '';
+            const unlockToken = jwt.sign({ scope: 'debit_note_unlock' }, DN_UNLOCK_SECRET, { expiresIn: '12h' });
             return res.json({
                 success: true,
-                code: validCode,
+                token: unlockToken,
                 message: 'Face Verified!',
             });
         }

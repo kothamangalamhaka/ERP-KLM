@@ -322,9 +322,10 @@ async function startDnCameraScan(mode, accessCode = '') {
 
                 closeDnFaceModal();
 
-                if (verRes.success && verRes.code) {
-                    securityCode = verRes.code;
-                    localStorage.setItem('debitNoteSecurityCode', verRes.code);
+                const unlockValue = verRes.token || verRes.code;
+                if (verRes.success && unlockValue) {
+                    securityCode = unlockValue;
+                    localStorage.setItem('debitNoteSecurityCode', unlockValue);
                     localStorage.setItem('dnBioRegistered', '1');
                     updateCornerBioButton();
                     document.getElementById('securityModal').style.display = 'none';

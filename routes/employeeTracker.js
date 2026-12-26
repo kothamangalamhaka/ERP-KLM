@@ -5,8 +5,22 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
+const ALLOWED_UPLOAD_EXTS = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
+const ALLOWED_UPLOAD_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+
 const storage = multer.memoryStorage();
-const upload = multer({ storage: storage });
+const upload = multer({
+    storage: storage,
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        const ext = path.extname(file.originalname || '').toLowerCase();
+        const mime = (file.mimetype || '').toLowerCase();
+        if (ALLOWED_UPLOAD_EXTS.has(ext) && ALLOWED_UPLOAD_MIMES.has(mime)) {
+            return cb(null, true);
+        }
+        return cb(new Error('Only PDF and image files (JPG, PNG, WEBP) are allowed.'));
+    },
+});
 
 // Helper: Generate Unique Employee ID based on First/Initial Category
 async function generateNextEmployeeId(initialCategory) {

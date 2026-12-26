@@ -42,7 +42,16 @@ def _strip_rate_diff_tag(reason_str: str) -> str:
     cleaned = re.sub(r"Inv Rate Diff:\s*[+-]?\d+(?:\.\d+)?", "", cleaned)
     return cleaned.strip()
 
-@router.post("/bulk-save-invoices")
+from fastapi import Depends
+from utils.erp_auth import verify_erp_token
+
+def verify_erp_editor(user: dict = Depends(verify_erp_token)):
+    role = str(user.get("role") or "").strip().lower()
+    if role not in ("super_admin", "super admin", "superadmin", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Editor or Admin role required.")
+    return user
+
+@router.post("/bulk-save-invoices", dependencies=[Depends(verify_erp_editor)])
 async def bulk_save_invoices(payload: BulkInvoiceRequest):
     try:
         conn = psycopg2.connect(

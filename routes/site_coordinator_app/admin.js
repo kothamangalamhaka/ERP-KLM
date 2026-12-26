@@ -4,7 +4,16 @@ const liveHub = require('../../services/liveHub');
 const { verifyToken } = require('../../middlewares/auth');
 
 const router = express.Router();
-router.use(verifyToken);
+
+function requireAdmin(req, res, next) {
+    const roleNorm = String(req.user?.role || '').trim().toLowerCase();
+    if (!['super_admin', 'super admin', 'superadmin', 'admin'].includes(roleNorm)) {
+        return res.status(403).json({ success: false, message: 'Admin access required.' });
+    }
+    return next();
+}
+
+router.use(verifyToken, requireAdmin);
 router.use((req, res, next) => {
     const roleNorm = String(req.user?.role || '').trim().toLowerCase();
     if (!['admin', 'super admin', 'super_admin', 'superadmin'].includes(roleNorm)) {
