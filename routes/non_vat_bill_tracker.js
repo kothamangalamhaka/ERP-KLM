@@ -240,8 +240,8 @@ router.get('/data', verifyAccessCode, async (req, res) => {
                   : new Date(sd);
 
             for (let m = 0; m < 12; m++) {
-                let mStart = new Date(currentYear, m, 1);
-                let mEnd = new Date(currentYear, m + 1, 0);
+                let mStart = new Date(currentYear, m, 1, 0, 0, 0, 0);
+                let mEnd = new Date(currentYear, m + 1, 0, 23, 59, 59, 999);
 
                 if (sd <= mEnd && ed >= mStart) {
                     const defaultLf = (vehicle.ledger_folio || '').trim();
@@ -572,38 +572,64 @@ router.get('/vendor-breakdown', verifyAccessCode, async (req, res) => {
                       ? rawP.split('->').map((x) => x.trim().toUpperCase())
                       : [rawP.trim().toUpperCase()];
 
-                const p = candidateP[candidateP.length - 1] || rawP;
+                const mStart = new Date(parseInt(year, 10), mIdx, 1, 0, 0, 0, 0);
+                const mEnd = new Date(parseInt(year, 10), mIdx + 1, 0, 23, 59, 59, 999);
 
-                // 🟢 ആ മാസം ഈ വാഹനം VAT ആണോ എന്ന് കൃത്യമായി പരിശോധിക്കുന്നു
-                const mStart = new Date(parseInt(year), mIdx, 1);
-                const mEnd = new Date(parseInt(year), mIdx + 1, 0);
-                const matched = oLogs.filter((l) => {
-                    if ((l.plate_no || '').trim().toUpperCase() !== (p || '').trim().toUpperCase()) return false;
-                    const s = l.work_start_date ? new Date(l.work_start_date) : new Date(2000, 0, 1);
-                    const e = l.work_end_date ? new Date(l.work_end_date) : new Date(2099, 11, 31);
-                    return s <= mEnd && e >= mStart;
-                });
-
+                let p = candidateP[0] || rawP;
                 let curVat = '';
                 let curLf = '';
-                if (matched.length > 0) {
-                    const activeLog = matched[matched.length - 1];
-                    curVat = String(activeLog.vat || '')
-                        .trim()
-                        .toLowerCase();
-                    curLf = String(activeLog.ledger_folio || '')
-                        .trim()
-                        .toLowerCase();
-                } else {
-                    const vObj = allVehs.find(
-                        (v) => (v.plate_no || '').trim().toUpperCase() === (p || '').trim().toUpperCase(),
-                    );
-                    curVat = String(vObj ? vObj.vat : '')
-                        .trim()
-                        .toLowerCase();
-                    curLf = String(vObj ? vObj.ledger_folio : '')
-                        .trim()
-                        .toLowerCase();
+
+                for (const pKey of candidateP) {
+                    if (!pKey) continue;
+
+                    let vObj = allVehs.find((v) => (v.plate_no || '').trim().toUpperCase() === pKey);
+                    let activePlateKey = pKey;
+
+                    if (!vObj && plateLogs.length > 0) {
+                        const matchedPlateLog = plateLogs.find(
+                            (pl) =>
+                                (pl.old_plate_no || '').trim().toUpperCase() === pKey ||
+                                (pl.new_plate_no || '').trim().toUpperCase() === pKey,
+                        );
+                        if (matchedPlateLog) {
+                            vObj = allVehs.find(
+                                (v) =>
+                                    (v.plate_no || '').trim().toUpperCase() ===
+                                        (matchedPlateLog.new_plate_no || '').trim().toUpperCase() ||
+                                    (v.plate_no || '').trim().toUpperCase() ===
+                                        (matchedPlateLog.old_plate_no || '').trim().toUpperCase(),
+                            );
+                            activePlateKey = matchedPlateLog.new_plate_no || pKey;
+                        }
+                    }
+
+                    const matched = oLogs.filter((l) => {
+                        if ((l.plate_no || '').trim().toUpperCase() !== activePlateKey.trim().toUpperCase())
+                            return false;
+                        const s = l.work_start_date ? new Date(l.work_start_date) : new Date(2000, 0, 1);
+                        const e = l.work_end_date ? new Date(l.work_end_date) : new Date(2099, 11, 31);
+                        return s <= mEnd && e >= mStart;
+                    });
+
+                    if (matched.length > 0) {
+                        const activeLog = matched[matched.length - 1];
+                        curVat = String(activeLog.vat || '')
+                            .trim()
+                            .toLowerCase();
+                        curLf = String(activeLog.ledger_folio || (vObj ? vObj.ledger_folio : '') || '')
+                            .trim()
+                            .toLowerCase();
+                    } else {
+                        curVat = String(vObj ? vObj.vat : '')
+                            .trim()
+                            .toLowerCase();
+                        curLf = String(vObj ? vObj.ledger_folio : '')
+                            .trim()
+                            .toLowerCase();
+                    }
+
+                    p = activePlateKey;
+                    if (vObj) break;
                 }
 
                 // 🟢 VAT ഉള്ള വാഹനം ആണെങ്കിൽ Non-VAT ബ്രേക്ക്ഡൗണിൽ ഉൾപ്പെടുത്തില്ല
@@ -701,63 +727,65 @@ function broadcastNonVatUpdate(payload) {
 
 // 3. UPSERT Quick Dice for Non-VAT per Supplier + Site + Ledger Folio
 router.post('/update-cell', verifyAccessCode, async (req, res) => {
+    const client = await pool.connect();
     try {
         const { year, supplier, site_first_name, ledger_folio, month_index, value } = req.body;
         if (!year || !supplier || !site_first_name || month_index === undefined) throw new Error('Missing parameters');
 
+        const parsedYear = parseInt(year, 10);
+        const parsedMonth = parseInt(month_index, 10);
         let valToSave =
             value === null || value === undefined || String(value).trim() === '' ? null : String(value).trim();
         const cleanLf = (ledger_folio || '').trim();
         const cleanLfStr = cleanLf || '';
         const cleanSup = String(supplier).trim();
-
-        // 🟢 Supplier + Site + LF moonnum koodi nokki check cheyyunnu (Same LF ullavar collision aavilla)
         const cleanSiteName = site_first_name.trim().toLowerCase();
-        const existingCheck = await pool.query(
+        const lockKey = `non_vat_${parsedYear}_${cleanSup.toLowerCase()}_${cleanSiteName}_${cleanLfStr.toLowerCase()}_${parsedMonth}`;
+
+        await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
+
+        const existingCheck = await client.query(
             `SELECT id FROM vat_billing_records 
        WHERE year = $1 AND company = 'NON_VAT' 
          AND LOWER(TRIM(supplier)) = LOWER(TRIM($2))
          AND LOWER(TRIM(site_name)) = $3 
          AND LOWER(TRIM(COALESCE(ledger_folio, ''))) = LOWER(TRIM($4)) 
-         AND month_index = $5 LIMIT 1`,
-            [parseInt(year), cleanSup, cleanSiteName, cleanLfStr, parseInt(month_index)],
+         AND month_index = $5 LIMIT 1 FOR UPDATE`,
+            [parsedYear, cleanSup, cleanSiteName, cleanLfStr, parsedMonth],
         );
 
         if (existingCheck.rows.length > 0) {
-            await pool.query(
+            await client.query(
                 `UPDATE vat_billing_records 
          SET quick_dice = $1, updated_at = CURRENT_TIMESTAMP 
          WHERE id = $2`,
                 [valToSave, existingCheck.rows[0].id],
             );
         } else {
-            await pool.query(
+            await client.query(
                 `INSERT INTO vat_billing_records (year, company, supplier, site_name, ledger_folio, month_index, quick_dice)
          VALUES ($1, 'NON_VAT', $2, $3, $4, $5, $6)`,
-                [
-                    parseInt(year),
-                    cleanSup,
-                    site_first_name.trim().toLowerCase(),
-                    cleanLfStr,
-                    parseInt(month_index),
-                    valToSave,
-                ],
+                [parsedYear, cleanSup, cleanSiteName, cleanLfStr, parsedMonth, valToSave],
             );
         }
+        await client.query('COMMIT');
 
-        // 🟢 Broadcast live update to other users with supplier & ledger_folio
         broadcastNonVatUpdate({
-            year: parseInt(year),
+            year: parsedYear,
             supplier: cleanSup,
-            site_first_name: site_first_name.trim().toLowerCase(),
+            site_first_name: cleanSiteName,
             ledger_folio: cleanLf,
-            month_index: parseInt(month_index),
+            month_index: parsedMonth,
             value: valToSave || '',
         });
 
         res.json({ success: true });
     } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
         res.json({ success: false, message: error.message });
+    } finally {
+        client.release();
     }
 });
 
