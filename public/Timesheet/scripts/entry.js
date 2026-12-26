@@ -2010,6 +2010,41 @@ window.addEventListener('pagehide', function () {
     releaseLock();
 });
 
+function rejectCellValue(payload, message) {
+    removeFromRetryQueue(payload);
+
+    const sameGrid =
+        document.getElementById('selMonth').value === payload.month &&
+        String(document.getElementById('selYear').value) === String(payload.year) &&
+        document.getElementById('selPlate').value.trim().toUpperCase() ===
+            String(payload.plate_no).trim().toUpperCase();
+    const inputEl = sameGrid
+        ? document.querySelector(`.grid-input[data-row="${payload.record_date}"][data-col="${payload.col_name}"]`)
+        : null;
+
+    if (inputEl) {
+        if (inputEl.type === 'checkbox') {
+            inputEl.checked = inputEl.defaultChecked;
+            inputEl.dataset.oldVal = String(inputEl.checked);
+        } else {
+            inputEl.value = inputEl.defaultValue;
+            inputEl.dataset.oldVal = inputEl.value;
+        }
+        calculateRow(payload.record_date);
+        updateSummaryBox();
+    }
+
+    updateSaveBadgeSaved();
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'error',
+        title: `Not saved (${payload.plate_no}, date ${payload.record_date}): ${message || 'Invalid value'}`,
+        showConfirmButton: false,
+        timer: 5000,
+    });
+}
+
 async function saveCellData(rowIdx, colName, colValue, auto = false, queuedPayload = null) {
     let payload = queuedPayload;
     if (!payload) {
@@ -2061,6 +2096,11 @@ async function saveCellData(rowIdx, colName, colValue, auto = false, queuedPaylo
 
         const data = await response.json().catch(() => ({}));
 
+        if (response.status === 400 || response.status === 423) {
+            rejectCellValue(payload, data.message);
+            return;
+        }
+
         if (
             response.status === 401 ||
             response.status === 403 ||
@@ -2082,6 +2122,12 @@ async function saveCellData(rowIdx, colName, colValue, auto = false, queuedPaylo
         }
 
         removeFromRetryQueue(payload);
+
+        const savedEl = document.querySelector(
+            `.grid-input[data-row="${payload.record_date}"][data-col="${payload.col_name}"]`,
+        );
+        if (savedEl && savedEl.type === 'checkbox') savedEl.defaultChecked = !!payload.col_value;
+        else if (savedEl) savedEl.defaultValue = payload.col_value ?? '';
 
         try {
             const modCell = document.getElementById(`mod_cell_${payload.record_date}`);
