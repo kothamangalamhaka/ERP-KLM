@@ -2151,6 +2151,43 @@ module.exports = function (pool, middlewares, helpers) {
     // ==========================================
 
     // 1. Rename Column API
+    router.post('/admin/update-owner-name', verifyToken, async (req, res) => {
+        try {
+            if (req.user.role !== 'Super Admin') {
+                return res.json({ success: false, message: 'Super Admin Access Required.' });
+            }
+            const oldName = String(req.body?.oldName || '').trim();
+            const newName = String(req.body?.newName || '').trim();
+            if (!oldName || !newName) return res.json({ success: false, message: 'Names cannot be empty.' });
+
+            const result = await pool.query(
+                `UPDATE erp_records
+                 SET record_data = record_data || (
+                         SELECT jsonb_object_agg(e.key, $2::text) FROM jsonb_each_text(record_data) e
+                         WHERE regexp_replace(upper(e.key), '[^A-Z]', '', 'g') IN ('OWNER', 'OWNERNAME')
+                           AND btrim(e.value) = $1
+                     ),
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE deleted_at IS NULL AND EXISTS (
+                         SELECT 1 FROM jsonb_each_text(record_data) e
+                         WHERE regexp_replace(upper(e.key), '[^A-Z]', '', 'g') IN ('OWNER', 'OWNERNAME')
+                           AND btrim(e.value) = $1
+                     )`,
+                [oldName, newName],
+            );
+            if (result.rowCount === 0) return res.json({ success: false, message: 'Owner not found.' });
+
+            await pool.query(
+                "INSERT INTO activity_logs (username, action, details) VALUES ($1, 'RENAME_OWNER', $2)",
+                [req.user.username, JSON.stringify({ oldName, newName, rows: result.rowCount })],
+            );
+            notifyCustomerDirectoryRename([{ type: 'owner', old_val: oldName, new_val: newName }]);
+            res.json({ success: true, message: `Owner name updated in ${result.rowCount} record(s).` });
+        } catch (error) {
+            handleError(res, error, req.user.role, 'RENAME_OWNER');
+        }
+    });
+
     router.post('/admin/rename-column', verifyToken, async (req, res) => {
         const client = await pool.connect();
         try {

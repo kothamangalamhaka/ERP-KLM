@@ -1616,7 +1616,7 @@ function attachGridEvents() {
 
 function parseRailwayTime(val) {
     if (!val) return 0;
-    let [hStr, mStr] = String(val).split('.');
+    let [hStr, mStr] = String(val).split(/[.:]/);
     let h = parseInt(hStr) || 0;
     let m = 0;
     if (mStr) {
@@ -2715,7 +2715,7 @@ async function importExcel() {
                 else if (['BD', 'NW', 'NS', 'NR', 'H', 'FRI'].includes(bd)) finalTime = 0;
             } else if (ws && we) {
                 let parseRT = (val) => {
-                    let [hStr, mStr] = String(val).split('.');
+                    let [hStr, mStr] = String(val).split(/[.:]/);
                     let h = parseInt(hStr) || 0;
                     let m = 0;
                     if (mStr) {

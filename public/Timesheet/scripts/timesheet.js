@@ -421,7 +421,7 @@ async function importExcel() {
                 else if (['B', 'H'].includes(bd)) finalTime = 0;
             } else if (ws && we) {
                 let parseRT = (val) => {
-                    let [hStr, mStr] = String(val).split('.');
+                    let [hStr, mStr] = String(val).split(/[.:]/);
                     let h = parseInt(hStr) || 0;
                     let m = 0;
                     if (mStr) {

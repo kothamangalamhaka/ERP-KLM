@@ -726,6 +726,44 @@ async function exportSingleImage(id) {
     link.click();
 }
 
+async function downloadAllAsZip() {
+    const cards = document.querySelectorAll('.bill-card');
+    if (cards.length === 0) return showToast('No bills to download!');
+
+    const loader = document.getElementById('loader');
+    loader.style.display = 'flex';
+    document.getElementById('loaderText').innerText = 'Creating ZIP file... Please wait.';
+
+    try {
+        const zip = new JSZip();
+        let i = 0;
+        for (const card of cards) {
+            const id = card.dataset.cardId;
+            const printArea = document.getElementById(`printArea_${id}`);
+            prepareCardForCleanExport(printArea);
+            try {
+                const canvas = await html2canvas(printArea, { scale: 3, useCORS: true });
+                zip.file(`Driver_OT_${++i}_${id}.png`, canvas.toDataURL('image/png').split('base64,')[1], {
+                    base64: true,
+                });
+            } finally {
+                revertCardAfterCleanExport(printArea);
+            }
+        }
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+        link.download = `Driver_OT_${getShortDate().replace(/ /g, '_')}.zip`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast('ZIP Downloaded Successfully!');
+    } catch (e) {
+        console.error(e);
+        showToast('ZIP creation failed');
+    } finally {
+        loader.style.display = 'none';
+    }
+}
+
 async function copyHighQualityCard(id) {
     const printArea = document.getElementById(`printArea_${id}`);
     prepareCardForCleanExport(printArea);

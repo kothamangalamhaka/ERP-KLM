@@ -1575,6 +1575,30 @@ const VALID_MONTHS = [
     'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+// HH, HH.MM, HH:MM (0-24 മണിക്കൂർ, 0-59 മിനിറ്റ്)
+const TIME_RE = /^(([01]?\d|2[0-3])([.:]([0-5]\d?)?)?|24([.:]0{0,2})?)$/;
+const TIME_COLS = ['wrk_start', 'wrk_end', 'day_start', 'day_end', 'night_start', 'night_end'];
+const SHIFT_CODES = ['B', 'N', 'S', 'BD', 'NW', 'NS', 'NR', 'H', 'ID', 'NP'];
+
+function invalidTime(col, value) {
+    const v = String(value ?? '').trim().toUpperCase();
+    if (!TIME_COLS.includes(col) || v === '') return false;
+    if (col.endsWith('_start') && SHIFT_CODES.includes(v)) return false;
+    return !TIME_RE.test(v);
+}
+
+async function vehicleExists(plate) {
+    const result = await pool.query(
+        `SELECT 1 FROM (
+             SELECT plate_no AS p FROM timesheet_vehicles
+             UNION ALL SELECT old_plate_no FROM vehicle_plate_log
+             UNION ALL SELECT new_plate_no FROM vehicle_plate_log
+         ) v WHERE UPPER(REPLACE(p, ' ', '')) = $1 LIMIT 1`,
+        [String(plate).replace(/\s+/g, '').toUpperCase()],
+    );
+    return result.rows.length > 0;
+}
+
 async function checkServerLocksAndValidate({ month, year, plate_no, record_date, username }) {
     const monthIdx = VALID_MONTHS.indexOf(String(month || '').trim());
     const yr = parseInt(year, 10);
@@ -1611,6 +1635,10 @@ async function checkServerLocksAndValidate({ month, year, plate_no, record_date,
         }
     }
 
+    if (!(await vehicleExists(cleanPlate))) {
+        return { ok: false, status: 400, message: `Vehicle ${cleanPlate} not found.` };
+    }
+
     return { ok: true, cleanPlate };
 }
 
@@ -1635,6 +1663,10 @@ router.post('/api/upsert-grid-cell', verifyEditor, async (req, res) => {
             if (strVal !== '' && (isNaN(Number(strVal)) || Number(strVal) < 0)) {
                 return res.status(400).json({ success: false, message: `Invalid numeric value for ${col_name}.` });
             }
+        }
+
+        if (invalidTime(col_name, col_value)) {
+            return res.status(400).json({ success: false, message: `Invalid time "${col_value}". Use 7, 7.30 or 07:30.` });
         }
 
         const cleanPlate = guard.cleanPlate;
@@ -1734,9 +1766,23 @@ router.post('/api/bulk-import', verifyEditor, async (req, res) => {
             });
         }
 
-        await client.query('BEGIN');
-
         const username = req.user.username; // Extracting user from token via verifyEditor
+
+        // ഒരു row എങ്കിലും തെറ്റാണെങ്കിൽ ഒന്നും import ചെയ്യില്ല
+        for (const row of records) {
+            const guard = await checkServerLocksAndValidate({ ...row, username });
+            const badCol = TIME_COLS.find((col) => invalidTime(col, row[col]));
+            if (!guard.ok || badCol) {
+                const reason = !guard.ok ? guard.message : `Invalid time "${row[badCol]}".`;
+                return res.json({
+                    success: false,
+                    message: `${row.plate_no}, date ${row.record_date}: ${reason}`,
+                });
+            }
+            row.plate_no = guard.cleanPlate;
+        }
+
+        await client.query('BEGIN');
 
         // Batch Processing Logic to speed up large imports (reduces overhead)
         for (let i = 0; i < records.length; i += 1000) {
