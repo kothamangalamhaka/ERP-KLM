@@ -5,6 +5,14 @@ const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const pool = require('../../config/db');
 const liveHub = require('../../services/liveHub');
+const {
+    generateSecureOtp,
+    safeOtpMatch,
+    resetOtpAttempts,
+    registerFailedOtpAttempt,
+    otpRequestLimiter,
+    otpVerifyLimiter,
+} = require('../../middlewares/otpSecurity');
 
 const router = express.Router();
 
@@ -211,7 +219,7 @@ router.get('/me', requireDnAuth, async (req, res) => {
 });
 
 // ---------- FORGOT PASSWORD (SEND EMAIL OTP) ----------
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', otpRequestLimiter, async (req, res) => {
     try {
         const username = String(req.body.username || '')
             .trim()
@@ -233,7 +241,7 @@ router.post('/forgot-password', async (req, res) => {
         }
 
         const user = q.rows[0];
-        const otp = String(Math.floor(100000 + Math.random() * 900000));
+        const otp = generateSecureOtp();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
         await pool.query(`UPDATE debit_note_otps SET used = TRUE WHERE user_id = $1 AND used = FALSE`, [user.id]);
@@ -242,6 +250,7 @@ router.post('/forgot-password', async (req, res) => {
             otp,
             expiresAt,
         ]);
+        resetOtpAttempts(`debit_note:${user.id}`);
 
         const transporter = getMailer();
         await transporter.sendMail({
@@ -264,7 +273,7 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // ---------- RESET PASSWORD WITH OTP ----------
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', otpVerifyLimiter, async (req, res) => {
     try {
         const username = String(req.body.username || '')
             .trim()
@@ -285,17 +294,36 @@ router.post('/reset-password', async (req, res) => {
         }
         const userId = uRes.rows[0].id;
 
+        const attemptKey = `debit_note:${userId}`;
         const otpRes = await pool.query(
-            `SELECT id, expires_at FROM debit_note_otps
-             WHERE user_id = $1 AND otp_code = $2 AND used = FALSE
+            `SELECT id, otp_code, expires_at FROM debit_note_otps
+             WHERE user_id = $1 AND used = FALSE
              ORDER BY id DESC LIMIT 1`,
-            [userId, otp],
+            [userId],
         );
         if (otpRes.rows.length === 0) {
-            return res.status(400).json({ success: false, message: 'Invalid OTP code.' });
+            return res.status(400).json({ success: false, message: 'No active OTP found. Request a new OTP.' });
         }
         if (new Date(otpRes.rows[0].expires_at) < new Date()) {
+            await pool.query(`UPDATE debit_note_otps SET used = TRUE WHERE id = $1`, [otpRes.rows[0].id]);
+            resetOtpAttempts(attemptKey);
             return res.status(400).json({ success: false, message: 'OTP expired. Request a new OTP.' });
+        }
+        if (!safeOtpMatch(otpRes.rows[0].otp_code, otp)) {
+            const { exceeded, remaining } = registerFailedOtpAttempt(attemptKey);
+            if (exceeded) {
+                await pool.query(`UPDATE debit_note_otps SET used = TRUE WHERE user_id = $1 AND used = FALSE`, [
+                    userId,
+                ]);
+                return res.status(429).json({
+                    success: false,
+                    message: 'Too many invalid OTP attempts. OTP cancelled. Request a new OTP.',
+                });
+            }
+            return res.status(400).json({
+                success: false,
+                message: `Invalid OTP code. ${remaining} attempt(s) remaining.`,
+            });
         }
 
         const hash = await bcrypt.hash(newPassword, 10);
@@ -304,6 +332,7 @@ router.post('/reset-password', async (req, res) => {
             userId,
         ]);
         await pool.query(`UPDATE debit_note_otps SET used = TRUE WHERE id = $1`, [otpRes.rows[0].id]);
+        resetOtpAttempts(attemptKey);
 
         return res.json({ success: true, message: 'Password reset successful! You can now log in.' });
     } catch (err) {

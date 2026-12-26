@@ -11,6 +11,14 @@ const {
     verifyAuthenticationResponse,
 } = require('@simplewebauthn/server');
 const { verifyToken, verifySuperAdmin, verifyEditor } = require('../middlewares/auth');
+const {
+    generateSecureOtp,
+    safeOtpMatch,
+    resetOtpAttempts,
+    registerFailedOtpAttempt,
+    otpRequestLimiter,
+    otpVerifyLimiter,
+} = require('../middlewares/otpSecurity');
 const liveHub = require('../services/liveHub');
 const router = express.Router();
 
@@ -212,14 +220,14 @@ router.get('/api/verify-session', verifyToken, async (req, res) => {
     }
 });
 
-router.post('/forgot-password/request', async (req, res) => {
+router.post('/forgot-password/request', otpRequestLimiter, async (req, res) => {
     try {
         const { email } = req.body;
         const userRes = await pool.query('SELECT username FROM timesheet_users WHERE email = $1', [email]);
         if (userRes.rows.length === 0) return res.json({ success: false, message: 'Email not found.' });
 
         const username = userRes.rows[0].username;
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = generateSecureOtp();
         const expiry = new Date(Date.now() + 10 * 60 * 1000);
 
         await pool.query('UPDATE timesheet_users SET reset_otp = $1, otp_expiry = $2 WHERE email = $3', [
@@ -227,6 +235,7 @@ router.post('/forgot-password/request', async (req, res) => {
             expiry,
             email,
         ]);
+        resetOtpAttempts(`timesheet:${String(email || '').trim().toLowerCase()}`);
 
         let transporter = nodemailer.createTransport({
             service: 'gmail',
@@ -246,9 +255,10 @@ router.post('/forgot-password/request', async (req, res) => {
     }
 });
 
-router.post('/forgot-password/reset', async (req, res) => {
+router.post('/forgot-password/reset', otpVerifyLimiter, async (req, res) => {
     try {
         const { email, otp, newPassword } = req.body;
+        const attemptKey = `timesheet:${String(email || '').trim().toLowerCase()}`;
         const userRes = await pool.query(
             'SELECT username, reset_otp, otp_expiry FROM timesheet_users WHERE email = $1',
             [email],
@@ -270,16 +280,30 @@ router.post('/forgot-password/reset', async (req, res) => {
             await pool.query('UPDATE timesheet_users SET reset_otp = NULL, otp_expiry = NULL WHERE email = $1', [
                 email,
             ]);
+            resetOtpAttempts(attemptKey);
             return res.json({ success: false, message: 'OTP expired.' });
         }
 
-        if (storedData.reset_otp !== otp) return res.json({ success: false, message: 'Incorrect OTP.' });
+        if (!safeOtpMatch(storedData.reset_otp, otp)) {
+            const { exceeded, remaining } = registerFailedOtpAttempt(attemptKey);
+            if (exceeded) {
+                await pool.query('UPDATE timesheet_users SET reset_otp = NULL, otp_expiry = NULL WHERE email = $1', [
+                    email,
+                ]);
+                return res.status(429).json({
+                    success: false,
+                    message: 'Too many invalid OTP attempts. OTP has been cancelled. Please request a new one.',
+                });
+            }
+            return res.json({ success: false, message: `Incorrect OTP. ${remaining} attempt(s) remaining.` });
+        }
 
         const hashedNew = await bcrypt.hash(newPassword, 10);
         await pool.query(
             'UPDATE timesheet_users SET password_hash = $1, reset_otp = NULL, otp_expiry = NULL WHERE email = $2',
             [hashedNew, email],
         );
+        resetOtpAttempts(attemptKey);
 
         await logAudit({ username: storedData.username }, 'PASSWORD_RESET', `Password successfully reset via OTP`);
         res.json({ success: true, message: 'Password reset successful!' });

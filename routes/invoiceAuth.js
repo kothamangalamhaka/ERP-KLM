@@ -4,6 +4,14 @@ const pool = require('../config/db');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const nodemailer = require('nodemailer');
+const {
+    generateSecureOtp,
+    safeOtpMatch,
+    resetOtpAttempts,
+    registerFailedOtpAttempt,
+    otpRequestLimiter,
+    otpVerifyLimiter,
+} = require('../middlewares/otpSecurity');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
@@ -176,7 +184,7 @@ router.post('/login', async (req, res) => {
 });
 
 // Forgot Password - Request OTP
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', otpRequestLimiter, async (req, res) => {
     try {
         const { email } = req.body;
         const userRes = await pool.query('SELECT username FROM invoicedatauser WHERE email = $1', [email]);
@@ -186,7 +194,7 @@ router.post('/forgot-password', async (req, res) => {
         }
 
         const username = userRes.rows[0].username;
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = generateSecureOtp();
         const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
 
         await pool.query('UPDATE invoicedatauser SET reset_otp = $1, otp_expiry = $2 WHERE email = $3', [
@@ -194,6 +202,7 @@ router.post('/forgot-password', async (req, res) => {
             expiry,
             email,
         ]);
+        resetOtpAttempts(`invoice:${String(email || '').trim().toLowerCase()}`);
 
         const transporter = nodemailer.createTransport({
             service: 'gmail',
@@ -217,9 +226,10 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // Reset Password
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', otpVerifyLimiter, async (req, res) => {
     try {
         const { email, otp, newPassword } = req.body;
+        const attemptKey = `invoice:${String(email || '').trim().toLowerCase()}`;
         const userRes = await pool.query('SELECT reset_otp, otp_expiry FROM invoicedatauser WHERE email = $1', [email]);
 
         if (userRes.rows.length === 0 || !userRes.rows[0].reset_otp) {
@@ -233,14 +243,25 @@ router.post('/reset-password', async (req, res) => {
             await pool.query('UPDATE invoicedatauser SET reset_otp = NULL, otp_expiry = NULL WHERE email = $1', [
                 email,
             ]);
+            resetOtpAttempts(attemptKey);
             return res.json({
                 success: false,
                 message: 'OTP has expired. Please request a new one.',
             });
         }
 
-        if (userRes.rows[0].reset_otp !== otp) {
-            return res.json({ success: false, message: 'Incorrect OTP.' });
+        if (!safeOtpMatch(userRes.rows[0].reset_otp, otp)) {
+            const { exceeded, remaining } = registerFailedOtpAttempt(attemptKey);
+            if (exceeded) {
+                await pool.query('UPDATE invoicedatauser SET reset_otp = NULL, otp_expiry = NULL WHERE email = $1', [
+                    email,
+                ]);
+                return res.status(429).json({
+                    success: false,
+                    message: 'Too many invalid OTP attempts. OTP has been cancelled. Please request a new one.',
+                });
+            }
+            return res.json({ success: false, message: `Incorrect OTP. ${remaining} attempt(s) remaining.` });
         }
 
         const hashedNew = await bcrypt.hash(newPassword, 10);
@@ -248,6 +269,7 @@ router.post('/reset-password', async (req, res) => {
             'UPDATE invoicedatauser SET password_hash = $1, reset_otp = NULL, otp_expiry = NULL WHERE email = $2',
             [hashedNew, email],
         );
+        resetOtpAttempts(attemptKey);
 
         res.json({
             success: true,

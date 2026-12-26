@@ -5,8 +5,29 @@ const fs = require('fs');
 const path = require('path');
 const { startEmailCron } = require('./services/autoEmailer');
 const { verifyToken, verifySuperAdmin, verifyEditor, verifyOwnEqToken } = require('./middlewares/auth');
+const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
 const express = require('express');
 const cors = require('cors');
+
+const MAX_OTP_ATTEMPTS = 5;
+const otpAttemptMap = new Map();
+
+const otpRequestLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many OTP requests. Please try again after 15 minutes.' },
+});
+
+const otpVerifyLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many OTP attempts. Please try again after 15 minutes.' },
+});
 const pool = require('./config/db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
@@ -581,7 +602,7 @@ app.post('/api/admin-login', async (req, res) => {
     }
 });
 
-app.post('/api/forgot-password/request', async (req, res) => {
+app.post('/api/forgot-password/request', otpRequestLimiter, async (req, res) => {
     try {
         const { username } = req.body;
         const userRes = await pool.query('SELECT main_id FROM users WHERE username = $1', [username]);
@@ -598,7 +619,7 @@ app.post('/api/forgot-password/request', async (req, res) => {
                 message: 'No valid email associated. Contact Admin.',
             });
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = crypto.randomInt(100000, 1000000).toString();
         const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
         await pool.query('UPDATE users SET reset_otp = $1, otp_expiry = $2 WHERE username = $3', [
@@ -606,6 +627,7 @@ app.post('/api/forgot-password/request', async (req, res) => {
             expiry,
             username,
         ]);
+        otpAttemptMap.delete(String(username || '').toLowerCase());
 
         let transporter = nodemailer.createTransport({
             service: 'gmail',
@@ -632,9 +654,10 @@ app.post('/api/forgot-password/request', async (req, res) => {
     }
 });
 
-app.post('/api/forgot-password/reset', async (req, res) => {
+app.post('/api/forgot-password/reset', otpVerifyLimiter, async (req, res) => {
     try {
         const { username, otp, newPassword } = req.body;
+        const userKey = String(username || '').trim().toLowerCase();
 
         const userRes = await pool.query('SELECT reset_otp, otp_expiry FROM users WHERE username = $1', [username]);
         if (userRes.rows.length === 0)
@@ -652,18 +675,44 @@ app.post('/api/forgot-password/reset', async (req, res) => {
             });
         if (new Date() > new Date(storedData.otp_expiry)) {
             await pool.query('UPDATE users SET reset_otp = NULL, otp_expiry = NULL WHERE username = $1', [username]);
+            otpAttemptMap.delete(userKey);
             return res.json({
                 success: false,
                 message: 'OTP has expired. Please request a new one.',
             });
         }
-        if (storedData.reset_otp !== otp) return res.json({ success: false, message: 'Incorrect OTP entered.' });
+
+        const expectedOtp = String(storedData.reset_otp);
+        const providedOtp = String(otp || '').trim();
+        const isMatch =
+            expectedOtp.length === providedOtp.length &&
+            crypto.timingSafeEqual(Buffer.from(expectedOtp), Buffer.from(providedOtp));
+
+        if (!isMatch) {
+            const attempts = (otpAttemptMap.get(userKey) || 0) + 1;
+            if (attempts >= MAX_OTP_ATTEMPTS) {
+                await pool.query('UPDATE users SET reset_otp = NULL, otp_expiry = NULL WHERE username = $1', [
+                    username,
+                ]);
+                otpAttemptMap.delete(userKey);
+                return res.json({
+                    success: false,
+                    message: 'Too many invalid attempts. OTP has been cancelled. Please request a new one.',
+                });
+            }
+            otpAttemptMap.set(userKey, attempts);
+            return res.json({
+                success: false,
+                message: `Incorrect OTP entered. ${MAX_OTP_ATTEMPTS - attempts} attempt(s) remaining.`,
+            });
+        }
 
         const hashedNew = await bcrypt.hash(newPassword, 10);
         await pool.query(
             'UPDATE users SET password_hash = $1, reset_otp = NULL, otp_expiry = NULL WHERE username = $2',
             [hashedNew, username],
         );
+        otpAttemptMap.delete(userKey);
 
         await pool.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'RESET_PASSWORD', $2)", [
             'System',

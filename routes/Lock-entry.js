@@ -3,6 +3,14 @@ const router = express.Router();
 const pool = require('../config/db'); // Adjust path if needed
 const nodemailer = require('nodemailer');
 const { verifySuperAdmin, verifyToken } = require('../middlewares/auth');
+const {
+    generateSecureOtp,
+    safeOtpMatch,
+    resetOtpAttempts,
+    registerFailedOtpAttempt,
+    otpRequestLimiter,
+    otpVerifyLimiter,
+} = require('../middlewares/otpSecurity');
 
 // Get current lock status
 router.get('/status', verifyToken, async (req, res) => {
@@ -32,7 +40,7 @@ router.post('/set', verifySuperAdmin, async (req, res) => {
 });
 
 // Request Unlock OTP
-router.post('/request-unlock', verifyToken, async (req, res) => {
+router.post('/request-unlock', verifyToken, otpRequestLimiter, async (req, res) => {
     try {
         if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS || !process.env.ENTRY_LOCK_MAIL) {
             return res.status(500).json({
@@ -41,10 +49,11 @@ router.post('/request-unlock', verifyToken, async (req, res) => {
             });
         }
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = generateSecureOtp();
         const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 mins validity
 
         await pool.query('UPDATE timesheet_lock_period SET otp = $1, otp_expiry = $2 WHERE id = 1', [otp, expiry]);
+        resetOtpAttempts('lock_entry');
 
         let transporter = nodemailer.createTransport({
             service: 'gmail',
@@ -74,7 +83,7 @@ router.post('/request-unlock', verifyToken, async (req, res) => {
 });
 
 // Verify OTP or Master Code and Unlock
-router.post('/verify-unlock', verifyToken, async (req, res) => {
+router.post('/verify-unlock', verifyToken, otpVerifyLimiter, async (req, res) => {
     try {
         const rawCode = req.body.code;
         const code = rawCode ? String(rawCode).trim() : '';
@@ -88,10 +97,11 @@ router.post('/verify-unlock', verifyToken, async (req, res) => {
         }
 
         // Check if Master Code (Strict null/empty check)
-        if (masterCode && code === masterCode) {
+        if (masterCode && safeOtpMatch(masterCode, code)) {
             await pool.query(
                 'UPDATE timesheet_lock_period SET lock_month = NULL, lock_year = NULL, otp = NULL, otp_expiry = NULL WHERE id = 1',
             );
+            resetOtpAttempts('lock_entry');
             return res.json({
                 success: true,
                 message: 'System Unlocked via Master Code!',
@@ -115,20 +125,33 @@ router.post('/verify-unlock', verifyToken, async (req, res) => {
 
         if (new Date() > new Date(storedData.otp_expiry)) {
             await pool.query('UPDATE timesheet_lock_period SET otp = NULL, otp_expiry = NULL WHERE id = 1');
+            resetOtpAttempts('lock_entry');
             return res.status(400).json({
                 success: false,
                 message: 'OTP has expired. Please request a new one.',
             });
         }
 
-        if (String(storedData.otp).trim() !== code) {
-            return res.status(400).json({ success: false, message: 'Incorrect OTP.' });
+        if (!safeOtpMatch(storedData.otp, code)) {
+            const { exceeded, remaining } = registerFailedOtpAttempt('lock_entry');
+            if (exceeded) {
+                await pool.query('UPDATE timesheet_lock_period SET otp = NULL, otp_expiry = NULL WHERE id = 1');
+                return res.status(429).json({
+                    success: false,
+                    message: 'Too many invalid OTP attempts. OTP has been cancelled. Please request a new one.',
+                });
+            }
+            return res.status(400).json({
+                success: false,
+                message: `Incorrect OTP. ${remaining} attempt(s) remaining.`,
+            });
         }
 
         // Unlock successful
         await pool.query(
             'UPDATE timesheet_lock_period SET lock_month = NULL, lock_year = NULL, otp = NULL, otp_expiry = NULL WHERE id = 1',
         );
+        resetOtpAttempts('lock_entry');
         res.json({ success: true, message: 'System Unlocked via OTP!' });
     } catch (error) {
         console.error('Lock Verify Error:', error);

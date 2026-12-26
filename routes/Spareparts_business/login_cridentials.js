@@ -4,6 +4,14 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const pool = require('../../config/db');
+const {
+    generateSecureOtp,
+    safeOtpMatch,
+    resetOtpAttempts,
+    registerFailedOtpAttempt,
+    otpRequestLimiter,
+    otpVerifyLimiter,
+} = require('../../middlewares/otpSecurity');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -54,7 +62,7 @@ router.post('/signup', async (req, res) => {
 });
 
 // Forgot Password - Request OTP via Email
-router.post('/forgot-password/request', async (req, res) => {
+router.post('/forgot-password/request', otpRequestLimiter, async (req, res) => {
     try {
         const { username } = req.body;
         if (!username) {
@@ -78,7 +86,7 @@ router.post('/forgot-password/request', async (req, res) => {
             });
         }
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = generateSecureOtp();
         const expiry = new Date(Date.now() + 10 * 60 * 1000);
 
         await pool.query('UPDATE spare_parts_users SET reset_otp = $1, otp_expiry = $2 WHERE id = $3', [
@@ -86,6 +94,7 @@ router.post('/forgot-password/request', async (req, res) => {
             expiry,
             user.id,
         ]);
+        resetOtpAttempts(`spareparts:${cleanUsername}`);
 
         const transporter = nodemailer.createTransport({
             service: 'gmail',
@@ -112,7 +121,7 @@ router.post('/forgot-password/request', async (req, res) => {
 });
 
 // Forgot Password - Verify OTP & Reset Password
-router.post('/forgot-password/reset', async (req, res) => {
+router.post('/forgot-password/reset', otpVerifyLimiter, async (req, res) => {
     try {
         const { username, otp, newPassword } = req.body;
         if (!username || !otp || !newPassword) {
@@ -135,16 +144,31 @@ router.post('/forgot-password/reset', async (req, res) => {
             return res.status(400).json({ success: false, message: 'No active OTP request found.' });
         }
 
+        const attemptKey = `spareparts:${cleanUsername}`;
         const stored = userRes.rows[0];
         if (new Date() > new Date(stored.otp_expiry)) {
             await pool.query('UPDATE spare_parts_users SET reset_otp = NULL, otp_expiry = NULL WHERE id = $1', [
                 stored.id,
             ]);
+            resetOtpAttempts(attemptKey);
             return res.status(400).json({ success: false, message: 'OTP expired. Request a new one.' });
         }
 
-        if (stored.reset_otp !== String(otp).trim()) {
-            return res.status(400).json({ success: false, message: 'Incorrect OTP entered.' });
+        if (!safeOtpMatch(stored.reset_otp, otp)) {
+            const { exceeded, remaining } = registerFailedOtpAttempt(attemptKey);
+            if (exceeded) {
+                await pool.query('UPDATE spare_parts_users SET reset_otp = NULL, otp_expiry = NULL WHERE id = $1', [
+                    stored.id,
+                ]);
+                return res.status(429).json({
+                    success: false,
+                    message: 'Too many invalid OTP attempts. OTP cancelled. Request a new one.',
+                });
+            }
+            return res.status(400).json({
+                success: false,
+                message: `Incorrect OTP entered. ${remaining} attempt(s) remaining.`,
+            });
         }
 
         const hashedNew = await bcrypt.hash(newPassword, 10);
@@ -152,6 +176,7 @@ router.post('/forgot-password/reset', async (req, res) => {
             'UPDATE spare_parts_users SET password_hash = $1, reset_otp = NULL, otp_expiry = NULL WHERE id = $2',
             [hashedNew, stored.id],
         );
+        resetOtpAttempts(attemptKey);
 
         res.json({
             success: true,
