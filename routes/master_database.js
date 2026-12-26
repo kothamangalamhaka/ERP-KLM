@@ -728,8 +728,14 @@ module.exports = function (pool, middlewares, helpers) {
                     }
 
                     if (autoLwdVal) {
+                        const patch = {};
                         prevData[pLwdCol] = autoLwdVal;
-                        if (pStatusCol) prevData[pStatusCol] = 'Released';
+                        patch[pLwdCol] = autoLwdVal;
+
+                        if (pStatusCol) {
+                            prevData[pStatusCol] = 'Released';
+                            patch[pStatusCol] = 'Released';
+                        }
 
                         if (prevData[dNameCol] && String(prevData[dNameCol]).trim() !== '') {
                             if (!prevData.driver_history) prevData.driver_history = [];
@@ -741,17 +747,28 @@ module.exports = function (pool, middlewares, helpers) {
                                 end: autoLwdVal,
                                 updated_by: 'System',
                             });
+                            patch.driver_history = prevData.driver_history;
                             prevData[dNameCol] = '';
                             prevData[dMobCol] = '';
-                            if (dStartCol) prevData[dStartCol] = '';
+                            patch[dNameCol] = '';
+                            patch[dMobCol] = '';
+                            if (dStartCol) {
+                                prevData[dStartCol] = '';
+                                patch[dStartCol] = '';
+                            }
                         }
 
                         let calcUpdates = calculateDependentFields(prevData);
                         Object.assign(prevData, calcUpdates);
-                        await dbClient.query('UPDATE erp_records SET record_data = $1 WHERE id = $2', [
-                            prevData,
-                            prevId,
-                        ]);
+                        Object.assign(patch, calcUpdates);
+
+                        await dbClient.query(
+                            `UPDATE erp_records
+                             SET record_data = COALESCE(record_data, '{}'::jsonb) || $1::jsonb,
+                                 updated_at = CURRENT_TIMESTAMP
+                             WHERE id = $2`,
+                            [JSON.stringify(patch), prevId],
+                        );
                     }
                 }
             }
@@ -1002,7 +1019,7 @@ module.exports = function (pool, middlewares, helpers) {
                         );
                         if (foundKey) val = dbRow.record_data[foundKey];
                     }
-                    rowArray.push(val || '');
+                    rowArray.push(val !== undefined && val !== null ? val : '');
                 });
                 rowArray.push(dbRow.id);
                 rows.push(rowArray);
@@ -1783,7 +1800,13 @@ module.exports = function (pool, middlewares, helpers) {
                             timestamp: Date.now(),
                         });
 
-                        await pool.query('UPDATE erp_records SET record_data = $1 WHERE id = $2', [data, row.id]);
+                        await pool.query(
+                            `UPDATE erp_records
+                             SET record_data = COALESCE(record_data, '{}'::jsonb) || jsonb_build_object('driver_history', $1::jsonb),
+                                 updated_at = CURRENT_TIMESTAMP
+                             WHERE id = $2`,
+                            [JSON.stringify(data.driver_history), row.id],
+                        );
                         migratedCount++;
                     }
                 }
@@ -1799,6 +1822,7 @@ module.exports = function (pool, middlewares, helpers) {
 
     // 🟢 /update-driver API: WORK START ഡേറ്റിൽ തൊടാതെ DRIVER START DATE മാത്രം അപ്‌ഡേറ്റ് ചെയ്യുന്നു
     router.post('/update-driver', verifyToken, async (req, res) => {
+        const client = await pool.connect();
         try {
             if (req.user.role === 'Viewer') return res.json({ success: false, message: 'Access Denied.' });
 
@@ -1822,16 +1846,21 @@ module.exports = function (pool, middlewares, helpers) {
                 nationality,
             } = req.body;
 
-            const recordRes = await pool.query('SELECT record_data FROM erp_records WHERE id = $1', [dbId]);
-            if (recordRes.rows.length === 0) return res.json({ success: false, message: 'Record not found.' });
+            await client.query('BEGIN');
+            const recordRes = await client.query('SELECT record_data FROM erp_records WHERE id = $1 FOR UPDATE', [dbId]);
+            if (recordRes.rows.length === 0) {
+                await client.query('ROLLBACK');
+                return res.json({ success: false, message: 'Record not found.' });
+            }
 
-            let prevData = recordRes.rows[0].record_data;
-            if (!prevData.driver_history) prevData.driver_history = [];
+            let prevData = recordRes.rows[0].record_data || {};
+            let driverHistory = Array.isArray(prevData.driver_history) ? [...prevData.driver_history] : [];
+            const patch = {};
 
             let finalWorkEnd = workEnd && workEnd.trim() !== '' ? workEnd : '01-Jan-1990';
 
             if (currentDriver && currentDriver.trim() !== '') {
-                prevData.driver_history.push({
+                driverHistory.push({
                     id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
                     name: currentDriver,
                     mob: currentMob || '',
@@ -1844,11 +1873,12 @@ module.exports = function (pool, middlewares, helpers) {
                     updated_by: req.user.username,
                     timestamp: Date.now(),
                 });
+                patch.driver_history = driverHistory;
             }
 
             let latestLog = null;
-            if (prevData.driver_history.length > 0) {
-                let sortedHistory = [...prevData.driver_history].sort((a, b) => {
+            if (driverHistory.length > 0) {
+                let sortedHistory = [...driverHistory].sort((a, b) => {
                     let timeA = new Date(a.end === '01-Jan-1990' ? 0 : a.end).getTime();
                     let timeB = new Date(b.end === '01-Jan-1990' ? 0 : b.end).getTime();
                     return timeA - timeB;
@@ -1862,37 +1892,42 @@ module.exports = function (pool, middlewares, helpers) {
                 ) || matchStr;
 
             if (latestLog) {
-                prevData[getCol('Old Driver Name')] = latestLog.name;
-                prevData[getCol('OD Mob')] = latestLog.mob;
-                prevData[getCol('OD Wrk End')] = latestLog.end;
-                prevData[getCol('Driver Status Remark')] = latestLog.status_remark || '';
+                patch[getCol('Old Driver Name')] = latestLog.name;
+                patch[getCol('OD Mob')] = latestLog.mob;
+                patch[getCol('OD Wrk End')] = latestLog.end;
+                patch[getCol('Driver Status Remark')] = latestLog.status_remark || '';
             }
 
             const drvStartCol = getCol('DRIVER START DATE') || 'DRIVER START DATE';
 
             if (newDriver) {
-                prevData[getCol('DRIVER NAME')] = newDriver;
-                prevData[getCol('MOBILE')] = newMob;
-                prevData[drvStartCol] = newWorkStart || '';
+                patch[getCol('DRIVER NAME')] = newDriver;
+                patch[getCol('MOBILE')] = newMob !== undefined ? newMob : '';
+                patch[drvStartCol] = newWorkStart || '';
 
-                // Set new document details or clear them if left blank
-                prevData[getCol('Iqama Number')] = iqamaNo !== undefined ? iqamaNo : '';
-                prevData[getCol('Iqama Expire Date')] = iqamaExp !== undefined ? iqamaExp : '';
-                prevData[getCol('License Expire Date')] = licenceExp !== undefined ? licenceExp : '';
-                prevData[getCol('Nationality')] = nationality !== undefined ? nationality : '';
+                if (iqamaNo !== undefined) patch[getCol('Iqama Number')] = iqamaNo;
+                if (iqamaExp !== undefined) patch[getCol('Iqama Expire Date')] = iqamaExp;
+                if (licenceExp !== undefined) patch[getCol('License Expire Date')] = licenceExp;
+                if (nationality !== undefined) patch[getCol('Nationality')] = nationality;
             } else {
-                prevData[getCol('DRIVER NAME')] = '';
-                prevData[getCol('MOBILE')] = '';
-                prevData[drvStartCol] = '';
+                patch[getCol('DRIVER NAME')] = '';
+                patch[getCol('MOBILE')] = '';
+                patch[drvStartCol] = '';
 
-                // Clear documents when driver is removed completely
-                prevData[getCol('Iqama Number')] = '';
-                prevData[getCol('Iqama Expire Date')] = '';
-                prevData[getCol('License Expire Date')] = '';
-                prevData[getCol('Nationality')] = '';
+                patch[getCol('Iqama Number')] = '';
+                patch[getCol('Iqama Expire Date')] = '';
+                patch[getCol('License Expire Date')] = '';
+                patch[getCol('Nationality')] = '';
             }
 
-            await pool.query('UPDATE erp_records SET record_data = $1 WHERE id = $2', [prevData, dbId]);
+            await client.query(
+                `UPDATE erp_records
+                 SET record_data = COALESCE(record_data, '{}'::jsonb) || $1::jsonb,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = $2`,
+                [JSON.stringify(patch), dbId],
+            );
+            await client.query('COMMIT');
 
             // Telegram Alert
             let alertMsg = `🔄 <b>DRIVER UPDATED / HANDOVER</b>\n\n<b>Plate:</b> ${plate_number || 'N/A'}\n<b>Old Driver:</b> ${currentDriver || 'None'}\n<b>New Driver:</b> ${newDriver || 'None'}\n<b>Updated by:</b> @${req.user.username}`;
@@ -1900,28 +1935,36 @@ module.exports = function (pool, middlewares, helpers) {
 
             res.json({ success: true, message: 'Driver updated securely.' });
         } catch (error) {
+            await client.query('ROLLBACK');
             handleError(res, error, req.user.role, 'UPDATE_DRIVER');
+        } finally {
+            client.release();
         }
     });
 
     router.post('/add-past-driver-log', verifyToken, async (req, res) => {
+        const client = await pool.connect();
         try {
             if (req.user.role === 'Viewer') return res.json({ success: false, message: 'Access Denied.' });
 
             const { dbId, driverName, mobile, workStart, workEnd, statusRemark } = req.body;
 
-            // Fetching plate_number along with record_data
-            const recordRes = await pool.query('SELECT plate_number, record_data FROM erp_records WHERE id = $1', [
-                dbId,
-            ]);
-            if (recordRes.rows.length === 0) return res.json({ success: false, message: 'Record not found.' });
+            await client.query('BEGIN');
+            const recordRes = await client.query(
+                'SELECT plate_number, record_data FROM erp_records WHERE id = $1 FOR UPDATE',
+                [dbId],
+            );
+            if (recordRes.rows.length === 0) {
+                await client.query('ROLLBACK');
+                return res.json({ success: false, message: 'Record not found.' });
+            }
 
-            let prevData = recordRes.rows[0].record_data;
-            if (!prevData.driver_history) prevData.driver_history = [];
+            let prevData = recordRes.rows[0].record_data || {};
+            let driverHistory = Array.isArray(prevData.driver_history) ? [...prevData.driver_history] : [];
 
             let finalWorkEnd = workEnd && workEnd.trim() !== '' ? workEnd : '01-Jan-1990';
 
-            prevData.driver_history.push({
+            driverHistory.push({
                 id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
                 name: driverName,
                 mob: mobile || '',
@@ -1932,7 +1975,7 @@ module.exports = function (pool, middlewares, helpers) {
                 timestamp: Date.now(),
             });
 
-            let sortedHistory = [...prevData.driver_history].sort((a, b) => {
+            let sortedHistory = [...driverHistory].sort((a, b) => {
                 let timeA = new Date(a.end === '01-Jan-1990' ? 0 : a.end).getTime();
                 let timeB = new Date(b.end === '01-Jan-1990' ? 0 : b.end).getTime();
                 return timeA - timeB;
@@ -1944,14 +1987,22 @@ module.exports = function (pool, middlewares, helpers) {
                     (k) => k.replace(/\s+/g, '').toUpperCase() === matchStr.replace(/\s+/g, '').toUpperCase(),
                 ) || matchStr;
 
+            const patch = { driver_history: driverHistory };
             if (latestLog) {
-                prevData[getCol('Old Driver Name')] = latestLog.name;
-                prevData[getCol('OD Mob')] = latestLog.mob;
-                prevData[getCol('OD Wrk End')] = latestLog.end;
-                prevData[getCol('Driver Status Remark')] = latestLog.status_remark || '';
+                patch[getCol('Old Driver Name')] = latestLog.name;
+                patch[getCol('OD Mob')] = latestLog.mob;
+                patch[getCol('OD Wrk End')] = latestLog.end;
+                patch[getCol('Driver Status Remark')] = latestLog.status_remark || '';
             }
 
-            await pool.query('UPDATE erp_records SET record_data = $1 WHERE id = $2', [prevData, dbId]);
+            await client.query(
+                `UPDATE erp_records
+                 SET record_data = COALESCE(record_data, '{}'::jsonb) || $1::jsonb,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = $2`,
+                [JSON.stringify(patch), dbId],
+            );
+            await client.query('COMMIT');
 
             // Telegram Alert
             let alertMsg = `📜 <b>PAST DRIVER LOG ADDED</b>\n\n<b>Plate:</b> ${recordRes.rows[0].plate_number || 'N/A'}\n<b>Driver:</b> ${driverName}\n<b>Updated by:</b> @${req.user.username}`;
@@ -1959,7 +2010,10 @@ module.exports = function (pool, middlewares, helpers) {
 
             res.json({ success: true, message: 'Past driver log added.' });
         } catch (error) {
+            await client.query('ROLLBACK');
             handleError(res, error, req.user.role, 'ADD_PAST_DRIVER');
+        } finally {
+            client.release();
         }
     });
 
@@ -2025,37 +2079,51 @@ module.exports = function (pool, middlewares, helpers) {
 
     // 🟢 NEW API: Edit Driver Log
     router.post('/edit-driver-log', verifyToken, async (req, res) => {
+        const client = await pool.connect();
         try {
             if (req.user.role === 'Viewer') return res.json({ success: false, message: 'Access Denied.' });
 
             const { dbId, logId, driverName, mobile, iqamaNo, iqamaExp, licenceExp, workStart, workEnd, statusRemark } =
                 req.body;
 
-            // Fetching plate_number along with record_data
-            const recordRes = await pool.query('SELECT plate_number, record_data FROM erp_records WHERE id = $1', [
-                dbId,
-            ]);
-            if (recordRes.rows.length === 0) return res.json({ success: false, message: 'Record not found.' });
+            await client.query('BEGIN');
+            const recordRes = await client.query(
+                'SELECT plate_number, record_data FROM erp_records WHERE id = $1 FOR UPDATE',
+                [dbId],
+            );
+            if (recordRes.rows.length === 0) {
+                await client.query('ROLLBACK');
+                return res.json({ success: false, message: 'Record not found.' });
+            }
 
-            let prevData = recordRes.rows[0].record_data;
-            if (!prevData.driver_history) return res.json({ success: false, message: 'History not found.' });
+            let prevData = recordRes.rows[0].record_data || {};
+            if (!Array.isArray(prevData.driver_history)) {
+                await client.query('ROLLBACK');
+                return res.json({ success: false, message: 'History not found.' });
+            }
 
-            let logIndex = prevData.driver_history.findIndex((l) => l.id === logId);
-            if (logIndex === -1) return res.json({ success: false, message: 'Log not found.' });
+            let driverHistory = [...prevData.driver_history];
+            let logIndex = driverHistory.findIndex((l) => l.id === logId);
+            if (logIndex === -1) {
+                await client.query('ROLLBACK');
+                return res.json({ success: false, message: 'Log not found.' });
+            }
 
-            prevData.driver_history[logIndex].name = driverName;
-            prevData.driver_history[logIndex].mob = mobile;
-            if (iqamaNo !== undefined) prevData.driver_history[logIndex].iqama_no = iqamaNo;
-            if (iqamaExp !== undefined) prevData.driver_history[logIndex].iqama_exp = iqamaExp;
-            if (licenceExp !== undefined) prevData.driver_history[logIndex].licence_exp = licenceExp;
-            prevData.driver_history[logIndex].start = workStart || 'IDK';
-            prevData.driver_history[logIndex].end = workEnd || '01-Jan-1990';
-            prevData.driver_history[logIndex].status_remark = statusRemark || '';
-            prevData.driver_history[logIndex].updated_by = req.user.username;
-            prevData.driver_history[logIndex].timestamp = Date.now();
+            driverHistory[logIndex] = {
+                ...driverHistory[logIndex],
+                name: driverName,
+                mob: mobile,
+                ...(iqamaNo !== undefined ? { iqama_no: iqamaNo } : {}),
+                ...(iqamaExp !== undefined ? { iqama_exp: iqamaExp } : {}),
+                ...(licenceExp !== undefined ? { licence_exp: licenceExp } : {}),
+                start: workStart || 'IDK',
+                end: workEnd || '01-Jan-1990',
+                status_remark: statusRemark || '',
+                updated_by: req.user.username,
+                timestamp: Date.now(),
+            };
 
-            // Sort and update the main cell dependency
-            let sortedHistory = [...prevData.driver_history].sort((a, b) => {
+            let sortedHistory = [...driverHistory].sort((a, b) => {
                 let timeA = new Date(a.end === '01-Jan-1990' ? 0 : a.end).getTime();
                 let timeB = new Date(b.end === '01-Jan-1990' ? 0 : b.end).getTime();
                 return timeA - timeB;
@@ -2067,14 +2135,22 @@ module.exports = function (pool, middlewares, helpers) {
                     (k) => k.replace(/\s+/g, '').toUpperCase() === matchStr.replace(/\s+/g, '').toUpperCase(),
                 ) || matchStr;
 
+            const patch = { driver_history: driverHistory };
             if (latestLog) {
-                prevData[getCol('Old Driver Name')] = latestLog.name;
-                prevData[getCol('OD Mob')] = latestLog.mob;
-                prevData[getCol('OD Wrk End')] = latestLog.end;
-                prevData[getCol('Driver Status Remark')] = latestLog.status_remark || '';
+                patch[getCol('Old Driver Name')] = latestLog.name;
+                patch[getCol('OD Mob')] = latestLog.mob;
+                patch[getCol('OD Wrk End')] = latestLog.end;
+                patch[getCol('Driver Status Remark')] = latestLog.status_remark || '';
             }
 
-            await pool.query('UPDATE erp_records SET record_data = $1 WHERE id = $2', [prevData, dbId]);
+            await client.query(
+                `UPDATE erp_records
+                 SET record_data = COALESCE(record_data, '{}'::jsonb) || $1::jsonb,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = $2`,
+                [JSON.stringify(patch), dbId],
+            );
+            await client.query('COMMIT');
 
             // Telegram Alert
             let alertMsg = `✏️ <b>DRIVER LOG EDITED</b>\n\n<b>Plate:</b> ${recordRes.rows[0].plate_number || 'N/A'}\n<b>Driver:</b> ${driverName}\n<b>Updated by:</b> @${req.user.username}`;
@@ -2082,59 +2158,74 @@ module.exports = function (pool, middlewares, helpers) {
 
             res.json({ success: true, message: 'Log updated successfully.' });
         } catch (error) {
+            await client.query('ROLLBACK');
             handleError(res, error, req.user.role, 'EDIT_DRIVER_LOG');
+        } finally {
+            client.release();
         }
     });
 
     // 🟢 NEW API: Delete Driver Log
     router.post('/delete-driver-log', verifyToken, async (req, res) => {
+        const client = await pool.connect();
         try {
             if (req.user.role === 'Viewer') return res.json({ success: false, message: 'Access Denied.' });
 
             const { dbId, logId } = req.body;
 
-            // Fetching plate_number along with record_data
-            const recordRes = await pool.query('SELECT plate_number, record_data FROM erp_records WHERE id = $1', [
-                dbId,
-            ]);
-            if (recordRes.rows.length === 0) return res.json({ success: false, message: 'Record not found.' });
+            await client.query('BEGIN');
+            const recordRes = await client.query(
+                'SELECT plate_number, record_data FROM erp_records WHERE id = $1 FOR UPDATE',
+                [dbId],
+            );
+            if (recordRes.rows.length === 0) {
+                await client.query('ROLLBACK');
+                return res.json({ success: false, message: 'Record not found.' });
+            }
 
-            let prevData = recordRes.rows[0].record_data;
-            if (!prevData.driver_history) return res.json({ success: false, message: 'History not found.' });
+            let prevData = recordRes.rows[0].record_data || {};
+            if (!Array.isArray(prevData.driver_history)) {
+                await client.query('ROLLBACK');
+                return res.json({ success: false, message: 'History not found.' });
+            }
 
-            // Identify the driver name before removing the log
             let logToDelete = prevData.driver_history.find((l) => l.id === logId);
             let deletedDriverName = logToDelete ? logToDelete.name : 'Unknown';
-
-            // Remove the specific log
-            prevData.driver_history = prevData.driver_history.filter((l) => l.id !== logId);
+            let driverHistory = prevData.driver_history.filter((l) => l.id !== logId);
 
             const getCol = (matchStr) =>
                 Object.keys(prevData).find(
                     (k) => k.replace(/\s+/g, '').toUpperCase() === matchStr.replace(/\s+/g, '').toUpperCase(),
                 ) || matchStr;
 
-            if (prevData.driver_history.length > 0) {
-                let sortedHistory = [...prevData.driver_history].sort((a, b) => {
+            const patch = { driver_history: driverHistory };
+            if (driverHistory.length > 0) {
+                let sortedHistory = [...driverHistory].sort((a, b) => {
                     let timeA = new Date(a.end === '01-Jan-1990' ? 0 : a.end).getTime();
                     let timeB = new Date(b.end === '01-Jan-1990' ? 0 : b.end).getTime();
                     return timeA - timeB;
                 });
                 let latestLog = sortedHistory[sortedHistory.length - 1];
 
-                prevData[getCol('OLD DRIVER NAME')] = latestLog.name;
-                prevData[getCol('OD MOB')] = latestLog.mob;
-                prevData[getCol('OD WRK END')] = latestLog.end;
-                prevData[getCol('DRIVER STATUS REMARK')] = latestLog.status_remark || '';
+                patch[getCol('OLD DRIVER NAME')] = latestLog.name;
+                patch[getCol('OD MOB')] = latestLog.mob;
+                patch[getCol('OD WRK END')] = latestLog.end;
+                patch[getCol('DRIVER STATUS REMARK')] = latestLog.status_remark || '';
             } else {
-                // If history is completely empty after deletion
-                prevData[getCol('Old Driver Name')] = '';
-                prevData[getCol('OD Mob')] = '';
-                prevData[getCol('OD Wrk End')] = '';
-                prevData[getCol('Driver Status Remark')] = '';
+                patch[getCol('Old Driver Name')] = '';
+                patch[getCol('OD Mob')] = '';
+                patch[getCol('OD Wrk End')] = '';
+                patch[getCol('Driver Status Remark')] = '';
             }
 
-            await pool.query('UPDATE erp_records SET record_data = $1 WHERE id = $2', [prevData, dbId]);
+            await client.query(
+                `UPDATE erp_records
+                 SET record_data = COALESCE(record_data, '{}'::jsonb) || $1::jsonb,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = $2`,
+                [JSON.stringify(patch), dbId],
+            );
+            await client.query('COMMIT');
 
             // Telegram Alert
             let alertMsg = `🗑️ <b>DRIVER LOG DELETED</b>\n\n<b>Plate:</b> ${recordRes.rows[0].plate_number || 'N/A'}\n<b>Deleted Driver:</b> ${deletedDriverName}\n<b>Deleted by:</b> @${req.user.username}`;
@@ -2142,7 +2233,10 @@ module.exports = function (pool, middlewares, helpers) {
 
             res.json({ success: true, message: 'Log deleted successfully.' });
         } catch (error) {
+            await client.query('ROLLBACK');
             handleError(res, error, req.user.role, 'DELETE_DRIVER_LOG');
+        } finally {
+            client.release();
         }
     });
 

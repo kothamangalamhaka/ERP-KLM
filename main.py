@@ -497,13 +497,13 @@ async def py_bulk_update_cells(
             cur.execute(
                 """
                 UPDATE erp_records 
-                SET record_data = record_data || %s::jsonb,
-                    plate_number = COALESCE((%s::jsonb->>'PLATE NUMBER'), plate_number),
-                    site = COALESCE((%s::jsonb->>'SITE'), site),
+                SET record_data = COALESCE(record_data, '{}'::jsonb) || %s::jsonb,
+                    plate_number = COALESCE((%s::jsonb->>'PLATE NUMBER'), (%s::jsonb->>'Plate Number'), plate_number),
+                    site = COALESCE((%s::jsonb->>'SITE'), (%s::jsonb->>'Site'), site),
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = %s AND deleted_at IS NULL
                 """,
-                (json_payload, json_payload, json_payload, db_id),
+                (json_payload, json_payload, json_payload, json_payload, json_payload, db_id),
             )
 
         conn.commit()
@@ -559,34 +559,43 @@ async def py_import_excel(
         )
         cur = conn.cursor()
 
-        if payload.importMode == "rewrite":
-            cur.execute(
-                "UPDATE erp_records SET deleted_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL"
-            )
-
-        records_inserted = 0
+        rows_to_insert = []
         for index, row in df.iterrows():
             row_dict = row.to_dict()
-            plate_number = str(
-                row_dict.get("PLATE NUMBER", row_dict.get("PLATE NO", ""))
-            ).strip()
-            site = str(row_dict.get("SITE", "")).strip()
-            sn_val = row_dict.get("SN", index + 1)
+            norm = {str(k).strip().upper(): v for k, v in row_dict.items()}
+            plate_number = str(norm.get("PLATE NUMBER", norm.get("PLATE NO", ""))).strip()
+            site = str(norm.get("SITE", "")).strip()
+            sn_val = norm.get("SN", index + 1)
             try:
                 sn = int(float(sn_val))
             except (ValueError, TypeError):
                 sn = index + 1
 
             if plate_number or site:
-                cur.execute(
-                    """
-                    INSERT INTO erp_records (sn, plate_number, site, record_data)
-                    VALUES (%s, %s, %s, %s::jsonb)
-                    """,
-                    (sn, plate_number, site, json.dumps(row_dict)),
-                )
-                records_inserted += 1
+                rows_to_insert.append((sn, plate_number, site, json.dumps(row_dict)))
 
+        if payload.importMode == "rewrite" and not rows_to_insert:
+            conn.rollback()
+            return {
+                "success": False,
+                "message": "Rewrite aborted: no valid rows with PLATE NUMBER or SITE found in Excel.",
+            }
+
+        if payload.importMode == "rewrite":
+            cur.execute(
+                "UPDATE erp_records SET deleted_at = CURRENT_TIMESTAMP WHERE deleted_at IS NULL"
+            )
+
+        for sn, plate_number, site, row_json in rows_to_insert:
+            cur.execute(
+                """
+                INSERT INTO erp_records (sn, plate_number, site, record_data)
+                VALUES (%s, %s, %s, %s::jsonb)
+                """,
+                (sn, plate_number, site, row_json),
+            )
+
+        records_inserted = len(rows_to_insert)
         conn.commit()
 
         return {
