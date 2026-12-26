@@ -931,7 +931,7 @@ function ensureLfModal() {
       <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid #e2e8f0; background:#f8fafc;">
         <div id="lfModalTitle" style="font-weight:700; font-size:15px; color:#1a4d80;"></div>
         <div style="display:flex; align-items:center; gap:8px;">
-          <button id="lfModalBackBtn" type="button" style="display:none; border:1px solid #cbd5e1; background:#fff; color:#1a4d80; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600;">← All LFs</button>
+          <button id="lfModalBackBtn" type="button" style="display:none; border:1px solid #cbd5e1; background:#fff; color:#1a4d80; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600;">All LFs</button>
           <button type="button" onclick="closeLfInfoModal()" style="border:none; background:none; font-size:18px; cursor:pointer; color:#64748b; font-weight:bold;">✖</button>
         </div>
       </div>

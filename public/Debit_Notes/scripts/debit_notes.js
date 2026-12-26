@@ -2666,7 +2666,7 @@ function setRefModalViewMode(showList) {
     if (uploadSec) uploadSec.style.display = showList ? 'none' : 'block';
     if (listSec) listSec.style.display = showList ? 'block' : 'none';
     if (uploadBtn) uploadBtn.style.display = showList ? 'none' : 'inline-flex';
-    if (listBtn) listBtn.innerHTML = showList ? '← Back' : '📋 Active List';
+    if (listBtn) listBtn.innerHTML = showList ? 'Back' : '📋 Active List';
 }
 
 function toggleRefNoUploadedList() {

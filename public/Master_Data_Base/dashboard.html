@@ -1306,7 +1306,7 @@
                         });
                     const safeSite = siteName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
                     document.getElementById('modalType').innerHTML =
-                        `<span class="clickable-text" onclick="showModal('SITE','${safeSite}')">← Back to ${siteName}</span>`;
+                        `<span class="clickable-text" onclick="showModal('SITE','${safeSite}')">Back to ${siteName}</span>`;
                     document.getElementById('modalTitle').innerHTML = compName;
                     document.getElementById('modalControls').classList.remove('hidden');
                     document.getElementById('modalControls').classList.add('flex');
@@ -1336,7 +1336,7 @@
                         });
                     const safeComp = compName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
                     document.getElementById('modalType').innerHTML =
-                        `<span class="clickable-text" onclick="showModal('COMPANY','${safeComp}')">← Back to ${compName}</span>`;
+                        `<span class="clickable-text" onclick="showModal('COMPANY','${safeComp}')">Back to ${compName}</span>`;
                     document.getElementById('modalTitle').innerHTML = siteName;
                     document.getElementById('modalControls').classList.remove('hidden');
                     document.getElementById('modalControls').classList.add('flex');

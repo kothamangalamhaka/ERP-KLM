@@ -694,7 +694,7 @@
       </div>
     </div>
     <div id="ccPeerBar" class="cc-peer-sub" style="display:none">
-      <button type="button" class="cc-icon-btn" id="ccPeerBack">← Back</button>
+      <button type="button" class="cc-icon-btn" id="ccPeerBack">Back</button>
       <span id="ccPeerTitle"></span>
       <button type="button" class="cc-icon-btn" id="ccPeerCallBtn" title="Voice Call" style="border-color:#22c55e;color:#4ade80">📞 Call</button>
     </div>
