@@ -19,8 +19,17 @@ function verifySseToken(req) {
     return null;
 }
 
+function verifyVatStreamCode(req) {
+    const code = String(req.query?.vat_code || req.headers['x-vat-code'] || '').trim();
+    const serverCode = process.env.VAT_TRACKER_CODE;
+    if (code && serverCode && code === serverCode) {
+        return { role: 'vat_tracker', module: 'vat_tracker', scope: 'vat_only' };
+    }
+    return null;
+}
+
 function sseHandler(req, res) {
-    const user = verifySseToken(req);
+    const user = verifySseToken(req) || verifyVatStreamCode(req);
     if (!user) {
         return res.status(401).json({ success: false, message: 'Unauthorized live stream access.' });
     }
@@ -61,6 +70,9 @@ function canReceiveChannel(user, ch) {
 
     if (ch === 'site_coordinator' || ch === 'site_coordinator_expense') {
         return false; // Admin-only channels
+    }
+    if (scope === 'vat_only') {
+        return ch === 'vat' || ch === 'non_vat';
     }
     if (scope === 'debit_note_unlock') {
         return ch === 'debit_note';

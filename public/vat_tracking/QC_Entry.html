@@ -2271,7 +2271,7 @@
 
                 showStatus('Saving...', 'saving');
                 try {
-                    await fetch(`/timesheet/api/vat-tracking/update-cell`, {
+                    const res = await fetch(`/timesheet/api/vat-tracking/update-cell`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -2290,6 +2290,11 @@
                             value: val,
                         }),
                     });
+                    const json = await res.json().catch(() => ({}));
+                    if (!res.ok || !json.success) {
+                        showStatus(json.message || 'Save failed!', 'error');
+                        return;
+                    }
                     showStatus('Quick Dice Saved', 'saved');
 
                     // വാല്യൂ 0-ന് മുകളിൽ ഉണ്ടെങ്കിൽ സെൽ Read-Only ലോക്ക് ആക്കുന്നു

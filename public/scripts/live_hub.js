@@ -68,8 +68,16 @@
     function openStream() {
         if (es && es.readyState !== EventSource.CLOSED) return;
         const token = getActiveToken();
-        if (!token) return;
-        es = new EventSource(`${STREAM_URL}?token=${encodeURIComponent(token)}`);
+        const vatCode = sessionStorage.getItem('vatTrackerCode') || '';
+        let streamUrl = '';
+        if (token) {
+            streamUrl = `${STREAM_URL}?token=${encodeURIComponent(token)}`;
+        } else if (vatCode) {
+            streamUrl = `${STREAM_URL}?vat_code=${encodeURIComponent(vatCode)}`;
+        } else {
+            return;
+        }
+        es = new EventSource(streamUrl);
         es.onmessage = (e) => {
             try {
                 const msg = JSON.parse(e.data);

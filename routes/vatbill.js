@@ -636,9 +636,9 @@ router.post('/update-cell', verifyVatCode, async (req, res) => {
         // Real-time live update for bill_no, amount, and quick_dice to other users without reload
         if (['bill_no', 'amount', 'quick_dice'].includes(field)) {
             broadcastQcUpdate({
-                year: parseInt(year),
-                supplier,
-                site_name,
+                year: currentYearNum,
+                supplier: cleanSup,
+                site_name: cleanSite,
                 ledger_folio: cleanLf,
                 month_index: parseInt(month_index),
                 field: field,
@@ -659,6 +659,7 @@ router.post('/update-bulk', verifyVatCode, async (req, res) => {
         if (!changes || !Array.isArray(changes)) throw new Error('Invalid payload');
 
         const client = await pool.connect();
+        const pendingBroadcasts = [];
         try {
             await client.query('BEGIN');
             for (let change of changes) {
@@ -748,8 +749,7 @@ router.post('/update-bulk', verifyVatCode, async (req, res) => {
                     );
                 }
 
-                // 🟢 Broadcast each update live to QC entry screen
-                broadcastQcUpdate({
+                pendingBroadcasts.push({
                     year: cleanYear,
                     supplier: cleanSup,
                     site_name: cleanSite,
@@ -760,6 +760,7 @@ router.post('/update-bulk', verifyVatCode, async (req, res) => {
                 });
             }
             await client.query('COMMIT');
+            pendingBroadcasts.forEach((p) => broadcastQcUpdate(p));
         } catch (err) {
             await client.query('ROLLBACK');
             throw err;
