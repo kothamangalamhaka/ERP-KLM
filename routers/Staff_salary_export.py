@@ -1,4 +1,10 @@
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException
+from utils.erp_auth import make_erp_auth_dependency
+
+verify_staff_salary_export = make_erp_auth_dependency(
+    allowed_roles=("admin", "super_admin", "super admin", "superadmin"),
+    allowed_modules=("employee_tracker",),
+)
 from fastapi.responses import StreamingResponse
 import pandas as pd
 import io
@@ -31,7 +37,8 @@ engine = create_engine(DATABASE_URL)
 @router.get("/export-salary")
 def export_salary_to_excel(
     start_period: str = Query(..., description="Format YYYY-MM"),
-    end_period: str = Query(..., description="Format YYYY-MM")
+    end_period: str = Query(..., description="Format YYYY-MM"),
+    current_user: dict = Depends(verify_staff_salary_export),
 ):
     try:
         start_date = datetime.strptime(start_period, "%Y-%m")

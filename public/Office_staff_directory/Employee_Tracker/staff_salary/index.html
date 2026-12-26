@@ -1177,7 +1177,7 @@
                     const response = await fetch(url, {
                         method: 'GET',
                         headers: {
-                            Authorization: localStorage.getItem('emp_token'),
+                            Authorization: `Bearer ${localStorage.getItem('emp_token') || ''}`,
                         },
                     });
 

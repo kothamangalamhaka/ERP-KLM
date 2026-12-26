@@ -1,4 +1,10 @@
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException
+from utils.erp_auth import make_erp_auth_dependency
+
+verify_klm_payroll_export = make_erp_auth_dependency(
+    allowed_roles=("salary_admin", "admin", "super_admin", "super admin", "superadmin"),
+    allowed_modules=("klm_payroll",),
+)
 from fastapi.responses import StreamingResponse
 import psycopg2
 from psycopg2.extras import DictCursor
@@ -288,8 +294,13 @@ def generate_month_sheet(ws, month_str, db_conn):
 
 
 @router.get("/export/excel")
-async def export_excel(type: str, month: str = None, from_month: str = Query(None, alias="from"), to_month: str = Query(None, alias="to"), token: str = None):
-    # Verify token if required...
+async def export_excel(
+    type: str,
+    month: str = None,
+    from_month: str = Query(None, alias="from"),
+    to_month: str = Query(None, alias="to"),
+    current_user: dict = Depends(verify_klm_payroll_export),
+):
     
     wb = openpyxl.Workbook()
     conn = get_db_connection()
