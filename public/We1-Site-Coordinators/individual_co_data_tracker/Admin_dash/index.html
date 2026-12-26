@@ -435,8 +435,14 @@
                 function connectLive() {
                     const badge = document.getElementById('liveBadge');
                     const txt = document.getElementById('liveText');
+                    const token =
+                        localStorage.getItem('sc_admin_token') ||
+                        localStorage.getItem('token') ||
+                        localStorage.getItem('erp_token') ||
+                        '';
+                    if (!token) return;
                     try {
-                        const es = new EventSource('/api/live/stream');
+                        const es = new EventSource('/api/live/stream?token=' + encodeURIComponent(token));
                         es.onopen = () => {
                             badge.classList.remove('offline');
                             txt.textContent = 'Live';

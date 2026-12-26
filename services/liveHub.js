@@ -31,32 +31,58 @@ function sseHandler(req, res) {
     res.setHeader('X-Accel-Buffering', 'no');
     if (typeof res.flushHeaders === 'function') res.flushHeaders();
 
+    const client = { res, user };
     res.write(': ok\n\n');
-    clients.add(res);
+    clients.add(client);
 
     const hb = setInterval(() => {
         try {
             res.write(': ping\n\n');
         } catch {
             clearInterval(hb);
-            clients.delete(res);
+            clients.delete(client);
         }
     }, 25000);
 
     req.on('close', () => {
         clearInterval(hb);
-        clients.delete(res);
+        clients.delete(client);
     });
+}
+
+function canReceiveChannel(user, ch) {
+    if (!user) return false;
+    const role = String(user.role || '').trim().toLowerCase();
+    const mod = String(user.module || '').trim().toLowerCase();
+    const scope = String(user.scope || '').trim().toLowerCase();
+
+    const isAdmin = !mod && !scope && ['super_admin', 'super admin', 'superadmin', 'admin'].includes(role);
+    if (isAdmin) return true;
+
+    if (ch === 'site_coordinator' || ch === 'site_coordinator_expense') {
+        return false; // Admin-only channels
+    }
+    if (scope === 'debit_note_unlock') {
+        return ch === 'debit_note';
+    }
+    if (mod === 'own_equipment') {
+        return ch === 'non_vat' || ch === 'vat';
+    }
+    if (scope === 'einvoice' || mod === 'e-invoice') {
+        return ch === 'vat' || ch === 'non_vat' || ch === 'payment';
+    }
+    return true;
 }
 
 function publish(ch, data) {
     if (clients.size === 0) return;
     const msg = `data: ${JSON.stringify({ ch, data })}\n\n`;
-    for (const res of clients) {
+    for (const client of clients) {
+        if (!canReceiveChannel(client.user, ch)) continue;
         try {
-            res.write(msg);
+            client.res.write(msg);
         } catch {
-            clients.delete(res);
+            clients.delete(client);
         }
     }
 }

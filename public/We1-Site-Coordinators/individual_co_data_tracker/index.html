@@ -1294,8 +1294,14 @@
                     const badge = document.getElementById('liveBadge');
                     const txt = document.getElementById('liveText');
                     if (liveSource) liveSource.close();
+                    const token = getAdminToken();
+                    if (!token) {
+                        badge.classList.add('offline');
+                        txt.textContent = 'Locked';
+                        return;
+                    }
                     try {
-                        const es = new EventSource('/api/live/stream');
+                        const es = new EventSource('/api/live/stream?token=' + encodeURIComponent(token));
                         liveSource = es;
                         es.onopen = () => {
                             badge.classList.remove('offline');

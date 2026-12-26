@@ -87,7 +87,6 @@ const siteCoordinatorExpenseRoutes = require('./routes/site_coordinator_app/expe
 const { router: siteCoordinatorExpenseFileRoutes } = require('./routes/site_coordinator_app/expense_files');
 
 const app = express();
-app.set('trust proxy', 1);
 app.use(
     compression({
         filter: (req, res) => {
@@ -339,7 +338,11 @@ app.use(
         target: 'http://127.0.0.1:8001',
         changeOrigin: true,
         on: {
-            proxyReq: fixRequestBody,
+            proxyReq: (proxyReq, req, res) => {
+                const clientIp = String(req.ip || req.socket?.remoteAddress || '').trim();
+                if (clientIp) proxyReq.setHeader('x-forwarded-for', clientIp);
+                fixRequestBody(proxyReq, req, res);
+            },
         },
     }),
 );

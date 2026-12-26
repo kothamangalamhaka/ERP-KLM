@@ -40,12 +40,7 @@ function broadcastDebitNoteUpdate(action, data, senderId = null) {
     });
 }
 
-router.get('/api/stream', (req, res) => {
-    const code = req.query.security_code || req.headers['x-security-code'];
-    const validCode = process.env.VAT_TRACKER_CODE || process.env.KLM_SECURITY_CODE;
-    if (validCode && code !== validCode) {
-        return res.status(403).end();
-    }
+router.get('/api/stream', verifyVatTrackerCode, (req, res) => {
 
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
