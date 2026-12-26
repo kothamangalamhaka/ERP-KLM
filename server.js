@@ -286,7 +286,9 @@ const verifyVendorBillToken = (req, res, next) => {
     if (!authToken) return res.status(401).json({ success: false, message: 'No token provided' });
     try {
         const decoded = require('jsonwebtoken').verify(authToken, process.env.JWT_SECRET);
-        if (decoded.scope === 'einvoice' || decoded.module === 'e-invoice' || decoded.id || decoded.role) {
+        const roleNorm = String(decoded.role || '').trim().toLowerCase();
+        const isAllowedAdmin = !decoded.module && !decoded.scope && ['super_admin', 'super admin', 'superadmin', 'admin'].includes(roleNorm);
+        if (decoded.scope === 'einvoice' || decoded.module === 'e-invoice' || isAllowedAdmin) {
             req.user = decoded;
             return next();
         }
@@ -370,7 +372,7 @@ app.use('/py', async (req, res) => {
 
     try {
         const url = `http://127.0.0.1:8001/py${req.url}`;
-        const clientIp = (req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+        const clientIp = String(req.ip || '').trim();
         const options = {
             method: req.method,
             signal: controller.signal,

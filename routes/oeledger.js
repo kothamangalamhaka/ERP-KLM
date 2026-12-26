@@ -5,6 +5,13 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
+const {
+    safeOtpMatch,
+    resetOtpAttempts,
+    registerFailedOtpAttempt,
+    otpRequestLimiter,
+    otpVerifyLimiter,
+} = require('../middlewares/otpSecurity');
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
     throw new Error('CRITICAL SECURITY ERROR: JWT_SECRET must be set in .env');
@@ -157,7 +164,7 @@ router.post('/signup', async (req, res) => {
 });
 
 // Forgot Password - Step 1: Send OTP to Email
-router.post('/forgot-password/request', async (req, res) => {
+router.post('/forgot-password/request', otpRequestLimiter, async (req, res) => {
     try {
         const identifier = (req.body.identifier || req.body.email || req.body.username || '').trim();
         if (!identifier) {
@@ -185,6 +192,7 @@ router.post('/forgot-password/request', async (req, res) => {
             expiry,
             user.id,
         ]);
+        resetOtpAttempts(`oeledger:${user.id}`);
 
         const transporter = nodemailer.createTransport({
             service: 'gmail',
@@ -224,7 +232,7 @@ router.post('/forgot-password/request', async (req, res) => {
 });
 
 // Forgot Password - Step 2: Verify OTP & Reset Password
-router.post('/forgot-password/reset', async (req, res) => {
+router.post('/forgot-password/reset', otpVerifyLimiter, async (req, res) => {
     try {
         const identifier = (req.body.identifier || req.body.email || req.body.username || '').trim();
         const otp = (req.body.otp || '').trim();
@@ -249,12 +257,25 @@ router.post('/forgot-password/reset', async (req, res) => {
         if (!user.reset_otp) {
             return res.json({ success: false, message: 'No active OTP request found. Please request a new OTP.' });
         }
+        const attemptKey = `oeledger:${user.id}`;
         if (new Date() > new Date(user.otp_expiry)) {
             await pool.query('UPDATE oeledger SET reset_otp = NULL, otp_expiry = NULL WHERE id = $1', [user.id]);
+            resetOtpAttempts(attemptKey);
             return res.json({ success: false, message: 'OTP has expired. Please request a new one.' });
         }
-        if (user.reset_otp !== otp) {
-            return res.json({ success: false, message: 'Incorrect OTP entered. Please check and try again.' });
+        if (!safeOtpMatch(user.reset_otp, otp)) {
+            const { exceeded, remaining } = registerFailedOtpAttempt(attemptKey);
+            if (exceeded) {
+                await pool.query('UPDATE oeledger SET reset_otp = NULL, otp_expiry = NULL WHERE id = $1', [user.id]);
+                return res.status(429).json({
+                    success: false,
+                    message: 'Too many invalid OTP attempts. OTP has been cancelled. Please request a new one.',
+                });
+            }
+            return res.json({
+                success: false,
+                message: `Incorrect OTP entered. ${remaining} attempt(s) remaining.`,
+            });
         }
 
         const hashedNew = await bcrypt.hash(newPassword, 10);
@@ -262,6 +283,7 @@ router.post('/forgot-password/reset', async (req, res) => {
             'UPDATE oeledger SET password_hash = $1, reset_otp = NULL, otp_expiry = NULL WHERE id = $2',
             [hashedNew, user.id],
         );
+        resetOtpAttempts(attemptKey);
 
         await pool.query("INSERT INTO oe_audit_log (username, action, details) VALUES ($1, 'RESET_PASSWORD', $2)", [
             user.username,

@@ -4,6 +4,14 @@ const pool = require('../config/db');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const { verifyModuleToken } = require('../middlewares/auth');
+const {
+    generateSecureOtp,
+    safeOtpMatch,
+    resetOtpAttempts,
+    registerFailedOtpAttempt,
+    otpRequestLimiter,
+    otpVerifyLimiter,
+} = require('../middlewares/otpSecurity');
 const verifyToken = verifyModuleToken('klm_payroll');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -14,7 +22,7 @@ if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
 // In-memory OTP storage
 let activeOtpStore = { otp: null, expiresAt: 0 };
 
-router.post('/verify-pin', (req, res) => {
+router.post('/verify-pin', otpVerifyLimiter, (req, res) => {
     const { pin } = req.body;
     const validPin = process.env.SAL_PIN;
 
@@ -166,7 +174,7 @@ router.delete('/recurring-expenses/:id', async (req, res) => {
 });
 
 // Send OTP to unlock
-router.post('/send-unlock-otp', async (req, res) => {
+router.post('/send-unlock-otp', otpRequestLimiter, async (req, res) => {
     try {
         const targetEmail = process.env.KLM_STAFF_PAY_ROLL;
         if (!targetEmail) {
@@ -176,11 +184,12 @@ router.post('/send-unlock-otp', async (req, res) => {
             });
         }
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = generateSecureOtp();
         activeOtpStore = {
             otp: otp,
             expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes validity
         };
+        resetOtpAttempts('klm_emp_payroll');
 
         const transporter = nodemailer.createTransport({
             service: 'gmail',
@@ -205,14 +214,31 @@ router.post('/send-unlock-otp', async (req, res) => {
 });
 
 // Verify OTP to unlock
-router.post('/verify-unlock-otp', async (req, res) => {
+router.post('/verify-unlock-otp', otpVerifyLimiter, async (req, res) => {
     try {
         const { otp, month_year } = req.body;
-        if (!otp || String(otp) !== activeOtpStore.otp || Date.now() > activeOtpStore.expiresAt) {
-            return res.status(400).json({ success: false, message: 'Invalid or expired OTP' });
+        if (!activeOtpStore.otp || Date.now() > activeOtpStore.expiresAt) {
+            activeOtpStore = { otp: null, expiresAt: 0 };
+            resetOtpAttempts('klm_emp_payroll');
+            return res.status(400).json({ success: false, message: 'OTP expired. Request a new one.' });
+        }
+        if (!safeOtpMatch(activeOtpStore.otp, otp)) {
+            const { exceeded, remaining } = registerFailedOtpAttempt('klm_emp_payroll');
+            if (exceeded) {
+                activeOtpStore = { otp: null, expiresAt: 0 };
+                return res.status(429).json({
+                    success: false,
+                    message: 'Too many invalid OTP attempts. OTP cancelled. Request a new one.',
+                });
+            }
+            return res.status(400).json({
+                success: false,
+                message: `Invalid OTP. ${remaining} attempt(s) remaining.`,
+            });
         }
 
         activeOtpStore = { otp: null, expiresAt: 0 };
+        resetOtpAttempts('klm_emp_payroll');
         if (month_year) {
             await pool.query(
                 `UPDATE monthly_payroll_summary SET is_locked = false, updated_at = NOW() WHERE month_year = $1`,

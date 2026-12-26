@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
+const { otpVerifyLimiter } = require('../middlewares/otpSecurity');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET === 'fallback_secret') {
@@ -13,7 +14,7 @@ if (!KLM_ADMIN_PASS) {
     console.error('KLM_ADMIN_PASS is missing in .env file!');
 }
 
-router.post('/login', (req, res) => {
+router.post('/login', otpVerifyLimiter, (req, res) => {
     const { username, password } = req.body;
 
     // Basic check: You can expand this to check a database table later if needed
