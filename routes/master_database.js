@@ -1586,16 +1586,27 @@ module.exports = function (pool, middlewares, helpers) {
             let changeLogs = [];
             let additionalEdits = [];
             let dirRenameChanges = [];
+            const editsByRow = new Map();
 
             for (let edit of edits) {
-                let { dbId, colName, newValue, plate } = edit;
+                const { dbId } = edit;
+                if (!editsByRow.has(dbId)) editsByRow.set(dbId, []);
+                editsByRow.get(dbId).push(edit);
+            }
+
+            for (const [dbId, rowEdits] of editsByRow.entries()) {
                 const recordRes = await client.query(
                     'SELECT sn, plate_number, record_data FROM erp_records WHERE id = $1',
                     [dbId],
                 );
-                if (recordRes.rows.length > 0) {
-                    let currentData = recordRes.rows[0].record_data || {};
-                    let recordSn = recordRes.rows[0].sn || currentData['SN'] || 'N/A';
+                if (recordRes.rows.length === 0) continue;
+
+                let currentData = recordRes.rows[0].record_data || {};
+                let recordSn = recordRes.rows[0].sn || currentData['SN'] || 'N/A';
+                let simulatedRow = { ...currentData };
+
+                for (const edit of rowEdits) {
+                    let { colName, newValue, plate } = edit;
                     let rawOldVal =
                         currentData[colName] !== undefined && currentData[colName] !== null
                             ? String(currentData[colName]).trim()
@@ -1607,6 +1618,8 @@ module.exports = function (pool, middlewares, helpers) {
                         currentData['PLATE NUMBER'] ||
                         currentData['Plate Number'] ||
                         'N/A';
+
+                    simulatedRow[colName] = newValue;
 
                     if (rawOldVal !== rawNewVal) {
                         changeLogs.push({
@@ -1648,24 +1661,21 @@ module.exports = function (pool, middlewares, helpers) {
                             }
                         }
                     }
+                }
 
-                    // 🟢 FIX: പൈത്തണിലേക്ക് അയക്കുന്നതിന് മുൻപ് Node.js-ൽ വെച്ച് തന്നെ Days Worked കാൽക്കുലേറ്റ് ചെയ്യുന്നു
-                    let simulatedRow = { ...currentData, [colName]: newValue };
-                    let calculatedUpdates = calculateDependentFields(simulatedRow);
-
-                    for (let calcCol in calculatedUpdates) {
-                        if (calculatedUpdates[calcCol] !== currentData[calcCol]) {
-                            additionalEdits.push({
-                                dbId: dbId,
-                                colName: calcCol,
-                                newValue: calculatedUpdates[calcCol],
-                            });
-                        }
+                // Calculate dependent fields once against the merged row edits
+                let calculatedUpdates = calculateDependentFields(simulatedRow);
+                for (let calcCol in calculatedUpdates) {
+                    if (calculatedUpdates[calcCol] !== currentData[calcCol]) {
+                        additionalEdits.push({
+                            dbId: dbId,
+                            colName: calcCol,
+                            newValue: calculatedUpdates[calcCol],
+                        });
                     }
                 }
             }
 
-            // 🟢 കാൽക്കുലേറ്റ് ചെയ്ത Days Worked ഉൾപ്പെടെയുള്ള പുതിയ ഡാറ്റ കൂടി മെയിൻ എഡിറ്റ് ലിസ്റ്റിലേക്ക് ചേർക്കുന്നു
             edits.push(...additionalEdits);
 
             // Forwarding batch edits to Python Engine (Port 8001)
@@ -2308,18 +2318,21 @@ module.exports = function (pool, middlewares, helpers) {
                 throw new Error('A column with this new name already exists.');
             }
 
-            // Header ടേബിളിൽ പേര് മാറ്റുന്നു
-            await client.query('UPDATE erp_headers SET header_name = $1, col_type = $2 WHERE header_name = $3', [
-                newName,
-                colType || 'varchar',
-                oldName,
-            ]);
+            // Header ടേബിളിൽ പേര് മാറ്റുന്നു (Active header മാത്രം)
+            await client.query(
+                'UPDATE erp_headers SET header_name = $1, col_type = $2, updated_at = CURRENT_TIMESTAMP WHERE header_name = $3 AND deleted_at IS NULL',
+                [newName, colType || 'varchar', oldName],
+            );
 
-            // JSON റെക്കോർഡുകളിലെ പഴയ കീ മാറ്റി പുതിയ കീ ആക്കുന്നു (Data Loss ഇല്ലാതെ)
+            // JSON റെക്കോർഡുകളിലെ പഴയ കീ മാറ്റി പുതിയ കീ ആക്കുന്നു (existing newName കീ overwrite ചെയ്യാതെ)
             await client.query(
                 `UPDATE erp_records 
-         SET record_data = (record_data - $1) || jsonb_build_object($2::text, record_data->> $1) 
-         WHERE record_data ? $1`,
+                 SET record_data = CASE
+                         WHEN record_data ? $2 THEN record_data - $1
+                         ELSE (record_data - $1) || jsonb_build_object($2::text, record_data->>$1)
+                     END,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE record_data ? $1`,
                 [oldName, newName],
             );
 
@@ -2638,12 +2651,16 @@ module.exports = function (pool, middlewares, helpers) {
 
                 if (oldDays !== newDays || needsKeyFix) {
                     let updatedJson = { [exactDaysHeader]: newDays };
+                    const keyToRemove = existingKey && existingKey !== exactDaysHeader ? existingKey : '';
                     await client.query(
                         `UPDATE erp_records
-             SET record_data = (record_data - 'DAYS WORKED') || $1::jsonb,
-                 updated_at = CURRENT_TIMESTAMP
-             WHERE id = $2`,
-                        [JSON.stringify(updatedJson), row.id],
+                         SET record_data = CASE
+                                 WHEN $3::text <> '' THEN (COALESCE(record_data, '{}'::jsonb) - $3::text) || $1::jsonb
+                                 ELSE COALESCE(record_data, '{}'::jsonb) || $1::jsonb
+                             END,
+                             updated_at = CURRENT_TIMESTAMP
+                         WHERE id = $2`,
+                        [JSON.stringify(updatedJson), row.id, keyToRemove],
                     );
                     updatedCount++;
                 }

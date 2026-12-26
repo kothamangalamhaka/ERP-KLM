@@ -4478,43 +4478,83 @@ function applyColumnResizing() {
     });
 }
 
+const SAVE_QUEUE_STORAGE_KEY = 'mdb_pending_save_queue';
+
+function persistSaveQueue(items) {
+    try {
+        if (items && items.length > 0) {
+            localStorage.setItem(SAVE_QUEUE_STORAGE_KEY, JSON.stringify(items));
+        } else {
+            localStorage.removeItem(SAVE_QUEUE_STORAGE_KEY);
+        }
+    } catch (e) {
+        console.warn('Could not persist save queue:', e);
+    }
+}
+
+// Restore unsaved edits if page was reloaded/closed before sync finished
+(function restorePendingSaveQueue() {
+    try {
+        const raw = localStorage.getItem(SAVE_QUEUE_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                saveQueue.push(...parsed);
+                setTimeout(() => processQueue(), 1500);
+            }
+        }
+    } catch (e) {
+        console.warn('Could not restore save queue:', e);
+    }
+})();
+
 async function processQueue() {
     if (isProcessingQueue || saveQueue.length === 0) {
-        if (saveQueue.length === 0) updateSyncUI('live');
+        if (saveQueue.length === 0) {
+            persistSaveQueue([]);
+            updateSyncUI('live');
+        }
         return;
     }
     isProcessingQueue = true;
     updateSyncUI('saving');
     let currentBatch = [...saveQueue];
     saveQueue = [];
+    persistSaveQueue(currentBatch);
+
+    const bodyStr = JSON.stringify({
+        edits: currentBatch,
+        batchAlertMode: isBatchAlertActive,
+    });
+    const useKeepalive = bodyStr.length < 60000;
+
     try {
-        // Routed to High-Speed Python Engine Proxy
         const res = await fetch('/api/update-cells-batch-py', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${token}`,
             },
-            body: JSON.stringify({
-                edits: currentBatch,
-                batchAlertMode: isBatchAlertActive,
-            }),
-            keepalive: true,
+            body: bodyStr,
+            keepalive: useKeepalive,
         });
         const data = await res.json();
         isProcessingQueue = false;
         if (data.success) {
+            persistSaveQueue(saveQueue);
             if (saveQueue.length > 0) processQueue();
             else updateSyncUI('live');
         } else {
             updateSyncUI('error');
             Swal.fire({ icon: 'error', title: 'Save Failed', text: data.message });
             saveQueue = [...currentBatch, ...saveQueue];
+            persistSaveQueue(saveQueue);
         }
     } catch (e) {
         isProcessingQueue = false;
         updateSyncUI('error');
         saveQueue = [...currentBatch, ...saveQueue];
+        persistSaveQueue(saveQueue);
         setTimeout(() => processQueue(), 3000);
     }
 }
