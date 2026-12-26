@@ -23,6 +23,7 @@
             max-width: calc(100vw - 32px) !important;
             height: 530px !important;
             max-height: calc(100vh - 105px) !important;
+            z-index: 10000 !important;
             transition: right 0.22s ease;
         }
         /* When BOTH popups are open on desktop, place them side-by-side in one row */
@@ -268,14 +269,22 @@
 
     bellBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        const ccPanel = document.querySelector('.cc-panel');
         const origBell = document.getElementById('pnBellBtn');
+        if (window.innerWidth < 840 && ccPanel && ccPanel.classList.contains('open')) {
+            ccPanel.classList.remove('open');
+        }
         if (origBell) origBell.click();
         syncBadges();
     });
 
     clockBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        const drawer = document.getElementById('pnDrawer');
         const origClock = document.querySelector('.cc-fab');
+        if (window.innerWidth < 840 && drawer && drawer.classList.contains('open')) {
+            drawer.classList.remove('open');
+        }
         if (origClock) origClock.click();
         syncBadges();
     });

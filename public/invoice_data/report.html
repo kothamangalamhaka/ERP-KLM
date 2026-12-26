@@ -964,6 +964,12 @@
                 opacity: 1;
                 bottom: 50px;
             }
+            #toastMsg.error {
+                background-color: #ef4444;
+            }
+            #toastMsg.warning {
+                background-color: #f59e0b;
+            }
             .plate-cell {
                 cursor: context-menu;
                 transition: color 0.2s;
@@ -1270,10 +1276,22 @@
                         </h4>
                         <video
                             id="reportFaceVideo"
-                            width="320"
+                            width="240"
                             height="240"
                             autoplay
-                            style="border-radius: 6px; transform: scaleX(-1)"
+                            playsinline
+                            muted
+                            style="
+                                width: 240px;
+                                height: 240px;
+                                object-fit: cover;
+                                border-radius: 50%;
+                                border: 3px solid #d4af37;
+                                box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+                                margin: 0 auto;
+                                display: block;
+                                transform: scaleX(-1);
+                            "
                         ></video>
                         <canvas id="reportFaceCanvas" width="320" height="240" style="display: none"></canvas>
                         <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: center">
@@ -1337,10 +1355,22 @@
                         <h3 style="margin: 0 0 10px 0; color: #0f172a">Position your face for registration</h3>
                         <video
                             id="signupFaceVideo"
-                            width="320"
+                            width="240"
                             height="240"
                             autoplay
-                            style="border-radius: 6px; transform: scaleX(-1)"
+                            playsinline
+                            muted
+                            style="
+                                width: 240px;
+                                height: 240px;
+                                object-fit: cover;
+                                border-radius: 50%;
+                                border: 3px solid #d4af37;
+                                box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+                                margin: 0 auto;
+                                display: block;
+                                transform: scaleX(-1);
+                            "
                         ></video>
                         <canvas id="signupFaceCanvas" width="320" height="240" style="display: none"></canvas>
                         <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: center">
@@ -1525,10 +1555,22 @@
                 </h4>
                 <video
                     id="billingResetFaceVideo"
-                    width="320"
+                    width="240"
                     height="240"
                     autoplay
-                    style="border-radius: 6px; transform: scaleX(-1)"
+                    playsinline
+                    muted
+                    style="
+                        width: 240px;
+                        height: 240px;
+                        object-fit: cover;
+                        border-radius: 50%;
+                        border: 3px solid #d4af37;
+                        box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+                        margin: 0 auto;
+                        display: block;
+                        transform: scaleX(-1);
+                    "
                 ></video>
                 <canvas id="billingResetFaceCanvas" width="320" height="240" style="display: none"></canvas>
                 <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: center">
@@ -6568,13 +6610,15 @@
                 }
             }
 
-            function showToast(msg) {
+            let toastTimer;
+            function showToast(msg, type = 'success') {
                 let toast = document.getElementById('toastMsg');
                 toast.innerText = msg;
-                toast.className = 'show';
-                setTimeout(function () {
-                    toast.className = toast.className.replace('show', '');
-                }, 3000);
+                toast.className = type === 'error' ? 'show error' : type === 'warning' ? 'show warning' : 'show';
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toast.className = '';
+                }, type === 'error' ? 4000 : 3000);
             }
 
             function copySinglePlate(e, plate) {
@@ -7883,7 +7927,15 @@
                         await captureAndVerifyReportFace(video);
                     }, 700);
                 } catch (err) {
-                    showToast('Camera Error: ' + (err.message || 'Access denied or not available.'));
+                    let msg = 'Access denied or not available.';
+                    if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError')) {
+                        msg = 'No camera found on this device. Use Username & Password to login.';
+                    } else if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+                        msg = 'Camera permission denied. Allow camera access and try again.';
+                    } else if (err && err.message) {
+                        msg = err.message;
+                    }
+                    showToast('Camera Error: ' + msg, 'error');
                     closeReportFaceModal();
                 }
             }
@@ -7934,13 +7986,13 @@
                         initLiveSyncStream();
                         showToast('Welcome ' + (data.user.displayName || ''));
                     } else {
-                        showToast(data.message || 'Face recognition failed.');
+                        showToast(data.message || 'Face recognition failed.', 'error');
                         closeReportFaceModal();
                     }
                 } catch (err) {
                     document.getElementById('loader').style.display = 'none';
                     document.getElementById('loader').innerText = 'Processing Data... Please wait.';
-                    showToast('Python Server Connection Failed.');
+                    showToast('Python Server Connection Failed.', 'error');
                     closeReportFaceModal();
                 }
             }
