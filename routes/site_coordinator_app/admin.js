@@ -5,6 +5,16 @@ const { verifyToken } = require('../../middlewares/auth');
 
 const router = express.Router();
 router.use(verifyToken);
+router.use((req, res, next) => {
+    const roleNorm = String(req.user?.role || '').trim().toLowerCase();
+    if (!['admin', 'super admin', 'super_admin', 'superadmin'].includes(roleNorm)) {
+        return res.status(403).json({
+            success: false,
+            message: 'Access Denied: Admin or Super Admin only.',
+        });
+    }
+    next();
+});
 
 function publicUserRow(row) {
     return {

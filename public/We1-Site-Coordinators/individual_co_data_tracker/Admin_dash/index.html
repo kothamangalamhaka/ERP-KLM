@@ -392,6 +392,7 @@
 
                     try {
                         const scToken =
+                            localStorage.getItem('sc_admin_token') ||
                             localStorage.getItem('timesheetToken') ||
                             localStorage.getItem('invoiceToken') ||
                             localStorage.getItem('token') ||
@@ -400,6 +401,10 @@
                             headers: scToken ? { Authorization: `Bearer ${scToken}` } : {},
                         });
                         const data = await res.json();
+                        if (res.status === 401 || res.status === 403) {
+                            window.location.href = '../index.html';
+                            return;
+                        }
                         if (!res.ok || !data.success) {
                             showError(data.message || 'Failed to load coordinator data.');
                             return;

@@ -746,6 +746,7 @@
 
                 try {
                     const scToken =
+                        localStorage.getItem('sc_admin_token') ||
                         localStorage.getItem('timesheetToken') ||
                         localStorage.getItem('invoiceToken') ||
                         localStorage.getItem('token') ||

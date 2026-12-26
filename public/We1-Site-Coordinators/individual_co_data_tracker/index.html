@@ -592,6 +592,199 @@
             .toast.hidden {
                 display: none;
             }
+
+            /* Luxurious Classic Login Modal */
+            #loginModal {
+                background:
+                    radial-gradient(circle at 50% 25%, rgba(212, 175, 55, 0.12), transparent 55%),
+                    rgba(5, 9, 18, 0.86);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+            }
+
+            .lux-login-card {
+                position: relative;
+                width: 100%;
+                max-width: 420px;
+                padding: 40px 36px 34px;
+                border-radius: 22px;
+                background: linear-gradient(160deg, #111827 0%, #0b1120 65%, #070b14 100%);
+                border: 1px solid rgba(212, 175, 55, 0.34);
+                box-shadow:
+                    0 30px 70px rgba(0, 0, 0, 0.72),
+                    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+                    0 1px 0 rgba(245, 224, 154, 0.25) inset;
+                overflow: hidden;
+            }
+
+            .lux-login-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 18%;
+                right: 18%;
+                height: 1px;
+                background: linear-gradient(90deg, transparent, #d4af37, #f6e29c, #d4af37, transparent);
+            }
+
+            .lux-crest {
+                width: 54px;
+                height: 54px;
+                margin: 0 auto 18px;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                background: linear-gradient(145deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.04));
+                border: 1px solid rgba(212, 175, 55, 0.55);
+                box-shadow: 0 8px 24px rgba(212, 175, 55, 0.16);
+                color: #f3d778;
+            }
+
+            .lux-header {
+                text-align: center;
+                margin-bottom: 24px;
+            }
+
+            .lux-eyebrow {
+                font-size: 10.5px;
+                font-weight: 700;
+                letter-spacing: 0.22em;
+                text-transform: uppercase;
+                color: #d4af37;
+                margin-bottom: 8px;
+            }
+
+            .lux-title {
+                margin: 0;
+                font-family: Georgia, 'Times New Roman', serif;
+                font-size: 27px;
+                font-weight: 600;
+                letter-spacing: 0.02em;
+                color: #f8fafc;
+            }
+
+            .lux-subtitle {
+                margin: 8px 0 0;
+                font-size: 12.5px;
+                color: #94a3b8;
+                line-height: 1.5;
+            }
+
+            .lux-divider {
+                height: 1px;
+                margin: 0 auto 24px;
+                width: 68px;
+                background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.7), transparent);
+            }
+
+            .lux-field {
+                position: relative;
+                margin-bottom: 14px;
+            }
+
+            .lux-label {
+                display: block;
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 0.09em;
+                text-transform: uppercase;
+                color: #cbd5e1;
+                margin-bottom: 7px;
+            }
+
+            .lux-input {
+                width: 100%;
+                height: 46px;
+                padding: 0 42px 0 14px;
+                border-radius: 12px;
+                background: rgba(15, 23, 42, 0.78);
+                border: 1px solid rgba(148, 163, 184, 0.22);
+                color: #f8fafc;
+                font-size: 14px;
+                outline: none;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+                box-sizing: border-box;
+            }
+
+            .lux-input::placeholder {
+                color: #64748b;
+            }
+
+            .lux-input:focus {
+                border-color: rgba(212, 175, 55, 0.72);
+                background: rgba(15, 23, 42, 0.95);
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
+            }
+
+            .lux-eye-btn {
+                position: absolute;
+                right: 10px;
+                bottom: 9px;
+                width: 28px;
+                height: 28px;
+                border: none;
+                border-radius: 8px;
+                background: transparent;
+                color: #94a3b8;
+                cursor: pointer;
+                display: grid;
+                place-items: center;
+                transition: color 0.18s ease, background 0.18s ease;
+            }
+
+            .lux-eye-btn:hover {
+                color: #f3d778;
+                background: rgba(212, 175, 55, 0.1);
+            }
+
+            .lux-error {
+                min-height: 18px;
+                margin: 4px 0 14px;
+                padding: 0 2px;
+                font-size: 12.5px;
+                font-weight: 500;
+                color: #fda4af;
+                text-align: center;
+            }
+
+            .lux-submit {
+                width: 100%;
+                height: 46px;
+                border: 1px solid rgba(246, 226, 156, 0.45);
+                border-radius: 12px;
+                background: linear-gradient(135deg, #c99a2e 0%, #e6c665 50%, #b88721 100%);
+                color: #0b1120;
+                font-size: 13.5px;
+                font-weight: 800;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                cursor: pointer;
+                box-shadow: 0 12px 26px rgba(212, 175, 55, 0.24);
+                transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            }
+
+            .lux-submit:hover {
+                filter: brightness(1.06);
+                box-shadow: 0 16px 32px rgba(212, 175, 55, 0.34);
+                transform: translateY(-1px);
+            }
+
+            .lux-submit:active {
+                transform: translateY(0);
+            }
+
+            .lux-submit:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
+            .lux-footer {
+                margin-top: 18px;
+                text-align: center;
+                font-size: 11px;
+                letter-spacing: 0.06em;
+                color: #64748b;
+            }
         </style>
     </head>
     <body>
@@ -601,9 +794,19 @@
                     <a href="../index.html" class="back-pill">← Back</a>
                     <h1 class="compact-title">Individual Co-ordinator Data Tracker</h1>
                 </div>
-                <div id="liveBadge" class="live-badge offline">
-                    <span class="live-dot"></span>
-                    <span id="liveText">Connecting...</span>
+                <div style="display: flex; align-items: center; gap: 10px">
+                    <div id="liveBadge" class="live-badge offline">
+                        <span class="live-dot"></span>
+                        <span id="liveText">Connecting...</span>
+                    </div>
+                    <button
+                        type="button"
+                        id="logoutBtn"
+                        class="back-pill"
+                        style="cursor: pointer; border-color: rgba(248, 113, 113, 0.5); color: #fecaca"
+                    >
+                        Logout
+                    </button>
                 </div>
             </nav>
 
@@ -675,22 +878,118 @@
             </div>
         </div>
 
+        <!-- Admin / Super Admin Login Modal -->
+        <div id="loginModal" class="modal-backdrop hidden" style="z-index: 900">
+            <form id="loginForm" class="lux-login-card" autocomplete="on">
+                <div class="lux-crest" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+                        <path d="M9.5 12l1.8 1.8 3.4-3.6" />
+                    </svg>
+                </div>
+
+                <div class="lux-header">
+                    <div class="lux-eyebrow">Executive Portal</div>
+                    <h2 class="lux-title">Admin Access</h2>
+                    <p class="lux-subtitle">Authorized for Admin &amp; Super Admin personnel only</p>
+                </div>
+
+                <div class="lux-divider"></div>
+
+                <div class="lux-field">
+                    <label class="lux-label" for="loginUsername">Username</label>
+                    <input
+                        id="loginUsername"
+                        class="lux-input"
+                        type="text"
+                        placeholder="Enter your username"
+                        required
+                        autocomplete="username"
+                    />
+                </div>
+
+                <div class="lux-field">
+                    <label class="lux-label" for="loginPassword">Password</label>
+                    <input
+                        id="loginPassword"
+                        class="lux-input"
+                        type="password"
+                        placeholder="Enter your password"
+                        required
+                        autocomplete="current-password"
+                    />
+                    <button
+                        type="button"
+                        id="toggleLoginPwd"
+                        class="lux-eye-btn"
+                        aria-label="Toggle password visibility"
+                    >
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="loginError" class="lux-error"></div>
+
+                <button type="submit" id="loginSubmitBtn" class="lux-submit">Sign In</button>
+
+                <div class="lux-footer">Protected Session · Role Verified</div>
+            </form>
+        </div>
+
         <div id="toast" class="toast hidden"></div>
 
         <script>
             (function () {
                 const API_BASE = '/api/site-coordinator/admin';
-                function scAdminHeaders(extra = {}) {
-                    const token =
+                const ADMIN_ROLES = ['admin', 'super admin', 'super_admin', 'superadmin'];
+                let liveSource = null;
+
+                function getAdminToken() {
+                    if (sessionStorage.getItem('sc_admin_logged_out') === '1') return '';
+                    return (
+                        localStorage.getItem('sc_admin_token') ||
                         localStorage.getItem('timesheetToken') ||
                         localStorage.getItem('invoiceToken') ||
                         localStorage.getItem('token') ||
-                        '';
+                        ''
+                    );
+                }
+
+                function scAdminHeaders(extra = {}) {
+                    const token = getAdminToken();
                     return {
                         ...extra,
                         ...(token ? { Authorization: `Bearer ${token}` } : {}),
                     };
                 }
+
+                function stopLive() {
+                    if (liveSource) {
+                        liveSource.close();
+                        liveSource = null;
+                    }
+                    const badge = document.getElementById('liveBadge');
+                    const txt = document.getElementById('liveText');
+                    if (badge) badge.classList.add('offline');
+                    if (txt) txt.textContent = 'Locked';
+                }
+
+                function showLoginModal(msg = '') {
+                    stopLive();
+                    allCoordinators = [];
+                    renderGrid();
+                    document.getElementById('loginError').textContent = msg;
+                    document.getElementById('loginModal').classList.remove('hidden');
+                }
+
+                function hideLoginModal() {
+                    document.getElementById('loginError').textContent = '';
+                    document.getElementById('loginModal').classList.add('hidden');
+                }
+
                 let allCoordinators = [];
                 let activeFilter = 'all';
                 let selectedCoord = null;
@@ -842,13 +1141,27 @@
                 }
 
                 async function loadCoordinators(silent = false) {
+                    if (!getAdminToken()) {
+                        showLoginModal('');
+                        return;
+                    }
                     try {
                         const res = await fetch(`${API_BASE}/list`, { headers: scAdminHeaders() });
                         const data = await res.json();
+                        if (res.status === 401 || res.status === 403) {
+                            localStorage.removeItem('sc_admin_token');
+                            showLoginModal(
+                                res.status === 403
+                                    ? 'Access Denied: Only Admin / Super Admin allowed.'
+                                    : 'Session expired. Please login again.',
+                            );
+                            return;
+                        }
                         if (!res.ok || !data.success) {
                             if (!silent) showToast(data.message || 'Failed to load coordinators.');
                             return;
                         }
+                        hideLoginModal();
                         allCoordinators = data.coordinators || [];
                         updateCounts(data.counts || { total: 0, pending: 0, approved: 0, rejected: 0 });
                         renderGrid();
@@ -980,8 +1293,10 @@
                 function connectLive() {
                     const badge = document.getElementById('liveBadge');
                     const txt = document.getElementById('liveText');
+                    if (liveSource) liveSource.close();
                     try {
                         const es = new EventSource('/api/live/stream');
+                        liveSource = es;
                         es.onopen = () => {
                             badge.classList.remove('offline');
                             txt.textContent = 'Live';
@@ -1009,8 +1324,63 @@
                     }
                 }
 
-                loadCoordinators(false);
-                connectLive();
+                document.getElementById('toggleLoginPwd').addEventListener('click', () => {
+                    const pwdInput = document.getElementById('loginPassword');
+                    pwdInput.type = pwdInput.type === 'password' ? 'text' : 'password';
+                });
+
+                document.getElementById('logoutBtn').addEventListener('click', () => {
+                    localStorage.removeItem('sc_admin_token');
+                    sessionStorage.setItem('sc_admin_logged_out', '1');
+                    showLoginModal('Logged out.');
+                    showToast('Logged out successfully.');
+                });
+
+                document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const errEl = document.getElementById('loginError');
+                    const btn = document.getElementById('loginSubmitBtn');
+                    errEl.textContent = '';
+                    btn.disabled = true;
+
+                    try {
+                        const res = await fetch('/api/login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                username: document.getElementById('loginUsername').value.trim(),
+                                password: document.getElementById('loginPassword').value,
+                            }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success || !data.token) {
+                            errEl.textContent = data.message || 'Invalid credentials.';
+                            return;
+                        }
+                        const roleNorm = String(data.user?.role || '').trim().toLowerCase();
+                        if (!ADMIN_ROLES.includes(roleNorm)) {
+                            errEl.textContent = 'Access Denied: Only Admin / Super Admin allowed.';
+                            return;
+                        }
+                        sessionStorage.removeItem('sc_admin_logged_out');
+                        localStorage.setItem('sc_admin_token', data.token);
+                        document.getElementById('loginPassword').value = '';
+                        hideLoginModal();
+                        await loadCoordinators(false);
+                        connectLive();
+                    } catch {
+                        errEl.textContent = 'Server connection error.';
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+
+                if (getAdminToken()) {
+                    loadCoordinators(false);
+                    connectLive();
+                } else {
+                    showLoginModal('');
+                }
             })();
         </script>
     </body>
