@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const { verifyToken } = require('../middlewares/auth');
+const { verifyOwnEqToken } = require('../middlewares/auth');
 
-router.use(verifyToken);
+router.use(verifyOwnEqToken);
 
 // കമ്പനി നെയിം കൃത്യമായി മാപ്പ് ചെയ്യാനുള്ള ഹെൽപ്പർ
 function normalizeCompanyName(rawSite) {

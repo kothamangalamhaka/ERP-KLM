@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const { verifyToken } = require('../middlewares/auth');
+const { verifyOwnEqToken } = require('../middlewares/auth');
 
-router.use(verifyToken);
+router.use(verifyOwnEqToken);
 
 router.get('/data', async (req, res) => {
     const year = req.query.year || new Date().getFullYear();
