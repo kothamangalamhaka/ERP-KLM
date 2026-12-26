@@ -6,12 +6,17 @@ import re
 
 import openpyxl
 import psycopg2
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from utils.erp_auth import verify_erp_token
 
-router = APIRouter(prefix="/py/monthly-summary", tags=["Monthly Summary Export"])
+router = APIRouter(
+    prefix="/py/monthly-summary",
+    tags=["Monthly Summary Export"],
+    dependencies=[Depends(verify_erp_token)],
+)
 
 
 @router.get("/export-excel")

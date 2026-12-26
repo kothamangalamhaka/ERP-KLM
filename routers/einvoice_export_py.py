@@ -6,12 +6,39 @@ from datetime import datetime
 
 import openpyxl
 import psycopg2
-from fastapi import APIRouter, HTTPException
+from typing import Optional
+import jwt
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import Response
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-router = APIRouter(prefix="/py/einvoice", tags=["E-Invoice Export"])
+def verify_einvoice_token(
+    authorization: Optional[str] = Header(None),
+    token: Optional[str] = Query(default=None),
+):
+    secret = os.getenv("JWT_SECRET")
+    if not secret or secret == "fallback_secret":
+        raise HTTPException(status_code=500, detail="JWT_SECRET not configured")
+    raw_token = None
+    if authorization and authorization.startswith("Bearer "):
+        raw_token = authorization.split(" ", 1)[1].strip()
+    elif token:
+        raw_token = token.strip()
+    if not raw_token:
+        raise HTTPException(status_code=401, detail="No token provided")
+    try:
+        return jwt.decode(raw_token, secret, algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired")
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid session")
+
+router = APIRouter(
+    prefix="/py/einvoice",
+    tags=["E-Invoice Export"],
+    dependencies=[Depends(verify_einvoice_token)],
+)
 
 
 def get_db_connection():

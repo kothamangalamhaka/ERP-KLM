@@ -2326,9 +2326,7 @@ function applyFiltersAndSearch() {
     });
 }
 
-function exportToExcel() {
-    const wb = XLSX.utils.book_new();
-
+async function exportToExcel() {
     const headers = [
         'SN',
         'Received Date',
@@ -2357,7 +2355,52 @@ function exportToExcel() {
         'Remark',
     ];
 
-    const exportData = [headers];
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Debit Notes', {
+        views: [
+            {
+                state: 'frozen',
+                ySplit: 1,
+                topLeftCell: 'A2',
+                activeCell: 'A2',
+                zoomScale: 80,
+                zoomScaleNormal: 80,
+            },
+        ],
+        pageSetup: {
+            orientation: 'landscape',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+        },
+    });
+
+    const headerRow = sheet.addRow(headers);
+    headerRow.height = 26;
+    headerRow.eachCell((cell) => {
+        cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF1E3A8A' },
+        };
+        cell.font = {
+            name: 'Calibri',
+            size: 11,
+            bold: true,
+            color: { argb: 'FFFFFFFF' },
+        };
+        cell.alignment = {
+            vertical: 'middle',
+            horizontal: 'center',
+            wrapText: true,
+        };
+        cell.border = {
+            top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        };
+    });
 
     records.forEach((r, idx) => {
         if (!r.id && !r.plate_no && !r.amount) return;
@@ -2366,7 +2409,7 @@ function exportToExcel() {
         const vatVal = isExcluded ? numAmt * 0.15 : 0;
         const totVal = numAmt + vatVal;
 
-        exportData.push([
+        const row = sheet.addRow([
             idx + 1,
             formatDateDisplay(r.received_date),
             formatDateDisplay(r.submitted_date),
@@ -2397,21 +2440,44 @@ function exportToExcel() {
                 : '',
             r.remark || '',
         ]);
+
+        row.eachCell((cell) => {
+            cell.alignment = { vertical: 'middle' };
+            cell.border = {
+                top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                right: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+            };
+        });
     });
 
-    const ws = XLSX.utils.aoa_to_sheet(exportData);
-    ws['!views'] = [
-        {
-            state: 'frozen',
-            ySplit: 1,
-            topLeftCell: 'A2',
-            activePane: 'bottomLeft',
-        },
-    ];
-    ws['!autofilter'] = { ref: ws['!ref'] };
+    sheet.autoFilter = {
+        from: { row: 1, column: 1 },
+        to: { row: sheet.rowCount, column: headers.length },
+    };
 
-    XLSX.utils.book_append_sheet(wb, ws, 'Debit Notes');
-    XLSX.writeFile(wb, 'Debit_Notes_Report.xlsx');
+    sheet.columns.forEach((col, i) => {
+        let maxLen = headers[i].length;
+        col.eachCell({ includeEmpty: false }, (cell) => {
+            const len = String(cell.value ?? '').length;
+            if (len > maxLen) maxLen = len;
+        });
+        col.width = Math.min(Math.max(maxLen + 3, 10), 42);
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Debit_Notes_Report.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
 
 async function downloadAttachmentWithCustomName(e, fileUrl, plateNo, monthYear) {

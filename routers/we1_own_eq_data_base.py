@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Body
+from fastapi import APIRouter, Depends, HTTPException, Body, Header, Query
 from fastapi.responses import StreamingResponse
+import jwt
 from typing import Optional, List
 import io
 import openpyxl
@@ -11,6 +12,31 @@ from psycopg2.extras import RealDictCursor
 from datetime import datetime, date
 
 router = APIRouter()
+
+def verify_driver_payroll_auth(
+    authorization: Optional[str] = Header(None),
+    token: Optional[str] = Query(default=None),
+):
+    secret = os.getenv("JWT_SECRET")
+    if not secret or secret == "fallback_secret":
+        raise HTTPException(status_code=500, detail="JWT_SECRET not configured")
+    raw_token = None
+    if authorization and authorization.startswith("Bearer "):
+        raw_token = authorization.split(" ", 1)[1].strip()
+    elif token:
+        raw_token = token.strip()
+    if not raw_token:
+        raise HTTPException(status_code=401, detail="No token provided")
+    try:
+        decoded = jwt.decode(raw_token, secret, algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired")
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid session")
+    role = str(decoded.get("role") or "").strip().lower()
+    if role and role in ("viewer", "read_only", "readonly"):
+        raise HTTPException(status_code=403, detail="Insufficient role for payroll export")
+    return decoded
 
 def parse_excel_date(val):
     if val is None:
@@ -416,7 +442,7 @@ def export_we1_own_eq_excel(
 
 # Driver Payroll Export Endpoints
 
-@router.get("/py/api/we1-eq-driver-payroll/export-screen")
+@router.get("/py/api/we1-eq-driver-payroll/export-screen", dependencies=[Depends(verify_driver_payroll_auth)])
 def export_payroll_screen(month_year: str):
     conn = get_db_connection()
     if not conn:
@@ -458,7 +484,7 @@ def export_payroll_screen(month_year: str):
             cursor.close()
             conn.close()
 
-@router.get("/py/api/we1-eq-driver-payroll/export-batch")
+@router.get("/py/api/we1-eq-driver-payroll/export-batch", dependencies=[Depends(verify_driver_payroll_auth)])
 def export_payroll_batch(start_month: str, end_month: str):
     conn = get_db_connection()
     if not conn:

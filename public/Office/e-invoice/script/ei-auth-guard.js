@@ -28,7 +28,7 @@
         const origFetch = window.fetch.bind(window);
         window.fetch = function (input, init) {
             const url = typeof input === 'string' ? input : (input && input.url) || '';
-            const isEinvApi = /^\/(e-invoice|vendor-bill)\//.test(url);
+            const isEinvApi = /^\/(e-invoice|vendor-bill|py\/einvoice)\//.test(url);
             const isVerifyApi = /^\/(e-invoice|vendor-bill)\/api\/verify-security/.test(url);
 
             if (isEinvApi && !isVerifyApi) {
