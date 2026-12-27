@@ -11,8 +11,9 @@ const pool = new Pool({
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
     database: process.env.DB_NAME,
-    idleTimeoutMillis: 10000, 
-  connectionTimeoutMillis: 5000,
+    max: parseInt(process.env.DB_POOL_MAX || '25', 10),
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
 });
 
 module.exports = pool;

@@ -1,7 +1,17 @@
 const express = require('express');
+const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
 router.use(express.json());
 const cron = require('node-cron');
+
+const backupLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many backup attempts. Please try again after 15 minutes.' },
+});
 const { exec } = require('child_process');
 const nodemailer = require('nodemailer');
 const fs = require('fs');
@@ -37,11 +47,16 @@ cron.schedule(
 );
 
 // 2. MANUAL WEB BACKUP ROUTE
-router.post('/run-backup', async (req, res) => {
-    const providedPasscode = req.body.passcode;
-    const correctPasscode = process.env.BACKUP_PASSCODE;
+router.post('/run-backup', backupLimiter, async (req, res) => {
+    const providedPasscode = String((req.body && req.body.passcode) || '');
+    const correctPasscode = String(process.env.BACKUP_PASSCODE || '');
 
-    if (!providedPasscode || providedPasscode !== correctPasscode) {
+    const isMatch =
+        correctPasscode.length > 0 &&
+        providedPasscode.length === correctPasscode.length &&
+        crypto.timingSafeEqual(Buffer.from(providedPasscode), Buffer.from(correctPasscode));
+
+    if (!isMatch) {
         console.warn(`[SECURITY WARN] Unauthorized manual backup attempt from IP: ${req.ip}`);
         return res.status(401).json({
             success: false,
