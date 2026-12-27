@@ -111,6 +111,8 @@ let isSyncing = false;
 const colLabels = {
     vehicle_type: 'Vehicle Type',
     project_name: 'Project Name',
+    client_name: 'Client Name',
+    payment_gap: 'Payment Gap',
     site_rate: 'Rate',
     plate_no: 'Plate No (Key)',
     ledger_folio: 'Ledger Folio',
@@ -360,6 +362,18 @@ function syncColumnOrder() {
         let siteIdx = defaultCols.indexOf('site_name');
         if (siteIdx !== -1) defaultCols.splice(siteIdx + 1, 0, 'project_name');
         else defaultCols.push('project_name');
+    }
+    if (dynamicCols.includes('client_name')) {
+        let insertAfter = defaultCols.indexOf('project_name');
+        if (insertAfter === -1) insertAfter = defaultCols.indexOf('site_name');
+        if (insertAfter !== -1) defaultCols.splice(insertAfter + 1, 0, 'client_name');
+        else defaultCols.push('client_name');
+    }
+    if (dynamicCols.includes('payment_gap')) {
+        let insertAfter = defaultCols.indexOf('client_name');
+        if (insertAfter === -1) insertAfter = defaultCols.indexOf('project_name');
+        if (insertAfter !== -1) defaultCols.splice(insertAfter + 1, 0, 'payment_gap');
+        else defaultCols.push('payment_gap');
     }
     if (dynamicCols.includes('owner_name')) defaultCols.push('owner_name');
     if (dynamicCols.includes('vat')) defaultCols.push('vat');
@@ -1267,6 +1281,12 @@ async function initDB() {
                 if (sLog && sLog.project_name !== undefined) {
                     row.project_name = sLog.project_name || '';
                 }
+                if (sLog && sLog.client_name !== undefined) {
+                    row.client_name = sLog.client_name || '';
+                }
+                if (sLog && sLog.payment_gap !== undefined) {
+                    row.payment_gap = sLog.payment_gap ?? '';
+                }
 
                 // 🟢 ലേറ്റസ്റ്റ് റേറ്റ് കണ്ടെത്തുന്നു: ആദ്യം ആക്ടീവ് Rate Log നോക്കും, ഇല്ലെങ്കിൽ Site Log അല്ലെങ്കിൽ Master
                 let curSiteName = sLog && sLog.site_name ? sLog.site_name.trim().toUpperCase() : '';
@@ -1352,6 +1372,7 @@ function updateGlobalDatalists() {
     const uniqueFieldCos = [...new Set(tableData.map((r) => r.field_co).filter(Boolean))].sort();
     const uniqueSiteCos = [...new Set(tableData.map((r) => r.site_co).filter(Boolean))].sort();
     const uniqueVehicleTypes = [...new Set(tableData.map((r) => r.vehicle_type).filter(Boolean))].sort();
+    const uniqueClients = [...new Set(tableData.map((r) => r.client_name).filter(Boolean))].sort();
 
     let datalistContainer = document.getElementById('globalDatalists');
     if (!datalistContainer) {
@@ -1365,6 +1386,7 @@ function updateGlobalDatalists() {
     <datalist id="globalProjectNameList">${uniqueProjects.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
     <datalist id="globalFieldCoList">${uniqueFieldCos.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
     <datalist id="globalSiteCoList">${uniqueSiteCos.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
+    <datalist id="globalClientNameList">${uniqueClients.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
     <datalist id="globalVehicleTypeList">${uniqueVehicleTypes.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
   `;
 }
@@ -2292,6 +2314,12 @@ function clearSiteForm() {
     if (document.getElementById('slProjectName')) {
         document.getElementById('slProjectName').value = '';
     }
+    if (document.getElementById('slClientName')) {
+        document.getElementById('slClientName').value = '';
+    }
+    if (document.getElementById('slPaymentGap')) {
+        document.getElementById('slPaymentGap').value = '';
+    }
     document.getElementById('slFieldCo').value = '';
     document.getElementById('slSiteCo').value = '';
     document.getElementById('slOldVehicle').value = '';
@@ -2416,7 +2444,9 @@ async function fetchLogs(plate, type) {
                         : '';
                 let escapedReasonS = escapeHTML(s.reason || '').replace(/'/g, "\\'");
                 let escapedProjS = escapeHTML(s.project_name || '').replace(/'/g, "\\'");
-                slHtml += `<tr style="cursor:pointer;" onclick="editSiteLog(${s.id}, '${escapeHTML(s.site_name)}', '${start}', '${end}', '${s.status}', '${escapeHTML(s.old_vehicle_no)}', '${escapeHTML(s.new_vehicle_no)}', '${escapeHTML(s.asset_code)}', '${escapeHTML(s.work_order_no)}', '${escapeHTML(s.rate)}', '${escapeHTML(s.field_co)}', '${escapeHTML(s.site_co)}', '${escapedReasonS}', '${escapeHTML(s.vehicle_type || '')}', '${escapedProjS}')">
+                let escapedClientS = escapeHTML(s.client_name || '').replace(/'/g, "\\'");
+                let escapedGapS = escapeHTML(s.payment_gap !== null && s.payment_gap !== undefined ? String(s.payment_gap) : '');
+                slHtml += `<tr style="cursor:pointer;" onclick="editSiteLog(${s.id}, '${escapeHTML(s.site_name)}', '${start}', '${end}', '${s.status}', '${escapeHTML(s.old_vehicle_no)}', '${escapeHTML(s.new_vehicle_no)}', '${escapeHTML(s.asset_code)}', '${escapeHTML(s.work_order_no)}', '${escapeHTML(s.rate)}', '${escapeHTML(s.field_co)}', '${escapeHTML(s.site_co)}', '${escapedReasonS}', '${escapeHTML(s.vehicle_type || '')}', '${escapedProjS}', '${escapedClientS}', '${escapedGapS}')">
                 <td><span style="font-weight:600; color:#0d6efd;">${escapeHTML(s.site_name)}</span><br><span style="font-size:10px; color:#888;">Tap to edit &#x270E;</span></td>
                 <td><span style="font-weight:600; color:#2563eb;">${escapeHTML(s.project_name || '-')}</span></td>
                 <td><span style="font-weight:bold; color:#000000;">${escapeHTML(s.rate || '-')}</span></td>
@@ -2628,12 +2658,21 @@ function editSiteLog(
     reason,
     vehicleType,
     projectName = '',
+    clientName = '',
+    paymentGap = '',
 ) {
     document.getElementById('slId').value = id;
     if (document.getElementById('slVehicleType'))
         document.getElementById('slVehicleType').value = vehicleType && vehicleType !== 'null' ? vehicleType : '';
     if (document.getElementById('slProjectName'))
         document.getElementById('slProjectName').value = projectName && projectName !== 'null' ? projectName : '';
+    if (document.getElementById('slClientName'))
+        document.getElementById('slClientName').value = clientName && clientName !== 'null' ? clientName : '';
+    if (document.getElementById('slPaymentGap'))
+        document.getElementById('slPaymentGap').value =
+            paymentGap !== '' && paymentGap !== null && paymentGap !== undefined && paymentGap !== 'null'
+                ? paymentGap
+                : '';
     document.getElementById('slName').value = name;
     document.getElementById('slRate').value = rate && rate !== 'null' ? rate : '';
     document.getElementById('slFieldCo').value = fieldCo && fieldCo !== 'null' ? fieldCo : '';
@@ -2682,6 +2721,12 @@ async function saveSiteLog() {
             : '',
         project_name: document.getElementById('slProjectName')
             ? document.getElementById('slProjectName').value.trim()
+            : '',
+        client_name: document.getElementById('slClientName')
+            ? document.getElementById('slClientName').value.trim()
+            : '',
+        payment_gap: document.getElementById('slPaymentGap')
+            ? document.getElementById('slPaymentGap').value.trim()
             : '',
     };
 
@@ -3241,6 +3286,8 @@ async function startLiveSyncWorker() {
                         row.site_end_date = sLog && sLog.end_date !== '-' ? sLog.end_date : '';
                         if (sLog && sLog.site_name) row.site_name = sLog.site_name;
                         if (sLog && sLog.project_name !== undefined) row.project_name = sLog.project_name || '';
+                        if (sLog && sLog.client_name !== undefined) row.client_name = sLog.client_name || '';
+                        if (sLog && sLog.payment_gap !== undefined) row.payment_gap = sLog.payment_gap ?? '';
 
                         let curSiteName = sLog && sLog.site_name ? sLog.site_name.trim().toUpperCase() : '';
                         let rLog = rates.find((r) => {

@@ -831,7 +831,7 @@ router.get('/api/all-logs', verifyToken, async (req, res) => {
         );
 
         let selectCols =
-            "id, plate_no, site_name, rate, old_vehicle_no, new_vehicle_no, field_co, site_co, reason, TO_CHAR(work_start_date, 'YYYY-MM-DD') as start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') as end_date, status, replaced_by, vehicle_type, project_name";
+            "id, plate_no, site_name, rate, old_vehicle_no, new_vehicle_no, field_co, site_co, reason, TO_CHAR(work_start_date, 'YYYY-MM-DD') as start_date, TO_CHAR(work_end_date, 'YYYY-MM-DD') as end_date, status, replaced_by, vehicle_type, project_name, client_name, payment_gap";
         if (siteColCheck.rows.length > 0) {
             selectCols += ', asset_code, work_order_no';
         }
@@ -1069,7 +1069,16 @@ router.post('/api/update-site-log', verifyEditor, async (req, res) => {
             reason,
             vehicle_type,
             project_name,
+            client_name,
+            payment_gap,
         } = req.body;
+
+        const parsedPaymentGap =
+            payment_gap !== undefined && payment_gap !== null && String(payment_gap).trim() !== ''
+                ? Number.isNaN(parseInt(payment_gap, 10))
+                    ? null
+                    : parseInt(payment_gap, 10)
+                : null;
 
         let updateCols = [
             'site_name=$1',
@@ -1146,6 +1155,18 @@ router.post('/api/update-site-log', verifyEditor, async (req, res) => {
             updateVals.push(work_order_no || null);
             insertCols.push('work_order_no');
             insertVals.push(work_order_no || null);
+        }
+        if (client_name !== undefined) {
+            updateCols.push(`client_name=$${updateVals.length + 1}`);
+            updateVals.push(client_name ? String(client_name).trim() : null);
+            insertCols.push('client_name');
+            insertVals.push(client_name ? String(client_name).trim() : null);
+        }
+        if (payment_gap !== undefined) {
+            updateCols.push(`payment_gap=$${updateVals.length + 1}`);
+            updateVals.push(parsedPaymentGap);
+            insertCols.push('payment_gap');
+            insertVals.push(parsedPaymentGap);
         }
 
         let previousSiteName = null;
@@ -1316,6 +1337,14 @@ router.post('/api/update-site-log', verifyEditor, async (req, res) => {
             if (work_order_no !== undefined) {
                 tsUpdates.push(`wrk_order_no=$${tsVals.length + 1}`);
                 tsVals.push(work_order_no || null);
+            }
+            if (client_name !== undefined) {
+                tsUpdates.push(`client_name=$${tsVals.length + 1}`);
+                tsVals.push(client_name ? String(client_name).trim() : null);
+            }
+            if (payment_gap !== undefined) {
+                tsUpdates.push(`payment_gap=$${tsVals.length + 1}`);
+                tsVals.push(parsedPaymentGap);
             }
             tsVals.push(plate_no);
             await client.query(
@@ -1914,6 +1943,8 @@ router.post('/api/db/update-cell', verifyEditor, async (req, res) => {
                 'new_vehicle_no',
                 'vehicle_type',
                 'project_name',
+                'client_name',
+                'payment_gap',
             ].includes(cleanCol)
         ) {
             // Map timesheet_vehicles 'wrk_order_no' -> vehicle_site_log 'work_order_no'

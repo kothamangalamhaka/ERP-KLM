@@ -519,6 +519,31 @@
                             <textarea id="slReason" class="modal-input" style="height: 50px; resize: none"></textarea>
                         </div>
 
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+                            <div class="form-group">
+                                <label style="color: #0f766e">Client Name</label>
+                                <input
+                                    type="text"
+                                    id="slClientName"
+                                    class="modal-input"
+                                    list="globalClientNameList"
+                                    placeholder="Select or type client"
+                                    autocomplete="off"
+                                />
+                            </div>
+                            <div class="form-group">
+                                <label style="color: #0f766e">Payment Gap (Days)</label>
+                                <input
+                                    type="number"
+                                    id="slPaymentGap"
+                                    class="modal-input"
+                                    min="0"
+                                    step="1"
+                                    placeholder="e.g. 30"
+                                />
+                            </div>
+                        </div>
+
                         <div
                             id="slReplaceGroup"
                             style="
