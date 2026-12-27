@@ -66,14 +66,6 @@
             </div>
 
             <div style="display: flex; align-items: center; gap: 10px; flex: 1; justify-content: flex-end">
-                <button
-                    class="btn btn-primary"
-                    onclick="exportExcel()"
-                    style="font-size: 12px; padding: 6px 12px; white-space: nowrap"
-                >
-                    ⬇ Export Excel
-                </button>
-
                 <div style="display: flex; gap: 4px; align-items: center; max-width: 320px; width: 100%">
                     <select
                         id="searchType"
@@ -131,6 +123,23 @@
                     "
                 >
                     + Add Vehicle
+                </button>
+
+                <button
+                    class="btn"
+                    onclick="exportExcel()"
+                    title="Export to Excel"
+                    style="
+                        font-size: 12px;
+                        padding: 6px 12px;
+                        background: #107c41;
+                        color: #ffffff;
+                        white-space: nowrap;
+                        font-weight: 600;
+                        border: none;
+                    "
+                >
+                    📊 Export Excel
                 </button>
 
                 <div class="user-profile-container" style="margin-left: 5px">
