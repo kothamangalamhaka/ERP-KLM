@@ -1556,6 +1556,17 @@ function renderTable() {
                     colId,
                     `<input type="text" style="${vTStyle} text-transform:capitalize;" value="${row.site_co === 'null' || !row.site_co ? '' : escapeHTML(row.site_co)}" onchange="fastUpdateLog('${row.plate_no}', 'site', 'site_co', toTitleCase(this.value), ${row.latest_site_log_id})">`,
                 );
+            } else if (colId === 'payment_gap') {
+                let rawGap = row.payment_gap;
+                let cleanGap =
+                    rawGap !== null && rawGap !== undefined && rawGap !== '' && rawGap !== 'null'
+                        ? String(rawGap).replace(/[^0-9]/g, '')
+                        : '';
+                let displayGap = cleanGap !== '' ? `${cleanGap} Days` : '';
+                addCell(
+                    colId,
+                    `<input type="text" style="${vTStyle} font-weight:600; color:#0f766e;" data-plate="${row.plate_no}" data-col="payment_gap" value="${escapeHTML(displayGap)}" placeholder=" " onfocus="this.value=this.value.replace(/\\s*Days$/i,'').trim();" onblur="let num=this.value.replace(/[^0-9]/g,''); this.value=num; updateCell(this).then(()=>{ this.value=num!=='' ? num + ' Days' : ''; });">`,
+                );
             } else if (colId === 'vat') {
                 let isVatYes =
                     String(row.vat || '')
@@ -1574,7 +1585,7 @@ function renderTable() {
                 if (colId.toLowerCase().includes('invoice_info') || colId.toLowerCase() === 'invoice info')
                     addCell(
                         colId,
-                        `<textarea data-plate="${row.plate_no}" data-col="${colId}" onblur="updateCell(this)" placeholder="..."> ${val} </textarea>`,
+                        `<textarea data-plate="${row.plate_no}" data-col="${colId}" onblur="updateCell(this)" placeholder="...">${val}</textarea>`,
                     );
                 else
                     addCell(
@@ -1654,6 +1665,18 @@ async function updateCell(inputEl) {
     const plate = inputEl.getAttribute('data-plate');
     const col = inputEl.getAttribute('data-col');
     const val = inputEl.value;
+
+    const existingRow = tableData.find((x) => x.plate_no === plate);
+    if (existingRow) {
+        const rawOld = existingRow[col];
+        const normOld =
+            rawOld === null || rawOld === undefined || rawOld === 'null' ? '' : String(rawOld).trim();
+        const normNew = val === null || val === undefined ? '' : String(val).trim();
+        if (normOld === normNew) {
+            return;
+        }
+    }
+
     showStatus('Saving...', 'saving');
     try {
         const data = await safeFetch('/timesheet/api/db/update-cell', {
@@ -3179,6 +3202,10 @@ function updateTableCellsInPlace(freshData) {
             if (col) {
                 let freshVal =
                     row[col] === null || row[col] === undefined || row[col] === 'null' ? '' : String(row[col]);
+                if (col === 'payment_gap') {
+                    const cleanNum = freshVal.replace(/[^0-9]/g, '');
+                    freshVal = cleanNum !== '' ? `${cleanNum} Days` : '';
+                }
                 if (el.value !== freshVal) {
                     el.value = freshVal;
                 }
