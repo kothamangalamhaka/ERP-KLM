@@ -407,7 +407,15 @@ function syncColumnOrder() {
     let savedOrder = JSON.parse(localStorage.getItem('dbColOrderPref')) || [];
     savedOrder = savedOrder.filter((c) => defaultCols.includes(c));
     defaultCols.forEach((c) => {
-        if (!savedOrder.includes(c)) savedOrder.push(c);
+        if (!savedOrder.includes(c)) {
+            if (c === 'company_arabic_name') {
+                let cdnIdx = savedOrder.indexOf('company_display_name_');
+                if (cdnIdx !== -1) savedOrder.splice(cdnIdx + 1, 0, c);
+                else savedOrder.push(c);
+            } else {
+                savedOrder.push(c);
+            }
+        }
     });
 
     customColOrder = savedOrder;
