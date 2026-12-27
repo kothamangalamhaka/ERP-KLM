@@ -2393,21 +2393,7 @@ async function fetchLogs(plate, type) {
                     ? dlHtml
                     : '<tr><td colspan="6" style="color:#888;">No driver logs found.</td></tr>';
 
-            let masterRow = tableData.find((x) => x.plate_no === plate);
-            let activeD = (res.drivers || []).find((d) => d.status === 'Running');
-            if (activeD)
-                editDriverLog(
-                    activeD.id,
-                    activeD.driver_name,
-                    activeD.driver_mobile,
-                    activeD.work_start_date ? activeD.work_start_date.split('T')[0] : '',
-                    activeD.work_end_date ? activeD.work_end_date.split('T')[0] : '',
-                    activeD.reason,
-                );
-            else if (masterRow && masterRow.driver_name) {
-                document.getElementById('dlName').value = masterRow.driver_name;
-                document.getElementById('dlMob').value = masterRow.driver_mobile || '';
-            }
+            clearDriverForm();
         }
 
         if (type === 'site') {
@@ -2440,45 +2426,7 @@ async function fetchLogs(plate, type) {
                     ? slHtml
                     : '<tr><td colspan="8" style="color:#888;">No site logs found.</td></tr>';
 
-            let masterRow = tableData.find((x) => x.plate_no === plate);
-            let activeS = (res.sites || []).find((s) => s.status === 'Running');
-            if (!activeS && (res.sites || []).length > 0) {
-                activeS = res.sites[0]; // റണ്ണിംഗ് ഇല്ലെങ്കിൽ ഏറ്റവും അവസാനത്തെ ലോഗ് എടുക്കും
-            }
-
-            if (activeS) {
-                let activeRate = activeS.rate;
-                let matchedRate = (res.rates || []).find(
-                    (r) =>
-                        r.status === 'Running' &&
-                        (!r.site_name ||
-                            r.site_name.trim() === '' ||
-                            r.site_name.trim().toUpperCase() === (activeS.site_name || '').trim().toUpperCase()),
-                );
-                if (matchedRate && matchedRate.rate) {
-                    activeRate = matchedRate.rate;
-                }
-
-                editSiteLog(
-                    activeS.id,
-                    activeS.site_name,
-                    activeS.work_start_date ? activeS.work_start_date.split('T')[0] : '',
-                    activeS.work_end_date ? activeS.work_end_date.split('T')[0] : '',
-                    activeS.status,
-                    activeS.old_vehicle_no,
-                    activeS.new_vehicle_no,
-                    activeS.asset_code,
-                    activeS.work_order_no,
-                    activeRate,
-                    activeS.field_co,
-                    activeS.site_co,
-                    activeS.reason,
-                    activeS.vehicle_type,
-                    activeS.project_name || '',
-                );
-            } else if (masterRow && masterRow.site_name) {
-                document.getElementById('slName').value = masterRow.site_name;
-            }
+            clearSiteForm();
         }
 
         if (type === 'owner') {
@@ -2542,35 +2490,7 @@ async function fetchLogs(plate, type) {
                     ? olHtml
                     : '<tr><td colspan="10" style="color:#888; text-align:center; padding:20px;">No owner logs found.</td></tr>';
 
-            let masterRow = tableData.find((x) => x.plate_no === plate);
-            let activeO = (res.owners || []).find((o) => o.status === 'Running');
-            if (activeO) {
-                editOwnerLog(
-                    activeO.id,
-                    activeO.owner_name,
-                    activeO.owner_mobile,
-                    activeO.vat,
-                    activeO.vat_no,
-                    activeO.company_display_name,
-                    activeO.work_start_date ? activeO.work_start_date.split('T')[0] : '',
-                    activeO.work_end_date ? activeO.work_end_date.split('T')[0] : '',
-                    activeO.reason,
-                    activeO.ledger_folio || '',
-                    activeO.company_arabic_name || '',
-                );
-            } else if (masterRow && masterRow.owner_name) {
-                document.getElementById('olName').value = masterRow.owner_name || '';
-                document.getElementById('olMob').value = masterRow.owner_mobile || '';
-                document.getElementById('olVat').value =
-                    masterRow.vat === 'Yes' || masterRow.vat === 'true' || masterRow.vat === '15' ? 'Yes' : 'No';
-                document.getElementById('olVatNo').value = masterRow.vat_no || '';
-                if (document.getElementById('olLedgerFolio'))
-                    document.getElementById('olLedgerFolio').value = masterRow.ledger_folio || '';
-                document.getElementById('olCompany').value =
-                    masterRow.company_display_name_ || masterRow.company_display_name || '';
-                if (document.getElementById('olCompanyArabic'))
-                    document.getElementById('olCompanyArabic').value = masterRow.company_arabic_name || '';
-            }
+            clearOwnerForm();
         }
 
         if (type === 'rate') {

@@ -1149,6 +1149,7 @@ router.post('/api/update-site-log', verifyEditor, async (req, res) => {
         }
 
         let previousSiteName = null;
+        let savedLogId = id ? parseInt(id, 10) : 0;
         if (id) {
             const prevRes = await client.query(`SELECT site_name FROM vehicle_site_log WHERE id = $1`, [id]);
             if (prevRes.rows.length > 0) {
@@ -1162,10 +1163,11 @@ router.post('/api/update-site-log', verifyEditor, async (req, res) => {
             );
         } else {
             let placeholders = insertVals.map((_, i) => `$${i + 1}`).join(', ');
-            await client.query(
-                `INSERT INTO vehicle_site_log (${insertCols.join(', ')}) VALUES (${placeholders})`,
+            const insRes = await client.query(
+                `INSERT INTO vehicle_site_log (${insertCols.join(', ')}) VALUES (${placeholders}) RETURNING id`,
                 insertVals,
             );
+            savedLogId = insRes.rows[0]?.id ? parseInt(insRes.rows[0].id, 10) : 0;
         }
 
         // 🟢 Cascade site_name change to billing_records, invoice_records, and vat_billing_records for this period
@@ -1245,7 +1247,7 @@ router.post('/api/update-site-log', verifyEditor, async (req, res) => {
        ORDER BY COALESCE(work_start_date, '1970-01-01') DESC, id DESC LIMIT 1`,
             [plate_no],
         );
-        const isLatestLog = latestLogCheck.rows.length === 0 || latestLogCheck.rows[0].id === parseInt(id || 0);
+        const isLatestLog = latestLogCheck.rows.length === 0 || latestLogCheck.rows[0].id === savedLogId;
 
         // 🟢 SYNC RATE LOG WITH SITE LOG LIFECYCLE
         const cleanPlateUpper = plate_no ? plate_no.trim().toUpperCase() : '';
