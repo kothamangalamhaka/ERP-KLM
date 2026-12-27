@@ -360,6 +360,7 @@
                 <table>
                     <thead>
                         <tr>
+                            <th style="width: 50px; text-align: center">SN</th>
                             <th style="width: 85px">Bill Date</th>
                             <th>Bill No</th>
                             <th>Company Name</th>
@@ -377,7 +378,7 @@
                     </thead>
                     <tbody id="invoicesListBody">
                         <tr>
-                            <td colspan="13" style="text-align: center">Loading dashboard data...</td>
+                            <td colspan="14" style="text-align: center">Loading dashboard data...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -502,6 +503,7 @@
 
                 return `
                     <tr>
+                        <td style="text-align:center; font-weight:700; color:#475569; font-family:monospace;">${inv._sn || '-'}</td>
                         <td style="white-space:nowrap; font-family:monospace;">${escHtml(inv.invoice_date || '-')}</td>
                         <td><span class="inv-tag">${escHtml(inv.invoice_no)}</span></td>
                         <td><b>${escHtml(inv.company_name || '-')}</b></td>
@@ -579,7 +581,7 @@
             async function loadDashboardInvoices() {
                 const tbody = document.getElementById('invoicesListBody');
                 const sentinel = document.getElementById('scrollSentinel');
-                tbody.innerHTML = '<tr><td colspan="13" style="text-align: center;">Loading dashboard data...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="14" style="text-align: center;">Loading dashboard data...</td></tr>';
                 if (sentinel) sentinel.style.display = 'none';
 
                 try {
@@ -588,7 +590,14 @@
                     const data = await res.json();
 
                     if (data.success && Array.isArray(data.invoices) && data.invoices.length > 0) {
-                        allDashboardInvoices = data.invoices;
+                        const snMap = new Map();
+                        [...data.invoices]
+                            .sort((a, b) => Number(a.id) - Number(b.id))
+                            .forEach((row, idx) => snMap.set(row.id, idx + 1));
+                        allDashboardInvoices = data.invoices.map((row) => ({
+                            ...row,
+                            _sn: snMap.get(row.id) || '',
+                        }));
                         renderedCount = 0;
                         tbody.innerHTML = '';
                         renderNextInvoiceBatch();
@@ -597,12 +606,12 @@
                         allDashboardInvoices = [];
                         renderedCount = 0;
                         tbody.innerHTML =
-                            '<tr><td colspan="13" style="text-align: center; padding: 20px; color: #64748b;">No saved invoices found. Generate one and click "Save to DB".</td></tr>';
+                            '<tr><td colspan="14" style="text-align: center; padding: 20px; color: #64748b;">No saved invoices found. Generate one and click "Save to DB".</td></tr>';
                     }
                 } catch (e) {
                     console.error('Dashboard load error:', e);
                     tbody.innerHTML =
-                        '<tr><td colspan="13" style="text-align: center; padding: 20px; color: #ef4444;">Failed to load dashboard data.</td></tr>';
+                        '<tr><td colspan="14" style="text-align: center; padding: 20px; color: #ef4444;">Failed to load dashboard data.</td></tr>';
                 }
             }
                         
