@@ -1351,6 +1351,7 @@ function updateGlobalDatalists() {
     const uniqueProjects = [...new Set(tableData.map((r) => r.project_name).filter(Boolean))].sort();
     const uniqueFieldCos = [...new Set(tableData.map((r) => r.field_co).filter(Boolean))].sort();
     const uniqueSiteCos = [...new Set(tableData.map((r) => r.site_co).filter(Boolean))].sort();
+    const uniqueVehicleTypes = [...new Set(tableData.map((r) => r.vehicle_type).filter(Boolean))].sort();
 
     let datalistContainer = document.getElementById('globalDatalists');
     if (!datalistContainer) {
@@ -1364,6 +1365,7 @@ function updateGlobalDatalists() {
     <datalist id="globalProjectNameList">${uniqueProjects.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
     <datalist id="globalFieldCoList">${uniqueFieldCos.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
     <datalist id="globalSiteCoList">${uniqueSiteCos.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
+    <datalist id="globalVehicleTypeList">${uniqueVehicleTypes.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
   `;
 }
 
@@ -2398,7 +2400,7 @@ async function fetchLogs(plate, type) {
 
         if (type === 'site') {
             let slHtml =
-                '<tr><th style="min-width: 110px;">Site Name</th><th style="min-width: 100px;">Project Name</th><th>Rate</th><th>WO No</th><th>Start</th><th>End</th><th>Status</th><th style="width: 30px;"></th></tr>';
+                '<tr><th style="min-width: 110px;">Site Name</th><th style="min-width: 100px;">Project Name</th><th>Rate</th><th>WO No</th><th>Start</th><th>End</th><th>Status</th><th style="min-width: 120px;">Remark</th><th style="width: 30px;"></th></tr>';
             (res.sites || []).forEach((s) => {
                 let badge =
                     s.status === 'Running'
@@ -2419,12 +2421,13 @@ async function fetchLogs(plate, type) {
                 <td><span style="font-weight:600; color:#2563eb;">${escapeHTML(s.project_name || '-')}</span></td>
                 <td><span style="font-weight:bold; color:#000000;">${escapeHTML(s.rate || '-')}</span></td>
                 <td><span style="font-weight:bold; color:#475569;">${escapeHTML(s.work_order_no || '-')}</span></td><td>${start}</td><td>${end}</td><td>${badge}</td>
+                <td style="max-width: 180px; white-space: pre-wrap; word-break: break-word; font-size: 11px; color: #475569;">${escapeHTML(s.reason || '-')}</td>
                 <td class="action-cell" onclick="event.stopPropagation()">${delBtnHtml}</td></tr>`;
             });
             document.getElementById('slHistory').innerHTML =
                 res.sites && res.sites.length > 0
                     ? slHtml
-                    : '<tr><td colspan="8" style="color:#888;">No site logs found.</td></tr>';
+                    : '<tr><td colspan="9" style="color:#888;">No site logs found.</td></tr>';
 
             clearSiteForm();
         }

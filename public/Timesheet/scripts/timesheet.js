@@ -85,7 +85,18 @@ async function verifyDashboardSession(isInitialLoad = false) {
         }
 
         const vData = await res.json().catch(() => ({}));
-        if (!res.ok || !vData.success || !vData.user) {
+        if (!res.ok) {
+            console.warn('Temporary session verify HTTP error:', res.status);
+            if (isInitialLoad) {
+                try {
+                    renderDashboardForUser(JSON.parse(userStr));
+                } catch (e) {
+                    redirectToTimesheetLogin();
+                }
+            }
+            return false;
+        }
+        if (!vData.success || !vData.user) {
             redirectToTimesheetLogin();
             return false;
         }

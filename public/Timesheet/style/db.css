@@ -1049,3 +1049,61 @@ body.dark-mode #addVehicleModal .modal-actions {
     background-color: #2563eb;
     border-left: 4px solid #60a5fa;
 }
+
+/* Responsive Site Allocation Log Modal */
+#siteLogModal .modal-box.modal-wide {
+    width: 94vw;
+    max-width: 1500px;
+    max-height: 92vh;
+}
+
+#siteLogModal .modal-form-side {
+    flex: 0 0 380px;
+    min-width: 320px;
+}
+
+#siteLogModal .modal-history-side {
+    flex: 1;
+    min-width: 0;
+    max-height: 68vh;
+    overflow-x: auto;
+    overflow-y: auto;
+}
+
+#siteLogModal .log-table {
+    width: 100%;
+    min-width: 780px;
+    table-layout: auto;
+}
+
+#siteLogModal .log-table td:nth-child(5),
+#siteLogModal .log-table td:nth-child(6),
+#siteLogModal .log-table td:nth-child(7),
+#siteLogModal .log-table td:nth-child(9) {
+    white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+    #siteLogModal .modal-box.modal-wide {
+        width: 96vw;
+    }
+
+    #siteLogModal .modal-split {
+        flex-direction: column;
+    }
+
+    #siteLogModal .modal-form-side {
+        flex: 1 1 auto;
+        width: 100%;
+        min-width: 0;
+    }
+
+    #siteLogModal .modal-history-side {
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid #e2e8f0;
+        padding-left: 0;
+        padding-top: 16px;
+        max-height: 50vh;
+    }
+}
