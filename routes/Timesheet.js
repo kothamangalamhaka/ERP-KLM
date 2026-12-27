@@ -1870,7 +1870,21 @@ router.get('/api/db/data', verifyToken, async (req, res) => {
 router.post('/api/db/update-cell', verifyEditor, async (req, res) => {
     try {
         const { plate_no, col_name, value } = req.body;
+        if (!col_name || typeof col_name !== 'string') {
+            return res.json({ success: false, message: 'Invalid column name' });
+        }
         const cleanCol = col_name.replace(/[^a-zA-Z0-9_]/g, '');
+        if (!cleanCol || cleanCol.toLowerCase() === 'plate_no') {
+            return res.json({ success: false, message: 'Column update not allowed' });
+        }
+
+        const colCheck = await pool.query(
+            `SELECT column_name FROM information_schema.columns WHERE table_name = 'timesheet_vehicles' AND column_name = $1`,
+            [cleanCol],
+        );
+        if (colCheck.rows.length === 0) {
+            return res.json({ success: false, message: `Invalid column: ${cleanCol}` });
+        }
 
         // 1. Update the Main Master Table
         await pool.query(`UPDATE timesheet_vehicles SET "${cleanCol}" = $1 WHERE plate_no = $2`, [value, plate_no]);
@@ -2231,190 +2245,6 @@ router.post('/api/db/delete-column', verifySuperAdmin, async (req, res) => {
         res.json({ success: true });
     } catch (error) {
         res.json({ success: false, message: error.message });
-    }
-});
-
-// 🟢 BULK IMPORT FIX: Optimized with Batch Processing & Safety Checks
-router.post('/api/db/bulk-import', verifyEditor, async (req, res) => {
-    const client = await pool.connect();
-    try {
-        const { records, driverLogs, siteLogs, missingAction } = req.body;
-        const resolvedAction = ['ask', 'keep', 'delete'].includes(missingAction) ? missingAction : 'keep';
-
-        if (!records || !Array.isArray(records) || records.length === 0) {
-            return res.json({
-                success: false,
-                message: 'Invalid or empty data format received.',
-            });
-        }
-
-        await client.query('BEGIN');
-        const colRes = await client.query(
-            `SELECT column_name FROM information_schema.columns WHERE table_name = 'timesheet_vehicles'`,
-        );
-        const validCols = colRes.rows.map((r) => r.column_name);
-
-        let excelPlates = [];
-        for (let row of records) {
-            let pNo =
-                row['PLATE NO (Key)'] || row['Plate No (Key)'] || row['plate_no'] || row['Plate No'] || row['PLATE NO'];
-            if (pNo) excelPlates.push(String(pNo).trim().toUpperCase());
-        }
-
-        if (excelPlates.length === 0) {
-            throw new Error('Could not find Plate No column. Import aborted to prevent data loss.');
-        }
-
-        // Find DB records missing from the uploaded Excel
-        const missingRes = await client.query(
-            `SELECT plate_no FROM timesheet_vehicles WHERE NOT (UPPER(plate_no) = ANY($1)) ORDER BY plate_no ASC`,
-            [excelPlates],
-        );
-        const missingPlates = missingRes.rows.map((r) => r.plate_no);
-
-        if (resolvedAction === 'ask' && missingPlates.length > 0) {
-            await client.query('ROLLBACK');
-            return res.json({
-                success: false,
-                requiresConfirmation: true,
-                missingCount: missingPlates.length,
-                missingPlates,
-            });
-        }
-
-        // Only delete missing plates when user explicitly chooses 'delete'
-        if (resolvedAction === 'delete' && missingPlates.length > 0) {
-            await client.query(`DELETE FROM vehicle_driver_log WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
-            await client.query(`DELETE FROM vehicle_site_log WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
-            await client.query(`DELETE FROM timesheet_vehicles WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
-        }
-
-        // Batch inserting master DB records
-        for (let row of records) {
-            let pNo =
-                row['PLATE NO (Key)'] || row['Plate No (Key)'] || row['plate_no'] || row['Plate No'] || row['PLATE NO'];
-            if (!pNo) continue;
-
-            if (row.wrk_start && row.wrk_end && isNaN(parseFloat(row.bd))) {
-                row.bd = null;
-            }
-
-            pNo = String(pNo).trim().toUpperCase();
-            let keys = ['plate_no'];
-            let vals = [pNo];
-            let updates = [];
-
-            for (let key of Object.keys(row)) {
-                let cleanKey = key.toLowerCase().replace(/[^a-z0-9_]/g, '_');
-
-                if (key.toUpperCase() === 'VAT (YES/NO)' || key.toUpperCase() === 'VAT') cleanKey = 'vat';
-                if (key.toUpperCase() === 'VEHICLE TYPE') cleanKey = 'vehicle_type';
-                if (key.toUpperCase() === 'RATE') cleanKey = 'rate';
-                if (key.toUpperCase() === 'FIELD CO') cleanKey = 'field_co';
-                if (key.toUpperCase() === 'SITE CO') cleanKey = 'site_co';
-
-                if (cleanKey !== 'plate_no' && validCols.includes(cleanKey)) {
-                    keys.push(`"${cleanKey}"`);
-                    vals.push(row[key]);
-                    updates.push(`"${cleanKey}" = EXCLUDED."${cleanKey}"`);
-                }
-            }
-            let placeholders = keys.map((_, idx) => `$${idx + 1}`).join(', ');
-            let updateQuery =
-                updates.length > 0
-                    ? `ON CONFLICT (plate_no) DO UPDATE SET ${updates.join(', ')}`
-                    : `ON CONFLICT (plate_no) DO NOTHING`;
-            await client.query(
-                `INSERT INTO timesheet_vehicles (${keys.join(', ')}) VALUES (${placeholders}) ${updateQuery}`,
-                vals,
-            );
-        }
-
-        if (Array.isArray(driverLogs) && driverLogs.length > 0) {
-            if (excelPlates.length > 0) {
-                await client.query(`DELETE FROM vehicle_driver_log WHERE UPPER(plate_no) = ANY($1)`, [excelPlates]);
-            }
-            for (let row of driverLogs) {
-                let pNo = row['Plate No'] || row['plate_no'];
-                if (!pNo) continue;
-                let dName = row['Driver Name'] || row['driver_name'];
-                let dMob = row['Mobile No'] || row['mobile'] || row['driver_mobile'];
-                let st = row['Start Date'] || row['start_date'];
-                let ed = row['End Date'] || row['end_date'];
-                let status = row['Status'] || row['status'] || 'Running';
-
-                st = st && st !== '-' && String(st).trim() !== '' ? st : null;
-                ed = ed && ed !== '-' && String(ed).trim() !== '' ? ed : null;
-
-                await client.query(
-                    `INSERT INTO vehicle_driver_log (plate_no, driver_name, driver_mobile, work_start_date, work_end_date, status) VALUES ($1, $2, $3, $4, $5, $6)`,
-                    [String(pNo).trim().toUpperCase(), dName, dMob, st, ed, status],
-                );
-            }
-        }
-
-        if (Array.isArray(siteLogs) && siteLogs.length > 0) {
-            if (excelPlates.length > 0) {
-                await client.query(`DELETE FROM vehicle_site_log WHERE UPPER(plate_no) = ANY($1)`, [excelPlates]);
-            }
-            for (let row of siteLogs) {
-                let pNo = row['Plate No'] || row['plate_no'];
-                if (!pNo) continue;
-                let sName = row['Site Name'] || row['site_name'];
-                let st = row['Start Date'] || row['start_date'];
-                let ed = row['End Date'] || row['end_date'];
-                let status = row['Status'] || row['status'] || 'Running';
-                let oldV = row['Old Vehicle No'] || row['old_vehicle_no'];
-                let newV = row['New Vehicle No'] || row['new_vehicle_no'];
-                let assetCode = row['Asset Code'] || row['asset_code'];
-                let workOrder = row['WO No'] || row['Work Order No'] || row['work_order_no'];
-                let rate = row['Rate'] || row['rate'];
-                let fCo = row['Field CO'] || row['field_co'];
-                let sCo = row['Site CO'] || row['site_co'];
-                let pName = row['Project Name'] || row['project_name'] || null;
-
-                st = st && st !== '-' && String(st).trim() !== '' ? st : null;
-                ed = ed && ed !== '-' && String(ed).trim() !== '' ? ed : null;
-
-                await client.query(
-                    `INSERT INTO vehicle_site_log (plate_no, site_name, work_start_date, work_end_date, status, old_vehicle_no, new_vehicle_no, asset_code, work_order_no, rate, field_co, site_co, project_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-                    [
-                        String(pNo).trim().toUpperCase(),
-                        sName,
-                        st,
-                        ed,
-                        status,
-                        oldV || null,
-                        newV || null,
-                        assetCode || null,
-                        workOrder || null,
-                        rate || null,
-                        fCo || null,
-                        sCo || null,
-                        pName || null,
-                    ],
-                );
-            }
-        }
-
-        await client.query(`
-        UPDATE vehicle_site_log vsl
-        SET rate = tv.rate
-        FROM timesheet_vehicles tv
-        WHERE UPPER(vsl.plate_no) = UPPER(tv.plate_no)
-        AND vsl.status = 'Running'
-        AND tv.rate IS NOT NULL
-        AND tv.rate != ''
-    `);
-
-        await logAudit(req.user, 'BULK_IMPORT_MASTER', `Master Database bulk imported`);
-        await client.query('COMMIT');
-        res.json({ success: true });
-    } catch (error) {
-        await client.query('ROLLBACK');
-        res.json({ success: false, message: error.message });
-    } finally {
-        client.release();
     }
 });
 
