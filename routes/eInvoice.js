@@ -281,7 +281,8 @@ router.post('/api/save-invoice-record', async (req, res) => {
             raw_payload,
         } = req.body;
 
-        if (!invoice_no || !String(invoice_no).trim() || String(invoice_no).trim() === '------') {
+        const cleanInvoiceNo = String(invoice_no || '').trim().toUpperCase();
+        if (!cleanInvoiceNo || cleanInvoiceNo === '------') {
             return res.status(400).json({
                 success: false,
                 message: 'Invoice number is mandatory',
@@ -295,13 +296,14 @@ router.post('/api/save-invoice-record', async (req, res) => {
             });
         }
 
+        const isEditMode = mode === 'editbill';
         const extractedRemarks = raw_payload && raw_payload.remarks ? raw_payload.remarks : '';
 
         const finalPayload = {
             ...(raw_payload || {}),
             remarks: extractedRemarks,
             manual_items: manual_items || (raw_payload ? raw_payload.manual_items : []),
-            mode: mode || 'newbill',
+            mode: isEditMode ? 'editbill' : 'newbill',
             has_seal: !!has_seal,
         };
 
@@ -311,11 +313,8 @@ router.post('/api/save-invoice-record', async (req, res) => {
                 ? invoice_date
                 : new Date().toLocaleDateString('en-CA');
 
-        const result = await pool.query(
-            `INSERT INTO generated_e_invoices 
-        (invoice_no, company_id, company_name, vendor_name, billing_month, invoice_date, invoice_time, subtotal, vat_amount, grand_total, remarks, raw_payload)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-       ON CONFLICT (invoice_no) DO UPDATE SET
+        const conflictClause = isEditMode
+            ? `ON CONFLICT (invoice_no) DO UPDATE SET
         company_id = EXCLUDED.company_id,
         company_name = EXCLUDED.company_name,
         vendor_name = EXCLUDED.vendor_name,
@@ -326,10 +325,17 @@ router.post('/api/save-invoice-record', async (req, res) => {
         vat_amount = EXCLUDED.vat_amount,
         grand_total = EXCLUDED.grand_total,
         remarks = EXCLUDED.remarks,
-        raw_payload = EXCLUDED.raw_payload 
+        raw_payload = EXCLUDED.raw_payload`
+            : `ON CONFLICT (invoice_no) DO NOTHING`;
+
+        const result = await pool.query(
+            `INSERT INTO generated_e_invoices 
+        (invoice_no, company_id, company_name, vendor_name, billing_month, invoice_date, invoice_time, subtotal, vat_amount, grand_total, remarks, raw_payload)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       ${conflictClause}
        RETURNING id`,
             [
-                invoice_no,
+                cleanInvoiceNo,
                 company_id || null,
                 company_name,
                 vendor_name,
@@ -343,7 +349,16 @@ router.post('/api/save-invoice-record', async (req, res) => {
                 finalPayload,
             ],
         );
-        res.json({ success: true, id: result.rows[0].id });
+
+        if (result.rows.length === 0) {
+            return res.status(409).json({
+                success: false,
+                duplicate: true,
+                message: `Invoice number ${cleanInvoiceNo} already exists. Please refresh to get a new invoice number.`,
+            });
+        }
+
+        res.json({ success: true, id: result.rows[0].id, invoice_no: cleanInvoiceNo });
     } catch (err) {
         res.json({ success: false, message: err.message });
     }

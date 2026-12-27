@@ -3730,6 +3730,8 @@
                     });
                     const data = await res.json().catch(() => ({}));
                     if (res.ok && data.success) {
+                        activeMode = 'editbill';
+                        isExistingBillEditing = true;
                         showPdfToast('✅ Invoice Updated & Saved Successfully!', false);
                     } else {
                         showPdfToast('❌ ' + (data.message || 'Failed to save invoice data!'), false, true);
@@ -3897,7 +3899,10 @@
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok || data.success === false) {
                         alert(data.message || 'Failed to save invoice record. Please try again.');
+                        return;
                     }
+                    activeMode = 'editbill';
+                    isExistingBillEditing = true;
                 } catch (e) {
                     alert('Network error: Invoice record could not be saved.');
                 }
