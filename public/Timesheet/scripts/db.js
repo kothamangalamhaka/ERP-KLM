@@ -304,6 +304,13 @@ function openHeaderMenu(e, col) {
     menu.style.left = e.pageX + 'px';
     menu.style.top = e.pageY + 'px';
 
+    const clearFilterBtn = document.getElementById('hcm-clear-filter');
+    if (clearFilterBtn) {
+        clearFilterBtn.style.display = Object.prototype.hasOwnProperty.call(activeFilters, col)
+            ? 'block'
+            : 'none';
+    }
+
     const unDeletable = [
         'plate_no',
         'site_start_date',
@@ -952,6 +959,19 @@ function applyGridFilters() {
                     ? ''
                     : String(rawVal).trim();
             if (cellVal === '') cellVal = '(Blanks)';
+            if (
+                cellVal === '(Blanks)' &&
+                ['vat_no', 'company_display_name', 'company_display_name_', 'company_arabic_name'].includes(
+                    String(colName || '').toLowerCase(),
+                )
+            ) {
+                const vStr = String(row.vat || '').trim().toLowerCase();
+                const isVatYes = vStr === 'yes' || vStr === 'true' || vStr === '15';
+                if (!isVatYes) {
+                    showRow = false;
+                    break;
+                }
+            }
             if (!selectedVals.includes(cellVal)) {
                 showRow = false;
                 break;

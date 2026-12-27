@@ -15,6 +15,7 @@
     <body>
         <div id="headerContextMenu" class="context-menu">
             <button onclick="openAdvancedFilter(event)">🔍 Filter Data</button>
+            <button id="hcm-clear-filter" onclick="clearFilter(); document.getElementById('headerContextMenu').style.display='none';" style="display:none; color:#dc3545;">❌ Clear Filter</button>
             <button onclick="hideCurrentColumn()">🚫 Hide Column</button>
             <button onclick="copyColumnData()">📋 Copy Column Data</button>
             <button onclick="copyTableData()">📑 Copy Table Data</button>
