@@ -3182,52 +3182,128 @@ function applySheetDesign(ws, headerStyle, cellStyleLeft, cellStyleCenter) {
     ws['!cols'] = colWidths;
 }
 
+function showMissingPlatesChoiceModal(missingPlates) {
+    return new Promise((resolve) => {
+        const existing = document.getElementById('missingPlatesImportModal');
+        if (existing) existing.remove();
+
+        const previewPlates = missingPlates.slice(0, 60);
+        const extraCount = missingPlates.length - previewPlates.length;
+        const platesHtml = previewPlates
+            .map(
+                (p) =>
+                    `<span style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:3px 8px;border-radius:6px;font-size:11.5px;font-weight:600;margin:3px;">${String(p).replace(/[<>&"]/g, '')}</span>`,
+            )
+            .join('');
+
+        const overlay = document.createElement('div');
+        overlay.id = 'missingPlatesImportModal';
+        overlay.style.cssText =
+            'position:fixed;inset:0;background:rgba(2,6,23,0.78);backdrop-filter:blur(6px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+        overlay.innerHTML = `
+            <div style="width:100%;max-width:520px;background:#0f172a;border:1px solid #334155;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,0.65);overflow:hidden;color:#f1f5f9;font-family:inherit;">
+                <div style="padding:16px 20px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;">
+                    <div style="font-size:15px;font-weight:700;color:#fbbf24;">⚠️ Excel-ൽ ഇല്ലാത്ത ഡാറ്റ കണ്ടെത്തി (${missingPlates.length})</div>
+                    <button type="button" id="mpBtnClose" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;line-height:1;">✕</button>
+                </div>
+                <div style="padding:16px 20px;">
+                    <p style="margin:0 0 10px 0;font-size:13px;color:#cbd5e1;line-height:1.5;">
+                        താഴെയുള്ള <b>${missingPlates.length}</b> വാഹനങ്ങൾ ഡാറ്റാബേസിൽ ഉണ്ട്, പക്ഷേ ഈ Excel ഫയലിൽ ഇല്ല. ഇവ <b>Keep (സൂക്ഷിക്കുക)</b> ചെയ്യണോ അതോ <b>Delete</b> ചെയ്യണോ?
+                    </p>
+                    <div style="max-height:170px;overflow-y:auto;background:#020617;border:1px solid #1e293b;border-radius:8px;padding:8px;">
+                        ${platesHtml}
+                        ${extraCount > 0 ? `<div style="font-size:11.5px;color:#94a3b8;margin-top:6px;">+${extraCount} more...</div>` : ''}
+                    </div>
+                </div>
+                <div style="padding:14px 20px;border-top:1px solid #1e293b;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+                    <button type="button" id="mpBtnCancel" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:transparent;color:#cbd5e1;font-weight:600;cursor:pointer;">Cancel</button>
+                    <button type="button" id="mpBtnDelete" style="padding:8px 14px;border-radius:8px;border:none;background:#dc2626;color:#fff;font-weight:600;cursor:pointer;">🗑️ Delete Missing</button>
+                    <button type="button" id="mpBtnKeep" style="padding:8px 16px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">✅ Keep Existing</button>
+                </div>
+            </div>
+        `;
+
+        const finish = (choice) => {
+            overlay.remove();
+            resolve(choice);
+        };
+
+        overlay.querySelector('#mpBtnClose').onclick = () => finish('cancel');
+        overlay.querySelector('#mpBtnCancel').onclick = () => finish('cancel');
+        overlay.querySelector('#mpBtnDelete').onclick = () => finish('delete');
+        overlay.querySelector('#mpBtnKeep').onclick = () => finish('keep');
+        overlay.addEventListener('click', (ev) => {
+            if (ev.target === overlay) finish('cancel');
+        });
+
+        document.body.appendChild(overlay);
+    });
+}
+
 async function importExcel() {
     const file = document.getElementById('excelFile').files[0];
     if (!file) return customAlert('Warning', 'Please select an Excel file.');
-    customConfirm(
-        '⚠️ WARNING: This will SYNC your Master DB AND Logs with the Excel file. Any data not in this file will be deleted. Do you want to proceed?',
-    ).then((sure) => {
-        if (!sure) return;
-        showStatus('Uploading...', 'saving');
-        const reader = new FileReader();
-        reader.onload = async function (e) {
+
+    showStatus('Reading Excel...', 'saving');
+    const reader = new FileReader();
+    reader.onload = async function (e) {
+        try {
             const data = new Uint8Array(e.target.result);
             const workbook = XLSX.read(data, { type: 'array' });
             let masterSheetName = workbook.SheetNames.includes('Master DB') ? 'Master DB' : workbook.SheetNames[0];
             const masterRecords = XLSX.utils.sheet_to_json(workbook.Sheets[masterSheetName], { raw: false });
-            let payload = { records: masterRecords };
-            if (workbook.SheetNames.includes('Driver Logs'))
+            let payload = { records: masterRecords, missingAction: 'ask' };
+
+            if (workbook.SheetNames.includes('Driver Logs')) {
                 payload.driverLogs = XLSX.utils.sheet_to_json(workbook.Sheets['Driver Logs'], {
                     raw: false,
                     defval: '',
                 });
-            if (workbook.SheetNames.includes('Site Logs'))
+            }
+            if (workbook.SheetNames.includes('Site Logs')) {
                 payload.siteLogs = XLSX.utils.sheet_to_json(workbook.Sheets['Site Logs'], { raw: false, defval: '' });
-            try {
-                const resData = await safeFetch('/timesheet/api/db/bulk-import', {
+            }
+
+            const sendImport = (bodyPayload) =>
+                safeFetch('/timesheet/api/db/bulk-import', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         Authorization: 'Bearer ' + token,
                     },
-                    body: JSON.stringify(payload),
+                    body: JSON.stringify(bodyPayload),
                 });
-                if (resData.success) {
-                    showStatus('✓ Success', 'saved');
-                    document.getElementById('excelFile').value = '';
-                    initDB();
-                } else {
-                    customAlert('Error', 'Import Failed: ' + resData.message);
-                    showStatus('Error', 'error');
+
+            showStatus('Checking DB...', 'saving');
+            let resData = await sendImport(payload);
+
+            if (resData.requiresConfirmation && Array.isArray(resData.missingPlates)) {
+                showStatus('Waiting choice...', 'saving');
+                const choice = await showMissingPlatesChoiceModal(resData.missingPlates);
+                if (choice !== 'keep' && choice !== 'delete') {
+                    showStatus('Cancelled', '');
+                    return;
                 }
-            } catch (err) {
-                customAlert('Error', 'Network Error: ' + err.message);
+                showStatus(choice === 'delete' ? 'Syncing & deleting...' : 'Importing (keeping existing)...', 'saving');
+                payload.missingAction = choice;
+                resData = await sendImport(payload);
+            }
+
+            if (resData.success) {
+                showStatus('✓ Success', 'saved');
+                document.getElementById('excelFile').value = '';
+                initDB();
+            } else {
+                customAlert('Error', 'Import Failed: ' + (resData.message || 'Unknown error'));
                 showStatus('Error', 'error');
             }
-        };
-        reader.readAsArrayBuffer(file);
-    });
+        } catch (err) {
+            customAlert('Error', 'Network Error: ' + err.message);
+            showStatus('Error', 'error');
+        }
+    };
+    reader.readAsArrayBuffer(file);
 }
 
 // 🟢 Intelligent In-place Table Value Updater (No layout blink / cursor loss)

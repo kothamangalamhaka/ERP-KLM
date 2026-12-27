@@ -2238,7 +2238,8 @@ router.post('/api/db/delete-column', verifySuperAdmin, async (req, res) => {
 router.post('/api/db/bulk-import', verifyEditor, async (req, res) => {
     const client = await pool.connect();
     try {
-        const { records, driverLogs, siteLogs } = req.body;
+        const { records, driverLogs, siteLogs, missingAction } = req.body;
+        const resolvedAction = ['ask', 'keep', 'delete'].includes(missingAction) ? missingAction : 'keep';
 
         if (!records || !Array.isArray(records) || records.length === 0) {
             return res.json({
@@ -2264,10 +2265,29 @@ router.post('/api/db/bulk-import', verifyEditor, async (req, res) => {
             throw new Error('Could not find Plate No column. Import aborted to prevent data loss.');
         }
 
-        // Clean slate for imported plates
-        await client.query(`DELETE FROM vehicle_driver_log WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
-        await client.query(`DELETE FROM vehicle_site_log WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
-        await client.query(`DELETE FROM timesheet_vehicles WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
+        // Find DB records missing from the uploaded Excel
+        const missingRes = await client.query(
+            `SELECT plate_no FROM timesheet_vehicles WHERE NOT (UPPER(plate_no) = ANY($1)) ORDER BY plate_no ASC`,
+            [excelPlates],
+        );
+        const missingPlates = missingRes.rows.map((r) => r.plate_no);
+
+        if (resolvedAction === 'ask' && missingPlates.length > 0) {
+            await client.query('ROLLBACK');
+            return res.json({
+                success: false,
+                requiresConfirmation: true,
+                missingCount: missingPlates.length,
+                missingPlates,
+            });
+        }
+
+        // Only delete missing plates when user explicitly chooses 'delete'
+        if (resolvedAction === 'delete' && missingPlates.length > 0) {
+            await client.query(`DELETE FROM vehicle_driver_log WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
+            await client.query(`DELETE FROM vehicle_site_log WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
+            await client.query(`DELETE FROM timesheet_vehicles WHERE NOT (UPPER(plate_no) = ANY($1))`, [excelPlates]);
+        }
 
         // Batch inserting master DB records
         for (let row of records) {
@@ -2310,7 +2330,7 @@ router.post('/api/db/bulk-import', verifyEditor, async (req, res) => {
             );
         }
 
-        if (driverLogs !== undefined) {
+        if (Array.isArray(driverLogs) && driverLogs.length > 0) {
             if (excelPlates.length > 0) {
                 await client.query(`DELETE FROM vehicle_driver_log WHERE UPPER(plate_no) = ANY($1)`, [excelPlates]);
             }
@@ -2333,7 +2353,7 @@ router.post('/api/db/bulk-import', verifyEditor, async (req, res) => {
             }
         }
 
-        if (siteLogs !== undefined) {
+        if (Array.isArray(siteLogs) && siteLogs.length > 0) {
             if (excelPlates.length > 0) {
                 await client.query(`DELETE FROM vehicle_site_log WHERE UPPER(plate_no) = ANY($1)`, [excelPlates]);
             }
