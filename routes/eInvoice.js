@@ -281,8 +281,15 @@ router.post('/api/save-invoice-record', async (req, res) => {
             raw_payload,
         } = req.body;
 
+        if (!invoice_no || !String(invoice_no).trim() || String(invoice_no).trim() === '------') {
+            return res.status(400).json({
+                success: false,
+                message: 'Invoice number is mandatory',
+            });
+        }
+
         if (!company_id) {
-            return res.json({
+            return res.status(400).json({
                 success: false,
                 message: 'Company selection is mandatory',
             });

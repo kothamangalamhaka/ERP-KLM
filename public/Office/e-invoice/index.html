@@ -3728,19 +3728,19 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(body),
                     });
-                    const data = await res.json();
-                    if (data.success) {
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.success) {
                         showPdfToast('✅ Invoice Updated & Saved Successfully!', false);
                     } else {
-                        showPdfToast('❌ Failed to save invoice data!', false);
+                        showPdfToast('❌ ' + (data.message || 'Failed to save invoice data!'), false, true);
                     }
                 } catch (err) {
                     console.error('Save Failed', err);
-                    showPdfToast('❌ An error occurred while saving!', false);
+                    showPdfToast('❌ An error occurred while saving!', false, true);
                 }
             }
 
-            function showPdfToast(msg, isLoading = true) {
+            function showPdfToast(msg, isLoading = true, isError = false) {
                 const toast = document.getElementById('pdfToast');
                 const msgEl = document.getElementById('pdfToastMsg');
                 const spinner = document.getElementById('pdfToastSpinner');
@@ -3748,7 +3748,7 @@
 
                 msgEl.innerText = msg;
                 spinner.style.display = isLoading ? 'block' : 'none';
-                toast.style.borderLeftColor = isLoading ? '#0284c7' : '#10b981';
+                toast.style.borderLeftColor = isError ? '#ef4444' : isLoading ? '#0284c7' : '#10b981';
                 toast.style.display = 'flex';
 
                 if (!isLoading) {
