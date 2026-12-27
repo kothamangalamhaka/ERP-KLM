@@ -1083,6 +1083,36 @@ body.dark-mode #addVehicleModal .modal-actions {
     white-space: nowrap;
 }
 
+/* Full-cell read-only gray shade when VAT is No */
+td:has(input.vat-locked-cell) {
+    background-color: #f1f5f9 !important;
+}
+
+input.vat-locked-cell {
+    background-color: transparent !important;
+    color: #94a3b8 !important;
+    cursor: not-allowed !important;
+    height: 100% !important;
+    outline: none !important;
+    box-shadow: none !important;
+    caret-color: transparent !important;
+    user-select: none;
+}
+
+input.vat-locked-cell:focus {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode td:has(input.vat-locked-cell) {
+    background-color: #1e293b !important;
+}
+
+body.dark-mode input.vat-locked-cell {
+    color: #64748b !important;
+}
+
 @media (max-width: 1024px) {
     #siteLogModal .modal-box.modal-wide {
         width: 96vw;

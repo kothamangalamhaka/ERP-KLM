@@ -1578,7 +1578,23 @@ function renderTable() {
                     String(row.vat || '').trim() === '15';
                 addCell(
                     colId,
-                    `<select data-plate="${row.plate_no}" data-col="vat" onchange="updateCell(this)" style="${vTStyle} cursor:pointer; color:#0d6efd; font-weight:bold;"><option value="No" ${!isVatYes ? 'selected' : ''}>No</option><option value="Yes" ${isVatYes ? 'selected' : ''}>Yes</option></select>`,
+                    `<select data-plate="${row.plate_no}" data-col="vat" onchange="updateCell(this); toggleVatRowReadonly(this);" style="${vTStyle} cursor:pointer; color:#0d6efd; font-weight:bold;"><option value="No" ${!isVatYes ? 'selected' : ''}>No</option><option value="Yes" ${isVatYes ? 'selected' : ''}>Yes</option></select>`,
+                );
+            } else if (['vat_no', 'company_display_name', 'company_display_name_'].includes(colId.toLowerCase())) {
+                let isVatYes =
+                    String(row.vat || '')
+                        .trim()
+                        .toLowerCase() === 'yes' ||
+                    String(row.vat || '')
+                        .trim()
+                        .toLowerCase() === 'true' ||
+                    String(row.vat || '').trim() === '15';
+                let val = escapeHTML(row[colId] || '');
+                let roClass = isVatYes ? '' : 'vat-locked-cell';
+                let roAttr = isVatYes ? '' : 'readonly tabindex="-1"';
+                addCell(
+                    colId,
+                    `<input type="text" class="${roClass}" style="${vTStyle}" data-plate="${row.plate_no}" data-col="${colId}" value="${val}" ${roAttr} onblur="updateCell(this)">`,
                 );
             } else {
                 let val = escapeHTML(row[colId] || '');
@@ -1701,6 +1717,26 @@ async function updateCell(inputEl) {
     } catch (e) {
         showStatus('Error', 'error');
     }
+}
+
+function toggleVatRowReadonly(selectEl) {
+    const tr = selectEl.closest('tr');
+    if (!tr) return;
+    const isVatYes = String(selectEl.value || '').trim().toLowerCase() === 'yes';
+    const targetInputs = tr.querySelectorAll(
+        'input[data-col="vat_no"], input[data-col="company_display_name"], input[data-col="company_display_name_"]',
+    );
+    targetInputs.forEach((inp) => {
+        if (isVatYes) {
+            inp.removeAttribute('readonly');
+            inp.removeAttribute('tabindex');
+            inp.classList.remove('vat-locked-cell');
+        } else {
+            inp.setAttribute('readonly', 'readonly');
+            inp.setAttribute('tabindex', '-1');
+            inp.classList.add('vat-locked-cell');
+        }
+    });
 }
 
 function deleteRow(plate) {
