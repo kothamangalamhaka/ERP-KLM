@@ -21,6 +21,8 @@ const otpRequestLimiter = rateLimit({
     message: { success: false, message: 'Too many OTP requests. Please try again after 15 minutes.' },
 });
 
+const { loginLimiter } = require('./middlewares/otpSecurity');
+
 const otpVerifyLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
@@ -543,7 +545,7 @@ app.post('/api/register', async (req, res) => {
     }
 });
 
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
         const result = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
@@ -580,7 +582,7 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-app.post('/api/admin-login', async (req, res) => {
+app.post('/api/admin-login', loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
         const result = await pool.query(

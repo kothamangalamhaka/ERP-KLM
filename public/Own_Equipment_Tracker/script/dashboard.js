@@ -2266,21 +2266,34 @@ async function postSalaryData() {
 
     if (updates.length === 0) return { success: true };
 
-    return await fetch('/py/own-equipment/cell-level-save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ updates }),
-    }).then((r) => r.json());
+    try {
+        const res = await fetch('/py/own-equipment/cell-level-save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updates }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            return { success: false, message: data.message || `Server error (${res.status})` };
+        }
+        return data;
+    } catch (e) {
+        return { success: false, message: 'Network error while saving salary.' };
+    }
 }
 async function saveSalaryData() {
-    if ((await postSalaryData()).success) {
+    const res = await postSalaryData();
+    if (res && res.success) {
         closeModal('salaryModal');
         await loadDashboardData();
         showToast('Salary saved!', 'success');
+    } else {
+        showToast((res && res.message) || 'Failed to save salary!', 'error');
     }
 }
 async function saveAndNextSalary() {
-    if ((await postSalaryData()).success) {
+    const res = await postSalaryData();
+    if (res && res.success) {
         const s = document.getElementById('salaryEqId');
         if (s.selectedIndex < s.options.length - 1) {
             s.selectedIndex++;
@@ -2289,6 +2302,8 @@ async function saveAndNextSalary() {
         await loadDashboardData();
         populateSalaryTable();
         showToast('Saved & Moved Next!', 'success');
+    } else {
+        showToast((res && res.message) || 'Failed to save salary!', 'error');
     }
 }
 
@@ -2362,21 +2377,34 @@ async function postCommissionData() {
 
     if (updates.length === 0) return { success: true };
 
-    return await fetch('/py/own-equipment/cell-level-save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ updates }),
-    }).then((r) => r.json());
+    try {
+        const res = await fetch('/py/own-equipment/cell-level-save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updates }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            return { success: false, message: data.message || `Server error (${res.status})` };
+        }
+        return data;
+    } catch (e) {
+        return { success: false, message: 'Network error while saving commission.' };
+    }
 }
 async function saveCommissionData() {
-    if ((await postCommissionData()).success) {
+    const res = await postCommissionData();
+    if (res && res.success) {
         closeModal('commissionModal');
         await loadDashboardData();
         showToast('Commission saved!', 'success');
+    } else {
+        showToast((res && res.message) || 'Failed to save commission!', 'error');
     }
 }
 async function saveAndNextCommission() {
-    if ((await postCommissionData()).success) {
+    const res = await postCommissionData();
+    if (res && res.success) {
         const s = document.getElementById('commissionEqId');
         if (s.selectedIndex < s.options.length - 1) {
             s.selectedIndex++;
@@ -2385,6 +2413,8 @@ async function saveAndNextCommission() {
         await loadDashboardData();
         populateCommissionTable();
         showToast('Saved & Moved Next!', 'success');
+    } else {
+        showToast((res && res.message) || 'Failed to save commission!', 'error');
     }
 }
 

@@ -18,6 +18,7 @@ const {
     registerFailedOtpAttempt,
     otpRequestLimiter,
     otpVerifyLimiter,
+    loginLimiter,
 } = require('../middlewares/otpSecurity');
 const liveHub = require('../services/liveHub');
 const router = express.Router();
@@ -149,7 +150,7 @@ router.post('/reset-face-data', async (req, res) => {
     }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
         const result = await pool.query('SELECT * FROM timesheet_users WHERE username = $1', [username]);
