@@ -4,12 +4,10 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>QC Pending Dashboard - VAT Tracking</title>
-        <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-            rel="stylesheet"
-        />
-        <!-- SheetJS for clean Excel export -->
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <!-- SheetJS for clean Excel export & html2canvas for HQ image copy -->
         <script src="../node_xlsx_scripts/xlsx.bundle.js"></script>
+        <script src="../node_xlsx_scripts/html2canvas.min.js"></script>
         <style>
             * {
                 box-sizing: border-box;
@@ -147,33 +145,176 @@
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
             }
 
-            /* KPI Banner */
-            .kpi-banner {
-                background: white;
-                border-bottom: 1px solid #e2e8f0;
-                padding: 12px 20px;
-                display: flex;
-                gap: 25px;
+            /* Inline KPI Pills in Top Ribbon */
+            .nav-kpis {
+                display: inline-flex;
                 align-items: center;
-                flex-shrink: 0;
+                gap: 8px;
+                margin-left: 8px;
+                padding-left: 14px;
+                border-left: 1px solid #334155;
             }
-            .kpi-item {
-                display: flex;
-                flex-direction: column;
+            .nav-kpi-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 6px;
+                padding: 4px 10px;
+                white-space: nowrap;
             }
-            .kpi-label {
-                font-size: 11px;
+            .nav-kpi-label {
+                font-size: 10px;
                 font-weight: 600;
-                color: #64748b;
+                color: #94a3b8;
                 text-transform: uppercase;
+                letter-spacing: 0.3px;
             }
-            .kpi-value {
-                font-size: 18px;
+            .nav-kpi-value {
+                font-size: 13px;
                 font-weight: 700;
+                color: #f8fafc;
+            }
+            .nav-kpi-value.kpi-alert {
+                color: #f87171;
+            }
+
+            /* Excel-Style Table Header Filter */
+            .th-inner {
+                display: inline-flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+                width: 100%;
+            }
+            .th-inner.center {
+                justify-content: center;
+            }
+            .filter-btn {
+                background: rgba(255, 255, 255, 0.12);
+                color: #e2e8f0;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 3px;
+                width: 18px;
+                height: 18px;
+                padding: 0;
+                font-size: 10px;
+                line-height: 1;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                transition: all 0.15s;
+            }
+            .filter-btn:hover {
+                background: rgba(255, 255, 255, 0.25);
+                color: #ffffff;
+            }
+            .filter-btn.active {
+                background: #f59e0b;
+                color: #0f172a;
+                border-color: #f59e0b;
+                font-weight: 700;
+            }
+            .excel-filter-popup {
+                position: fixed;
+                z-index: 9999;
+                width: 240px;
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+                padding: 10px;
+                display: none;
+                flex-direction: column;
+                gap: 8px;
+                font-family: 'Inter', sans-serif;
                 color: #0f172a;
             }
-            .kpi-alert {
-                color: #dc2626;
+            .excel-filter-popup.open {
+                display: flex;
+            }
+            .ef-header {
+                font-size: 11px;
+                font-weight: 700;
+                color: #334155;
+                text-transform: uppercase;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .ef-search {
+                width: 100%;
+                padding: 6px 8px;
+                border: 1px solid #cbd5e1;
+                border-radius: 5px;
+                font-size: 12px;
+                outline: none;
+            }
+            .ef-search:focus {
+                border-color: #3b82f6;
+            }
+            .ef-list {
+                max-height: 210px;
+                overflow-y: auto;
+                border: 1px solid #e2e8f0;
+                border-radius: 5px;
+                padding: 4px;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                background: #f8fafc;
+            }
+            .ef-item {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                padding: 4px 6px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 12px;
+                user-select: none;
+            }
+            .ef-item:hover {
+                background: #e2e8f0;
+            }
+            .ef-item input[type='checkbox'] {
+                margin: 0;
+                cursor: pointer;
+                accent-color: #2563eb;
+            }
+            .ef-item-label {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .ef-actions {
+                display: flex;
+                justify-content: space-between;
+                gap: 6px;
+                padding-top: 2px;
+            }
+            .ef-btn {
+                border: none;
+                border-radius: 5px;
+                padding: 5px 10px;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .ef-btn-clear {
+                background: #fee2e2;
+                color: #b91c1c;
+            }
+            .ef-btn-cancel {
+                background: #e2e8f0;
+                color: #334155;
+            }
+            .ef-btn-apply {
+                background: #2563eb;
+                color: #ffffff;
             }
 
             /* Main Table Container */
@@ -403,7 +544,21 @@
                 <a href="index.html" style="color: white; text-decoration: none; font-size: 18px" title="Back to Main"
                     >🔙</a
                 >
-                <span style="font-size: 16px; font-weight: 600">QC Pending Dashboard</span>
+                <span style="font-size: 16px; font-weight: 600; white-space: nowrap">QC Pending Dashboard</span>
+                <div class="nav-kpis">
+                    <div class="nav-kpi-pill" title="Suppliers with Issues">
+                        <span class="nav-kpi-label">Suppliers</span>
+                        <span class="nav-kpi-value kpi-alert" id="kpiSupplierCount">0</span>
+                    </div>
+                    <div class="nav-kpi-pill" title="Sites Affected">
+                        <span class="nav-kpi-label">Sites</span>
+                        <span class="nav-kpi-value" id="kpiSiteCount">0</span>
+                    </div>
+                    <div class="nav-kpi-pill" title="Total Pending Months">
+                        <span class="nav-kpi-label">Pending</span>
+                        <span class="nav-kpi-value kpi-alert" id="kpiPendingCount">0</span>
+                    </div>
+                </div>
             </div>
 
             <div class="nav-tools">
@@ -449,27 +604,35 @@
                     <button class="year-btn" onclick="switchYear(1)">▶</button>
                 </div>
 
-                <button class="btn-action btn-export" onclick="exportToExcel()" title="Export this table to Excel">
-                    ⬇ Export Excel
+                <button id="btnCopyTableImg" class="btn-action" style="background: #0ea5e9; padding: 6px 10px; font-size: 14px" onclick="copyTableHQImage(this)" title="Copy Table as High Quality Image">
+                    📋
+                </button>
+                <button class="btn-action btn-export" style="padding: 6px 10px; font-size: 14px" onclick="exportToExcel()" title="Export to Excel">
+                    📊
                 </button>
                 <a href="QC_Entry.html" class="btn-action" style="background: #8b5cf6">⚡ QC Entry</a>
-                <a href="index.html" class="btn-action">📋 Main View</a>
+                <a href="index.html" class="btn-action" style="padding: 6px 10px; font-size: 14px" title="Main View">🏠</a>
             </div>
         </div>
 
-        <!-- KPI Summary Bar -->
-        <div class="kpi-banner">
-            <div class="kpi-item">
-                <span class="kpi-label">Suppliers with Issues</span>
-                <span class="kpi-value kpi-alert" id="kpiSupplierCount">0</span>
+        <!-- Floating Excel-Style Column Filter Popup -->
+        <div id="excelFilterPopup" class="excel-filter-popup" onclick="event.stopPropagation()">
+            <div class="ef-header">
+                <span id="efTitle">Filter</span>
+                <span style="cursor: pointer; font-size: 14px; color: #64748b" onclick="closeExcelFilter()">&times;</span>
             </div>
-            <div class="kpi-item">
-                <span class="kpi-label">Sites Affected</span>
-                <span class="kpi-value" id="kpiSiteCount">0</span>
-            </div>
-            <div class="kpi-item">
-                <span class="kpi-label">Total Pending Months</span>
-                <span class="kpi-value kpi-alert" id="kpiPendingCount">0</span>
+            <input type="text" id="efSearch" class="ef-search" placeholder="Search values..." oninput="renderExcelFilterItems()" />
+            <label class="ef-item" style="font-weight: 600; background: #f1f5f9; border-radius: 4px">
+                <input type="checkbox" id="efSelectAll" onchange="toggleSelectAllFilter(this.checked)" />
+                <span class="ef-item-label">(Select All)</span>
+            </label>
+            <div id="efList" class="ef-list"></div>
+            <div class="ef-actions">
+                <button type="button" class="ef-btn ef-btn-clear" onclick="clearCurrentExcelFilter()">Clear</button>
+                <div style="display: flex; gap: 6px">
+                    <button type="button" class="ef-btn ef-btn-cancel" onclick="closeExcelFilter()">Cancel</button>
+                    <button type="button" class="ef-btn ef-btn-apply" onclick="applyExcelFilter()">Apply</button>
+                </div>
             </div>
         </div>
 
@@ -604,9 +767,17 @@
             let currentYear = new Date().getFullYear();
             let visibleMonthIndices = []; // Holds only months having pending entries
             let currentDashboardMode = 'bill'; // 'bill', 'zoho' or 'quick_dice'
+            let lastParsedRows = [];
+            let columnFilters = {}; // { colKey: Set<string> }
+            let activeFilterCol = null;
+            let activeFilterAllValues = [];
+            let activeFilterTempSet = new Set();
+            let hiddenMonthIndices = new Set(); // Memory-only; page reload restores hidden months
 
             function switchDashboardMode(mode) {
                 currentDashboardMode = mode;
+                columnFilters = {};
+                closeExcelFilter();
                 document.getElementById('btnModeBill').classList.toggle('active', mode === 'bill');
                 document.getElementById('btnModeZoho').classList.toggle('active', mode === 'zoho');
                 document.getElementById('btnModeQuickDice').classList.toggle('active', mode === 'quick_dice');
@@ -669,6 +840,8 @@
             }
 
             async function fetchData() {
+                columnFilters = {};
+                closeExcelFilter();
                 currentYear = parseInt(document.getElementById('yearSelect').value);
                 const tbody = document.getElementById('dashboardBody');
                 tbody.innerHTML = `<tr><td colspan="16" style="text-align: center; color: #64748b; padding: 30px;">Fetching records for ${currentYear}...</td></tr>`;
@@ -794,7 +967,7 @@
 
                         for (let m = 0; m < 12; m++) {
                             const isActive = site.active_months && site.active_months[m];
-                            if (!isActive) continue;
+                            if (!isActive || hiddenMonthIndices.has(m)) continue;
 
                             const billing = site.billing && site.billing[m] ? site.billing[m] : {};
                             if (checkIsPending(billing)) {
@@ -815,20 +988,32 @@
                     });
                 });
 
-                // Sort active month indices chronologically
-                visibleMonthIndices = Array.from(activeMonthSet).sort((a, b) => a - b);
+                // Sort active month indices chronologically (excluding hidden months)
+                visibleMonthIndices = Array.from(activeMonthSet)
+                    .filter((m) => !hiddenMonthIndices.has(m))
+                    .sort((a, b) => a - b);
+
+                lastParsedRows = parsedRows;
+
+                const makeFilterBtn = (colKey, label, isCenter = false) => {
+                    const isActive = columnFilters[colKey] && columnFilters[colKey].size > 0;
+                    return `<div class="th-inner${isCenter ? ' center' : ''}">
+                        <span>${escapeHTML(label)}</span>
+                        <button type="button" class="filter-btn${isActive ? ' active' : ''}" title="Filter ${escapeQuotes(label)}" onclick="openExcelFilter(event, '${escapeQuotes(colKey)}', '${escapeQuotes(label)}')">▾</button>
+                    </div>`;
+                };
 
                 // 2. Build Dynamic Table Header (Hides entire month column if completely blank)
                 let headHtml = `
                 <tr>
                     <th style="width: 50px; text-align: center;">SL</th>
-                    <th style="width: 250px;">Owner / Supplier</th>
-                    <th style="width: 220px;">Site Name</th>
-                    <th style="width: 110px; text-align: center;">Total Pending</th>
+                    <th style="width: 250px;">${makeFilterBtn('supplierName', 'Owner / Supplier')}</th>
+                    <th style="width: 220px;">${makeFilterBtn('siteName', 'Site Name')}</th>
+                    <th style="width: 110px; text-align: center;">${makeFilterBtn('pendingCount', 'Total Pending', true)}</th>
             `;
 
                 visibleMonthIndices.forEach((m) => {
-                    headHtml += `<th class="month-head">${monthsShort[m]} - ${shortYear}</th>`;
+                    headHtml += `<th class="month-head" title="Right-click to hide ${monthsShort[m]} - ${shortYear} (reload page to restore)" oncontextmenu="hideMonthColumn(event, ${m})">${makeFilterBtn('month_' + m, `${monthsShort[m]} - ${shortYear}`, true)}</th>`;
                 });
                 headHtml += `</tr>`;
                 thead.innerHTML = headHtml;
@@ -840,11 +1025,19 @@
                 let totalPendingCount = 0;
                 let sl = 1;
 
-                const filteredRows = parsedRows.filter(
-                    (r) =>
+                const filteredRows = parsedRows.filter((r) => {
+                    const matchesSearch =
                         r.supplierName.toLowerCase().includes(searchTerm) ||
-                        r.siteName.toLowerCase().includes(searchTerm),
-                );
+                        r.siteName.toLowerCase().includes(searchTerm);
+                    if (!matchesSearch) return false;
+
+                    for (const [colKey, allowedSet] of Object.entries(columnFilters)) {
+                        if (!allowedSet || allowedSet.size === 0) continue;
+                        const cellVal = getRowFilterValue(r, colKey);
+                        if (!allowedSet.has(cellVal)) return false;
+                    }
+                    return true;
+                });
 
                 // Group by supplier name
                 const supplierRowsMap = new Map();
@@ -913,6 +1106,9 @@
 
                 // Clone table to format for export
                 const clone = table.cloneNode(true);
+
+                // Clean filter buttons inside clone headers
+                clone.querySelectorAll('.filter-btn').forEach((b) => b.remove());
 
                 // Clean pending badge text inside clone
                 clone.querySelectorAll('.pending-badge').forEach((b) => {
@@ -1359,6 +1555,287 @@
                 } catch (err) {
                     statusEl.style.color = '#ef4444';
                     statusEl.innerText = 'Network Error while saving.';
+                }
+            }
+
+            // Excel-Style Column Filter Logic
+            function getRowFilterValue(row, colKey) {
+                if (colKey === 'supplierName') return String(row.supplierName || '(Blanks)');
+                if (colKey === 'siteName') return String(row.siteName || '(Blanks)');
+                if (colKey === 'pendingCount') return String(row.pendingCount ?? 0);
+                if (colKey.startsWith('month_')) {
+                    const m = parseInt(colKey.split('_')[1], 10);
+                    return row.pendingMonthMap && row.pendingMonthMap[m] ? 'Pending' : '(Blanks)';
+                }
+                return '';
+            }
+
+            function openExcelFilter(event, colKey, label) {
+                event.stopPropagation();
+                const popup = document.getElementById('excelFilterPopup');
+                if (popup.classList.contains('open') && activeFilterCol === colKey) {
+                    closeExcelFilter();
+                    return;
+                }
+
+                activeFilterCol = colKey;
+                document.getElementById('efTitle').innerText = `Filter: ${label}`;
+                document.getElementById('efSearch').value = '';
+
+                const uniqueSet = new Set();
+                lastParsedRows.forEach((r) => uniqueSet.add(getRowFilterValue(r, colKey)));
+                activeFilterAllValues = Array.from(uniqueSet).sort((a, b) => {
+                    if (colKey === 'pendingCount') return Number(a) - Number(b);
+                    if (a === '(Blanks)') return 1;
+                    if (b === '(Blanks)') return -1;
+                    return a.localeCompare(b);
+                });
+
+                const existingFilter = columnFilters[colKey];
+                activeFilterTempSet = existingFilter
+                    ? new Set(activeFilterAllValues.filter((v) => existingFilter.has(v)))
+                    : new Set(activeFilterAllValues);
+
+                renderExcelFilterItems();
+
+                // Position popup safely inside viewport
+                const rect = event.currentTarget.getBoundingClientRect();
+                popup.classList.add('open');
+                const popupW = 240;
+                const popupH = popup.offsetHeight || 300;
+                let left = rect.right - popupW;
+                if (left < 10) left = 10;
+                if (left + popupW > window.innerWidth - 10) left = window.innerWidth - popupW - 10;
+                let top = rect.bottom + 6;
+                if (top + popupH > window.innerHeight - 10) top = Math.max(10, rect.top - popupH - 6);
+                popup.style.left = `${left}px`;
+                popup.style.top = `${top}px`;
+
+                setTimeout(() => document.getElementById('efSearch').focus(), 20);
+            }
+
+            function renderExcelFilterItems() {
+                const q = document.getElementById('efSearch').value.toLowerCase().trim();
+                const listEl = document.getElementById('efList');
+                const visibleVals = activeFilterAllValues.filter((v) => v.toLowerCase().includes(q));
+
+                listEl.innerHTML = '';
+                visibleVals.forEach((val) => {
+                    const label = document.createElement('label');
+                    label.className = 'ef-item';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.checked = activeFilterTempSet.has(val);
+                    cb.onchange = () => {
+                        if (cb.checked) activeFilterTempSet.add(val);
+                        else activeFilterTempSet.delete(val);
+                        updateSelectAllCheckbox(visibleVals);
+                    };
+                    const span = document.createElement('span');
+                    span.className = 'ef-item-label';
+                    span.textContent = val;
+                    span.title = val;
+                    label.appendChild(cb);
+                    label.appendChild(span);
+                    listEl.appendChild(label);
+                });
+
+                if (visibleVals.length === 0) {
+                    listEl.innerHTML = `<div style="padding: 8px; text-align: center; color: #64748b; font-size: 11px;">No matches</div>`;
+                }
+                updateSelectAllCheckbox(visibleVals);
+            }
+
+            function updateSelectAllCheckbox(visibleVals) {
+                const selectAllCb = document.getElementById('efSelectAll');
+                if (!visibleVals || visibleVals.length === 0) {
+                    selectAllCb.checked = false;
+                    selectAllCb.indeterminate = false;
+                    return;
+                }
+                const checkedCount = visibleVals.filter((v) => activeFilterTempSet.has(v)).length;
+                selectAllCb.checked = checkedCount === visibleVals.length;
+                selectAllCb.indeterminate = checkedCount > 0 && checkedCount < visibleVals.length;
+            }
+
+            function toggleSelectAllFilter(checked) {
+                const q = document.getElementById('efSearch').value.toLowerCase().trim();
+                const visibleVals = activeFilterAllValues.filter((v) => v.toLowerCase().includes(q));
+                visibleVals.forEach((val) => {
+                    if (checked) activeFilterTempSet.add(val);
+                    else activeFilterTempSet.delete(val);
+                });
+                renderExcelFilterItems();
+            }
+
+            function applyExcelFilter() {
+                if (!activeFilterCol) return;
+                if (activeFilterTempSet.size === 0 || activeFilterTempSet.size === activeFilterAllValues.length) {
+                    delete columnFilters[activeFilterCol];
+                } else {
+                    columnFilters[activeFilterCol] = new Set(activeFilterTempSet);
+                }
+                closeExcelFilter();
+                renderDashboard();
+            }
+
+            function clearCurrentExcelFilter() {
+                if (activeFilterCol) {
+                    delete columnFilters[activeFilterCol];
+                }
+                closeExcelFilter();
+                renderDashboard();
+            }
+
+            function closeExcelFilter() {
+                const popup = document.getElementById('excelFilterPopup');
+                if (popup) popup.classList.remove('open');
+                activeFilterCol = null;
+            }
+
+            document.addEventListener('click', (e) => {
+                const popup = document.getElementById('excelFilterPopup');
+                if (popup && popup.classList.contains('open') && !popup.contains(e.target) && !e.target.closest('.filter-btn')) {
+                    closeExcelFilter();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeExcelFilter();
+            });
+
+            // Right-click month header to hide column (reload page to restore)
+            function hideMonthColumn(event, monthIdx) {
+                event.preventDefault();
+                event.stopPropagation();
+                hiddenMonthIndices.add(monthIdx);
+                delete columnFilters['month_' + monthIdx];
+                closeExcelFilter();
+                renderDashboard();
+            }
+
+            // Copy Table as High Quality Image (Clipboard with PNG download fallback)
+            async function copyTableHQImage(btnEl) {
+                const table = document.getElementById('pendingTable');
+                if (!table) return;
+
+                if (typeof html2canvas === 'undefined') {
+                    alert('Image library (html2canvas) not loaded.');
+                    return;
+                }
+
+                const origText = btnEl ? btnEl.textContent : '📋';
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.textContent = '⏳';
+                }
+
+                const modeLabel =
+                    currentDashboardMode === 'bill'
+                        ? 'Bill Pending'
+                        : currentDashboardMode === 'zoho'
+                          ? 'Zoho Pending'
+                          : 'Quick Dice Pending';
+
+                const wrapper = document.createElement('div');
+                wrapper.style.cssText = `
+                    position: fixed;
+                    left: -99999px;
+                    top: 0;
+                    background: #ffffff;
+                    padding: 16px;
+                    width: max-content;
+                    font-family: 'Inter', sans-serif;
+                    z-index: -1;
+                `;
+
+                const supCount = document.getElementById('kpiSupplierCount')?.innerText || '0';
+                const siteCount = document.getElementById('kpiSiteCount')?.innerText || '0';
+                const pendCount = document.getElementById('kpiPendingCount')?.innerText || '0';
+
+                const banner = document.createElement('div');
+                banner.style.cssText = `
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 24px;
+                    padding: 10px 14px;
+                    margin-bottom: 10px;
+                    border-radius: 6px;
+                    background: #0f2027;
+                    color: #ffffff;
+                    font-size: 13px;
+                    font-weight: 700;
+                `;
+                banner.innerHTML = `
+                    <span>QC Pending Dashboard — ${escapeHTML(modeLabel)} (${currentYear})</span>
+                    <span style="font-size: 11px; font-weight: 600; color: #cbd5e1;">
+                        Suppliers: <b style="color:#f87171">${escapeHTML(supCount)}</b> &nbsp;|&nbsp;
+                        Sites: <b style="color:#ffffff">${escapeHTML(siteCount)}</b> &nbsp;|&nbsp;
+                        Pending: <b style="color:#f87171">${escapeHTML(pendCount)}</b>
+                    </span>
+                `;
+
+                const clonedTable = table.cloneNode(true);
+                clonedTable.querySelectorAll('.filter-btn').forEach((b) => b.remove());
+                clonedTable.querySelectorAll('th').forEach((th) => {
+                    th.style.position = 'static';
+                });
+                clonedTable.querySelectorAll('th.month-head').forEach((th) => {
+                    th.style.minWidth = '120px';
+                    th.style.width = '120px';
+                    th.style.paddingLeft = '16px';
+                    th.style.paddingRight = '16px';
+                });
+
+                wrapper.appendChild(banner);
+                wrapper.appendChild(clonedTable);
+                document.body.appendChild(wrapper);
+
+                try {
+                    const canvas = await html2canvas(wrapper, {
+                        scale: 3,
+                        useCORS: true,
+                        logging: false,
+                        backgroundColor: '#ffffff',
+                    });
+
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    if (!blob) throw new Error('Image generation failed');
+
+                    if (navigator.clipboard && window.ClipboardItem) {
+                        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                        if (btnEl) {
+                            btnEl.textContent = '✅';
+                            btnEl.title = 'Copied to clipboard!';
+                        }
+                    } else {
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `QC_${modeLabel.replace(/\s+/g, '_')}_${currentYear}.png`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        if (btnEl) {
+                            btnEl.textContent = '✅';
+                            btnEl.title = 'Clipboard unavailable — PNG downloaded!';
+                        }
+                    }
+                } catch (err) {
+                    console.error('Copy HQ Image error:', err);
+                    if (btnEl) {
+                        btnEl.textContent = '❌';
+                        btnEl.title = 'Copy failed';
+                    }
+                } finally {
+                    wrapper.remove();
+                    if (btnEl) {
+                        btnEl.disabled = false;
+                        setTimeout(() => {
+                            btnEl.textContent = origText;
+                            btnEl.title = 'Copy Table as High Quality Image';
+                        }, 1800);
+                    }
                 }
             }
         </script>
