@@ -1894,25 +1894,34 @@
 
                 if (!en) return alert('Vendor English Name required');
 
-                await fetch('/purchase-order/api/save-vendor', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        id: id || null,
-                        vendor_name_en: en,
-                        vendor_name_ar: ar,
-                        nickname: nick,
-                        cr_number: cr,
-                        vat_number: vat,
-                    }),
-                });
-                document.getElementById('editVendorId').value = '';
-                document.getElementById('addVenEn').value = '';
-                document.getElementById('addVenAr').value = '';
-                document.getElementById('addVenNick').value = '';
-                document.getElementById('addVenCr').value = '';
-                document.getElementById('addVenVat').value = '';
-                await loadVendors();
+                try {
+                    const res = await fetch('/purchase-order/api/save-vendor', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: id || null,
+                            vendor_name_en: en,
+                            vendor_name_ar: ar,
+                            nickname: nick,
+                            cr_number: cr,
+                            vat_number: vat,
+                        }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.success === false) {
+                        alert(data.message || 'Failed to save vendor.');
+                        return;
+                    }
+                    document.getElementById('editVendorId').value = '';
+                    document.getElementById('addVenEn').value = '';
+                    document.getElementById('addVenAr').value = '';
+                    document.getElementById('addVenNick').value = '';
+                    document.getElementById('addVenCr').value = '';
+                    document.getElementById('addVenVat').value = '';
+                    await loadVendors();
+                } catch (e) {
+                    alert('Network error: Failed to save vendor.');
+                }
             }
 
             function editVendor(id) {
@@ -1928,12 +1937,21 @@
 
             async function deleteVendor(id) {
                 if (!confirm('Are you sure you want to delete this vendor?')) return;
-                await fetch('/purchase-order/api/delete-vendor', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id }),
-                });
-                await loadVendors();
+                try {
+                    const res = await fetch('/purchase-order/api/delete-vendor', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.success === false) {
+                        alert(data.message || 'Failed to delete vendor.');
+                        return;
+                    }
+                    await loadVendors();
+                } catch (e) {
+                    alert('Network error: Failed to delete vendor.');
+                }
             }
 
             function openVendorsModal() {
@@ -1996,21 +2014,30 @@
 
                 if (!en) return alert('Equipment English Name required');
 
-                await fetch('/purchase-order/api/save-equipment', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        id: id || null,
-                        equipment_name_en: en,
-                        equipment_name_ar: ar,
-                        default_rent: rent,
-                    }),
-                });
-                document.getElementById('editEqId').value = '';
-                document.getElementById('addEqEn').value = '';
-                document.getElementById('addEqAr').value = '';
-                document.getElementById('addEqRent').value = '';
-                await loadEquipments();
+                try {
+                    const res = await fetch('/purchase-order/api/save-equipment', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: id || null,
+                            equipment_name_en: en,
+                            equipment_name_ar: ar,
+                            default_rent: rent,
+                        }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.success === false) {
+                        alert(data.message || 'Failed to save equipment.');
+                        return;
+                    }
+                    document.getElementById('editEqId').value = '';
+                    document.getElementById('addEqEn').value = '';
+                    document.getElementById('addEqAr').value = '';
+                    document.getElementById('addEqRent').value = '';
+                    await loadEquipments();
+                } catch (e) {
+                    alert('Network error: Failed to save equipment.');
+                }
             }
 
             function editEquipment(id) {
@@ -2024,12 +2051,21 @@
 
             async function deleteEquipment(id) {
                 if (!confirm('Are you sure you want to delete this equipment?')) return;
-                await fetch('/purchase-order/api/delete-equipment', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id }),
-                });
-                await loadEquipments();
+                try {
+                    const res = await fetch('/purchase-order/api/delete-equipment', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.success === false) {
+                        alert(data.message || 'Failed to delete equipment.');
+                        return;
+                    }
+                    await loadEquipments();
+                } catch (e) {
+                    alert('Network error: Failed to delete equipment.');
+                }
             }
 
             function openEquipmentsModal() {
@@ -2434,15 +2470,24 @@
             async function saveTermsGlobal() {
                 const ar = document.getElementById('modalTermsAr').value;
                 const en = document.getElementById('modalTermsEn').value;
-                await fetch('/purchase-order/api/save-terms', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ terms_ar: ar, terms_en: en }),
-                });
-                document.getElementById('dispTermsAr').innerText = ar;
-                document.getElementById('dispTermsEn').innerText = en;
-                updateTermsHeadingsVisibility();
-                closeTermsModal();
+                try {
+                    const res = await fetch('/purchase-order/api/save-terms', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ terms_ar: ar, terms_en: en }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.success === false) {
+                        alert(data.message || 'Failed to save terms.');
+                        return;
+                    }
+                    document.getElementById('dispTermsAr').innerText = ar;
+                    document.getElementById('dispTermsEn').innerText = en;
+                    updateTermsHeadingsVisibility();
+                    closeTermsModal();
+                } catch (e) {
+                    alert('Network error: Failed to save terms.');
+                }
             }
 
             function toggleSeal() {

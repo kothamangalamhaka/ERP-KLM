@@ -378,7 +378,7 @@ async function fetchData() {
     const token = sessionStorage.getItem('emp_token');
 
     if (!dateFrom || !dateTo) return alert('Please select both dates.');
-    if (!token) return requestAccess(null);
+    if (!token) return executeLogout();
 
     if (empFetchAbortController) {
         empFetchAbortController.abort();

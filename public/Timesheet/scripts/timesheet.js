@@ -714,7 +714,7 @@ async function deleteSpecialRule(id) {
     if (!isConfirmed) return;
     try {
         const token = localStorage.getItem('timesheetToken');
-        await fetch('/timesheet/api/delete-special-rule', {
+        const res = await fetch('/timesheet/api/delete-special-rule', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -722,8 +722,15 @@ async function deleteSpecialRule(id) {
             },
             body: JSON.stringify({ id: id }),
         });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            customAlert('Error', data.message || 'Failed to delete rule.');
+            return;
+        }
         fetchSpecialRules();
-    } catch (e) {}
+    } catch (e) {
+        customAlert('Error', 'Network error: Failed to delete rule.');
+    }
 }
 
 async function loadSitesForDropdown() {
@@ -953,7 +960,7 @@ async function deleteBreakRule(id) {
 
     try {
         const token = localStorage.getItem('timesheetToken');
-        await fetch('/timesheet/api/delete-break-rule', {
+        const res = await fetch('/timesheet/api/delete-break-rule', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -961,6 +968,11 @@ async function deleteBreakRule(id) {
             },
             body: JSON.stringify({ id: id }),
         });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            customAlert('Error', data.message || 'Failed to delete break rule.');
+            return;
+        }
         fetchBreakRules();
     } catch (e) {
         customAlert('Error', 'Failed to delete rule.');

@@ -452,7 +452,7 @@ router.post('/api/delete-special-rule', verifySuperAdmin, async (req, res) => {
 // ==========================================
 // VEHICLE DRIVER & SITE LOGS
 // ==========================================
-router.get('/api/vehicle-info', async (req, res) => {
+router.get('/api/vehicle-info', verifyToken, async (req, res) => {
     try {
         const { plate } = req.query;
         let query = 'SELECT * FROM timesheet_vehicles';
@@ -2166,12 +2166,21 @@ router.post('/api/db/delete-row', verifyEditor, async (req, res) => {
 
 router.post('/api/db/add-row', verifyEditor, async (req, res) => {
     try {
-        let { plate_no } = req.body;
+        let { plate_no } = req.body || {};
+        if (!plate_no || typeof plate_no !== 'string' || !plate_no.trim()) {
+            return res.status(400).json({ success: false, message: 'Plate number is required.' });
+        }
         plate_no = plate_no.trim().toUpperCase();
-        await pool.query(`INSERT INTO timesheet_vehicles (plate_no) VALUES ($1) ON CONFLICT DO NOTHING`, [plate_no]);
+        const insertRes = await pool.query(
+            `INSERT INTO timesheet_vehicles (plate_no) VALUES ($1) ON CONFLICT DO NOTHING`,
+            [plate_no],
+        );
+        if (insertRes.rowCount === 0) {
+            return res.json({ success: false, message: `Vehicle ${plate_no} already exists.` });
+        }
         await logAudit(req.user, 'VEHICLE_ADD', `Added new vehicle ${plate_no}`);
         bumpDbSyncVersion();
-        res.json({ success: true });
+        res.json({ success: true, message: `Added ${plate_no}` });
     } catch (error) {
         res.json({ success: false, message: error.message });
     }

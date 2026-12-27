@@ -2145,21 +2145,34 @@ async function postExpenseData() {
 
     if (updates.length === 0) return { success: true };
 
-    return await fetch('/py/own-equipment/cell-level-save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ updates }),
-    }).then((r) => r.json());
+    try {
+        const res = await fetch('/py/own-equipment/cell-level-save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updates }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            return { success: false, message: data.message || `Server error (${res.status})` };
+        }
+        return data;
+    } catch (e) {
+        return { success: false, message: 'Network error while saving expenses.' };
+    }
 }
 async function saveExpenseData() {
-    if ((await postExpenseData()).success) {
+    const res = await postExpenseData();
+    if (res && res.success) {
         closeModal('expenseModal');
         await loadDashboardData();
         showToast('Expenses saved!', 'success');
+    } else {
+        showToast((res && res.message) || 'Failed to save expenses!', 'error');
     }
 }
 async function saveAndNextExpense() {
-    if ((await postExpenseData()).success) {
+    const res = await postExpenseData();
+    if (res && res.success) {
         const sortedEq = getSortedEquipmentsForGrid();
         const currId = Number(document.getElementById('expenseEqId').value);
         const currIdx = sortedEq.findIndex((e) => Number(e.id) === currId);
@@ -2175,6 +2188,8 @@ async function saveAndNextExpense() {
             populateExpenseTable();
             showToast('Saved! This is the last equipment.', 'success');
         }
+    } else {
+        showToast((res && res.message) || 'Failed to save expenses!', 'error');
     }
 }
 
