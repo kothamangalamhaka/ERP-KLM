@@ -1421,6 +1421,7 @@ function updateGlobalDatalists() {
     const uniqueSiteCos = [...new Set(tableData.map((r) => r.site_co).filter(Boolean))].sort();
     const uniqueVehicleTypes = [...new Set(tableData.map((r) => r.vehicle_type).filter(Boolean))].sort();
     const uniqueClients = [...new Set(tableData.map((r) => r.client_name).filter(Boolean))].sort();
+    const uniqueOwners = [...new Set(tableData.map((r) => (r.owner_name || '').trim()).filter(Boolean))].sort();
 
     let datalistContainer = document.getElementById('globalDatalists');
     if (!datalistContainer) {
@@ -1436,6 +1437,12 @@ function updateGlobalDatalists() {
     <datalist id="globalSiteCoList">${uniqueSiteCos.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
     <datalist id="globalClientNameList">${uniqueClients.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
     <datalist id="globalVehicleTypeList">${uniqueVehicleTypes.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
+    <datalist id="globalOwnerNameList">${uniqueOwners.map((v) => `<option value="${escapeHTML(v)}">`).join('')}</datalist>
+    <datalist id="olMatchedMobList"></datalist>
+    <datalist id="olMatchedVatNoList"></datalist>
+    <datalist id="olMatchedCompanyList"></datalist>
+    <datalist id="olMatchedArabicList"></datalist>
+    <datalist id="olMatchedLfList"></datalist>
   `;
 }
 
@@ -2447,6 +2454,110 @@ function clearSiteForm() {
     toggleSlEnd();
     document.getElementById('slName').focus();
 }
+function toggleOlVatFields() {
+    const vatEl = document.getElementById('olVat');
+    const isYes = vatEl && vatEl.value === 'Yes';
+    const showStyle = isYes ? 'block' : 'none';
+    const vatNoGroup = document.getElementById('olVatNoGroup');
+    const compGroup = document.getElementById('olCompanyGroup');
+    const arabicGroup = document.getElementById('olCompanyArabicGroup');
+    if (vatNoGroup) vatNoGroup.style.display = showStyle;
+    if (compGroup) compGroup.style.display = showStyle;
+    if (arabicGroup) arabicGroup.style.display = showStyle;
+}
+
+const olSuggestData = {
+    olName: [],
+    olMob: [],
+    olVatNo: [],
+    olCompany: [],
+    olCompanyArabic: [],
+    olLedgerFolio: [],
+};
+
+function hideAllOlSuggest() {
+    document.querySelectorAll('#ownerLogModal .ol-suggest-box').forEach((b) => {
+        b.style.display = 'none';
+    });
+}
+
+function showOlSuggest(inputId) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const wrap = input.closest('.ol-suggest-wrap');
+    if (!wrap) return;
+    const box = wrap.querySelector('.ol-suggest-box');
+    if (!box) return;
+
+    hideAllOlSuggest();
+
+    const list =
+        inputId === 'olName'
+            ? [...new Set(tableData.map((r) => String(r.owner_name || '').trim()).filter(Boolean))].sort()
+            : olSuggestData[inputId] || [];
+    const query = String(input.value || '').trim().toLowerCase();
+    const filtered = query ? list.filter((v) => v.toLowerCase().includes(query)) : list;
+
+    if (filtered.length === 0) {
+        box.style.display = 'none';
+        return;
+    }
+
+    const isRtl = inputId === 'olCompanyArabic';
+    box.innerHTML = filtered
+        .slice(0, 50)
+        .map(
+            (v) =>
+                `<div class="ol-suggest-item"${isRtl ? ' dir="rtl"' : ''} onmousedown="event.preventDefault(); selectOlSuggest('${inputId}', this.getAttribute('data-val'))" data-val="${escapeHTML(v)}">${escapeHTML(v)}</div>`,
+        )
+        .join('');
+    box.style.display = 'block';
+}
+
+function selectOlSuggest(inputId, value) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.value = value;
+    hideAllOlSuggest();
+    if (inputId === 'olName') {
+        handleOwnerLogNameMatch(value, true);
+    }
+}
+
+document.addEventListener('click', function (e) {
+    if (!e.target.closest('.ol-suggest-wrap')) {
+        hideAllOlSuggest();
+    }
+});
+
+function handleOwnerLogNameMatch(rawName, autoSetVat = true) {
+    const key = String(rawName || '').trim().toLowerCase();
+    const matchedRows = key
+        ? tableData.filter((r) => String(r.owner_name || '').trim().toLowerCase() === key)
+        : [];
+
+    const uniqueClean = (vals) => [...new Set(vals.map((v) => String(v || '').trim()).filter(Boolean))];
+    olSuggestData.olMob = uniqueClean(matchedRows.map((r) => r.owner_mobile));
+    olSuggestData.olVatNo = uniqueClean(matchedRows.map((r) => r.vat_no));
+    olSuggestData.olCompany = uniqueClean(
+        matchedRows.map((r) => r.company_display_name_ || r.company_display_name),
+    );
+    olSuggestData.olCompanyArabic = uniqueClean(matchedRows.map((r) => r.company_arabic_name));
+    olSuggestData.olLedgerFolio = uniqueClean(matchedRows.map((r) => r.ledger_folio));
+
+    if (autoSetVat && matchedRows.length > 0) {
+        const hasVatYes = matchedRows.some((r) => {
+            const v = String(r.vat || '').trim().toLowerCase();
+            return v === 'yes' || v === 'true' || v === '15';
+        });
+        if (hasVatYes) {
+            const vatEl = document.getElementById('olVat');
+            if (vatEl) vatEl.value = 'Yes';
+        }
+    }
+    toggleOlVatFields();
+}
+
 function clearOwnerForm() {
     document.getElementById('olId').value = '';
     document.getElementById('olName').value = '';
@@ -2462,6 +2573,8 @@ function clearOwnerForm() {
     document.getElementById('olSaveBtn').innerText = 'Save New Log';
     document.getElementById('olSaveBtn').className = 'btn btn-success';
     toggleOlEnd();
+    handleOwnerLogNameMatch('', false);
+    hideAllOlSuggest();
     document.getElementById('olName').focus();
 }
 function clearRateForm() {
@@ -2885,6 +2998,7 @@ function editOwnerLog(id, name, mob, vat, vat_no, comp, start, end, reason, lf =
     if (document.getElementById('olReason'))
         document.getElementById('olReason').value = reason !== 'null' && reason ? reason : '';
     toggleOlEnd();
+    handleOwnerLogNameMatch(document.getElementById('olName').value, false);
     document.getElementById('olSaveBtn').innerText = 'Update Log';
     document.getElementById('olSaveBtn').className = 'btn btn-primary';
 }

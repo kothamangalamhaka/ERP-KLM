@@ -703,48 +703,101 @@
                     <div class="modal-form-side" style="flex: 1; min-width: 310px">
                         <span class="edit-hint">Manage ownership history and company billing details.</span>
                         <div class="form-group">
-                            <label>Owner Name</label><input type="text" id="olName" class="modal-input" />
+                            <label>Owner Name</label>
+                            <div class="ol-suggest-wrap">
+                                <input
+                                    type="text"
+                                    id="olName"
+                                    oninput="handleOwnerLogNameMatch(this.value); showOlSuggest('olName')"
+                                    onchange="handleOwnerLogNameMatch(this.value)"
+                                    autocomplete="off"
+                                    class="modal-input"
+                                />
+                                <div class="ol-suggest-box"></div>
+                            </div>
                         </div>
                         <div class="form-group">
-                            <label>Owner Mobile</label><input type="text" id="olMob" class="modal-input" />
+                            <label>Owner Mobile</label>
+                            <div class="ol-suggest-wrap">
+                                <input
+                                    type="text"
+                                    id="olMob"
+                                    onfocus="showOlSuggest('olMob')"
+                                    oninput="showOlSuggest('olMob')"
+                                    autocomplete="off"
+                                    class="modal-input"
+                                />
+                                <div class="ol-suggest-box"></div>
+                            </div>
                         </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px">
+                        <div id="olVatLfGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
                             <div class="form-group">
                                 <label>VAT (Yes/No)</label>
-                                <select id="olVat" class="modal-input">
+                                <select id="olVat" class="modal-input" onchange="toggleOlVatFields()">
                                     <option value="No">No</option>
                                     <option value="Yes">Yes</option>
                                 </select>
                             </div>
+                            <div class="form-group" id="olVatNoGroup" style="display: none">
+                                <label>VAT NO</label>
+                                <div class="ol-suggest-wrap">
+                                    <input
+                                        type="text"
+                                        id="olVatNo"
+                                        onfocus="showOlSuggest('olVatNo')"
+                                        oninput="showOlSuggest('olVatNo')"
+                                        autocomplete="off"
+                                        class="modal-input"
+                                    />
+                                    <div class="ol-suggest-box"></div>
+                                </div>
+                            </div>
+                            <div class="form-group" id="olCompanyGroup" style="display: none">
+                                <label>Company Display Name</label>
+                                <div class="ol-suggest-wrap">
+                                    <input
+                                        type="text"
+                                        id="olCompany"
+                                        onfocus="showOlSuggest('olCompany')"
+                                        oninput="showOlSuggest('olCompany')"
+                                        autocomplete="off"
+                                        class="modal-input"
+                                    />
+                                    <div class="ol-suggest-box"></div>
+                                </div>
+                            </div>
                             <div class="form-group">
-                                <label>VAT NO</label><input type="text" id="olVatNo" class="modal-input" />
+                                <label style="color: #0284c7">Ledger Folio</label>
+                                <div class="ol-suggest-wrap">
+                                    <input
+                                        type="text"
+                                        id="olLedgerFolio"
+                                        onfocus="showOlSuggest('olLedgerFolio')"
+                                        oninput="showOlSuggest('olLedgerFolio')"
+                                        autocomplete="off"
+                                        class="modal-input uppercase-input"
+                                        placeholder="e.g. L01, L01528"
+                                    />
+                                    <div class="ol-suggest-box"></div>
+                                </div>
                             </div>
                         </div>
-                        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px">
-                            <div class="form-group">
-                                <label>Company Display Name</label
-                                ><input type="text" id="olCompany" class="modal-input" />
-                            </div>
-                            <div class="form-group">
-                                <label style="color: #0284c7">Ledger Folio</label
-                                ><input
-                                    type="text"
-                                    id="olLedgerFolio"
-                                    class="modal-input uppercase-input"
-                                    placeholder="e.g. L01, L01528"
-                                />
-                            </div>
-                        </div>
-                        <div class="form-group">
+                        <div class="form-group" id="olCompanyArabicGroup" style="display: none">
                             <label style="color: #10b981">Arabic Name (الاسم بالعربي)</label>
-                            <input
-                                type="text"
-                                id="olCompanyArabic"
-                                class="modal-input"
-                                placeholder="e.g. مؤسسة حسن يحيى عسيري"
-                                dir="rtl"
-                                style="font-size: 14px"
-                            />
+                            <div class="ol-suggest-wrap">
+                                <input
+                                    type="text"
+                                    id="olCompanyArabic"
+                                    onfocus="showOlSuggest('olCompanyArabic')"
+                                    oninput="showOlSuggest('olCompanyArabic')"
+                                    autocomplete="off"
+                                    class="modal-input"
+                                    placeholder="e.g. مؤسسة حسن يحيى عسيري"
+                                    dir="rtl"
+                                    style="font-size: 14px"
+                                />
+                                <div class="ol-suggest-box"></div>
+                            </div>
                         </div>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
                             <div class="form-group">
