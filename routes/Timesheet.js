@@ -154,11 +154,11 @@ router.post('/login', loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
         const result = await pool.query('SELECT * FROM timesheet_users WHERE username = $1', [username]);
-        if (result.rows.length === 0) return res.json({ success: false, message: 'User not found.' });
+        if (result.rows.length === 0) return res.status(401).json({ success: false, message: 'Invalid username or password.' });
         const user = result.rows[0];
         const isValid = await bcrypt.compare(password, user.password_hash);
-        if (!isValid) return res.json({ success: false, message: 'Invalid password.' });
-        if (user.status !== 'Active') return res.json({ success: false, message: 'Account Pending.' });
+        if (!isValid) return res.status(401).json({ success: false, message: 'Invalid username or password.' });
+        if (user.status !== 'Active') return res.status(403).json({ success: false, message: 'Account Pending.' });
 
         const token = jwt.sign(
             {

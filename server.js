@@ -549,11 +549,11 @@ app.post('/api/login', loginLimiter, async (req, res) => {
     try {
         const { username, password } = req.body;
         const result = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
-        if (result.rows.length === 0) return res.json({ success: false, message: 'User not found.' });
+        if (result.rows.length === 0) return res.status(401).json({ success: false, message: 'Invalid username or password.' });
         const user = result.rows[0];
         const isValid = await bcrypt.compare(password, user.password_hash);
-        if (!isValid) return res.json({ success: false, message: 'Invalid password.' });
-        if (user.status !== 'Active') return res.json({ success: false, message: 'Pending approval.' });
+        if (!isValid) return res.status(401).json({ success: false, message: 'Invalid username or password.' });
+        if (user.status !== 'Active') return res.status(403).json({ success: false, message: 'Pending approval.' });
 
         const token = jwt.sign(
             {
@@ -589,10 +589,10 @@ app.post('/api/admin-login', loginLimiter, async (req, res) => {
             "SELECT * FROM users WHERE username = $1 AND role = 'Super Admin' AND status = 'Active'",
             [username],
         );
-        if (result.rows.length === 0) return res.json({ success: false, message: 'Access Denied.' });
+        if (result.rows.length === 0) return res.status(401).json({ success: false, message: 'Access Denied.' });
         const user = result.rows[0];
         const isValid = await bcrypt.compare(password, user.password_hash);
-        if (!isValid) return res.json({ success: false, message: 'Invalid.' });
+        if (!isValid) return res.status(401).json({ success: false, message: 'Invalid credentials.' });
 
         const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, JWT_SECRET, {
             expiresIn: '12h',
