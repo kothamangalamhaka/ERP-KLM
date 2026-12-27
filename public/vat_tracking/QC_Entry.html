@@ -548,7 +548,8 @@
             /* Inputs when in Edit Mode */
             .qc-input {
                 width: 100%;
-                padding: 4px;
+                height: 24px;
+                padding: 2px 4px;
                 border: 1px solid #cbd5e1;
                 border-radius: 3px;
                 text-align: center;
@@ -2020,6 +2021,7 @@
                     if (json.success && Array.isArray(json.data)) {
                         // 1. In-memory data അപ്‌ഡേറ്റ് ചെയ്യുന്നു
                         rawData = json.data;
+                        periodYearData[currentYear] = json.data;
                         processConsolidatedSuppliers();
 
                         // 2. നിലവിലെ സപ്ലയറുടെ പഴയ ബ്രേക്ക്ഡൗൺ പോപ്പപ്പ് ക്യാഷ് പൂർണ്ണമായി ക്ലിയർ ചെയ്യുന്നു
@@ -2598,7 +2600,7 @@
                                 const sLfAttrForInput = escapeQuotes(site.ledger_folio || '');
                                 bodyHtml += `
                                 <td id="${rowUniqueId}">
-                                    <textarea class="qc-textarea qc-val qc-highlight-target ${hlClass}" data-site="${sNameAttr}" data-lf="${sLfAttrForInput}" data-month="${m}" data-field="bill_no" oninput="autoResizeTextarea(this)">${billVal}</textarea>
+                                    <textarea rows="1" class="qc-textarea qc-val qc-highlight-target ${hlClass}" data-site="${sNameAttr}" data-lf="${sLfAttrForInput}" data-month="${m}" data-field="bill_no" oninput="autoResizeTextarea(this)">${billVal}</textarea>
                                 </td>
                                 <td>
                                     <input type="text" class="qc-input qc-val qc-highlight-target ${hlClass}" data-site="${sNameAttr}" data-lf="${sLfAttrForInput}" data-month="${m}" data-field="amount" value="${amtVal}">
@@ -2803,7 +2805,7 @@
             }
 
             function autoResizeTextarea(el) {
-                el.style.height = 'auto';
+                el.style.height = '24px';
                 el.style.height = Math.max(24, el.scrollHeight) + 'px';
             }
 
