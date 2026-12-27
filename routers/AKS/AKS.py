@@ -645,6 +645,8 @@ def parse_istimara(payload: IstimaraParsePayload):
 
 @router.post("/save")
 def save_aks_data(payload: AKSSavePayload):
+    conn = None
+    cur = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -668,11 +670,16 @@ def save_aks_data(payload: AKSSavePayload):
             """
             cur.execute(query, (item.equipment_id, val))
         conn.commit()
-        cur.close()
-        conn.close()
         return {"success": True, "message": f"{len(payload.updates)} updates saved successfully"}
     except Exception as e:
+        if conn:
+            conn.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
 
 @router.get("/export-excel")
 def export_aks_excel(
