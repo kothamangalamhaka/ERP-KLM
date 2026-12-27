@@ -60,6 +60,10 @@ async function loadAllUsers() {
         });
 
         if (handleAdminAccessFailure(res)) return;
+        if (!res.ok) {
+            alert('Failed to load users.');
+            return;
+        }
 
         const users = await res.json();
         const tbody = document.getElementById('userTable');
@@ -133,6 +137,7 @@ async function updateStatus(id, status) {
         }
     } catch (err) {
         console.error('Error updating status:', err);
+        alert('Network error: Failed to update status.');
     }
 }
 
@@ -155,6 +160,7 @@ async function makeSuperAdmin(id) {
         }
     } catch (err) {
         console.error('Error promoting user:', err);
+        alert('Network error: Failed to promote user.');
     }
 }
 
@@ -177,6 +183,7 @@ async function demoteUser(id) {
         }
     } catch (err) {
         console.error('Error demoting user:', err);
+        alert('Network error: Failed to remove admin rights.');
     }
 }
 

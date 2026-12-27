@@ -2424,16 +2424,26 @@
                 if (vName) {
                     const vExists = savedVendors.find((v) => v.vendor_name_en.toLowerCase() === vName.toLowerCase());
                     if (!vExists) {
-                        await fetch('/purchase-order/api/save-vendor', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                vendor_name_en: vName,
-                                vendor_name_ar: '',
-                                vat_number: vVat,
-                            }),
-                        });
-                        await loadVendors();
+                        try {
+                            const vRes = await fetch('/purchase-order/api/save-vendor', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    vendor_name_en: vName,
+                                    vendor_name_ar: '',
+                                    vat_number: vVat,
+                                }),
+                            });
+                            const vData = await vRes.json().catch(() => ({}));
+                            if (!vRes.ok || vData.success === false) {
+                                alert(vData.message || 'Failed to save new vendor.');
+                                return;
+                            }
+                            await loadVendors();
+                        } catch (e) {
+                            alert('Network error: Failed to save new vendor.');
+                            return;
+                        }
                     }
                 }
 
@@ -2443,15 +2453,25 @@
                             (e) => e.equipment_name_en.toLowerCase() === it.vtype.toLowerCase(),
                         );
                         if (!eqExists) {
-                            await fetch('/purchase-order/api/save-equipment', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    equipment_name_en: it.vtype,
-                                    equipment_name_ar: it.vtype_ar || '',
-                                    default_rent: it.rate || 0,
-                                }),
-                            });
+                            try {
+                                const eqRes = await fetch('/purchase-order/api/save-equipment', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        equipment_name_en: it.vtype,
+                                        equipment_name_ar: it.vtype_ar || '',
+                                        default_rent: it.rate || 0,
+                                    }),
+                                });
+                                const eqData = await eqRes.json().catch(() => ({}));
+                                if (!eqRes.ok || eqData.success === false) {
+                                    alert(eqData.message || `Failed to save equipment: ${it.vtype}`);
+                                    return;
+                                }
+                            } catch (e) {
+                                alert(`Network error: Failed to save equipment: ${it.vtype}`);
+                                return;
+                            }
                         }
                     }
                 }
