@@ -1907,23 +1907,17 @@ router.post('/api/db/update-cell', verifyEditor, async (req, res) => {
                 'site_co',
                 'asset_code',
                 'work_order_no',
+                'wrk_order_no',
                 'old_vehicle_no',
                 'new_vehicle_no',
                 'vehicle_type',
                 'project_name',
             ].includes(cleanCol)
         ) {
-            await pool.query(
-                `UPDATE vehicle_site_log SET ${cleanCol} = $1 WHERE UPPER(plate_no) = UPPER($2) AND status = 'Running'`,
-                [value, plate_no],
-            );
-            // Also sync to latest site log if no running log exists
-            await pool.query(
-                `UPDATE vehicle_site_log SET ${cleanCol} = $1 
-         WHERE id = (SELECT id FROM vehicle_site_log WHERE UPPER(plate_no) = UPPER($2) ORDER BY COALESCE(work_start_date, '1970-01-01') DESC, id DESC LIMIT 1)`,
-                [value, plate_no],
-            );
-            // Find the old site name before updating
+            // Map timesheet_vehicles 'wrk_order_no' -> vehicle_site_log 'work_order_no'
+            const siteLogCol = cleanCol === 'wrk_order_no' ? 'work_order_no' : cleanCol;
+
+            // Find the old site name BEFORE updating site_name
             let oldSiteName = null;
             let siteStartDate = null;
             let siteEndDate = null;
@@ -1947,10 +1941,25 @@ router.post('/api/db/update-cell', verifyEditor, async (req, res) => {
                 }
             }
 
-            await pool.query(
-                `UPDATE vehicle_site_log SET ${cleanCol} = $1 WHERE UPPER(plate_no) = UPPER($2) AND status = 'Running'`,
+            // 1. If Running log exists -> update Running site log
+            const runningSyncRes = await pool.query(
+                `UPDATE vehicle_site_log SET ${siteLogCol} = $1 WHERE UPPER(plate_no) = UPPER($2) AND status = 'Running'`,
                 [value, plate_no],
             );
+
+            // 2. If Released / Replaced (no Running log) -> update ONLY the last site log entry
+            if (runningSyncRes.rowCount === 0) {
+                await pool.query(
+                    `UPDATE vehicle_site_log SET ${siteLogCol} = $1 
+           WHERE id = (
+             SELECT id FROM vehicle_site_log 
+             WHERE UPPER(plate_no) = UPPER($2) 
+             ORDER BY COALESCE(work_end_date, work_start_date, '1970-01-01') DESC, id DESC 
+             LIMIT 1
+           )`,
+                    [value, plate_no],
+                );
+            }
 
             // 🟢 Cascade update site_name across billing_records, invoice_records, vat_billing_records, and rate logs
             if (cleanCol === 'site_name' && value && value.trim()) {

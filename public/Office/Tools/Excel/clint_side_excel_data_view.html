@@ -1,0 +1,2001 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Client-Side Excel Data Viewer | Office Tools</title>
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <script src="/node_xlsx_scripts/xlsx.bundle.js"></script>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                padding: 0;
+                font-family: 'Inter', sans-serif;
+                background: #f1f5f9;
+                color: #0f172a;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                font-size: 13px;
+            }
+
+            /* Top Ribbon */
+            .navbar {
+                background: #0f2027;
+                color: #ffffff;
+                padding: 8px 16px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                min-height: 54px;
+                flex-shrink: 0;
+                z-index: 100;
+                border-bottom: 1px solid #1e293b;
+                flex-wrap: wrap;
+            }
+            .nav-left,
+            .nav-right {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+            .back-link {
+                color: #e2e8f0;
+                text-decoration: none;
+                font-size: 16px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 30px;
+                height: 30px;
+                border-radius: 6px;
+                background: #1e293b;
+                border: 1px solid #334155;
+            }
+            .back-link:hover {
+                background: #334155;
+            }
+            .page-title {
+                font-size: 15px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .local-badge {
+                font-size: 10px;
+                font-weight: 600;
+                color: #34d399;
+                background: rgba(16, 185, 129, 0.14);
+                border: 1px solid rgba(52, 211, 153, 0.35);
+                padding: 3px 8px;
+                border-radius: 999px;
+                white-space: nowrap;
+            }
+
+            .btn {
+                border: none;
+                border-radius: 6px;
+                padding: 6px 12px;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-family: 'Inter', sans-serif;
+                transition: filter 0.15s, background 0.15s;
+                white-space: nowrap;
+            }
+            .btn:hover {
+                filter: brightness(1.08);
+            }
+            .btn-upload {
+                background: #10b981;
+                color: #ffffff;
+            }
+            .btn-toggle {
+                background: #1e293b;
+                color: #f8fafc;
+                border: 1px solid #475569;
+            }
+            .btn-danger {
+                background: #dc2626;
+                color: #ffffff;
+            }
+            .btn-primary {
+                background: #2563eb;
+                color: #ffffff;
+            }
+            .btn-muted {
+                background: #e2e8f0;
+                color: #334155;
+            }
+            .btn-amber {
+                background: #f59e0b;
+                color: #0f172a;
+            }
+
+            .sheet-select {
+                background: #1e293b;
+                color: #f8fafc;
+                border: 1px solid #475569;
+                border-radius: 6px;
+                padding: 5px 8px;
+                font-size: 12px;
+                font-family: 'Inter', sans-serif;
+                outline: none;
+                max-width: 170px;
+            }
+
+            /* Search Bar with Single / Bulk Toggle */
+            .search-group {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .mode-switch {
+                display: inline-flex;
+                background: #1e293b;
+                border: 1px solid #475569;
+                border-radius: 6px;
+                padding: 2px;
+                gap: 2px;
+            }
+            .mode-btn {
+                border: none;
+                background: transparent;
+                color: #94a3b8;
+                font-size: 11px;
+                font-weight: 600;
+                padding: 4px 10px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-family: 'Inter', sans-serif;
+            }
+            .mode-btn.active {
+                background: #3b82f6;
+                color: #ffffff;
+            }
+            .search-input-wrap {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+            }
+            .search-input {
+                background: #1e293b;
+                color: #ffffff;
+                border: 1px solid #475569;
+                border-radius: 6px;
+                padding: 6px 26px 6px 10px;
+                font-size: 12px;
+                width: 220px;
+                outline: none;
+                font-family: 'Inter', sans-serif;
+            }
+            .search-input:focus {
+                border-color: #38bdf8;
+            }
+            .search-clear {
+                position: absolute;
+                right: 6px;
+                background: transparent;
+                border: none;
+                color: #94a3b8;
+                cursor: pointer;
+                font-size: 14px;
+                line-height: 1;
+                padding: 0 2px;
+                display: none;
+            }
+            .search-clear:hover {
+                color: #ffffff;
+            }
+
+            /* Bulk Search Popover */
+            .bulk-popover {
+                position: fixed;
+                top: 60px;
+                right: 16px;
+                width: 340px;
+                max-width: calc(100vw - 32px);
+                background: #ffffff;
+                color: #0f172a;
+                border: 1px solid #cbd5e1;
+                border-radius: 10px;
+                box-shadow: 0 12px 32px rgba(15, 23, 42, 0.24);
+                padding: 12px;
+                display: none;
+                flex-direction: column;
+                gap: 8px;
+                z-index: 250;
+            }
+            .bulk-popover.open {
+                display: flex;
+            }
+            .bulk-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 12px;
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .bulk-textarea {
+                width: 100%;
+                height: 150px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                padding: 8px;
+                font-size: 12px;
+                font-family: 'Inter', monospace;
+                resize: vertical;
+                outline: none;
+            }
+            .bulk-textarea:focus {
+                border-color: #2563eb;
+            }
+            .bulk-meta {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 11px;
+                color: #475569;
+            }
+            .bulk-unmatched {
+                max-height: 76px;
+                overflow-y: auto;
+                background: #fef2f2;
+                border: 1px solid #fecaca;
+                border-radius: 6px;
+                padding: 6px 8px;
+                font-size: 11px;
+                color: #991b1b;
+                display: none;
+            }
+            .bulk-actions {
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            /* Workspace Layout */
+            .workspace {
+                flex: 1;
+                display: flex;
+                min-height: 0;
+                overflow: hidden;
+            }
+
+            /* Left Column Selector Sidebar */
+            .sidebar {
+                width: 260px;
+                background: #ffffff;
+                border-right: 1px solid #cbd5e1;
+                display: flex;
+                flex-direction: column;
+                flex-shrink: 0;
+                transition: margin-left 0.18s ease;
+            }
+            .sidebar.collapsed {
+                display: none;
+            }
+            .sidebar-header {
+                padding: 10px 12px;
+                border-bottom: 1px solid #e2e8f0;
+                background: #f8fafc;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .sidebar-title-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .sidebar-title {
+                font-size: 12px;
+                font-weight: 700;
+                color: #0f172a;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+            }
+            .col-count-badge {
+                font-size: 11px;
+                font-weight: 700;
+                color: #2563eb;
+                background: #dbeafe;
+                padding: 2px 7px;
+                border-radius: 999px;
+            }
+            .col-search {
+                width: 100%;
+                padding: 6px 8px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                font-size: 12px;
+                outline: none;
+                font-family: 'Inter', sans-serif;
+            }
+            .col-search:focus {
+                border-color: #2563eb;
+            }
+            .col-quick-btns {
+                display: flex;
+                gap: 6px;
+            }
+            .col-quick-btns button {
+                flex: 1;
+                padding: 4px 6px;
+                font-size: 11px;
+                font-weight: 600;
+                border: 1px solid #cbd5e1;
+                background: #ffffff;
+                color: #334155;
+                border-radius: 5px;
+                cursor: pointer;
+            }
+            .col-quick-btns button:hover {
+                background: #e2e8f0;
+            }
+            .col-list {
+                flex: 1;
+                overflow-y: auto;
+                padding: 6px;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .col-item {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 8px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-size: 12px;
+                color: #1e293b;
+                user-select: none;
+            }
+            .col-item:hover {
+                background: #f1f5f9;
+            }
+            .col-item input[type='checkbox'] {
+                margin: 0;
+                cursor: pointer;
+                accent-color: #2563eb;
+                flex-shrink: 0;
+            }
+            .col-item span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* Main Table Area */
+            .main-area {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                min-height: 0;
+            }
+            .table-wrap {
+                flex: 1;
+                overflow: auto;
+                padding: 0 12px 12px 12px;
+            }
+            .empty-state {
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 12px;
+                border: 2px dashed #94a3b8;
+                border-radius: 12px;
+                background: #ffffff;
+                color: #475569;
+                text-align: center;
+                padding: 24px;
+            }
+            .empty-state.drag-over {
+                border-color: #2563eb;
+                background: #eff6ff;
+            }
+            .empty-icon {
+                font-size: 40px;
+            }
+            .empty-title {
+                font-size: 16px;
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .empty-sub {
+                font-size: 12px;
+                color: #64748b;
+                max-width: 420px;
+                line-height: 1.5;
+            }
+
+            table.data-table {
+                width: max-content;
+                min-width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-top: none;
+            }
+            .data-table th,
+            .data-table td {
+                border-right: 1px solid #e2e8f0;
+                border-bottom: 1px solid #e2e8f0;
+                padding: 7px 11px;
+                font-size: 12px;
+                text-align: left;
+                vertical-align: middle;
+                max-width: 340px;
+                word-break: break-word;
+            }
+            .data-table th {
+                background: #1e293b;
+                color: #f8fafc;
+                font-weight: 600;
+                position: sticky;
+                top: 0;
+                z-index: 20;
+                white-space: nowrap;
+                box-shadow: 0 2px 4px rgba(15, 23, 42, 0.18);
+            }
+            .th-inner {
+                display: inline-flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                width: 100%;
+            }
+            .filter-btn {
+                background: rgba(255, 255, 255, 0.12);
+                color: #e2e8f0;
+                border: 1px solid rgba(255, 255, 255, 0.22);
+                border-radius: 3px;
+                width: 18px;
+                height: 18px;
+                padding: 0;
+                font-size: 10px;
+                line-height: 1;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+            .filter-btn:hover {
+                background: rgba(255, 255, 255, 0.28);
+                color: #ffffff;
+            }
+            .filter-btn.active {
+                background: #f59e0b;
+                color: #0f172a;
+                border-color: #f59e0b;
+                font-weight: 700;
+            }
+            .excel-filter-popup {
+                position: fixed;
+                z-index: 9999;
+                width: 250px;
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                box-shadow: 0 12px 28px rgba(15, 23, 42, 0.24);
+                padding: 10px;
+                display: none;
+                flex-direction: column;
+                gap: 8px;
+                font-family: 'Inter', sans-serif;
+                color: #0f172a;
+            }
+            .excel-filter-popup.open {
+                display: flex;
+            }
+            .ef-header {
+                font-size: 11px;
+                font-weight: 700;
+                color: #334155;
+                text-transform: uppercase;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .ef-search {
+                width: 100%;
+                padding: 6px 8px;
+                border: 1px solid #cbd5e1;
+                border-radius: 5px;
+                font-size: 12px;
+                outline: none;
+                font-family: 'Inter', sans-serif;
+            }
+            .ef-search:focus {
+                border-color: #2563eb;
+            }
+            .ef-list {
+                max-height: 220px;
+                overflow-y: auto;
+                border: 1px solid #e2e8f0;
+                border-radius: 5px;
+                padding: 4px;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                background: #f8fafc;
+            }
+            .ef-item {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                padding: 4px 6px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 12px;
+                user-select: none;
+            }
+            .ef-item:hover {
+                background: #e2e8f0;
+            }
+            .ef-item input[type='checkbox'] {
+                margin: 0;
+                cursor: pointer;
+                accent-color: #2563eb;
+                flex-shrink: 0;
+            }
+            .ef-item-label {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .ef-tree-group {
+                display: flex;
+                flex-direction: column;
+            }
+            .ef-tree-row {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 5px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 12px;
+                user-select: none;
+            }
+            .ef-tree-row:hover {
+                background: #e2e8f0;
+            }
+            .ef-tree-toggle {
+                width: 14px;
+                height: 14px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 10px;
+                color: #475569;
+                flex-shrink: 0;
+                border: none;
+                background: transparent;
+                padding: 0;
+                cursor: pointer;
+            }
+            .ef-tree-children {
+                padding-left: 18px;
+                display: none;
+                flex-direction: column;
+                gap: 1px;
+            }
+            .ef-tree-children.open {
+                display: flex;
+            }
+            .ef-actions {
+                display: flex;
+                justify-content: space-between;
+                gap: 6px;
+            }
+            .ef-btn {
+                border: none;
+                border-radius: 5px;
+                padding: 5px 10px;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+                font-family: 'Inter', sans-serif;
+            }
+            .ef-btn-clear {
+                background: #fee2e2;
+                color: #b91c1c;
+            }
+            .ef-btn-cancel {
+                background: #e2e8f0;
+                color: #334155;
+            }
+            .ef-btn-apply {
+                background: #2563eb;
+                color: #ffffff;
+            }
+            .data-table th.sl-col,
+            .data-table td.sl-col {
+                text-align: center;
+                width: 52px;
+                min-width: 52px;
+                color: #64748b;
+                font-weight: 600;
+            }
+            .data-table tbody tr:hover td {
+                background: #f8fafc;
+            }
+            .data-table tbody td {
+                cursor: context-menu;
+            }
+            .data-table tbody td.copied-flash {
+                background: #bbf7d0 !important;
+                color: #064e3b !important;
+                transition: background 0.2s ease;
+            }
+
+            /* Footer Bar */
+            .footer-bar {
+                background: #ffffff;
+                border-top: 1px solid #cbd5e1;
+                padding: 7px 14px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                font-size: 11px;
+                color: #475569;
+                flex-shrink: 0;
+                flex-wrap: wrap;
+            }
+            .pager {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .pager button,
+            .pager select {
+                padding: 3px 8px;
+                font-size: 11px;
+                border: 1px solid #cbd5e1;
+                border-radius: 4px;
+                background: #f8fafc;
+                color: #0f172a;
+                cursor: pointer;
+                font-family: 'Inter', sans-serif;
+            }
+            .pager button:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
+            /* Copy Toast */
+            .toast {
+                position: fixed;
+                bottom: 42px;
+                right: 18px;
+                background: #0f172a;
+                color: #ffffff;
+                padding: 8px 14px;
+                border-radius: 8px;
+                font-size: 12px;
+                font-weight: 600;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+                opacity: 0;
+                transform: translateY(8px);
+                pointer-events: none;
+                transition: all 0.18s ease;
+                max-width: 340px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                z-index: 9999;
+            }
+            .toast.show {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Top Ribbon -->
+        <div class="navbar">
+            <div class="nav-left">
+                <a href="../index.html" class="back-link" title="Back to Office Tools">←</a>
+                <span class="page-title">📊 Client-Side Excel Viewer</span>
+                <span class="local-badge" title="All data stays inside your browser">🔒 Local Only</span>
+                <button type="button" class="btn btn-toggle" onclick="toggleSidebar()" title="Toggle Column Menu">
+                    ☰ Columns
+                </button>
+                <select id="sheetSelect" class="sheet-select" style="display: none" onchange="handleSheetChange()"></select>
+            </div>
+
+            <div class="nav-right">
+                <div class="search-group">
+                    <div class="mode-switch">
+                        <button type="button" id="btnModeSingle" class="mode-btn active" onclick="setSearchMode('single')">
+                            Single
+                        </button>
+                        <button type="button" id="btnModeBulk" class="mode-btn" onclick="setSearchMode('bulk')">
+                            Bulk
+                        </button>
+                    </div>
+                    <div id="singleSearchWrap" class="search-input-wrap">
+                        <input
+                            type="text"
+                            id="singleSearchInput"
+                            class="search-input"
+                            placeholder="Search data..."
+                            oninput="onSingleSearchInput()"
+                        />
+                        <button type="button" id="singleSearchClear" class="search-clear" onclick="clearSingleSearch()">
+                            ×
+                        </button>
+                    </div>
+                    <button
+                        type="button"
+                        id="btnOpenBulk"
+                        class="btn btn-toggle"
+                        style="display: none"
+                        onclick="toggleBulkPopover()"
+                    >
+                        📋 Bulk Lines (0)
+                    </button>
+                </div>
+
+                <input
+                    type="file"
+                    id="excelFileInput"
+                    accept=".xlsx,.xls,.csv"
+                    style="display: none"
+                    onchange="handleFileSelect(event)"
+                />
+                <button type="button" class="btn btn-upload" onclick="document.getElementById('excelFileInput').click()">
+                    📂 Import Excel
+                </button>
+                <button type="button" id="btnClearData" class="btn btn-danger" style="display: none" onclick="clearLocalData()">
+                    🗑 Clear
+                </button>
+            </div>
+        </div>
+
+        <!-- Bulk Search Popover -->
+        <div id="bulkPopover" class="bulk-popover" onclick="event.stopPropagation()">
+            <div class="bulk-header">
+                <span>Bulk Line-by-Line Search</span>
+                <span style="cursor: pointer; font-size: 16px; color: #64748b" onclick="closeBulkPopover()">&times;</span>
+            </div>
+            <textarea
+                id="bulkTextarea"
+                class="bulk-textarea"
+                placeholder="Paste one value per line&#10;Example:&#10;INV-001&#10;INV-002&#10;300935874900003"
+            ></textarea>
+            <div class="bulk-meta">
+                <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer">
+                    <input type="checkbox" id="bulkExactCheck" />
+                    Exact match
+                </label>
+                <span id="bulkStatusText">0 lines</span>
+            </div>
+            <div id="bulkUnmatchedBox" class="bulk-unmatched"></div>
+            <div class="bulk-actions">
+                <button type="button" class="btn btn-muted" onclick="clearBulkSearch()">Clear</button>
+                <div style="display: flex; gap: 6px">
+                    <button type="button" class="btn btn-muted" onclick="closeBulkPopover()">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="applyBulkSearch()">Apply Filter</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="workspace">
+            <!-- Left Column Selector Menu -->
+            <aside id="sidebar" class="sidebar">
+                <div class="sidebar-header">
+                    <div class="sidebar-title-row">
+                        <span class="sidebar-title">Columns</span>
+                        <span id="colCountBadge" class="col-count-badge">0 / 0</span>
+                    </div>
+                    <input
+                        type="text"
+                        id="colSearchInput"
+                        class="col-search"
+                        placeholder="Filter columns..."
+                        oninput="renderColumnList()"
+                    />
+                    <div class="col-quick-btns">
+                        <button type="button" onclick="selectAllColumns()">Select All</button>
+                        <button type="button" onclick="clearAllColumns()">Clear All</button>
+                    </div>
+                </div>
+                <div id="colList" class="col-list">
+                    <div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 12px">
+                        Import an Excel file to choose columns.
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Data Table Container -->
+            <main class="main-area">
+                <div id="tableWrap" class="table-wrap">
+                    <div id="emptyState" class="empty-state">
+                        <div class="empty-icon">📗</div>
+                        <div class="empty-title">Import an Excel or CSV File</div>
+                        <div class="empty-sub">
+                            Drag &amp; drop a file here or click <b>Import Excel</b>. Your file stays 100% inside your
+                            browser (IndexedDB) — nothing is uploaded to any server. Right-click any cell to copy its value.
+                        </div>
+                        <button type="button" class="btn btn-upload" onclick="document.getElementById('excelFileInput').click()">
+                            📂 Choose Excel File
+                        </button>
+                    </div>
+                </div>
+
+                <div class="footer-bar">
+                    <div id="footerInfo">No file loaded • Right-click any cell to copy</div>
+                    <div class="pager">
+                        <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; margin-right: 6px; font-weight: 600; color: #0f172a;" title="Hide full duplicate rows across visible columns (ignores extra spaces)">
+                            <input type="checkbox" id="hideDuplicatesCheck" checked onchange="onHideDuplicatesChange()" style="margin: 0; accent-color: #2563eb; cursor: pointer;" />
+                            Hide Duplicates
+                        </label>
+                        <label>
+                            Rows:
+                            <select id="pageSizeSelect" onchange="onPageSizeChange()">
+                                <option value="100">100</option>
+                                <option value="250" selected>250</option>
+                                <option value="500">500</option>
+                                <option value="0">All</option>
+                            </select>
+                        </label>
+                        <button type="button" id="btnPrevPage" onclick="changePage(-1)" disabled>◀</button>
+                        <span id="pageLabel">Page 0 / 0</span>
+                        <button type="button" id="btnNextPage" onclick="changePage(1)" disabled>▶</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Floating Excel-Style Column Filter Popup -->
+        <div id="excelFilterPopup" class="excel-filter-popup" onclick="event.stopPropagation()">
+            <div class="ef-header">
+                <span id="efTitle">Filter</span>
+                <span style="cursor: pointer; font-size: 15px; color: #64748b" onclick="closeExcelFilter()">&times;</span>
+            </div>
+            <input
+                type="text"
+                id="efSearch"
+                class="ef-search"
+                placeholder="Search values..."
+                oninput="renderExcelFilterItems()"
+            />
+            <label class="ef-item" style="font-weight: 600; background: #f1f5f9; border-radius: 4px">
+                <input type="checkbox" id="efSelectAll" onchange="toggleSelectAllFilter(this.checked)" />
+                <span class="ef-item-label">(Select All)</span>
+            </label>
+            <div id="efList" class="ef-list"></div>
+            <div class="ef-actions">
+                <button type="button" class="ef-btn ef-btn-clear" onclick="clearCurrentExcelFilter()">Clear</button>
+                <div style="display: flex; gap: 6px">
+                    <button type="button" class="ef-btn ef-btn-cancel" onclick="closeExcelFilter()">Cancel</button>
+                    <button type="button" class="ef-btn ef-btn-apply" onclick="applyExcelFilter()">Apply</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="toast"></div>
+
+        <script>
+            const DB_NAME = 'clintSideExcelViewerDB';
+            const DB_STORE = 'workbookStore';
+            const DB_KEY = 'activeWorkbook';
+
+            let state = {
+                fileName: '',
+                sheets: {}, // { sheetName: { headers: string[], rows: any[][] } }
+                sheetNames: [],
+                activeSheet: '',
+                selectedColsBySheet: {}, // { sheetName: string[] }
+            };
+
+            let searchMode = 'single'; // 'single' | 'bulk'
+            let singleQuery = '';
+            let bulkTerms = [];
+            let bulkExact = false;
+            let filteredRows = [];
+            let columnFilters = {}; // { colIdx: Set<string> }
+            let activeFilterColIdx = null;
+            let activeFilterAllValues = [];
+            let activeFilterTempSet = new Set();
+            let currentPage = 1;
+            let pageSize = 250;
+            let hideDuplicates = true;
+            let toastTimer = null;
+
+            // --- IndexedDB Persistence (Client-side only, handles large Excel files) ---
+            function openDb() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(DB_NAME, 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains(DB_STORE)) {
+                            db.createObjectStore(DB_STORE);
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            async function saveStateLocal() {
+                try {
+                    const db = await openDb();
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(DB_STORE, 'readwrite');
+                        tx.objectStore(DB_STORE).put(state, DB_KEY);
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                } catch (err) {
+                    console.warn('IndexedDB save failed:', err);
+                    showToast('Warning: Could not persist large file locally');
+                }
+            }
+
+            async function loadStateLocal() {
+                try {
+                    const db = await openDb();
+                    const saved = await new Promise((resolve, reject) => {
+                        const tx = db.transaction(DB_STORE, 'readonly');
+                        const req = tx.objectStore(DB_STORE).get(DB_KEY);
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => reject(req.error);
+                    });
+                    if (saved && saved.sheetNames && saved.sheetNames.length > 0) {
+                        state = saved;
+                        syncUiAfterLoad();
+                        showToast(`Restored: ${state.fileName}`);
+                    }
+                } catch (err) {
+                    console.warn('IndexedDB load failed:', err);
+                }
+            }
+
+            async function clearLocalData() {
+                if (!state.fileName) return;
+                if (!confirm(`Clear "${state.fileName}" from browser local storage?`)) return;
+                try {
+                    const db = await openDb();
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(DB_STORE, 'readwrite');
+                        tx.objectStore(DB_STORE).delete(DB_KEY);
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                } catch (err) {
+                    console.warn('IndexedDB clear failed:', err);
+                }
+                state = {
+                    fileName: '',
+                    sheets: {},
+                    sheetNames: [],
+                    activeSheet: '',
+                    selectedColsBySheet: {},
+                };
+                singleQuery = '';
+                bulkTerms = [];
+                columnFilters = {};
+                closeExcelFilter();
+                filteredRows = [];
+                currentPage = 1;
+                document.getElementById('singleSearchInput').value = '';
+                document.getElementById('singleSearchClear').style.display = 'none';
+                document.getElementById('bulkTextarea').value = '';
+                document.getElementById('bulkUnmatchedBox').style.display = 'none';
+                document.getElementById('bulkStatusText').textContent = '0 lines';
+                updateBulkButtonLabel();
+                syncUiAfterLoad();
+                showToast('Local Excel data cleared');
+            }
+
+            // --- File Import (Excel / CSV) ---
+            function handleFileSelect(event) {
+                const file = event.target.files && event.target.files[0];
+                if (file) processExcelFile(file);
+                event.target.value = '';
+            }
+
+            function processExcelFile(file) {
+                if (typeof XLSX === 'undefined') {
+                    alert('Excel library (xlsx.bundle.js) not loaded.');
+                    return;
+                }
+                showToast(`Reading ${file.name}...`);
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const wb = XLSX.read(data, { type: 'array' });
+                        const sheets = {};
+                        const selectedColsBySheet = {};
+
+                        wb.SheetNames.forEach((name) => {
+                            const ws = wb.Sheets[name];
+                            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                            if (!aoa || aoa.length === 0) {
+                                sheets[name] = { headers: [], rows: [] };
+                                selectedColsBySheet[name] = [];
+                                return;
+                            }
+                            const rawHeaders = aoa[0].map((h, i) => {
+                                const text = String(h ?? '').trim();
+                                return text || `Column ${i + 1}`;
+                            });
+                            // Deduplicate identical column headers cleanly
+                            const seen = {};
+                            const headers = rawHeaders.map((h) => {
+                                if (!seen[h]) {
+                                    seen[h] = 1;
+                                    return h;
+                                }
+                                seen[h]++;
+                                return `${h} (${seen[h]})`;
+                            });
+                            const rows = aoa
+                                .slice(1)
+                                .filter((r) => r.some((cell) => String(cell ?? '').trim() !== ''));
+
+                            sheets[name] = { headers, rows };
+                            selectedColsBySheet[name] = [...headers];
+                        });
+
+                        state = {
+                            fileName: file.name,
+                            sheets,
+                            sheetNames: wb.SheetNames,
+                            activeSheet: wb.SheetNames[0] || '',
+                            selectedColsBySheet,
+                        };
+                        columnFilters = {};
+                        closeExcelFilter();
+                        currentPage = 1;
+                        await saveStateLocal();
+                        syncUiAfterLoad();
+                        showToast(`Loaded ${file.name} locally`);
+                    } catch (err) {
+                        console.error('Excel parse error:', err);
+                        alert('Failed to read Excel file: ' + (err.message || err));
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            // Drag & Drop support
+            const tableWrapEl = document.getElementById('tableWrap');
+            tableWrapEl.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                const empty = document.getElementById('emptyState');
+                if (empty) empty.classList.add('drag-over');
+            });
+            tableWrapEl.addEventListener('dragleave', () => {
+                const empty = document.getElementById('emptyState');
+                if (empty) empty.classList.remove('drag-over');
+            });
+            tableWrapEl.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const empty = document.getElementById('emptyState');
+                if (empty) empty.classList.remove('drag-over');
+                const file = e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) processExcelFile(file);
+            });
+
+            // --- Sheet & Sidebar Column Management ---
+            function syncUiAfterLoad() {
+                const sheetSelect = document.getElementById('sheetSelect');
+                const btnClear = document.getElementById('btnClearData');
+
+                if (!state.sheetNames || state.sheetNames.length === 0) {
+                    sheetSelect.style.display = 'none';
+                    btnClear.style.display = 'none';
+                    document.getElementById('colCountBadge').textContent = '0 / 0';
+                    document.getElementById('colList').innerHTML =
+                        '<div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 12px">Import an Excel file to choose columns.</div>';
+                    renderEmptyState();
+                    document.getElementById('footerInfo').textContent = 'No file loaded • Right-click any cell to copy';
+                    document.getElementById('pageLabel').textContent = 'Page 0 / 0';
+                    document.getElementById('btnPrevPage').disabled = true;
+                    document.getElementById('btnNextPage').disabled = true;
+                    return;
+                }
+
+                btnClear.style.display = 'inline-flex';
+                if (state.sheetNames.length > 1) {
+                    sheetSelect.style.display = 'inline-block';
+                    sheetSelect.innerHTML = '';
+                    state.sheetNames.forEach((sn) => {
+                        const opt = document.createElement('option');
+                        opt.value = sn;
+                        opt.textContent = sn;
+                        if (sn === state.activeSheet) opt.selected = true;
+                        sheetSelect.appendChild(opt);
+                    });
+                } else {
+                    sheetSelect.style.display = 'none';
+                }
+
+                renderColumnList();
+                applyFilterAndRender();
+            }
+
+            function handleSheetChange() {
+                state.activeSheet = document.getElementById('sheetSelect').value;
+                columnFilters = {};
+                closeExcelFilter();
+                currentPage = 1;
+                saveStateLocal();
+                renderColumnList();
+                applyFilterAndRender();
+            }
+
+            function toggleSidebar() {
+                document.getElementById('sidebar').classList.toggle('collapsed');
+            }
+
+            function getCurrentSheetData() {
+                if (!state.activeSheet || !state.sheets[state.activeSheet]) {
+                    return { headers: [], rows: [] };
+                }
+                return state.sheets[state.activeSheet];
+            }
+
+            function getSelectedColSet() {
+                const { headers } = getCurrentSheetData();
+                const saved = state.selectedColsBySheet[state.activeSheet];
+                if (!Array.isArray(saved)) return new Set(headers);
+                return new Set(saved);
+            }
+
+            function renderColumnList() {
+                const { headers } = getCurrentSheetData();
+                const selectedSet = getSelectedColSet();
+                const q = document.getElementById('colSearchInput').value.toLowerCase().trim();
+                const listEl = document.getElementById('colList');
+
+                document.getElementById('colCountBadge').textContent = `${selectedSet.size} / ${headers.length}`;
+
+                if (headers.length === 0) {
+                    listEl.innerHTML =
+                        '<div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 12px">No columns found.</div>';
+                    return;
+                }
+
+                listEl.innerHTML = '';
+                headers.forEach((h) => {
+                    if (q && !h.toLowerCase().includes(q)) return;
+                    const label = document.createElement('label');
+                    label.className = 'col-item';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.checked = selectedSet.has(h);
+                    cb.onchange = () => {
+                        const updated = getSelectedColSet();
+                        if (cb.checked) updated.add(h);
+                        else updated.delete(h);
+                        state.selectedColsBySheet[state.activeSheet] = headers.filter((col) => updated.has(col));
+                        document.getElementById('colCountBadge').textContent = `${updated.size} / ${headers.length}`;
+                        saveStateLocal();
+                        renderTable();
+                    };
+                    const span = document.createElement('span');
+                    span.textContent = h;
+                    span.title = h;
+                    label.appendChild(cb);
+                    label.appendChild(span);
+                    listEl.appendChild(label);
+                });
+            }
+
+            function selectAllColumns() {
+                const { headers } = getCurrentSheetData();
+                state.selectedColsBySheet[state.activeSheet] = [...headers];
+                saveStateLocal();
+                renderColumnList();
+                renderTable();
+            }
+
+            function clearAllColumns() {
+                state.selectedColsBySheet[state.activeSheet] = [];
+                saveStateLocal();
+                renderColumnList();
+                renderTable();
+            }
+
+            // --- Search (Single & Bulk Line-by-Line) ---
+            function setSearchMode(mode) {
+                searchMode = mode;
+                document.getElementById('btnModeSingle').classList.toggle('active', mode === 'single');
+                document.getElementById('btnModeBulk').classList.toggle('active', mode === 'bulk');
+                document.getElementById('singleSearchWrap').style.display = mode === 'single' ? 'inline-flex' : 'none';
+                document.getElementById('btnOpenBulk').style.display = mode === 'bulk' ? 'inline-flex' : 'none';
+                if (mode === 'bulk') {
+                    openBulkPopover();
+                } else {
+                    closeBulkPopover();
+                }
+                currentPage = 1;
+                applyFilterAndRender();
+            }
+
+            function onSingleSearchInput() {
+                singleQuery = document.getElementById('singleSearchInput').value;
+                document.getElementById('singleSearchClear').style.display = singleQuery ? 'inline-block' : 'none';
+                currentPage = 1;
+                applyFilterAndRender();
+            }
+
+            function clearSingleSearch() {
+                singleQuery = '';
+                document.getElementById('singleSearchInput').value = '';
+                document.getElementById('singleSearchClear').style.display = 'none';
+                currentPage = 1;
+                applyFilterAndRender();
+            }
+
+            function toggleBulkPopover() {
+                const pop = document.getElementById('bulkPopover');
+                if (pop.classList.contains('open')) closeBulkPopover();
+                else openBulkPopover();
+            }
+
+            function openBulkPopover() {
+                document.getElementById('bulkPopover').classList.add('open');
+                setTimeout(() => document.getElementById('bulkTextarea').focus(), 20);
+            }
+
+            function closeBulkPopover() {
+                document.getElementById('bulkPopover').classList.remove('open');
+            }
+
+            function updateBulkButtonLabel() {
+                const btn = document.getElementById('btnOpenBulk');
+                btn.textContent = `📋 Bulk Lines (${bulkTerms.length})`;
+                btn.classList.toggle('btn-amber', bulkTerms.length > 0);
+                btn.classList.toggle('btn-toggle', bulkTerms.length === 0);
+            }
+
+            function applyBulkSearch() {
+                const rawLines = document.getElementById('bulkTextarea').value.split(/\r?\n/);
+                const seen = new Set();
+                bulkTerms = [];
+                rawLines.forEach((line) => {
+                    const cleaned = line.trim();
+                    if (!cleaned) return;
+                    const key = cleaned.toLowerCase();
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        bulkTerms.push(cleaned);
+                    }
+                });
+                bulkExact = document.getElementById('bulkExactCheck').checked;
+                updateBulkButtonLabel();
+                currentPage = 1;
+                applyFilterAndRender();
+            }
+
+            function clearBulkSearch() {
+                bulkTerms = [];
+                document.getElementById('bulkTextarea').value = '';
+                document.getElementById('bulkUnmatchedBox').style.display = 'none';
+                document.getElementById('bulkStatusText').textContent = '0 lines';
+                updateBulkButtonLabel();
+                currentPage = 1;
+                applyFilterAndRender();
+            }
+
+            function applyFilterAndRender() {
+                const { headers, rows } = getCurrentSheetData();
+                if (!headers.length) {
+                    filteredRows = [];
+                    renderEmptyState();
+                    return;
+                }
+
+                const unmatchedBox = document.getElementById('bulkUnmatchedBox');
+                const bulkStatus = document.getElementById('bulkStatusText');
+
+                if (searchMode === 'single') {
+                    const q = singleQuery.trim().toLowerCase();
+                    if (!q) {
+                        filteredRows = rows;
+                    } else {
+                        filteredRows = rows.filter((row) =>
+                            row.some((cell, cIdx) => {
+                                const raw = String(cell ?? '').toLowerCase();
+                                if (raw.includes(q)) return true;
+                                const disp = formatCellDisplay(cell, headers[cIdx]).toLowerCase();
+                                return disp !== raw && disp.includes(q);
+                            }),
+                        );
+                    }
+                } else {
+                    if (bulkTerms.length === 0) {
+                        filteredRows = rows;
+                        bulkStatus.textContent = '0 lines';
+                        unmatchedBox.style.display = 'none';
+                    } else {
+                        const matchedTerms = new Set();
+                        const lowerTerms = bulkTerms.map((t) => ({ orig: t, lower: t.toLowerCase() }));
+
+                        filteredRows = rows.filter((row) => {
+                            let rowMatched = false;
+                            for (let c = 0; c < row.length; c++) {
+                                const cellStr = String(row[c] ?? '').trim().toLowerCase();
+                                if (!cellStr) continue;
+                                for (let t = 0; t < lowerTerms.length; t++) {
+                                    const term = lowerTerms[t];
+                                    const isHit = bulkExact
+                                        ? cellStr === term.lower
+                                        : cellStr.includes(term.lower);
+                                    if (isHit) {
+                                        matchedTerms.add(term.orig);
+                                        rowMatched = true;
+                                    }
+                                }
+                            }
+                            return rowMatched;
+                        });
+
+                        const unmatched = bulkTerms.filter((t) => !matchedTerms.has(t));
+                        bulkStatus.textContent = `${matchedTerms.size} / ${bulkTerms.length} matched`;
+                        if (unmatched.length > 0) {
+                            unmatchedBox.style.display = 'block';
+                            unmatchedBox.innerHTML =
+                                `<b>Not found (${unmatched.length}):</b> ` +
+                                unmatched.map((u) => escapeHTML(u)).join(', ');
+                        } else {
+                            unmatchedBox.style.display = 'none';
+                        }
+                    }
+                }
+
+                // Apply Excel-style column filters on top of Single/Bulk search
+                const activeFilterEntries = Object.entries(columnFilters).filter(
+                    ([, set]) => set && set.size > 0,
+                );
+                if (activeFilterEntries.length > 0) {
+                    filteredRows = filteredRows.filter((row) => {
+                        for (let i = 0; i < activeFilterEntries.length; i++) {
+                            const [colIdxStr, allowedSet] = activeFilterEntries[i];
+                            const colIdx = Number(colIdxStr);
+                            const cellVal = getCellFilterKey(row[colIdx], headers[colIdx]);
+                            if (!allowedSet.has(cellVal)) return false;
+                        }
+                        return true;
+                    });
+                }
+
+                renderTable();
+            }
+
+            // --- Table Rendering & Pagination ---
+            function renderEmptyState() {
+                document.getElementById('tableWrap').innerHTML = `
+                    <div id="emptyState" class="empty-state">
+                        <div class="empty-icon">📗</div>
+                        <div class="empty-title">Import an Excel or CSV File</div>
+                        <div class="empty-sub">
+                            Drag &amp; drop a file here or click <b>Import Excel</b>. Your file stays 100% inside your
+                            browser (IndexedDB) — nothing is uploaded to any server. Right-click any cell to copy its value.
+                        </div>
+                        <button type="button" class="btn btn-upload" onclick="document.getElementById('excelFileInput').click()">
+                            📂 Choose Excel File
+                        </button>
+                    </div>
+                `;
+            }
+
+            function onHideDuplicatesChange() {
+                hideDuplicates = document.getElementById('hideDuplicatesCheck').checked;
+                currentPage = 1;
+                renderTable();
+            }
+
+            function onPageSizeChange() {
+                pageSize = parseInt(document.getElementById('pageSizeSelect').value, 10);
+                currentPage = 1;
+                renderTable();
+            }
+
+            function changePage(delta) {
+                currentPage += delta;
+                renderTable();
+            }
+
+            function renderTable() {
+                const { headers, rows } = getCurrentSheetData();
+                if (!headers.length) {
+                    renderEmptyState();
+                    return;
+                }
+
+                const selectedSet = getSelectedColSet();
+                const visibleColIndices = [];
+                headers.forEach((h, idx) => {
+                    if (selectedSet.has(h)) visibleColIndices.push(idx);
+                });
+
+                const wrap = document.getElementById('tableWrap');
+                if (visibleColIndices.length === 0) {
+                    wrap.innerHTML =
+                        '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No Columns Selected</div><div class="empty-sub">Select at least one column from the left side menu to display data.</div></div>';
+                    document.getElementById('footerInfo').textContent = `${state.fileName} • 0 columns selected`;
+                    document.getElementById('pageLabel').textContent = 'Page 0 / 0';
+                    document.getElementById('btnPrevPage').disabled = true;
+                    document.getElementById('btnNextPage').disabled = true;
+                    return;
+                }
+
+                let displayRows = filteredRows;
+                let hiddenDupCount = 0;
+                if (hideDuplicates) {
+                    const seenKeys = new Set();
+                    displayRows = [];
+                    for (let i = 0; i < filteredRows.length; i++) {
+                        const r = filteredRows[i];
+                        const keyParts = new Array(visibleColIndices.length);
+                        for (let j = 0; j < visibleColIndices.length; j++) {
+                            const cIdx = visibleColIndices[j];
+                            keyParts[j] = formatCellDisplay(r[cIdx], headers[cIdx])
+                                .replace(/\s+/g, ' ')
+                                .trim()
+                                .toLowerCase();
+                        }
+                        const rowKey = keyParts.join('\u0001');
+                        if (seenKeys.has(rowKey)) {
+                            hiddenDupCount++;
+                        } else {
+                            seenKeys.add(rowKey);
+                            displayRows.push(r);
+                        }
+                    }
+                }
+
+                const totalFiltered = displayRows.length;
+                const totalPages = pageSize > 0 ? Math.max(1, Math.ceil(totalFiltered / pageSize)) : 1;
+                if (currentPage < 1) currentPage = 1;
+                if (currentPage > totalPages) currentPage = totalPages;
+
+                const startIdx = pageSize > 0 ? (currentPage - 1) * pageSize : 0;
+                const endIdx = pageSize > 0 ? Math.min(totalFiltered, startIdx + pageSize) : totalFiltered;
+                const slice = displayRows.slice(startIdx, endIdx);
+
+                let html = '<table class="data-table"><thead><tr><th class="sl-col">SL</th>';
+                visibleColIndices.forEach((colIdx) => {
+                    const isActive = columnFilters[colIdx] && columnFilters[colIdx].size > 0;
+                    html += `<th><div class="th-inner"><span>${escapeHTML(headers[colIdx])}</span><button type="button" class="filter-btn${isActive ? ' active' : ''}" title="Filter ${escapeHTML(headers[colIdx])}" onclick="openExcelFilter(event, ${colIdx})">▾</button></div></th>`;
+                });
+                html += '</tr></thead><tbody>';
+
+                if (slice.length === 0) {
+                    html += `<tr><td colspan="${visibleColIndices.length + 1}" style="text-align:center; padding: 30px; color:#64748b;">No matching records found.</td></tr>`;
+                } else {
+                    slice.forEach((row, i) => {
+                        html += `<tr><td class="sl-col">${startIdx + i + 1}</td>`;
+                        visibleColIndices.forEach((colIdx) => {
+                            const text = formatCellDisplay(row[colIdx], headers[colIdx]);
+                            html += `<td title="Right-click to copy" oncontextmenu="copyCellText(event, this)">${escapeHTML(text)}</td>`;
+                        });
+                        html += '</tr>';
+                    });
+                }
+
+                html += '</tbody></table>';
+                wrap.innerHTML = html;
+
+                const showingText =
+                    totalFiltered === 0 ? '0' : `${startIdx + 1}–${endIdx}`;
+                const dupNote = hiddenDupCount > 0 ? ` • ${hiddenDupCount.toLocaleString()} dup hidden` : '';
+                document.getElementById('footerInfo').textContent =
+                    `${state.fileName} • Showing ${showingText} of ${totalFiltered.toLocaleString()} rows (Total: ${rows.length.toLocaleString()}${dupNote}) • Right-click cell to copy`;
+                document.getElementById('pageLabel').textContent = `Page ${totalFiltered === 0 ? 0 : currentPage} / ${totalFiltered === 0 ? 0 : totalPages}`;
+                document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+                document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+            }
+
+            // --- Right-Click Cell Copy ---
+            async function copyCellText(event, tdEl) {
+                event.preventDefault();
+                const text = tdEl.textContent || '';
+                if (!text) {
+                    showToast('Cell is empty');
+                    return;
+                }
+
+                let copied = false;
+                if (navigator.clipboard && window.isSecureContext) {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        copied = true;
+                    } catch (e) {
+                        copied = false;
+                    }
+                }
+                if (!copied) {
+                    const tmp = document.createElement('textarea');
+                    tmp.value = text;
+                    tmp.style.position = 'fixed';
+                    tmp.style.left = '-9999px';
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    try {
+                        copied = document.execCommand('copy');
+                    } catch (e) {
+                        copied = false;
+                    }
+                    tmp.remove();
+                }
+
+                if (copied) {
+                    tdEl.classList.add('copied-flash');
+                    setTimeout(() => tdEl.classList.remove('copied-flash'), 450);
+                    const preview = text.length > 42 ? text.slice(0, 42) + '...' : text;
+                    showToast(`Copied: ${preview}`);
+                } else {
+                    showToast('Copy failed');
+                }
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+            }
+
+            function escapeHTML(str) {
+                return String(str ?? '').replace(/[&<>"']/g, (m) => {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+                });
+            }
+
+            document.addEventListener('click', (e) => {
+                const pop = document.getElementById('bulkPopover');
+                if (
+                    pop &&
+                    pop.classList.contains('open') &&
+                    !pop.contains(e.target) &&
+                    !e.target.closest('#btnOpenBulk') &&
+                    !e.target.closest('#btnModeBulk')
+                ) {
+                    closeBulkPopover();
+                }
+            });
+
+            // --- Date Formatting (dd mmm-yy) & Date Column Detection ---
+            const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            let activeFilterIsDate = false;
+            let activeFilterDateMeta = new Map(); // formattedDate -> { year, monthIdx, day, ts }
+
+            function isDateColumnHeader(headerName) {
+                return /date/i.test(String(headerName || ''));
+            }
+
+            function parseDateValue(val, headerName) {
+                if (val === null || val === undefined || val === '') return null;
+                if (val instanceof Date && !isNaN(val.getTime())) return val;
+
+                const s = String(val).trim();
+                if (!s) return null;
+
+                // Excel serial date (e.g. 45635 -> 09 Dec-24)
+                if (isDateColumnHeader(headerName) && /^\d{4,5}(\.\d+)?$/.test(s)) {
+                    const serial = parseFloat(s);
+                    if (serial >= 25000 && serial <= 80000) {
+                        return new Date(Math.round((serial - 25569) * 86400 * 1000));
+                    }
+                }
+
+                if (isDateColumnHeader(headerName)) {
+                    // YYYY-MM-DD
+                    const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+                    if (isoMatch) {
+                        const dt = new Date(Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])));
+                        if (!isNaN(dt.getTime())) return dt;
+                    }
+                    // DD-MM-YYYY or DD/MM/YYYY
+                    const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+                    if (dmyMatch) {
+                        const dt = new Date(Date.UTC(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1])));
+                        if (!isNaN(dt.getTime())) return dt;
+                    }
+                }
+                return null;
+            }
+
+            function formatDateDdMmmYy(dt) {
+                const dd = String(dt.getUTCDate()).padStart(2, '0');
+                const mmm = MONTH_NAMES[dt.getUTCMonth()];
+                const yy = String(dt.getUTCFullYear()).slice(-2);
+                return `${dd} ${mmm}-${yy}`;
+            }
+
+            function formatCellDisplay(val, headerName) {
+                if (val === null || val === undefined) return '';
+                const dt = parseDateValue(val, headerName);
+                if (dt) return formatDateDdMmmYy(dt);
+                return String(val);
+            }
+
+            // --- Excel-Style Column Filter Logic (with Year -> Month -> Date Tree) ---
+            function getCellFilterKey(val, headerName) {
+                const formatted = formatCellDisplay(val, headerName).trim();
+                return formatted === '' ? '(Blanks)' : formatted;
+            }
+
+            function openExcelFilter(event, colIdx) {
+                event.stopPropagation();
+                const popup = document.getElementById('excelFilterPopup');
+                if (popup.classList.contains('open') && activeFilterColIdx === colIdx) {
+                    closeExcelFilter();
+                    return;
+                }
+
+                const { headers, rows } = getCurrentSheetData();
+                const colHeader = headers[colIdx] || '';
+                activeFilterColIdx = colIdx;
+                activeFilterIsDate = isDateColumnHeader(colHeader);
+                activeFilterDateMeta = new Map();
+                document.getElementById('efTitle').textContent = `Filter: ${colHeader}`;
+                document.getElementById('efSearch').value = '';
+
+                const uniqueSet = new Set();
+                let parsedDateCount = 0;
+                rows.forEach((r) => {
+                    const key = getCellFilterKey(r[colIdx], colHeader);
+                    uniqueSet.add(key);
+                    if (activeFilterIsDate && key !== '(Blanks)') {
+                        const dt = parseDateValue(r[colIdx], colHeader);
+                        if (dt && !activeFilterDateMeta.has(key)) {
+                            parsedDateCount++;
+                            activeFilterDateMeta.set(key, {
+                                year: dt.getUTCFullYear(),
+                                monthIdx: dt.getUTCMonth(),
+                                day: dt.getUTCDate(),
+                                ts: dt.getTime(),
+                            });
+                        }
+                    }
+                });
+                activeFilterIsDate = activeFilterIsDate && parsedDateCount > 0;
+
+                activeFilterAllValues = Array.from(uniqueSet).sort((a, b) => {
+                    if (a === '(Blanks)') return 1;
+                    if (b === '(Blanks)') return -1;
+                    if (activeFilterIsDate) {
+                        const ma = activeFilterDateMeta.get(a);
+                        const mb = activeFilterDateMeta.get(b);
+                        if (ma && mb) return ma.ts - mb.ts;
+                    }
+                    return a.localeCompare(b, undefined, { numeric: true });
+                });
+
+                const existing = columnFilters[colIdx];
+                activeFilterTempSet = existing
+                    ? new Set(activeFilterAllValues.filter((v) => existing.has(v)))
+                    : new Set(activeFilterAllValues);
+
+                renderExcelFilterItems();
+
+                const rect = event.currentTarget.getBoundingClientRect();
+                popup.classList.add('open');
+                const popupW = 250;
+                const popupH = popup.offsetHeight || 320;
+                let left = rect.right - popupW;
+                if (left < 10) left = 10;
+                if (left + popupW > window.innerWidth - 10) left = window.innerWidth - popupW - 10;
+                let top = rect.bottom + 6;
+                if (top + popupH > window.innerHeight - 10) top = Math.max(10, rect.top - popupH - 6);
+                popup.style.left = `${left}px`;
+                popup.style.top = `${top}px`;
+
+                setTimeout(() => document.getElementById('efSearch').focus(), 20);
+            }
+
+            function renderExcelFilterItems() {
+                const q = document.getElementById('efSearch').value.toLowerCase().trim();
+                const listEl = document.getElementById('efList');
+                const visibleVals = activeFilterAllValues.filter((v) => v.toLowerCase().includes(q));
+                listEl.innerHTML = '';
+
+                if (visibleVals.length === 0) {
+                    listEl.innerHTML =
+                        '<div style="padding:8px; text-align:center; color:#64748b; font-size:11px;">No matches</div>';
+                    updateSelectAllCheckbox(visibleVals);
+                    return;
+                }
+
+                // Excel-style Year -> Month -> Date Tree for Date columns
+                if (activeFilterIsDate) {
+                    const tree = new Map(); // year -> Map(monthIdx -> string[])
+                    const nonDateVals = [];
+
+                    visibleVals.forEach((val) => {
+                        const meta = activeFilterDateMeta.get(val);
+                        if (!meta) {
+                            nonDateVals.push(val);
+                            return;
+                        }
+                        if (!tree.has(meta.year)) tree.set(meta.year, new Map());
+                        const monthsMap = tree.get(meta.year);
+                        if (!monthsMap.has(meta.monthIdx)) monthsMap.set(meta.monthIdx, []);
+                        monthsMap.get(meta.monthIdx).push(val);
+                    });
+
+                    const sortedYears = Array.from(tree.keys()).sort((a, b) => a - b);
+                    sortedYears.forEach((year, yIdx) => {
+                        const monthsMap = tree.get(year);
+                        const yearDays = [];
+                        monthsMap.forEach((days) => yearDays.push(...days));
+
+                        const yearGroup = document.createElement('div');
+                        yearGroup.className = 'ef-tree-group';
+
+                        const yearRow = document.createElement('div');
+                        yearRow.className = 'ef-tree-row';
+                        yearRow.style.fontWeight = '700';
+
+                        const yToggle = document.createElement('button');
+                        yToggle.type = 'button';
+                        yToggle.className = 'ef-tree-toggle';
+                        const autoExpandYear = Boolean(q) || yIdx === sortedYears.length - 1;
+                        yToggle.textContent = autoExpandYear ? '▾' : '▸';
+
+                        const yCb = document.createElement('input');
+                        yCb.type = 'checkbox';
+                        const yCheckedCount = yearDays.filter((v) => activeFilterTempSet.has(v)).length;
+                        yCb.checked = yCheckedCount === yearDays.length;
+                        yCb.indeterminate = yCheckedCount > 0 && yCheckedCount < yearDays.length;
+
+                        const yLabel = document.createElement('span');
+                        yLabel.textContent = `${year} (${yearDays.length})`;
+
+                        const yearChildren = document.createElement('div');
+                        yearChildren.className = 'ef-tree-children' + (autoExpandYear ? ' open' : '');
+
+                        yToggle.onclick = (e) => {
+                            e.stopPropagation();
+                            const isOpen = yearChildren.classList.toggle('open');
+                            yToggle.textContent = isOpen ? '▾' : '▸';
+                        };
+                        yLabel.onclick = () => yToggle.click();
+
+                        yCb.onchange = () => {
+                            yearDays.forEach((d) => {
+                                if (yCb.checked) activeFilterTempSet.add(d);
+                                else activeFilterTempSet.delete(d);
+                            });
+                            renderExcelFilterItems();
+                        };
+
+                        yearRow.appendChild(yToggle);
+                        yearRow.appendChild(yCb);
+                        yearRow.appendChild(yLabel);
+                        yearGroup.appendChild(yearRow);
+
+                        const sortedMonths = Array.from(monthsMap.keys()).sort((a, b) => a - b);
+                        sortedMonths.forEach((mIdx) => {
+                            const days = monthsMap.get(mIdx);
+                            const monthGroup = document.createElement('div');
+                            monthGroup.className = 'ef-tree-group';
+
+                            const mRow = document.createElement('div');
+                            mRow.className = 'ef-tree-row';
+                            mRow.style.fontWeight = '600';
+
+                            const mToggle = document.createElement('button');
+                            mToggle.type = 'button';
+                            mToggle.className = 'ef-tree-toggle';
+                            mToggle.textContent = q ? '▾' : '▸';
+
+                            const mCb = document.createElement('input');
+                            mCb.type = 'checkbox';
+                            const mCheckedCount = days.filter((v) => activeFilterTempSet.has(v)).length;
+                            mCb.checked = mCheckedCount === days.length;
+                            mCb.indeterminate = mCheckedCount > 0 && mCheckedCount < days.length;
+
+                            const mLabel = document.createElement('span');
+                            mLabel.textContent = `${MONTH_NAMES[mIdx]} (${days.length})`;
+
+                            const mChildren = document.createElement('div');
+                            mChildren.className = 'ef-tree-children' + (q ? ' open' : '');
+
+                            mToggle.onclick = (e) => {
+                                e.stopPropagation();
+                                const isOpen = mChildren.classList.toggle('open');
+                                mToggle.textContent = isOpen ? '▾' : '▸';
+                            };
+                            mLabel.onclick = () => mToggle.click();
+
+                            mCb.onchange = () => {
+                                days.forEach((d) => {
+                                    if (mCb.checked) activeFilterTempSet.add(d);
+                                    else activeFilterTempSet.delete(d);
+                                });
+                                renderExcelFilterItems();
+                            };
+
+                            mRow.appendChild(mToggle);
+                            mRow.appendChild(mCb);
+                            mRow.appendChild(mLabel);
+                            monthGroup.appendChild(mRow);
+
+                            days.forEach((dayStr) => {
+                                const dLabel = document.createElement('label');
+                                dLabel.className = 'ef-item';
+                                dLabel.style.paddingLeft = '20px';
+                                const dCb = document.createElement('input');
+                                dCb.type = 'checkbox';
+                                dCb.checked = activeFilterTempSet.has(dayStr);
+                                dCb.onchange = () => {
+                                    if (dCb.checked) activeFilterTempSet.add(dayStr);
+                                    else activeFilterTempSet.delete(dayStr);
+                                    renderExcelFilterItems();
+                                };
+                                const dSpan = document.createElement('span');
+                                dSpan.className = 'ef-item-label';
+                                dSpan.textContent = dayStr;
+                                dLabel.appendChild(dCb);
+                                dLabel.appendChild(dSpan);
+                                mChildren.appendChild(dLabel);
+                            });
+
+                            monthGroup.appendChild(mChildren);
+                            yearChildren.appendChild(monthGroup);
+                        });
+
+                        yearGroup.appendChild(yearChildren);
+                        listEl.appendChild(yearGroup);
+                    });
+
+                    nonDateVals.forEach((val) => {
+                        const label = document.createElement('label');
+                        label.className = 'ef-item';
+                        const cb = document.createElement('input');
+                        cb.type = 'checkbox';
+                        cb.checked = activeFilterTempSet.has(val);
+                        cb.onchange = () => {
+                            if (cb.checked) activeFilterTempSet.add(val);
+                            else activeFilterTempSet.delete(val);
+                            updateSelectAllCheckbox(visibleVals);
+                        };
+                        const span = document.createElement('span');
+                        span.className = 'ef-item-label';
+                        span.textContent = val;
+                        label.appendChild(cb);
+                        label.appendChild(span);
+                        listEl.appendChild(label);
+                    });
+
+                    updateSelectAllCheckbox(visibleVals);
+                    return;
+                }
+
+                // Standard flat checkbox list for non-date columns
+                const cap = 300;
+                const slice = visibleVals.slice(0, cap);
+
+                slice.forEach((val) => {
+                    const label = document.createElement('label');
+                    label.className = 'ef-item';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.checked = activeFilterTempSet.has(val);
+                    cb.onchange = () => {
+                        if (cb.checked) activeFilterTempSet.add(val);
+                        else activeFilterTempSet.delete(val);
+                        updateSelectAllCheckbox(visibleVals);
+                    };
+                    const span = document.createElement('span');
+                    span.className = 'ef-item-label';
+                    span.textContent = val;
+                    span.title = val;
+                    label.appendChild(cb);
+                    label.appendChild(span);
+                    listEl.appendChild(label);
+                });
+
+                if (visibleVals.length > cap) {
+                    const note = document.createElement('div');
+                    note.style.cssText = 'padding:6px; text-align:center; color:#64748b; font-size:10px;';
+                    note.textContent = `Showing first ${cap} of ${visibleVals.length.toLocaleString()} values — type to search`;
+                    listEl.appendChild(note);
+                }
+
+                updateSelectAllCheckbox(visibleVals);
+            }
+
+            function updateSelectAllCheckbox(visibleVals) {
+                const selectAllCb = document.getElementById('efSelectAll');
+                if (!visibleVals || visibleVals.length === 0) {
+                    selectAllCb.checked = false;
+                    selectAllCb.indeterminate = false;
+                    return;
+                }
+                const checkedCount = visibleVals.filter((v) => activeFilterTempSet.has(v)).length;
+                selectAllCb.checked = checkedCount === visibleVals.length;
+                selectAllCb.indeterminate = checkedCount > 0 && checkedCount < visibleVals.length;
+            }
+
+            function toggleSelectAllFilter(checked) {
+                const q = document.getElementById('efSearch').value.toLowerCase().trim();
+                const visibleVals = activeFilterAllValues.filter((v) => v.toLowerCase().includes(q));
+                visibleVals.forEach((val) => {
+                    if (checked) activeFilterTempSet.add(val);
+                    else activeFilterTempSet.delete(val);
+                });
+                renderExcelFilterItems();
+            }
+
+            function applyExcelFilter() {
+                if (activeFilterColIdx === null) return;
+                if (activeFilterTempSet.size === 0 || activeFilterTempSet.size === activeFilterAllValues.length) {
+                    delete columnFilters[activeFilterColIdx];
+                } else {
+                    columnFilters[activeFilterColIdx] = new Set(activeFilterTempSet);
+                }
+                closeExcelFilter();
+                currentPage = 1;
+                applyFilterAndRender();
+            }
+
+            function clearCurrentExcelFilter() {
+                if (activeFilterColIdx !== null) {
+                    delete columnFilters[activeFilterColIdx];
+                }
+                closeExcelFilter();
+                currentPage = 1;
+                applyFilterAndRender();
+            }
+
+            function closeExcelFilter() {
+                const popup = document.getElementById('excelFilterPopup');
+                if (popup) popup.classList.remove('open');
+                activeFilterColIdx = null;
+            }
+
+            document.addEventListener('click', (e) => {
+                const popup = document.getElementById('excelFilterPopup');
+                if (
+                    popup &&
+                    popup.classList.contains('open') &&
+                    !popup.contains(e.target) &&
+                    !e.target.closest('.filter-btn')
+                ) {
+                    closeExcelFilter();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeBulkPopover();
+                    closeExcelFilter();
+                }
+            });
+
+            // Restore saved Excel data from browser IndexedDB on page load
+            loadStateLocal();
+        </script>
+    </body>
+</html>
