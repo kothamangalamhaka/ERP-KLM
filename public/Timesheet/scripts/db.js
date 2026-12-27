@@ -131,6 +131,7 @@ const colLabels = {
     owner_mobile: 'Owner Mobile',
     company_display_name_: 'Company Display Name',
     company_display_name: 'Company Display Name',
+    company_arabic_name: 'Company Arabic Name',
 };
 
 let alertResolver, promptResolver, confirmResolver;
@@ -390,11 +391,18 @@ function syncColumnOrder() {
                 'site_co',
                 'owner_name',
                 'company_arabic_name',
+                'company_display_name',
             ].includes(c)
         ) {
             defaultCols.push(c);
         }
     });
+
+    if (dynamicCols.includes('company_arabic_name')) {
+        const compIdx = defaultCols.indexOf('company_display_name_');
+        if (compIdx !== -1) defaultCols.splice(compIdx + 1, 0, 'company_arabic_name');
+        else defaultCols.push('company_arabic_name');
+    }
 
     let savedOrder = JSON.parse(localStorage.getItem('dbColOrderPref')) || [];
     savedOrder = savedOrder.filter((c) => defaultCols.includes(c));
@@ -926,8 +934,15 @@ function applyGridFilters() {
         let showRow = true;
         for (const colName in activeFilters) {
             const selectedVals = activeFilters[colName];
-            if (selectedVals.length === 0) continue;
-            let cellVal = row[colName] ? String(row[colName]).trim() : '';
+            if (selectedVals.length === 0) {
+                showRow = false;
+                break;
+            }
+            const rawVal = row[colName];
+            let cellVal =
+                rawVal === null || rawVal === undefined || String(rawVal).trim().toLowerCase() === 'null'
+                    ? ''
+                    : String(rawVal).trim();
             if (cellVal === '') cellVal = '(Blanks)';
             if (!selectedVals.includes(cellVal)) {
                 showRow = false;
@@ -1327,15 +1342,20 @@ async function initDB() {
                     row.owner_name = oLog.owner_name || row.owner_name || '';
                     row.owner_mobile = oLog.owner_mobile || row.owner_mobile || '';
                     row.vat = oLog.vat || row.vat || 'No';
-                    row.vat_no = oLog.vat_no || row.vat_no || '';
+                    row.vat_no = oLog.vat_no !== undefined ? oLog.vat_no || '' : row.vat_no || '';
                     row.ledger_folio =
                         oLog.ledger_folio !== undefined && oLog.ledger_folio !== null
                             ? oLog.ledger_folio
                             : row.ledger_folio || '';
                     row.company_display_name_ =
-                        oLog.company_display_name || row.company_display_name_ || row.company_display_name || '';
+                        oLog.company_display_name !== undefined
+                            ? oLog.company_display_name || ''
+                            : row.company_display_name_ || '';
                     row.company_display_name = row.company_display_name_;
-                    row.company_arabic_name = oLog.company_arabic_name || row.company_arabic_name || '';
+                    row.company_arabic_name =
+                        oLog.company_arabic_name !== undefined
+                            ? oLog.company_arabic_name || ''
+                            : row.company_arabic_name || '';
                 }
 
                 return row;
@@ -1580,7 +1600,11 @@ function renderTable() {
                     colId,
                     `<select data-plate="${row.plate_no}" data-col="vat" onchange="updateCell(this); toggleVatRowReadonly(this);" style="${vTStyle} cursor:pointer; color:#0d6efd; font-weight:bold;"><option value="No" ${!isVatYes ? 'selected' : ''}>No</option><option value="Yes" ${isVatYes ? 'selected' : ''}>Yes</option></select>`,
                 );
-            } else if (['vat_no', 'company_display_name', 'company_display_name_'].includes(colId.toLowerCase())) {
+            } else if (
+                ['vat_no', 'company_display_name', 'company_display_name_', 'company_arabic_name'].includes(
+                    colId.toLowerCase(),
+                )
+            ) {
                 let isVatYes =
                     String(row.vat || '')
                         .trim()
@@ -1592,9 +1616,10 @@ function renderTable() {
                 let val = escapeHTML(row[colId] || '');
                 let roClass = isVatYes ? '' : 'vat-locked-cell';
                 let roAttr = isVatYes ? '' : 'readonly tabindex="-1"';
+                let rtlAttr = colId.toLowerCase() === 'company_arabic_name' ? 'dir="rtl"' : '';
                 addCell(
                     colId,
-                    `<input type="text" class="${roClass}" style="${vTStyle}" data-plate="${row.plate_no}" data-col="${colId}" value="${val}" ${roAttr} onblur="updateCell(this)">`,
+                    `<input type="text" class="${roClass}" ${rtlAttr} style="${vTStyle}" data-plate="${row.plate_no}" data-col="${colId}" value="${val}" ${roAttr} onblur="updateCell(this)">`,
                 );
             } else {
                 let val = escapeHTML(row[colId] || '');
@@ -1724,7 +1749,7 @@ function toggleVatRowReadonly(selectEl) {
     if (!tr) return;
     const isVatYes = String(selectEl.value || '').trim().toLowerCase() === 'yes';
     const targetInputs = tr.querySelectorAll(
-        'input[data-col="vat_no"], input[data-col="company_display_name"], input[data-col="company_display_name_"]',
+        'input[data-col="vat_no"], input[data-col="company_display_name"], input[data-col="company_display_name_"], input[data-col="company_arabic_name"]',
     );
     targetInputs.forEach((inp) => {
         if (isVatYes) {
@@ -3391,18 +3416,20 @@ async function startLiveSyncWorker() {
                             row.owner_name = oLog.owner_name || row.owner_name || '';
                             row.owner_mobile = oLog.owner_mobile || row.owner_mobile || '';
                             row.vat = oLog.vat || row.vat || 'No';
-                            row.vat_no = oLog.vat_no || row.vat_no || '';
+                            row.vat_no = oLog.vat_no !== undefined ? oLog.vat_no || '' : row.vat_no || '';
                             row.ledger_folio =
                                 oLog.ledger_folio !== undefined && oLog.ledger_folio !== null
                                     ? oLog.ledger_folio
                                     : row.ledger_folio || '';
                             row.company_display_name_ =
-                                oLog.company_display_name ||
-                                row.company_display_name_ ||
-                                row.company_display_name ||
-                                '';
+                                oLog.company_display_name !== undefined
+                                    ? oLog.company_display_name || ''
+                                    : row.company_display_name_ || '';
                             row.company_display_name = row.company_display_name_;
-                            row.company_arabic_name = oLog.company_arabic_name || row.company_arabic_name || '';
+                            row.company_arabic_name =
+                        oLog.company_arabic_name !== undefined
+                            ? oLog.company_arabic_name || ''
+                            : row.company_arabic_name || '';
                         }
                         return row;
                     });
