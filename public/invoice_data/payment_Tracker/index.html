@@ -1810,19 +1810,20 @@
         <!-- AMOUNT RECEIVED MODAL (Multiple payments per invoice) -->
         <div id="receiveModal" class="modal-overlay" onclick="if (event.target === this) closeModal('receiveModal')">
             <div class="modal-box modal-recv-wide" role="dialog" aria-modal="true">
-                <div class="modal-header" style="margin-bottom: 8px; padding-bottom: 6px">
-                    <h3>Amount Received Entry (Pending Invoices Only · A–Z)</h3>
-                    <button type="button" class="modal-close" onclick="closeModal('receiveModal')">×</button>
-                </div>
-                <div class="recv-toolbar">
-                    <input
-                        type="text"
-                        id="recvSearchInput"
-                        class="ctrl-input"
-                        placeholder="Search Invoice No or Client Name..."
-                        oninput="onRecvSearchInput()"
-                    />
-                    <span class="recv-meta" id="recvModalMeta">0 pending invoice(s)</span>
+                <div class="modal-header" style="margin-bottom: 10px; padding-bottom: 8px; gap: 12px; flex-wrap: wrap">
+                    <h3 style="margin: 0; white-space: nowrap">Amount Received Entry (Pending Invoices Only · A–Z)</h3>
+                    <div style="display: flex; align-items: center; gap: 10px; flex: 1; justify-content: flex-end; min-width: 280px">
+                        <input
+                            type="text"
+                            id="recvSearchInput"
+                            class="ctrl-input"
+                            placeholder="Search Invoice No or Client Name..."
+                            oninput="onRecvSearchInput()"
+                            style="max-width: 320px; width: 100%"
+                        />
+                        <span class="recv-meta" id="recvModalMeta" style="white-space: nowrap">0 pending invoice(s)</span>
+                        <button type="button" class="modal-close" onclick="closeModal('receiveModal')">×</button>
+                    </div>
                 </div>
                 <div class="recv-table-wrap">
                     <table class="recv-bulk-table">
@@ -2269,32 +2270,11 @@
                                     <td class="multi-line plate-cell">${escapeHTML(platesText)}</td>
                                     <td>${escapeHTML(r.site_name || '-')}</td>
                                     <td>${escapeHTML(r.company || '-')}</td>
-                                    <td class="num">
-                                        <input
-                                            type="number"
-                                            step="0.01"
-                                            class="inline-edit-input"
-                                            value="${Number(r.subtotal || 0).toFixed(2)}"
-                                            data-orig="${Number(r.subtotal || 0).toFixed(2)}"
-                                            onblur="saveInlineField(${r.id}, 'subtotal', this)"
-                                        />
-                                    </td>
+                                    <td class="num">${fmtAmt(r.subtotal)}</td>
                                     <td class="num ${dedCls}">${fmtAmt(r.deductions)}</td>
                                     <td class="wrap-cell">${escapeHTML(r.deduction_note || '-')}</td>
                                     <td class="num"><strong>${fmtAmt(r.balance_amount)}</strong></td>
-                                    <td class="num">
-                                        <div style="display:flex; align-items:center; justify-content:flex-end;">
-                                            <input
-                                                type="number"
-                                                step="0.01"
-                                                class="inline-edit-input"
-                                                value="${Number(r.invoice_amount || 0).toFixed(2)}"
-                                                data-orig="${Number(r.invoice_amount || 0).toFixed(2)}"
-                                                onblur="saveInlineField(${r.id}, 'invoice_amount', this)"
-                                            />
-                                            ${r.invoice_amount_manual ? '<span class="manual-tag" title="Manually edited">M</span>' : ''}
-                                        </div>
-                                    </td>
+                                    <td class="num"><strong>${fmtAmt(r.invoice_amount)}</strong>${r.invoice_amount_manual ? '<span class="manual-tag" title="Manually edited">M</span>' : ''}</td>
                                     <td
                                         class="num recv-cell"
                                         title="Right-click for date-wise payment breakdown"
