@@ -25,6 +25,14 @@ class ReceiptItem(BaseModel):
     zoho_payment_record_no: Optional[str] = ""
 
 
+class PlateItem(BaseModel):
+    plate_no: Optional[str] = ""
+    subtotal: Optional[float] = 0.0
+    deductions: Optional[float] = 0.0
+    deduction_note: Optional[str] = ""
+    balance_amount: Optional[float] = 0.0
+
+
 class PaymentTrackerExportRow(BaseModel):
     client_name: Optional[str] = ""
     payment_gap: Optional[Any] = None
@@ -32,6 +40,7 @@ class PaymentTrackerExportRow(BaseModel):
     supply_month: Optional[str] = ""
     invoice_number: Optional[str] = ""
     plate_nos: Optional[List[str]] = []
+    plate_items: Optional[List[PlateItem]] = []
     site_name: Optional[str] = ""
     company: Optional[str] = ""
     subtotal: Optional[float] = 0.0
@@ -87,7 +96,7 @@ async def export_payment_tracker_excel(payload: PaymentTrackerExportRequest):
 
         center_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
         left_align = Alignment(horizontal="left", vertical="center", wrap_text=True)
-        right_align = Alignment(horizontal="right", vertical="center")
+        right_align = Alignment(horizontal="right", vertical="center", wrap_text=True)
         money_fmt = "#,##0.00"
 
         # Aggregate summary metrics
@@ -357,6 +366,28 @@ async def export_payment_tracker_excel(payload: PaymentTrackerExportRequest):
             zoho_nos = "\n".join([rc.zoho_payment_record_no for rc in (r.receipts or []) if rc.zoho_payment_record_no]) or "-"
             gap_str = f"{r.payment_gap} Days" if r.payment_gap is not None else "-"
 
+            has_multi_items = bool(r.plate_items and len(r.plate_items) > 1)
+            sub_val = (
+                "\n".join(f"{_num(it.subtotal):,.2f}" for it in r.plate_items)
+                if has_multi_items
+                else _num(r.subtotal)
+            )
+            ded_val = (
+                "\n".join(f"{_num(it.deductions):,.2f}" for it in r.plate_items)
+                if has_multi_items
+                else _num(r.deductions)
+            )
+            ded_note_val = (
+                "\n".join((it.deduction_note or "-") for it in r.plate_items)
+                if has_multi_items
+                else (r.deduction_note or "-")
+            )
+            bal_val = (
+                "\n".join(f"{_num(it.balance_amount):,.2f}" for it in r.plate_items)
+                if has_multi_items
+                else _num(r.balance_amount)
+            )
+
             row_vals = [
                 idx,
                 r.client_name or "-",
@@ -367,10 +398,10 @@ async def export_payment_tracker_excel(payload: PaymentTrackerExportRequest):
                 plates_str,
                 r.site_name or "-",
                 r.company or "-",
-                _num(r.subtotal),
-                _num(r.deductions),
-                r.deduction_note or "-",
-                _num(r.balance_amount),
+                sub_val,
+                ded_val,
+                ded_note_val,
+                bal_val,
                 _num(r.invoice_amount),
                 _num(r.amount_received),
                 rec_dates,
@@ -380,7 +411,12 @@ async def export_payment_tracker_excel(payload: PaymentTrackerExportRequest):
                 r.payment_date or "-",
             ]
 
-            line_count = max(1, plates_str.count("\n") + 1, rec_dates.count("\n") + 1)
+            line_count = max(
+                1,
+                plates_str.count("\n") + 1,
+                rec_dates.count("\n") + 1,
+                len(r.plate_items or []),
+            )
             ws_data.row_dimensions[r_num].height = max(20, line_count * 15)
 
             for col_i, val in enumerate(row_vals, 1):
@@ -392,7 +428,8 @@ async def export_payment_tracker_excel(payload: PaymentTrackerExportRequest):
 
                 if col_i in numeric_cols:
                     cell.alignment = right_align
-                    cell.number_format = money_fmt
+                    if isinstance(val, (int, float)):
+                        cell.number_format = money_fmt
                 elif col_i in center_cols:
                     cell.alignment = center_align
                 else:

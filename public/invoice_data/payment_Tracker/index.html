@@ -3090,6 +3090,13 @@
                         supply_month: r.supply_month || '',
                         invoice_number: r.invoice_number || '',
                         plate_nos: r.plate_nos || [],
+                        plate_items: (r.plate_items || []).map((it) => ({
+                            plate_no: it.plate_no || '',
+                            subtotal: Number(it.subtotal || 0),
+                            deductions: Number(it.deductions || 0),
+                            deduction_note: it.deduction_note || '',
+                            balance_amount: Number(it.balance_amount || 0),
+                        })),
                         site_name: r.site_name || '',
                         company: r.company || '',
                         subtotal: Number(r.subtotal || 0),
