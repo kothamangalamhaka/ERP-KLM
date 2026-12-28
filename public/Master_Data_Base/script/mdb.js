@@ -920,7 +920,12 @@ function getWorstExpiryDiffDays(rawVal, todayMs) {
     return worstDiff;
 }
 
+const pinnedVisibleDbIds = new Set();
+
 $.fn.dataTable.ext.search.push(function (settings, searchData, index, rowData, counter) {
+    const rowDbId = rowData && rowData._dbId ? String(rowData._dbId) : null;
+    if (rowDbId && pinnedVisibleDbIds.has(rowDbId)) return true;
+
     for (let colName in activeFilters) {
         let allowedValues = activeFilters[colName];
         if (!allowedValues || allowedValues.length === 0) continue;
@@ -2806,6 +2811,7 @@ function renderTable(response, preserveState = true) {
                 action: function () {
                     document.querySelector('.dt-buttons').classList.remove('show');
                     activeFilters = {};
+                    pinnedVisibleDbIds.clear();
                     $('.filter-icon').removeClass('filter-active').text('filter_list');
 
                     // 🟢 Preserve search text when clearing column filters
@@ -3443,6 +3449,7 @@ function applyCustomFilter() {
     }
 
     closeCustomFilter();
+    pinnedVisibleDbIds.clear();
 
     let targetTh = $('#erpTable th').filter(function () {
         return $(this).find('.col-title-text').text().trim() === currentFilterColName;
@@ -4989,6 +4996,9 @@ function attachEditListeners() {
                             return;
                         }
 
+                        if (Object.values(activeFilters).some((arr) => arr && arr.length > 0)) {
+                            pinnedVisibleDbIds.add(String(sheetRow));
+                        }
                         erpDataTable.cell($cell[0]).data(newVal).draw(false);
 
                         undoStack.push({
@@ -5433,6 +5443,9 @@ $(document).on('paste', '#erpTable.bulk-edit-grid-active tbody td', function (e)
 
         updatedRowIndexes.forEach((rIdx) => {
             let dbId = erpDataTable.row(rIdx).node().getAttribute('data-sheetrow');
+            if (dbId && Object.values(activeFilters).some((arr) => arr && arr.length > 0)) {
+                pinnedVisibleDbIds.add(String(dbId));
+            }
             // 🟢 AUTO-CALCULATE PASTED ROWS INSTANTLY
             autoCalculateRow(dbId);
             erpDataTable.row(rIdx).invalidate('data');

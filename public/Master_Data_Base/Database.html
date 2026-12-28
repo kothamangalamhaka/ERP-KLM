@@ -33,6 +33,26 @@
             #erpTable thead th .col-resizer {
                 border-right: 2px solid #444444 !important;
             }
+
+            /* Minimal sleek scrollbar */
+            * {
+                scrollbar-width: thin;
+                scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+            }
+            ::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: rgba(100, 116, 139, 0.4);
+                border-radius: 999px;
+            }
+            ::-webkit-scrollbar-thumb:hover {
+                background: rgba(100, 116, 139, 0.7);
+            }
         </style>
 
         <script src="/node_xlsx_scripts/sweetalert2.all.min.js"></script>
