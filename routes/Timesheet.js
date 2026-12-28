@@ -589,34 +589,87 @@ router.post('/api/update-owner-log', verifyEditor, async (req, res) => {
                 ],
             );
         } else {
-            if (calculatedStatus === 'Running') {
-                let prevEnd = finalStartDate || new Date().toLocaleDateString('en-CA');
-                await client.query(
-                    `UPDATE vehicle_owner_log 
-           SET status = 'Released', 
-               work_end_date = COALESCE(work_end_date, $1::date)
-           WHERE UPPER(plate_no) = UPPER($2) AND status = 'Running'`,
-                    [prevEnd, cleanPlate],
+            let updatedExisting = false;
+            if (calculatedStatus === 'Running' && owner_name && owner_name.trim()) {
+                const existingRunning = await client.query(
+                    `SELECT id, owner_name, work_start_date
+                     FROM vehicle_owner_log
+                     WHERE UPPER(TRIM(plate_no)) = UPPER(TRIM($1))
+                       AND status = 'Running'
+                       AND LOWER(TRIM(COALESCE(owner_name, ''))) = LOWER(TRIM($2))
+                     ORDER BY id DESC
+                     LIMIT 1`,
+                    [cleanPlate, owner_name.trim()],
                 );
+
+                if (existingRunning.rows.length > 0) {
+                    const ex = existingRunning.rows[0];
+                    const exStart = ex.work_start_date ? new Date(ex.work_start_date).toISOString().split('T')[0] : null;
+                    const newStart = finalStartDate ? String(finalStartDate).split('T')[0] : null;
+
+                    // Merge into the existing Running row if its start date is blank or matches
+                    if (!exStart || !newStart || exStart === newStart) {
+                        await client.query(
+                            `UPDATE vehicle_owner_log
+                             SET owner_name = $1,
+                                 owner_mobile = COALESCE(NULLIF($2, ''), owner_mobile),
+                                 vat = COALESCE(NULLIF($3, ''), vat),
+                                 vat_no = COALESCE(NULLIF($4, ''), vat_no),
+                                 company_display_name = COALESCE(NULLIF($5, ''), company_display_name),
+                                 work_start_date = COALESCE($6::date, work_start_date),
+                                 reason = COALESCE(NULLIF($7, ''), reason),
+                                 ledger_folio = COALESCE(NULLIF($8, ''), ledger_folio),
+                                 company_arabic_name = COALESCE(NULLIF($9, ''), company_arabic_name)
+                             WHERE id = $10`,
+                            [
+                                owner_name.trim(),
+                                owner_mobile ? owner_mobile.trim() : '',
+                                vat || '',
+                                vat_no ? vat_no.trim() : '',
+                                company_display_name ? company_display_name.trim() : '',
+                                finalStartDate,
+                                reason ? reason.trim() : '',
+                                cleanLf,
+                                cleanArabic,
+                                ex.id,
+                            ],
+                        );
+                        updatedExisting = true;
+                        res.locals.ownerLogMessage = 'Existing running owner log updated (duplicate prevented)';
+                    }
+                }
+
+                if (!updatedExisting) {
+                    let prevEnd = finalStartDate || new Date().toLocaleDateString('en-CA');
+                    await client.query(
+                        `UPDATE vehicle_owner_log 
+               SET status = 'Released', 
+                   work_end_date = COALESCE(work_end_date, $1::date)
+               WHERE UPPER(plate_no) = UPPER($2) AND status = 'Running'`,
+                        [prevEnd, cleanPlate],
+                    );
+                }
             }
 
-            await client.query(
-                `INSERT INTO vehicle_owner_log (plate_no, owner_name, owner_mobile, vat, vat_no, company_display_name, work_start_date, work_end_date, status, reason, ledger_folio, company_arabic_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-                [
-                    cleanPlate,
-                    owner_name,
-                    owner_mobile,
-                    vat,
-                    vat_no || null,
-                    company_display_name,
-                    finalStartDate,
-                    work_end_date || null,
-                    calculatedStatus,
-                    reason || null,
-                    cleanLf,
-                    cleanArabic || null,
-                ],
-            );
+            if (!updatedExisting) {
+                await client.query(
+                    `INSERT INTO vehicle_owner_log (plate_no, owner_name, owner_mobile, vat, vat_no, company_display_name, work_start_date, work_end_date, status, reason, ledger_folio, company_arabic_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+                    [
+                        cleanPlate,
+                        owner_name,
+                        owner_mobile,
+                        vat,
+                        vat_no || null,
+                        company_display_name,
+                        finalStartDate,
+                        work_end_date || null,
+                        calculatedStatus,
+                        reason || null,
+                        cleanLf,
+                        cleanArabic || null,
+                    ],
+                );
+            }
         }
 
         if (calculatedStatus === 'Running') {
@@ -719,7 +772,7 @@ router.post('/api/update-owner-log', verifyEditor, async (req, res) => {
 
         await logAudit(req.user, 'OWNER_LOG_UPDATE', `Updated owner log for ${cleanPlate} to ${owner_name}`);
         await client.query('COMMIT');
-        res.json({ success: true });
+        res.json({ success: true, message: res.locals.ownerLogMessage || 'Owner log saved successfully' });
     } catch (error) {
         await client.query('ROLLBACK');
         res.json({ success: false, message: error.message });

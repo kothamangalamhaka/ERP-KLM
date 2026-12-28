@@ -1970,13 +1970,48 @@
                     >
                         + Add Line Item
                     </button>
-                    <label style="margin-top: 14px">Important notes (one point per line)</label>
-                    <textarea
-                        id="poNotes"
-                        rows="4"
-                        class="form-input"
-                        placeholder="Each line becomes one point"
-                    ></textarea>
+                    <label style="margin-top: 14px">Important notes (saved points — hide/show/remove)</label>
+                    <div id="poNotesManager" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input
+                                type="text"
+                                id="poNoteNewInput"
+                                class="form-input"
+                                placeholder="Type an important note point and press Enter or click + Add..."
+                                style="flex:1;margin:0;"
+                            />
+                            <button
+                                type="button"
+                                onclick="addImportantNote()"
+                                style="
+                                    background:#6366f1;
+                                    color:#fff;
+                                    border:0;
+                                    border-radius:8px;
+                                    padding:8px 14px;
+                                    font-size:12px;
+                                    font-weight:700;
+                                    cursor:pointer;
+                                    white-space:nowrap;
+                                "
+                            >
+                                + Add
+                            </button>
+                        </div>
+                        <div
+                            id="poNotesList"
+                            style="
+                                display:flex;
+                                flex-direction:column;
+                                gap:6px;
+                                max-height:220px;
+                                overflow-y:auto;
+                                scrollbar-width:thin;
+                                scrollbar-color:#475569 transparent;
+                            "
+                        ></div>
+                    </div>
+                    <textarea id="poNotes" style="display:none"></textarea>
 
                     <div
                         style="
@@ -3307,7 +3342,10 @@
                     grand_total: subtotal,
                     has_seal: isSealEngaged,
                     line_items: currentItems,
-                    raw_payload: { notes: document.getElementById('poNotes').value },
+                    raw_payload: {
+                        notes: document.getElementById('poNotes').value,
+                        notes_list: typeof getImportantNotesState === 'function' ? getImportantNotesState() : [],
+                    },
                     terms_ar: document.getElementById('dispTermsAr').innerText,
                     terms_en: document.getElementById('dispTermsEn').innerText,
                 };
@@ -3456,7 +3494,7 @@
                 add(q('.note-wrap').cloneNode(true));
 
                 const notes = lines(document.getElementById('poNotes').value);
-                addList(heading('Important Notes', 'ملاحظات هامة'), notes);
+                addList(heading('Important Notes / ملاحظات هامة', ''), notes);
 
                 const en = lines(document.getElementById('dispTermsEn').innerText);
                 const ar = lines(document.getElementById('dispTermsAr').innerText);
@@ -3676,15 +3714,204 @@
                     characterData: true,
                     attributes: true,
                 });
+                const NOTES_STORAGE_KEY = 'po_important_notes_v1';
+                let importantNotes = [];
+
+                function loadSavedNotes() {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || '[]');
+                        if (Array.isArray(saved)) {
+                            return saved
+                                .filter((n) => n && typeof n.text === 'string' && n.text.trim())
+                                .map((n) => ({
+                                    id: n.id || String(Date.now() + Math.random()),
+                                    text: n.text.trim(),
+                                    visible: n.visible !== false,
+                                }));
+                        }
+                    } catch (e) {}
+                    return [];
+                }
+
+                function persistNotes() {
+                    try {
+                        localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(importantNotes));
+                    } catch (e) {}
+                }
+
+                function syncNotesToTextarea() {
+                    notes.value = importantNotes
+                        .filter((n) => n.visible && n.text.trim())
+                        .map((n) => n.text.trim())
+                        .join('\n');
+                    refresh();
+                }
+
+                function renderImportantNotes() {
+                    const list = document.getElementById('poNotesList');
+                    if (!list) return;
+                    list.innerHTML = '';
+                    if (!importantNotes.length) {
+                        const empty = document.createElement('div');
+                        empty.style.cssText =
+                            'font-size:11.5px;color:#94a3b8;padding:8px 10px;border:1px dashed #334155;border-radius:8px;text-align:center;';
+                        empty.textContent = 'No saved notes yet. Add a point above to reuse across POs.';
+                        list.appendChild(empty);
+                        return;
+                    }
+                    importantNotes.forEach((item, idx) => {
+                        const row = document.createElement('div');
+                        row.style.cssText =
+                            'display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;' +
+                            'border:1px solid ' +
+                            (item.visible ? '#334155' : '#1e293b') +
+                            ';background:' +
+                            (item.visible ? '#0f172a' : 'rgba(15,23,42,0.45)') +
+                            ';opacity:' +
+                            (item.visible ? '1' : '0.65') +
+                            ';';
+
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = item.text;
+                        input.className = 'form-input';
+                        input.style.cssText =
+                            'flex:1;min-width:0;margin:0;padding:5px 8px;font-size:11.5px;' +
+                            (item.visible ? '' : 'text-decoration:line-through;color:#94a3b8;');
+                        input.addEventListener('change', () => {
+                            const val = input.value.trim();
+                            if (!val) {
+                                input.value = item.text;
+                                return;
+                            }
+                            importantNotes[idx].text = val;
+                            persistNotes();
+                            syncNotesToTextarea();
+                        });
+
+                        const visBtn = document.createElement('button');
+                        visBtn.type = 'button';
+                        visBtn.title = item.visible ? 'Hide from PO & PDF' : 'Show in PO & PDF';
+                        visBtn.textContent = item.visible ? '👁 Visible' : '🚫 Hidden';
+                        visBtn.style.cssText =
+                            'border:0;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;' +
+                            (item.visible
+                                ? 'background:#065f46;color:#d1fae5;'
+                                : 'background:#334155;color:#cbd5e1;');
+                        visBtn.addEventListener('click', () => {
+                            importantNotes[idx].visible = !importantNotes[idx].visible;
+                            persistNotes();
+                            renderImportantNotes();
+                            syncNotesToTextarea();
+                        });
+
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.title = 'Remove note';
+                        delBtn.textContent = '🗑';
+                        delBtn.style.cssText =
+                            'border:0;border-radius:6px;padding:5px 8px;font-size:11px;cursor:pointer;background:#7f1d1d;color:#fecaca;';
+                        delBtn.addEventListener('click', () => {
+                            if (!confirm('Remove this note point?')) return;
+                            importantNotes.splice(idx, 1);
+                            persistNotes();
+                            renderImportantNotes();
+                            syncNotesToTextarea();
+                        });
+
+                        const moveWrap = document.createElement('div');
+                        moveWrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;flex-shrink:0;';
+
+                        const upBtn = document.createElement('button');
+                        upBtn.type = 'button';
+                        upBtn.title = 'Move up';
+                        upBtn.textContent = '▲';
+                        upBtn.disabled = idx === 0;
+                        upBtn.style.cssText =
+                            'border:0;border-radius:4px;padding:1px 5px;font-size:9px;line-height:1.1;cursor:' +
+                            (idx === 0 ? 'not-allowed' : 'pointer') +
+                            ';background:#1e293b;color:' +
+                            (idx === 0 ? '#475569' : '#e2e8f0') +
+                            ';';
+                        upBtn.addEventListener('click', () => {
+                            if (idx === 0) return;
+                            [importantNotes[idx - 1], importantNotes[idx]] = [
+                                importantNotes[idx],
+                                importantNotes[idx - 1],
+                            ];
+                            persistNotes();
+                            renderImportantNotes();
+                            syncNotesToTextarea();
+                        });
+
+                        const downBtn = document.createElement('button');
+                        downBtn.type = 'button';
+                        downBtn.title = 'Move down';
+                        downBtn.textContent = '▼';
+                        downBtn.disabled = idx === importantNotes.length - 1;
+                        downBtn.style.cssText =
+                            'border:0;border-radius:4px;padding:1px 5px;font-size:9px;line-height:1.1;cursor:' +
+                            (idx === importantNotes.length - 1 ? 'not-allowed' : 'pointer') +
+                            ';background:#1e293b;color:' +
+                            (idx === importantNotes.length - 1 ? '#475569' : '#e2e8f0') +
+                            ';';
+                        downBtn.addEventListener('click', () => {
+                            if (idx === importantNotes.length - 1) return;
+                            [importantNotes[idx + 1], importantNotes[idx]] = [
+                                importantNotes[idx],
+                                importantNotes[idx + 1],
+                            ];
+                            persistNotes();
+                            renderImportantNotes();
+                            syncNotesToTextarea();
+                        });
+
+                        moveWrap.append(upBtn, downBtn);
+                        row.append(moveWrap, input, visBtn, delBtn);
+                        list.appendChild(row);
+                    });
+                }
+
+                window.getImportantNotesState = () => importantNotes.map((n) => ({ ...n }));
+
+                window.addImportantNote = () => {
+                    const inp = document.getElementById('poNoteNewInput');
+                    if (!inp) return;
+                    const text = inp.value.trim();
+                    if (!text) return;
+                    importantNotes.push({ id: String(Date.now() + Math.random()), text, visible: true });
+                    inp.value = '';
+                    persistNotes();
+                    renderImportantNotes();
+                    syncNotesToTextarea();
+                };
+
+                const newInput = document.getElementById('poNoteNewInput');
+                if (newInput) {
+                    newInput.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            window.addImportantNote();
+                        }
+                    });
+                }
+
+                importantNotes = loadSavedNotes();
+                renderImportantNotes();
+                syncNotesToTextarea();
+
                 notes.addEventListener('input', refresh);
                 src.addEventListener('load', refresh, true);
                 document.fonts.ready.then(refresh);
+
                 resetNewPO = ((reset) =>
                     function () {
-                        notes.value = '';
+                        // Saved notes stay intact across New PO (only visible ones go to PDF)
                         reset();
-                        refresh();
+                        renderImportantNotes();
+                        syncNotesToTextarea();
                     })(resetNewPO);
+
                 restorePO = ((restore) =>
                     async function (po) {
                         await restore(po);
@@ -3696,8 +3923,33 @@
                                 raw = {};
                             }
                         }
-                        notes.value = raw.notes || '';
-                        refresh();
+                        if (Array.isArray(raw.notes_list) && raw.notes_list.length) {
+                            importantNotes = raw.notes_list
+                                .filter((n) => n && typeof n.text === 'string' && n.text.trim())
+                                .map((n) => ({
+                                    id: n.id || String(Date.now() + Math.random()),
+                                    text: n.text.trim(),
+                                    visible: n.visible !== false,
+                                }));
+                            persistNotes();
+                        } else if (raw.notes && typeof raw.notes === 'string') {
+                            const legacy = raw.notes
+                                .split('\n')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                            legacy.forEach((line) => {
+                                if (!importantNotes.some((n) => n.text === line)) {
+                                    importantNotes.push({
+                                        id: String(Date.now() + Math.random()),
+                                        text: line,
+                                        visible: true,
+                                    });
+                                }
+                            });
+                            persistNotes();
+                        }
+                        renderImportantNotes();
+                        syncNotesToTextarea();
                     })(restorePO);
             })();
         </script>

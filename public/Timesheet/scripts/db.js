@@ -3032,14 +3032,23 @@ function editOwnerLog(id, name, mob, vat, vat_no, comp, start, end, reason, lf =
 }
 
 async function saveOwnerLog() {
+    const btn = document.getElementById('olSaveBtn');
+    if (btn && btn.disabled) return;
+
+    const ownerName = document.getElementById('olName').value.trim();
+    if (!ownerName) {
+        customAlert('Please enter an Owner Name.', 'Validation Error');
+        return;
+    }
+
     const payload = {
         id: document.getElementById('olId').value,
-        plate_no: document.getElementById('olPlate').innerText,
-        owner_name: document.getElementById('olName').value,
-        owner_mobile: document.getElementById('olMob').value,
+        plate_no: document.getElementById('olPlate').innerText.trim(),
+        owner_name: ownerName,
+        owner_mobile: document.getElementById('olMob').value.trim(),
         vat: document.getElementById('olVat').value,
-        vat_no: document.getElementById('olVatNo').value,
-        company_display_name: document.getElementById('olCompany').value,
+        vat_no: document.getElementById('olVatNo').value.trim(),
+        company_display_name: document.getElementById('olCompany').value.trim(),
         company_arabic_name: document.getElementById('olCompanyArabic')
             ? document.getElementById('olCompanyArabic').value.trim()
             : '',
@@ -3048,9 +3057,14 @@ async function saveOwnerLog() {
             : '',
         work_start_date: document.getElementById('olStart').value,
         work_end_date: document.getElementById('olEnd').value,
-        reason: document.getElementById('olReason') ? document.getElementById('olReason').value : '',
+        reason: document.getElementById('olReason') ? document.getElementById('olReason').value.trim() : '',
     };
 
+    const prevText = btn ? btn.innerText : 'Save New Log';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Saving...';
+    }
     showStatus('Saving...', 'saving');
     try {
         const res = await safeFetch('/timesheet/api/update-owner-log', {
@@ -3062,18 +3076,23 @@ async function saveOwnerLog() {
             body: JSON.stringify(payload),
         });
 
-        if (res.success) {
-            showStatus('✓ Owner Log Saved', 'saved');
+        if (res && res.success) {
+            showStatus(res.message ? '✓ ' + res.message : '✓ Owner Log Saved', 'saved');
             await initDB();
             fetchLogs(payload.plate_no, 'owner');
             clearOwnerForm();
         } else {
             showStatus('Error', 'error');
-            customAlert(res.message || 'Failed to save owner log.', 'Error');
+            customAlert((res && res.message) || 'Failed to save owner log.', 'Error');
         }
     } catch (e) {
         showStatus('Error', 'error');
         customAlert('Network error occurred.', 'Error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = document.getElementById('olId').value ? 'Update Log' : prevText;
+        }
     }
 }
 
