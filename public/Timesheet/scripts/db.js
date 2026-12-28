@@ -3505,7 +3505,9 @@ function updateTableCellsInPlace(freshData) {
         });
     });
 
-    updateGlobalDatalists();
+    if (!activeEl || !activeEl.closest || !activeEl.closest('#dbBody')) {
+        updateGlobalDatalists();
+    }
 }
 
 // 🟢 Smart Live Sync Loop (Server load minimal, 4.5 sec interval)
@@ -3625,12 +3627,28 @@ async function startLiveSyncWorker() {
 
                     // Row count-ൽ വ്യത്യാസമുണ്ടെങ്കിൽ (വാഹനം ആഡ് ചെയ്താലോ ഡിലീറ്റ് ചെയ്താലോ) ഫുൾ റെൻഡർ ചെയ്യണം
                     if (freshTableData.length !== tableData.length) {
-                        tableData = freshTableData;
-                        renderTable();
+                        const activeInTable =
+                            document.activeElement &&
+                            document.activeElement.closest &&
+                            document.activeElement.closest('#dbBody');
+                        if (activeInTable) {
+                            lastKnownSyncVersion = null;
+                        } else {
+                            const scrollContainer =
+                                document.querySelector('.table-wrapper, .table-container') ||
+                                document.getElementById('dbBody')?.closest('div');
+                            const prevTop = scrollContainer ? scrollContainer.scrollTop : 0;
+                            const prevLeft = scrollContainer ? scrollContainer.scrollLeft : 0;
+                            tableData = freshTableData;
+                            renderTable();
+                            if (scrollContainer) {
+                                scrollContainer.scrollTop = prevTop;
+                                scrollContainer.scrollLeft = prevLeft;
+                            }
+                        }
                     } else {
-                        // വാല്യൂസ് മാത്രം മാറിയിട്ടുണ്ടെങ്കിൽ UI ഫ്ലിക്കർ ആവാതെ വാല്യൂസ് മാത്രം അപ്ഡേറ്റ് ചെയ്യുന്നു
+                        // വാല്യൂസ് മാത്രം മാറിയിട്ടുണ്ടെങ്കിൽ UI ഫ്ലിക്കർ ആവാതെ, ഫിൽറ്റർ/റോ സ്ഥാനങ്ങൾ മാറാതെ സൈലന്റ് ആയി അപ്ഡേറ്റ് ചെയ്യുന്നു
                         updateTableCellsInPlace(freshTableData);
-                        applyGridFilters();
                     }
                 }
             }
@@ -3641,6 +3659,18 @@ async function startLiveSyncWorker() {
         }
     }, 1500);
 }
+
+// 🟢 Prevent mouse wheel scroll from changing focused <input type="number"> values
+document.addEventListener(
+    'wheel',
+    function () {
+        const active = document.activeElement;
+        if (active && active.tagName === 'INPUT' && active.type === 'number') {
+            active.blur();
+        }
+    },
+    { passive: true },
+);
 
 (async function bootApp() {
     const isSessionValid = await verifySessionOnEntry(true);
