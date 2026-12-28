@@ -23,12 +23,65 @@
             <div style="display: flex; align-items: center">
                 <span style="font-size: 16px; font-weight: 600; margin-left: 20px; letter-spacing: 0.5px">
                     <a href="Timesheet.html">
-                        <span class="pc-title">Monthly Timesheet - Live Grid Entry</span>
+                        <span class="pc-title">Live Grid Entry</span>
                         <span class="mobile-title" style="display: none">Live Grid Entry</span>
                     </a>
                 </span>
                 <span id="saveStatus" class="save-indicator">✓ Saved</span>
             </div>
+
+            <div id="searchModeWrapper" class="search-mode-wrapper">
+                <button
+                    type="button"
+                    id="searchModeMobileBtn"
+                    class="search-mode-mobile-btn"
+                    title="Search Mode"
+                    aria-label="Search Mode"
+                    onclick="toggleSearchModeDropdown(event)"
+                >
+                    🔍
+                </button>
+                <div id="searchModeToggle" class="navbar-search-mode-toggle" role="group" aria-label="Search Mode">
+                    <button
+                        type="button"
+                        class="search-mode-btn active"
+                        data-mode="plate"
+                        aria-pressed="true"
+                        onclick="setPlateSearchMode('plate')"
+                    >
+                        Plate No
+                    </button>
+                    <button
+                        type="button"
+                        class="search-mode-btn"
+                        data-mode="asset"
+                        aria-pressed="false"
+                        onclick="setPlateSearchMode('asset')"
+                    >
+                        Asset Code
+                    </button>
+                    <button
+                        type="button"
+                        class="search-mode-btn"
+                        data-mode="workorder"
+                        aria-pressed="false"
+                        onclick="setPlateSearchMode('workorder')"
+                    >
+                        Work Order
+                    </button>
+                    <button
+                        type="button"
+                        class="search-mode-btn"
+                        data-mode="combined"
+                        aria-pressed="false"
+                        onclick="setPlateSearchMode('combined')"
+                    >
+                        Combined
+                    </button>
+                </div>
+            </div>
+
+            <div id="mobileNavbarActions" class="mobile-navbar-actions"></div>
 
             <div class="user-profile-container">
                 <div id="userInfoBtn" class="user-info-btn" onclick="toggleUserMenu(event)">
@@ -63,32 +116,134 @@
                             <label class="pc-label">Month</label>
                             <div style="display: flex; align-items: center; gap: 5px">
                                 <button class="month-nav-btn" onclick="prevMonth()" title="Previous Month">◀</button>
-                                <select
-                                    id="selMonth"
-                                    onfocus="this.dataset.prevIdx = this.selectedIndex"
-                                    onchange="
-                                        if (typeof canLeaveCurrentGrid === 'function' && !canLeaveCurrentGrid()) {
-                                            if (this.dataset.prevIdx !== undefined) this.selectedIndex = Number(this.dataset.prevIdx);
-                                            return;
-                                        }
-                                        this.dataset.prevIdx = this.selectedIndex;
-                                        releaseLock();
-                                        if (document.getElementById('selPlate').value) triggerFetch();
-                                    "
-                                >
-                                    <option value="January">Jan</option>
-                                    <option value="February">Feb</option>
-                                    <option value="March">Mar</option>
-                                    <option value="April">Apr</option>
-                                    <option value="May">May</option>
-                                    <option value="June">Jun</option>
-                                    <option value="July">Jul</option>
-                                    <option value="August">Aug</option>
-                                    <option value="September">Sep</option>
-                                    <option value="October">Oct</option>
-                                    <option value="November">Nov</option>
-                                    <option value="December">Dec</option>
-                                </select>
+                                <div id="monthPickerWrap" class="month-picker-wrap">
+                                    <button
+                                        type="button"
+                                        id="monthPickerBtn"
+                                        class="month-picker-btn"
+                                        onclick="toggleMonthPicker(event)"
+                                    >
+                                        <span id="monthPickerLabel">Dec</span>
+                                        <span class="month-picker-caret">▾</span>
+                                    </button>
+                                    <div
+                                        id="monthPickerGrid"
+                                        class="month-picker-grid"
+                                        role="listbox"
+                                        aria-label="Select Month"
+                                    >
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="0"
+                                            onclick="selectMonthFromGrid(0)"
+                                        >
+                                            Jan
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="1"
+                                            onclick="selectMonthFromGrid(1)"
+                                        >
+                                            Feb
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="2"
+                                            onclick="selectMonthFromGrid(2)"
+                                        >
+                                            Mar
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="3"
+                                            onclick="selectMonthFromGrid(3)"
+                                        >
+                                            Apr
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="4"
+                                            onclick="selectMonthFromGrid(4)"
+                                        >
+                                            May
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="5"
+                                            onclick="selectMonthFromGrid(5)"
+                                        >
+                                            Jun
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="6"
+                                            onclick="selectMonthFromGrid(6)"
+                                        >
+                                            Jul
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="7"
+                                            onclick="selectMonthFromGrid(7)"
+                                        >
+                                            Aug
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="8"
+                                            onclick="selectMonthFromGrid(8)"
+                                        >
+                                            Sep
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="9"
+                                            onclick="selectMonthFromGrid(9)"
+                                        >
+                                            Oct
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="10"
+                                            onclick="selectMonthFromGrid(10)"
+                                        >
+                                            Nov
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="month-grid-btn"
+                                            data-index="11"
+                                            onclick="selectMonthFromGrid(11)"
+                                        >
+                                            Dec
+                                        </button>
+                                    </div>
+                                    <select id="selMonth" style="display: none">
+                                        <option value="January">Jan</option>
+                                        <option value="February">Feb</option>
+                                        <option value="March">Mar</option>
+                                        <option value="April">Apr</option>
+                                        <option value="May">May</option>
+                                        <option value="June">Jun</option>
+                                        <option value="July">Jul</option>
+                                        <option value="August">Aug</option>
+                                        <option value="September">Sep</option>
+                                        <option value="October">Oct</option>
+                                        <option value="November">Nov</option>
+                                        <option value="December">Dec</option>
+                                    </select>
+                                </div>
                                 <button class="month-nav-btn" onclick="nextMonth()" title="Next Month">▶</button>
                             </div>
                         </div>
@@ -100,7 +255,7 @@
 
                         <div class="form-group autocomplete-container input-plate">
                             <div style="width: 100%">
-                                <label class="pc-label">Plate No (Search)</label>
+                                <label id="plateSearchLabel" class="pc-label">Plate No (Search)</label>
                                 <input
                                     type="text"
                                     id="selPlate"

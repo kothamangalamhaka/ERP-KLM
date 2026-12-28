@@ -146,6 +146,7 @@ let specialRulesCache = [];
 let breakRulesCache = [];
 let vehiclesCache = [];
 let currentFocus = -1;
+let plateSearchMode = 'plate'; // 'plate' | 'asset' | 'workorder' | 'combined'
 
 let systemLockData = { month: null, year: null };
 let isEditingInvoice = false;
@@ -171,6 +172,7 @@ function prevMonth() {
         sel.selectedIndex = 11;
         yr.value = parseInt(yr.value) - 1;
     }
+    syncMonthPickerUI();
     releaseLock();
     if (document.getElementById('selPlate').value) triggerFetch();
 }
@@ -185,6 +187,7 @@ function nextMonth() {
         sel.selectedIndex = 0;
         yr.value = parseInt(yr.value) + 1;
     }
+    syncMonthPickerUI();
     releaseLock();
     if (document.getElementById('selPlate').value) triggerFetch();
 }
@@ -339,37 +342,83 @@ function searchPlate() {
         return currentPlate;
     };
 
-    const matches = vehiclesCache.filter((v) => {
-        let dispPlate = getVehicleDisplayPlate(v);
-        let allRelated = [dispPlate, v.plate_no];
-        if (v.plate_logs) {
-            v.plate_logs.forEach((pl) => {
-                allRelated.push(pl.old_plate_no);
-                allRelated.push(pl.new_plate_no);
-            });
-        }
+    const rankedMatches = vehiclesCache
+        .map((v) => {
+            let dispPlate = getVehicleDisplayPlate(v);
+            let allRelated = [dispPlate, v.plate_no];
+            if (v.plate_logs) {
+                v.plate_logs.forEach((pl) => {
+                    allRelated.push(pl.old_plate_no);
+                    allRelated.push(pl.new_plate_no);
+                });
+            }
+            allRelated = allRelated.filter(Boolean).map((p) => String(p).trim().toUpperCase());
 
-        let plateMatch = allRelated.some((p) => p && p.toUpperCase().includes(val));
-        let assetMatch = v.asset_code && v.asset_code.toUpperCase().includes(val);
-        let woMatch = v.wrk_order_no && v.wrk_order_no.toUpperCase().includes(val);
-        let driverMatch = v.driver_name && v.driver_name.toUpperCase().includes(val);
+            let assetUpper = v.asset_code ? String(v.asset_code).trim().toUpperCase() : '';
+            let woUpper = v.wrk_order_no ? String(v.wrk_order_no).trim().toUpperCase() : '';
+            let driverUpper = v.driver_name ? String(v.driver_name).trim().toUpperCase() : '';
 
-        return plateMatch || assetMatch || woMatch || driverMatch;
-    });
+            let plateExact = allRelated.some((p) => p === val);
+            let plateStarts = allRelated.some((p) => p.startsWith(val));
+            let plateIncludes = allRelated.some((p) => p.includes(val));
 
-    if (matches.length > 0) {
+            let assetExact = Boolean(assetUpper && assetUpper === val);
+            let assetStarts = Boolean(assetUpper && assetUpper.startsWith(val));
+            let assetIncludes = Boolean(assetUpper && assetUpper.includes(val));
+
+            let woExact = Boolean(woUpper && woUpper === val);
+            let woStarts = Boolean(woUpper && woUpper.startsWith(val));
+            let woIncludes = Boolean(woUpper && woUpper.includes(val));
+
+            let driverIncludes = Boolean(driverUpper && driverUpper.includes(val));
+
+            let priority = -1;
+            if (plateSearchMode === 'plate') {
+                if (plateExact) priority = 0;
+                else if (plateStarts) priority = 1;
+                else if (plateIncludes) priority = 2;
+            } else if (plateSearchMode === 'asset') {
+                if (assetExact) priority = 0;
+                else if (assetStarts) priority = 1;
+                else if (assetIncludes) priority = 2;
+            } else if (plateSearchMode === 'workorder') {
+                if (woExact) priority = 0;
+                else if (woStarts) priority = 1;
+                else if (woIncludes) priority = 2;
+            } else {
+                // combined mode: plate first, then asset code, then work order, then driver
+                if (plateExact) priority = 0;
+                else if (assetExact) priority = 1;
+                else if (woExact) priority = 2;
+                else if (plateStarts) priority = 3;
+                else if (assetStarts) priority = 4;
+                else if (woStarts) priority = 5;
+                else if (plateIncludes) priority = 6;
+                else if (assetIncludes) priority = 7;
+                else if (woIncludes) priority = 8;
+                else if (driverIncludes) priority = 9;
+            }
+
+            if (priority === -1) return null;
+            return { vehicle: v, resolvedPlate: dispPlate, priority, assetIncludes, woIncludes, driverIncludes };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.priority - b.priority || a.resolvedPlate.localeCompare(b.resolvedPlate));
+
+    if (rankedMatches.length > 0) {
         sug.style.display = 'block';
-        matches.forEach((m) => {
+        rankedMatches.forEach(({ vehicle: m, resolvedPlate, assetIncludes, woIncludes, driverIncludes }) => {
             let div = document.createElement('div');
-            let resolvedPlate = getVehicleDisplayPlate(m);
             let displayText = resolvedPlate;
 
-            if (m.asset_code && m.asset_code.toUpperCase().includes(val)) {
+            if (plateSearchMode === 'asset' && assetIncludes) {
                 displayText += ` (${m.asset_code})`;
-            } else if (m.wrk_order_no && m.wrk_order_no.toUpperCase().includes(val)) {
+            } else if (plateSearchMode === 'workorder' && woIncludes) {
                 displayText += ` [${m.wrk_order_no}]`;
-            } else if (m.driver_name && m.driver_name.toUpperCase().includes(val)) {
-                displayText += ` - ${m.driver_name}`;
+            } else if (plateSearchMode === 'combined') {
+                if (assetIncludes) displayText += ` (${m.asset_code})`;
+                else if (woIncludes) displayText += ` [${m.wrk_order_no}]`;
+                else if (driverIncludes) displayText += ` - ${m.driver_name}`;
             }
 
             div.innerText = displayText;
@@ -378,6 +427,40 @@ function searchPlate() {
         });
     } else {
         sug.style.display = 'none';
+    }
+}
+
+function setPlateSearchMode(mode) {
+    if (!['plate', 'asset', 'workorder', 'combined'].includes(mode)) return;
+    plateSearchMode = mode;
+
+    const toggleEl = document.getElementById('searchModeToggle');
+    if (toggleEl) {
+        toggleEl.querySelectorAll('.search-mode-btn').forEach((btn) => {
+            const isActive = btn.dataset.mode === mode;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+        });
+        toggleEl.classList.remove('open');
+    }
+
+    const labelEl = document.getElementById('plateSearchLabel');
+    const inputEl = document.getElementById('selPlate');
+    if (labelEl) {
+        if (mode === 'plate') labelEl.innerText = 'Plate No (Search)';
+        else if (mode === 'asset') labelEl.innerText = 'Asset Code (Search)';
+        else if (mode === 'workorder') labelEl.innerText = 'Work Order (Search)';
+        else labelEl.innerText = 'Combined (Search)';
+    }
+    if (inputEl) {
+        if (mode === 'plate') inputEl.placeholder = 'Type Plate...';
+        else if (mode === 'asset') inputEl.placeholder = 'Type Asset Code...';
+        else if (mode === 'workorder') inputEl.placeholder = 'Type Work Order...';
+        else inputEl.placeholder = 'Plate, Asset, WO, Driver...';
+        if (inputEl.value.trim()) {
+            searchPlate();
+        }
+        inputEl.focus();
     }
 }
 
@@ -1510,8 +1593,7 @@ function attachGridEvents() {
                         else if (shift === 'night_' && !down) nextEl = cell(row, 'day_' + part);
                         else nextEl = cell(nextRow, (down ? 'day_' : 'night_') + part) || cell(nextRow, single);
                     }
-                }
-                else if (e.key === 'ArrowRight' && this.selectionStart === this.value.length) {
+                } else if (e.key === 'ArrowRight' && this.selectionStart === this.value.length) {
                     e.preventDefault();
                     let td = this.closest('td').nextElementSibling;
                     while (td && !td.querySelector('.grid-input')) td = td.nextElementSibling;
@@ -1523,8 +1605,17 @@ function attachGridEvents() {
                     if (td) nextEl = td.querySelector('.grid-input');
                 }
                 // Day Start > End > HMR Start > HMR End > Night Start > End > HMR Start > HMR End > Fuel
-                const order = ['day_start', 'day_end', 'day_hmr_start', 'day_hmr_end',
-                    'night_start', 'night_end', 'night_hmr_start', 'night_hmr_end', 'fuel'];
+                const order = [
+                    'day_start',
+                    'day_end',
+                    'day_hmr_start',
+                    'day_hmr_end',
+                    'night_start',
+                    'night_end',
+                    'night_hmr_start',
+                    'night_hmr_end',
+                    'fuel',
+                ];
                 const pick = (c) => this.closest('tr').querySelector(`[data-col="${c}"]`);
                 const at = order.indexOf(col);
                 const arrow = (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.defaultPrevented;
@@ -1637,7 +1728,12 @@ const DN_SITES = ['Z AFIF L&T WE1'];
 const DN_CODES = ['BD', 'NW', 'NS', 'NR', 'H', 'ID', 'NP'];
 
 function isDnSiteOnDate(d, siteLogs) {
-    const match = (name) => DN_SITES.includes(String(name || '').trim().toUpperCase());
+    const match = (name) =>
+        DN_SITES.includes(
+            String(name || '')
+                .trim()
+                .toUpperCase(),
+        );
     if (!siteLogs || siteLogs.length === 0) return match(document.getElementById('dispSite').innerText);
     return siteLogs.some(
         (s) =>
@@ -2500,7 +2596,7 @@ function savePlateHistory(plate) {
 function toggleUserMenu(e) {
     e.stopPropagation();
     const menu = document.getElementById('userDropdownMenu');
-    menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+    menu.style.display = menu.style.display === 'grid' ? 'none' : 'grid';
 }
 
 // 🟢 NEW: Options dropdown menu toggle function
@@ -2508,7 +2604,7 @@ function toggleOptionsMenu(e) {
     e.stopPropagation();
     const menu = document.getElementById('optionsDropdownMenu');
     if (menu) {
-        menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+        menu.style.display = menu.style.display === 'grid' ? 'none' : 'grid';
     }
 }
 
@@ -2522,12 +2618,101 @@ document.addEventListener('click', function (e) {
         const optMenu = document.getElementById('optionsDropdownMenu');
         if (optMenu) optMenu.style.display = 'none';
     }
+    // 🟢 Month 3x4 grid picker purathu click cheyyumbol close aavan
+    if (!e.target.closest('#monthPickerWrap')) {
+        const mpGrid = document.getElementById('monthPickerGrid');
+        if (mpGrid) mpGrid.classList.remove('open');
+    }
+    // 🟢 Small screen search mode grid dropdown purathu click cheyyumbol close aavan
+    if (!e.target.closest('#searchModeWrapper')) {
+        const smToggle = document.getElementById('searchModeToggle');
+        if (smToggle) smToggle.classList.remove('open');
+    }
     // 🟢 പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ suggestions ക്ലോസ് ആകാൻ
     if (!e.target.closest('.autocomplete-container')) {
         const sug = document.getElementById('plateSuggestions');
         if (sug) sug.style.display = 'none';
     }
 });
+
+// 🟢 3x4 Grid Month Picker (keeps #selMonth intact for all existing logic)
+function syncMonthPickerUI() {
+    const sel = document.getElementById('selMonth');
+    const label = document.getElementById('monthPickerLabel');
+    const grid = document.getElementById('monthPickerGrid');
+    if (!sel) return;
+
+    const currentOpt = sel.options[sel.selectedIndex];
+    if (label && currentOpt) {
+        label.innerText = currentOpt.text;
+    }
+    if (grid) {
+        grid.querySelectorAll('.month-grid-btn').forEach((btn) => {
+            btn.classList.toggle('active', Number(btn.dataset.index) === sel.selectedIndex);
+        });
+    }
+}
+
+function toggleMonthPicker(e) {
+    if (e) e.stopPropagation();
+    const grid = document.getElementById('monthPickerGrid');
+    if (!grid) return;
+    syncMonthPickerUI();
+    grid.classList.toggle('open');
+}
+
+function selectMonthFromGrid(index) {
+    const sel = document.getElementById('selMonth');
+    const grid = document.getElementById('monthPickerGrid');
+    if (!sel) return;
+
+    if (sel.selectedIndex !== index) {
+        sel.dataset.prevIdx = sel.selectedIndex;
+        if (typeof canLeaveCurrentGrid === 'function' && !canLeaveCurrentGrid()) {
+            if (grid) grid.classList.remove('open');
+            return;
+        }
+        sel.selectedIndex = index;
+        sel.dataset.prevIdx = index;
+        syncMonthPickerUI();
+        releaseLock();
+        if (document.getElementById('selPlate').value) triggerFetch();
+    }
+    if (grid) grid.classList.remove('open');
+}
+
+document.addEventListener('DOMContentLoaded', syncMonthPickerUI);
+
+// 🟢 Small screen: Search Mode Grid Dropdown Toggle
+function toggleSearchModeDropdown(e) {
+    if (e) e.stopPropagation();
+    const toggleEl = document.getElementById('searchModeToggle');
+    if (toggleEl) toggleEl.classList.toggle('open');
+}
+
+// 🟢 Small screen: Move Options & Logsheet buttons into the black top ribbon
+function syncResponsiveNavbarActions() {
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+    const mobileSlot = document.getElementById('mobileNavbarActions');
+    const desktopRow = document.querySelector('.nav-buttons-row');
+    const optionsEl = document.getElementById('optionsDropdownContainer');
+    const logsheetBtn = document.querySelector('.logsheet-btn');
+
+    if (!mobileSlot || !desktopRow) return;
+
+    if (isMobile) {
+        if (optionsEl && optionsEl.parentElement !== mobileSlot) mobileSlot.appendChild(optionsEl);
+        if (logsheetBtn && logsheetBtn.parentElement !== mobileSlot) mobileSlot.appendChild(logsheetBtn);
+    } else {
+        if (optionsEl && optionsEl.parentElement !== desktopRow) desktopRow.appendChild(optionsEl);
+        if (logsheetBtn && logsheetBtn.parentElement !== desktopRow) desktopRow.appendChild(logsheetBtn);
+        const toggleEl = document.getElementById('searchModeToggle');
+        if (toggleEl) toggleEl.classList.remove('open');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', syncResponsiveNavbarActions);
+window.addEventListener('resize', syncResponsiveNavbarActions);
 
 // 🟢 ഇൻപുട്ടിൽ ഫോക്കസ് ചെയ്യുമ്പോഴും ക്ലിക്ക് ചെയ്യുമ്പോഴും suggestions ഉടൻ വരാൻ
 document.getElementById('selPlate').addEventListener('focus', searchPlate);

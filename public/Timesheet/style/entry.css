@@ -425,8 +425,180 @@ td input.grid-input[data-col='bd'] {
     flex-shrink: 0;
 }
 
+/* 🟢 3x4 Grid Month Picker */
+.month-picker-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 62px;
+}
+
+.month-picker-btn {
+    width: 100%;
+    height: 34px;
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.month-picker-btn:focus {
+    border-color: #0d6efd;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}
+
+.month-picker-caret {
+    font-size: 11px;
+    color: #475569;
+}
+
+.month-picker-grid {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 2500;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.15);
+    grid-template-columns: repeat(3, 56px);
+    gap: 6px;
+}
+
+.month-picker-grid.open {
+    display: grid;
+}
+
+.month-grid-btn {
+    border: 1px solid #e2e8f0;
+    border-bottom: 3px solid transparent;
+    border-radius: 5px;
+    background: #f8fafc;
+    color: #334155;
+    padding: 8px 4px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition:
+        background-color 0.15s,
+        border-color 0.15s,
+        color 0.15s;
+}
+
+.month-grid-btn:hover:not(.active) {
+    background: #eff6ff;
+    color: #0f172a;
+}
+
+.month-grid-btn.active {
+    background: #ffffff;
+    color: #4169e1;
+    border-bottom-color: #4169e1; /* Royal Blue bottom bar */
+}
+
+body.dark-mode .month-picker-btn,
+body.dark-mode .month-picker-grid {
+    background: #1e293b;
+    border-color: #475569;
+    color: #f8fafc;
+}
+
+body.dark-mode .month-picker-caret {
+    color: #cbd5e1;
+}
+
+body.dark-mode .month-grid-btn {
+    background: #0f172a;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+body.dark-mode .month-grid-btn:hover:not(.active) {
+    background: #334155;
+    color: #ffffff;
+}
+
+body.dark-mode .month-grid-btn.active {
+    background: #1e293b;
+    color: #93c5fd;
+    border-bottom-color: #4169e1;
+}
+
 .select-year input {
     text-align: center;
+}
+
+/* 🟢 Navbar Search Mode Toggler (Plate No / Asset Code / Work Order / Combined) */
+.search-mode-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin: 0 auto 0 36px;
+}
+
+.search-mode-mobile-btn {
+    display: none;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 6px;
+    color: #ffffff;
+    font-size: 14px;
+    padding: 5px 8px;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.mobile-navbar-actions {
+    display: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.navbar-search-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.search-mode-btn {
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.72);
+    padding: 6px 4px 5px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        color 0.15s,
+        border-color 0.15s;
+}
+
+.search-mode-btn:hover:not(.active) {
+    color: #ffffff;
+    border-bottom-color: rgba(65, 105, 225, 0.45);
+}
+
+.search-mode-btn.active {
+    color: #ffffff;
+    border-bottom-color: #4169e1; /* Royal Blue */
 }
 
 /* 🟢 Plate No Search ബോക്സ് dynamic ആയി ബാക്കിയുള്ള സ്ഥലത്തിനനുസരിച്ച് വികസിക്കുകയും ചുരുങ്ങുകയും ചെയ്യുന്നു */
@@ -776,12 +948,13 @@ body.dark-mode .loading-row td {
     right: 0;
     background: white;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    border-radius: 8px;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
     display: none;
-    flex-direction: column;
+    grid-template-columns: repeat(3, max-content);
+    gap: 6px;
+    padding: 8px;
     z-index: 5000;
-    min-width: 150px;
     overflow: hidden;
 }
 body.dark-mode .user-context-menu {
@@ -789,23 +962,38 @@ body.dark-mode .user-context-menu {
     border-color: #334155;
 }
 .user-context-menu button {
-    background: none;
-    border: none;
-    padding: 12px 15px;
-    text-align: left;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 12px;
+    text-align: center;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     font-family: 'Inter', sans-serif;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        background 0.15s,
+        border-color 0.15s;
 }
 body.dark-mode .user-context-menu button {
+    background: #0f172a;
+    border-color: #334155;
     color: var(--text-main);
 }
 .user-context-menu button:hover {
-    background: #f1f5f9;
+    background: #eff6ff;
+    border-color: #93c5fd;
 }
 body.dark-mode .user-context-menu button:hover {
     background: #334155;
+    border-color: #475569;
+}
+.user-context-menu .menu-divider {
+    display: none;
 }
 .menu-divider {
     height: 1px;
@@ -958,6 +1146,80 @@ body.dark-mode .tsdb:hover {
         align-items: stretch;
     }
     .pc-label {
+        display: none !important;
+    }
+
+    .search-mode-wrapper {
+        margin: 0 4px 0 auto;
+    }
+
+    .search-mode-mobile-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* 2x2 Grid Dropdown for Search Modes */
+    .navbar-search-mode-toggle {
+        display: none;
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 2000;
+        background: #0f2027;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        padding: 8px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+        grid-template-columns: repeat(2, minmax(96px, 1fr));
+        gap: 6px;
+    }
+
+    .navbar-search-mode-toggle.open {
+        display: grid;
+    }
+
+    .search-mode-btn {
+        font-size: 11px;
+        padding: 8px 6px;
+        text-align: center;
+        border-bottom-width: 2px;
+        border-radius: 4px 4px 0 0;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .search-mode-btn.active {
+        border-bottom-color: #4169e1; /* Royal Blue */
+        background: rgba(65, 105, 225, 0.12);
+    }
+
+    /* Compact Options & Logsheet buttons inside black top ribbon on small screens */
+    .mobile-navbar-actions {
+        display: inline-flex;
+        gap: 5px;
+        margin-right: 6px;
+    }
+
+    .mobile-navbar-actions .btn-options-dropdown,
+    .mobile-navbar-actions .logsheet-btn {
+        padding: 5px 8px !important;
+        font-size: 11px !important;
+        height: 28px !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .mobile-navbar-actions .options-context-menu {
+        top: calc(100% + 6px);
+        right: 0;
+        z-index: 2000;
+    }
+
+    /* White card extra row hide when moved to navbar */
+    .nav-buttons-row {
         display: none !important;
     }
 
@@ -1549,28 +1811,37 @@ body.dark-mode .month-nav-btn:hover {
     box-shadow:
         0 10px 15px -3px rgba(0, 0, 0, 0.1),
         0 4px 6px -2px rgba(0, 0, 0, 0.05);
-    display: flex;
-    flex-direction: column;
-    min-width: 150px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(112px, 1fr));
+    gap: 6px;
     z-index: 1000;
     overflow: hidden;
-    padding: 4px 0;
+    padding: 8px;
 }
 
 .options-context-menu a {
-    padding: 8px 14px;
+    padding: 9px 10px;
     text-decoration: none;
     color: #334155;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 8px;
-    transition: background 0.15s;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f8fafc;
+    white-space: nowrap;
+    transition:
+        background 0.15s,
+        border-color 0.15s,
+        color 0.15s;
 }
 
 .options-context-menu a:hover {
-    background: #f1f5f9;
+    background: #eff6ff;
+    border-color: #93c5fd;
     color: #0284c7;
 }
 
