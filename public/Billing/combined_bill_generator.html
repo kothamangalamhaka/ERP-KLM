@@ -641,20 +641,21 @@
           data.is_vat || data.rows.some((r) => parseFloat(r.vat_amount) > 0 || parseFloat(r.vat_percent) > 0)
         );
 
-        // Group by Site for VAT customers, by Month for Non-VAT customers
+        // Group by Month + Site for VAT customers (Month-wise first, then Site-wise), by Month for Non-VAT customers
         const groupMap = new Map();
         data.rows.forEach((r) => {
-          const groupKey = isVatCustomer
-            ? (r.site_name || "N/A").trim()
-            : (r.billing_month || r.date || "N/A").trim();
+          const monthKey = (r.billing_month || r.date || "N/A").trim();
+          const siteKey = (r.site_name || "N/A").trim();
+          const groupKey = isVatCustomer ? `${monthKey} — ${siteKey}` : monthKey;
           if (!groupMap.has(groupKey)) {
-            groupMap.set(groupKey, []);
+            groupMap.set(groupKey, { rows: [], monthKey, siteKey });
           }
-          groupMap.get(groupKey).push(r);
+          groupMap.get(groupKey).rows.push(r);
         });
 
         let cardIndex = 0;
-        groupMap.forEach((groupRows, groupKey) => {
+        groupMap.forEach((groupObj, groupKey) => {
+          const groupRows = groupObj.rows;
           const idx = cardIndex++;
           const cardId = `splitCard_${idx}`;
           const printAreaId = `printArea_split_${idx}`;
@@ -692,10 +693,10 @@
           }).join("");
 
           const headerTitle = isVatCustomer
-            ? `Site: ${groupKey} — ${ownerName} (${groupRows.length} Row${groupRows.length > 1 ? 's' : ''})`
-            : `${groupKey} — ${ownerName} (${groupRows.length === 1 ? groupRows[0].plate_no : `${groupRows.length} Vehicles`})`;
+            ? `${groupObj.monthKey} | Site: ${groupObj.siteKey} — ${ownerName} (${groupRows.length} Row${groupRows.length > 1 ? 's' : ''})`
+            : `${groupObj.monthKey} — ${ownerName} (${groupRows.length === 1 ? groupRows[0].plate_no : `${groupRows.length} Vehicles`})`;
 
-          const fileTag = isVatCustomer ? groupKey : (groupRows[0].date || groupKey);
+          const fileTag = isVatCustomer ? `${groupObj.monthKey}_${groupObj.siteKey}` : (groupRows[0].date || groupObj.monthKey);
           const plateTag = groupRows.length === 1 ? groupRows[0].plate_no : ownerName;
 
           const card = document.createElement("div");
@@ -712,8 +713,8 @@
                 <button class="icon-btn btn-split-copy" title="Copy High Quality" style="background:#17a2b8;">
                   <i class="fas fa-copy"></i>
                 </button>
-                <button class="icon-btn btn-split-wa" title="WhatsApp Share" style="background:#25D366;">
-                  <i class="fab fa-whatsapp"></i>
+                <button class="icon-btn btn-split-wa" title="WhatsApp Share" style="background:#25D366; display:inline-flex; align-items:center; justify-content:center;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display:block;"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.125 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.344-1.766-.656-3.094-1.344-5.109-4.469-5.266-4.672-.156-.203-1.266-1.688-1.266-3.219s.797-2.281 1.078-2.594c.281-.313.609-.391.813-.391.203 0 .406 0 .578.016.188.016.438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.094.203-.156.328-.313.5-.156.172-.328.391-.469.531-.156.156-.313.328-.141.641.172.313.781 1.281 1.672 2.078 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.766-.891.969-1.203.203-.313.406-.25.688-.156.281.094 1.781.844 2.094 1 .313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
                 </button>
               </div>
             </div>
@@ -725,7 +726,7 @@
               <div class="card-owner-print-wrapper" style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
                 <div style="font-weight: 800; font-size: 16px; color: #1a4d80; text-transform: uppercase;">
                   OWNER : <span>${escapeHTML(ownerName)}</span>
-                  ${isVatCustomer ? `<span style="margin-left:12px; font-size:13px; color:#0f766e;">SITE : ${escapeHTML(groupKey)}</span>` : ''}
+                  ${isVatCustomer ? `<span style="margin-left:12px; font-size:13px; color:#0f766e;">SITE : ${escapeHTML(groupObj.siteKey)}</span>` : ''}
                 </div>
               </div>
 
