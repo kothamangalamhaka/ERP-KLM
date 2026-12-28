@@ -969,8 +969,8 @@
                 border-bottom: none;
             }
 
-            .sn-cell { cursor: pointer; font-weight: 700; color: var(--primary); user-select: none; }
-            .sn-cell:hover { background: var(--info-bg) !important; text-decoration: underline; }
+            .sn-cell { cursor: context-menu; font-weight: 600; color: var(--text); text-decoration: none; user-select: none; }
+            .sn-cell:hover { background: var(--row-hover) !important; text-decoration: none; }
             .sn-action-menu { display: none; position: fixed; z-index: 1600; min-width: 135px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-lg); padding: 5px; }
             .sn-action-menu button { width: 100%; border: none; background: transparent; color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 600; text-align: left; padding: 7px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 7px; }
             .sn-action-menu button:hover { background: var(--surface-alt); }
@@ -998,9 +998,98 @@
                 }
             }
 
+            /* Compact Ribbon — maximizes vertical space for the table */
+            .app-shell {
+                height: 100vh;
+                overflow: hidden;
+                padding: 6px 10px 8px;
+                gap: 6px;
+            }
+            .top-bar {
+                padding: 5px 10px;
+                border-radius: 8px;
+                gap: 8px;
+            }
+            .brand-block {
+                gap: 8px;
+            }
+            .brand-icon {
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+                font-size: 13px;
+            }
+            .brand-title {
+                font-size: 14px;
+            }
+            .brand-subtitle {
+                display: none;
+            }
+            .header-actions {
+                gap: 5px;
+            }
+            .header-actions .btn {
+                height: 28px;
+                padding: 0 9px;
+                font-size: 11.5px;
+                border-radius: 6px;
+            }
+            .kpi-grid {
+                gap: 6px;
+            }
+            .kpi-card {
+                padding: 4px 10px;
+                border-radius: 7px;
+                gap: 1px;
+            }
+            .kpi-label {
+                font-size: 9.5px;
+            }
+            .kpi-value {
+                font-size: 14px;
+                line-height: 1.15;
+            }
+            .kpi-sub {
+                font-size: 10px;
+            }
+            .toolbar {
+                padding: 5px 8px;
+                border-radius: 8px;
+                gap: 6px;
+            }
+            .toolbar .ctrl-input,
+            .toolbar .ctrl-select,
+            .toolbar .btn {
+                height: 28px;
+                font-size: 11.5px;
+                border-radius: 6px;
+            }
+            .date-pair {
+                font-size: 11px;
+                gap: 4px;
+            }
+            .table-card {
+                min-height: 0;
+                border-radius: 8px;
+            }
+            .table-meta {
+                padding: 4px 10px;
+                font-size: 11px;
+            }
+            .table-scroll {
+                max-height: none;
+                min-height: 0;
+                flex: 1 1 auto;
+            }
+
             @media (max-width: 720px) {
                 .app-shell {
-                    padding: 10px;
+                    height: auto;
+                    overflow: visible;
+                    padding: 8px;
+                }
+                .table-scroll {
+                    max-height: 70vh;
                 }
                 .kpi-grid {
                     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1009,6 +1098,199 @@
                 .kw-grid {
                     grid-template-columns: 1fr;
                 }
+            }
+        /* Amount Received Bulk Table Modal */
+            .modal-box.modal-recv-wide {
+                width: 96vw;
+                max-width: 1320px;
+                height: 90vh;
+                max-height: 90vh;
+                display: flex;
+                flex-direction: column;
+                padding: 12px 16px;
+            }
+            .recv-toolbar {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 8px;
+                flex-wrap: wrap;
+            }
+            .recv-toolbar .ctrl-input {
+                height: 30px;
+                font-size: 12px;
+                flex: 1 1 260px;
+                max-width: 380px;
+            }
+            .recv-meta {
+                font-size: 11.5px;
+                color: var(--text-muted);
+                margin-left: auto;
+            }
+            .recv-table-wrap {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow: auto;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+            }
+            .recv-bulk-table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                font-size: 12px;
+                min-width: 920px;
+            }
+            .recv-bulk-table thead th {
+                position: sticky;
+                top: 0;
+                z-index: 5;
+                background: var(--thead-bg);
+                color: var(--thead-text);
+                padding: 7px 8px;
+                font-size: 10.5px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                text-align: left;
+                white-space: nowrap;
+                border-bottom: 1px solid var(--border-strong);
+            }
+            .recv-bulk-table tbody td {
+                padding: 5px 8px;
+                border-bottom: 1px solid var(--border);
+                vertical-align: top;
+                background: var(--surface);
+            }
+            .recv-bulk-table tbody tr:hover td {
+                background: var(--row-hover);
+            }
+            .recv-inv-no {
+                font-weight: 700;
+                color: var(--primary);
+                font-size: 12px;
+                white-space: nowrap;
+            }
+            .recv-inv-sub {
+                font-size: 10.5px;
+                color: var(--text-muted);
+                margin-top: 2px;
+                line-height: 1.3;
+            }
+            .recv-rem-amt {
+                color: var(--danger-text);
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+            }
+            .recv-cell-input {
+                width: 100%;
+                height: 29px;
+                padding: 0 7px;
+                border: 1px solid var(--border-strong);
+                border-radius: 6px;
+                background: var(--surface-alt);
+                color: var(--text);
+                font-size: 11.5px;
+                font-family: inherit;
+                outline: none;
+            }
+            .recv-cell-input:focus {
+                border-color: var(--primary);
+                background: var(--surface);
+            }
+            .recv-amt-wrap {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+            .recv-amt-wrap .recv-cell-input {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+            .recv-full-btn {
+                height: 29px;
+                padding: 0 7px;
+                border-radius: 6px;
+                border: 1px solid var(--border-strong);
+                background: var(--surface-alt);
+                color: var(--text);
+                font-size: 10.5px;
+                font-weight: 600;
+                font-family: inherit;
+                cursor: pointer;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .recv-full-btn:hover {
+                border-color: var(--success);
+                color: var(--success-text);
+                background: var(--success-bg);
+            }
+            .recv-count-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                padding: 2px 7px;
+                border-radius: 999px;
+                font-size: 10.5px;
+                font-weight: 700;
+                background: var(--surface-alt);
+                color: var(--text-muted);
+                border: 1px solid var(--border);
+                white-space: nowrap;
+            }
+            .recv-count-badge.has-rcpt {
+                background: var(--success-bg);
+                color: var(--success-text);
+                border-color: rgba(16, 185, 129, 0.25);
+            }
+            .recv-hist-details summary {
+                cursor: pointer;
+                list-style: none;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .recv-hist-details summary::-webkit-details-marker {
+                display: none;
+            }
+            .recv-hist-list {
+                margin-top: 5px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 4px 6px;
+                background: var(--surface-alt);
+                font-size: 11px;
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+            }
+            .recv-hist-item {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                white-space: nowrap;
+            }
+            .recv-hist-del {
+                border: none;
+                background: transparent;
+                color: var(--danger-text);
+                font-weight: 700;
+                cursor: pointer;
+                padding: 0 4px;
+                font-size: 13px;
+                line-height: 1;
+            }
+            .recv-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding-top: 8px;
+                border-top: 1px solid var(--border);
+                margin-top: 8px;
+                flex-wrap: wrap;
             }
         </style>
     </head>
@@ -1329,41 +1611,62 @@
 
         <!-- AMOUNT RECEIVED MODAL (Multiple payments per invoice) -->
         <div id="receiveModal" class="modal-overlay" onclick="if (event.target === this) closeModal('receiveModal')">
-            <div class="modal-box modal-sm" role="dialog" aria-modal="true">
-                <div class="modal-header">
-                    <h3>Amount Received Entry</h3>
+            <div class="modal-box modal-recv-wide" role="dialog" aria-modal="true">
+                <div class="modal-header" style="margin-bottom: 8px; padding-bottom: 6px">
+                    <h3>Amount Received Entry (Pending Invoices Only · A–Z)</h3>
                     <button type="button" class="modal-close" onclick="closeModal('receiveModal')">×</button>
                 </div>
-                <form id="receiveForm" onsubmit="saveReceipt(event)">
-                    <div class="form-grid">
-                        <div class="form-group full">
-                            <label for="rRecordId">Select Invoice *</label>
-                            <select id="rRecordId" onchange="renderSelectedInvoiceReceipts()" required></select>
-                        </div>
-                        <div class="form-group">
-                            <label for="rDate">Amount Received Date *</label>
-                            <input type="date" id="rDate" required />
-                        </div>
-                        <div class="form-group">
-                            <label for="rAmount">Received Amount *</label>
-                            <input type="number" id="rAmount" step="0.01" min="0.01" placeholder="0.00" required />
-                        </div>
-                        <div class="form-group full">
-                            <label for="rZohoRef">Payment Record No in Zoho</label>
-                            <input type="text" id="rZohoRef" placeholder="e.g. PR-2026-0042" />
-                        </div>
+                <div class="recv-toolbar">
+                    <input
+                        type="text"
+                        id="recvSearchInput"
+                        class="ctrl-input"
+                        placeholder="Search Invoice No or Client Name..."
+                        oninput="onRecvSearchInput()"
+                    />
+                    <span class="recv-meta" id="recvModalMeta">0 pending invoice(s)</span>
+                </div>
+                <div class="recv-table-wrap">
+                    <table class="recv-bulk-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%">Invoice No (A–Z)</th>
+                                <th style="width: 13%">Received Date</th>
+                                <th style="width: 17%">Received Amount</th>
+                                <th style="width: 16%">Zoho Record No</th>
+                                <th style="width: 8%; text-align: center">Action</th>
+                                <th style="width: 26%">Already Received</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recvBulkTbody"></tbody>
+                    </table>
+                </div>
+                <div class="recv-footer">
+                    <div style="display: flex; align-items: center; gap: 8px">
+                        <button type="button" class="btn" id="recvShowMoreBtn" style="display: none" onclick="showMoreRecvRows()">
+                            Show More
+                        </button>
                     </div>
-                    <div style="margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px">
+                    <div style="display: flex; align-items: center; gap: 8px">
                         <button type="button" class="btn" onclick="closeModal('receiveModal')">Close</button>
-                        <button type="submit" class="btn btn-success">Save Payment</button>
+                        <button type="button" class="btn btn-success" id="recvSaveAllBtn" onclick="saveAllFilledReceipts()">
+                            Save All Filled
+                        </button>
                     </div>
-                </form>
+                </div>
+            </div>
+        </div>
 
-                <div style="margin-top: 18px; border-top: 1px solid var(--border); padding-top: 12px">
-                    <div style="font-size: 12px; font-weight: 700; margin-bottom: 4px" id="rcptHistoryTitle">
-                        Receipt History
-                    </div>
-                    <div id="rcptHistoryWrap"></div>
+        <!-- Per-Row Payments Add / Edit Modal (opened from SN right-click) -->
+        <div id="editPaymentsModal" class="modal-overlay" onclick="if (event.target === this) closeModal('editPaymentsModal')">
+            <div class="modal-box" style="width: 94vw; max-width: 780px; padding: 14px 18px" role="dialog" aria-modal="true">
+                <div class="modal-header" style="margin-bottom: 10px; padding-bottom: 6px">
+                    <h3 id="editPaymentsTitle" style="font-size: 15px">Payments — Invoice</h3>
+                    <button type="button" class="modal-close" onclick="closeModal('editPaymentsModal')">×</button>
+                </div>
+                <div id="editPaymentsBody"></div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 12px">
+                    <button type="button" class="btn" onclick="closeModal('editPaymentsModal')">Close</button>
                 </div>
             </div>
         </div>
@@ -1745,7 +2048,7 @@
 
                             return `
                                 <tr data-id="${r.id}">
-                                    <td class="ctr sn-cell" title="Click for Edit / Delete" onclick="showSnMenu(event, ${r.id})">${rowIdx + 1}</td>
+                                    <td class="ctr sn-cell" title="Right-click for Edit / Delete" oncontextmenu="showSnMenu(event, ${r.id}); return false;">${rowIdx + 1}</td>
                                     <td><strong>${escapeHTML(r.client_name || '-')}</strong></td>
                                     <td class="ctr">${r.payment_gap != null ? `<span class="gap-pill">${r.payment_gap} Days</span>` : '-'}</td>
                                     <td class="ctr">${fmtDate(r.invoice_date)}</td>
@@ -2077,13 +2380,14 @@
             }
 
             function showSnMenu(e, recordId) {
+                e.preventDefault();
                 e.stopPropagation();
                 hideReceiptPopover();
                 const menu = document.getElementById('snActionMenu');
-                menu.innerHTML = `<button type="button" onclick="hideSnMenu(); openRecordModal(${recordId})">✏️ Edit</button><button type="button" class="is-delete" onclick="hideSnMenu(); deleteRecordById(${recordId})">🗑️ Delete</button>`;
+                menu.innerHTML = `<button type="button" onclick="hideSnMenu(); openRecordModal(${recordId})">✏️ Edit Record</button><button type="button" onclick="hideSnMenu(); openEditPaymentsModal(${recordId})">💰 Payments </button><button type="button" class="is-delete" onclick="hideSnMenu(); deleteRecordById(${recordId})">🗑️ Delete</button>`;
                 menu.style.display = 'block';
-                const left = Math.min(e.clientX, window.innerWidth - 155);
-                const top = Math.min(e.clientY, window.innerHeight - 95);
+                const left = Math.min(e.clientX, window.innerWidth - 190);
+                const top = Math.min(e.clientY, window.innerHeight - 135);
                 menu.style.left = Math.max(8, left) + 'px';
                 menu.style.top = Math.max(8, top) + 'px';
             }
@@ -2242,90 +2546,256 @@
                 }
             }
 
-            // AMOUNT RECEIVED MODAL
+            // AMOUNT RECEIVED BULK TABLE MODAL (Unpaid only, sorted A-Z)
+            let recvVisibleLimit = 100;
+
+            function getPendingInvoicesSorted() {
+                const q = (document.getElementById('recvSearchInput')?.value || '').trim().toLowerCase();
+                return records
+                    .filter((r) => Number(r.remaining_balance || 0) > 0.005)
+                    .filter((r) => {
+                        if (!q) return true;
+                        const inv = String(r.invoice_number || '').toLowerCase();
+                        const cli = String(r.client_name || '').toLowerCase();
+                        return inv.includes(q) || cli.includes(q);
+                    })
+                    .sort((a, b) =>
+                        String(a.invoice_number || '').localeCompare(String(b.invoice_number || ''), undefined, {
+                            numeric: true,
+                            sensitivity: 'base',
+                        }),
+                    );
+            }
+
             function openReceiveModal(preselectRecordId = null) {
-                const sel = document.getElementById('rRecordId');
                 if (records.length === 0) {
                     showToast('Add an invoice record first.');
                     return;
                 }
-                sel.innerHTML = records
-                    .map(
-                        (r) =>
-                            `<option value="${r.id}">${escapeHTML(r.invoice_number)} — ${escapeHTML(r.client_name || 'No Client')} (Rem: ${fmtAmt(r.remaining_balance)})</option>`,
-                    )
-                    .join('');
-                if (preselectRecordId) sel.value = String(preselectRecordId);
-                document.getElementById('rDate').value = new Date().toISOString().slice(0, 10);
-                document.getElementById('rAmount').value = '';
-                document.getElementById('rZohoRef').value = '';
-                renderSelectedInvoiceReceipts();
+                const searchEl = document.getElementById('recvSearchInput');
+                if (searchEl) {
+                    if (preselectRecordId) {
+                        const target = records.find((x) => x.id === Number(preselectRecordId));
+                        searchEl.value = target && target.remaining_balance > 0.005 ? target.invoice_number || '' : '';
+                    } else {
+                        searchEl.value = '';
+                    }
+                }
+                recvVisibleLimit = 100;
+                renderReceiveTable();
                 document.getElementById('receiveModal').classList.add('is-open');
             }
 
-            function renderSelectedInvoiceReceipts() {
-                const id = Number(document.getElementById('rRecordId').value);
-                const r = records.find((x) => x.id === id);
-                const wrap = document.getElementById('rcptHistoryWrap');
-                const title = document.getElementById('rcptHistoryTitle');
-                if (!r) {
-                    wrap.innerHTML = '';
-                    return;
-                }
-                title.textContent = `Receipt History — ${r.invoice_number} (Remaining: ${fmtAmt(r.remaining_balance)})`;
-                const items = r.receipts || [];
-                if (items.length === 0) {
-                    wrap.innerHTML =
-                        '<div style="font-size:12px; color:var(--text-muted); padding:6px 0;">No receipts recorded yet.</div>';
-                    return;
-                }
-                wrap.innerHTML = `
-                    <table class="rcpt-table">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th style="text-align:right">Amount</th>
-                                <th>Zoho Payment No</th>
-                                <th style="width:60px; text-align:center">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${items
-                                .map(
-                                    (it) => `
-                                <tr>
-                                    <td>${fmtDate(it.received_date)}</td>
-                                    <td style="text-align:right; font-weight:600; color:var(--success-text);">${fmtAmt(it.received_amount)}</td>
-                                    <td style="font-family:monospace;">${escapeHTML(it.zoho_payment_record_no || '-')}</td>
-                                    <td style="text-align:center;"><button type="button" class="btn btn-sm btn-danger" onclick="deleteReceipt(${it.id})">×</button></td>
-                                </tr>`,
-                                )
-                                .join('')}
-                        </tbody>
-                    </table>
-                `;
+            function onRecvSearchInput() {
+                recvVisibleLimit = 100;
+                renderReceiveTable();
             }
 
-            async function saveReceipt(e) {
-                e.preventDefault();
-                const payload = {
-                    record_id: Number(document.getElementById('rRecordId').value),
-                    received_date: document.getElementById('rDate').value,
-                    received_amount: Number(document.getElementById('rAmount').value),
-                    zoho_payment_record_no: document.getElementById('rZohoRef').value.trim(),
-                };
-                const res = await apiFetch('/receipts', {
-                    method: 'POST',
-                    body: JSON.stringify(payload),
-                });
-                if (res.success && res.record) {
-                    const idx = records.findIndex((x) => x.id === res.record.id);
-                    if (idx !== -1) records[idx] = res.record;
+            function showMoreRecvRows() {
+                recvVisibleLimit += 150;
+                renderReceiveTable();
+            }
+
+            function renderReceiveTable() {
+                const tbody = document.getElementById('recvBulkTbody');
+                const metaEl = document.getElementById('recvModalMeta');
+                const moreBtn = document.getElementById('recvShowMoreBtn');
+                if (!tbody) return;
+
+                const list = getPendingInvoicesSorted();
+                const visible = list.slice(0, recvVisibleLimit);
+                const today = new Date().toISOString().slice(0, 10);
+
+                if (metaEl) {
+                    metaEl.textContent = `Showing ${visible.length} of ${list.length} pending invoice(s) (Remaining > 0)`;
+                }
+                if (moreBtn) {
+                    if (list.length > visible.length) {
+                        moreBtn.style.display = 'inline-flex';
+                        moreBtn.textContent = `Show More (${list.length - visible.length} left)`;
+                    } else {
+                        moreBtn.style.display = 'none';
+                    }
+                }
+
+                if (visible.length === 0) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No pending invoices (all matching invoices are Paid / Remaining = 0).</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = visible
+                    .map((r) => {
+                        const items = r.receipts || [];
+                        const count = items.length;
+                        const totalPaid = items.reduce((sum, it) => sum + Number(it.received_amount || 0), 0);
+                        const countLabel = count === 1 ? '1 time' : `${count} times`;
+                        const histHtml =
+                            count === 0
+                                ? `<span class="recv-count-badge">0 times</span>`
+                                : `<details class="recv-hist-details">
+                                    <summary>
+                                        <span class="recv-count-badge has-rcpt">${countLabel}</span>
+                                        <span style="font-size:11px; font-weight:600; color:var(--success-text);">Sum: ${fmtAmt(totalPaid)}</span>
+                                    </summary>
+                                    <div class="recv-hist-list">
+                                        ${items
+                                            .map(
+                                                (it) => `<div class="recv-hist-item">
+                                                    <span>${fmtDate(it.received_date)} · <strong style="color:var(--success-text)">${fmtAmt(it.received_amount)}</strong>${it.zoho_payment_record_no ? ' · ' + escapeHTML(it.zoho_payment_record_no) : ''}</span>
+                                                    <button type="button" class="recv-hist-del" title="Remove receipt" onclick="deleteReceipt(${it.id})">×</button>
+                                                </div>`,
+                                            )
+                                            .join('')}
+                                    </div>
+                                </details>`;
+
+                        return `<tr data-record-id="${r.id}">
+                            <td>
+                                <div class="recv-inv-no">${escapeHTML(r.invoice_number)}</div>
+                                <div class="recv-inv-sub">${escapeHTML(r.client_name || 'No Client')} · <span class="recv-rem-amt">Rem: ${fmtAmt(r.remaining_balance)}</span></div>
+                            </td>
+                            <td>
+                                <input type="date" class="recv-cell-input" data-field="date" value="${today}" />
+                            </td>
+                            <td>
+                                <div class="recv-amt-wrap">
+                                    <input type="number" class="recv-cell-input" data-field="amount" step="0.01" min="0.01" placeholder="0.00" />
+                                    <button type="button" class="recv-full-btn" title="Fill full remaining balance" onclick="fillFullRecvAmount(this, ${Number(r.remaining_balance || 0).toFixed(2)})">Full</button>
+                                </div>
+                            </td>
+                            <td>
+                                <input type="text" class="recv-cell-input" data-field="zoho" placeholder="e.g. PR-2026-0042" />
+                            </td>
+                            <td style="text-align:center;">
+                                <button type="button" class="btn btn-sm btn-success" onclick="saveSingleRecvRow(${r.id}, this)">Add</button>
+                            </td>
+                            <td>${histHtml}</td>
+                        </tr>`;
+                    })
+                    .join('');
+            }
+
+            function fillFullRecvAmount(btnEl, amount) {
+                const tr = btnEl ? btnEl.closest('tr') : null;
+                if (!tr) return;
+                const input = tr.querySelector('[data-field="amount"]');
+                if (!input) return;
+                input.value = Number(amount || 0).toFixed(2);
+                input.focus();
+            }
+
+            async function saveSingleRecvRow(recordId, btnEl) {
+                const tr = btnEl ? btnEl.closest('tr') : document.querySelector(`#recvBulkTbody tr[data-record-id="${recordId}"]`);
+                if (!tr) return;
+                const dateVal = tr.querySelector('[data-field="date"]').value;
+                const amtVal = Number(tr.querySelector('[data-field="amount"]').value);
+                const zohoVal = tr.querySelector('[data-field="zoho"]').value.trim();
+
+                if (!Number.isFinite(amtVal) || amtVal <= 0) {
+                    showToast('Enter a valid received amount > 0.');
+                    return;
+                }
+                if (!dateVal) {
+                    showToast('Select a received date.');
+                    return;
+                }
+
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.textContent = '...';
+                }
+                try {
+                    const res = await apiFetch('/receipts', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            record_id: Number(recordId),
+                            received_date: dateVal,
+                            received_amount: amtVal,
+                            zoho_payment_record_no: zohoVal,
+                        }),
+                    });
+                    if (res.success && res.record) {
+                        const idx = records.findIndex((x) => x.id === res.record.id);
+                        if (idx !== -1) records[idx] = res.record;
+                        renderTable();
+                        renderReceiveTable();
+                        const paidNote = Number(res.record.remaining_balance || 0) <= 0.005 ? ' (Fully Paid — removed from list)' : '';
+                        showToast(`Payment saved for ${res.record.invoice_number}${paidNote}`);
+                    } else {
+                        showToast(res.message || 'Failed to record payment.');
+                    }
+                } finally {
+                    if (btnEl && document.body.contains(btnEl)) {
+                        btnEl.disabled = false;
+                        btnEl.textContent = 'Add';
+                    }
+                }
+            }
+
+            async function saveAllFilledReceipts() {
+                const rows = [...document.querySelectorAll('#recvBulkTbody tr[data-record-id]')];
+                const toSave = [];
+                for (const tr of rows) {
+                    const amtRaw = tr.querySelector('[data-field="amount"]').value.trim();
+                    if (!amtRaw) continue;
+                    const amtVal = Number(amtRaw);
+                    const dateVal = tr.querySelector('[data-field="date"]').value;
+                    const zohoVal = tr.querySelector('[data-field="zoho"]').value.trim();
+                    if (!Number.isFinite(amtVal) || amtVal <= 0) {
+                        showToast('One filled row has an invalid amount.');
+                        return;
+                    }
+                    if (!dateVal) {
+                        showToast('One filled row is missing a date.');
+                        return;
+                    }
+                    toSave.push({
+                        record_id: Number(tr.getAttribute('data-record-id')),
+                        received_date: dateVal,
+                        received_amount: amtVal,
+                        zoho_payment_record_no: zohoVal,
+                    });
+                }
+
+                if (toSave.length === 0) {
+                    showToast('Enter Received Amount in at least one row.');
+                    return;
+                }
+
+                const btn = document.getElementById('recvSaveAllBtn');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Saving...';
+                }
+                let saved = 0;
+                let failed = 0;
+                try {
+                    for (const payload of toSave) {
+                        const res = await apiFetch('/receipts', {
+                            method: 'POST',
+                            body: JSON.stringify(payload),
+                        });
+                        if (res.success && res.record) {
+                            const idx = records.findIndex((x) => x.id === res.record.id);
+                            if (idx !== -1) records[idx] = res.record;
+                            saved++;
+                        } else {
+                            failed++;
+                        }
+                    }
                     renderTable();
-                    openReceiveModal(res.record.id);
-                    showToast('Payment recorded.');
-                } else {
-                    showToast(res.message || 'Failed to record payment.');
+                    renderReceiveTable();
+                    showToast(
+                        failed > 0
+                            ? `Saved ${saved} payment(s), ${failed} failed.`
+                            : `Saved ${saved} payment(s).`,
+                    );
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = 'Save All Filled';
+                    }
                 }
             }
 
@@ -2336,9 +2806,9 @@
                     if (res.record) {
                         const idx = records.findIndex((x) => x.id === res.record.id);
                         if (idx !== -1) records[idx] = res.record;
-                        renderSelectedInvoiceReceipts();
                     }
                     renderTable();
+                    renderReceiveTable();
                     showToast('Receipt removed.');
                 } else {
                     showToast(res.message || 'Failed to remove receipt.');
@@ -2437,6 +2907,149 @@
                         btn.disabled = false;
                         btn.textContent = oldLabel || '⬇️ Sync Report';
                     }
+                }
+            }
+
+            let activeEditPayRecordId = null;
+
+            function openEditPaymentsModal(recordId) {
+                activeEditPayRecordId = Number(recordId);
+                renderEditPaymentsModal();
+                document.getElementById('editPaymentsModal').classList.add('is-open');
+            }
+
+            function renderEditPaymentsModal() {
+                const r = records.find((x) => x.id === activeEditPayRecordId);
+                const title = document.getElementById('editPaymentsTitle');
+                const body = document.getElementById('editPaymentsBody');
+                if (!r || !body) return;
+
+                title.textContent = `Payments — ${r.invoice_number} (Rem: ${fmtAmt(r.remaining_balance)})`;
+                const items = r.receipts || [];
+                const today = new Date().toISOString().slice(0, 10);
+
+                const existingRows = items.length === 0
+                    ? `<tr><td colspan="4" style="text-align:center; padding:12px; color:var(--text-muted); font-size:12px;">No payments recorded yet.</td></tr>`
+                    : items.map((it) => `
+                        <tr data-receipt-id="${it.id}">
+                            <td><input type="date" class="recv-cell-input" data-field="date" value="${(it.received_date || '').slice(0, 10)}" /></td>
+                            <td><input type="number" class="recv-cell-input" data-field="amount" step="0.01" min="0.01" value="${Number(it.received_amount || 0).toFixed(2)}" /></td>
+                            <td><input type="text" class="recv-cell-input" data-field="zoho" value="${escapeHTML(it.zoho_payment_record_no || '')}" placeholder="PR-..." /></td>
+                            <td style="text-align:center; white-space:nowrap;">
+                                <button type="button" class="btn btn-sm btn-primary" onclick="updateExistingReceipt(${it.id}, this)">Save</button>
+                                <button type="button" class="btn btn-sm btn-danger" onclick="deleteReceiptInEditModal(${it.id})">×</button>
+                            </td>
+                        </tr>`).join('');
+
+                body.innerHTML = `
+                    <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">
+                        Client: <strong>${escapeHTML(r.client_name || '-')}</strong> · Invoice Amount: <strong>${fmtAmt(r.invoice_amount)}</strong> · Received: <strong style="color:var(--success-text)">${fmtAmt(r.amount_received)}</strong> · Remaining: <strong style="color:var(--danger-text)">${fmtAmt(r.remaining_balance)}</strong>
+                    </div>
+                    <div style="border:1px solid var(--border); border-radius:8px; overflow:auto; margin-bottom:12px;">
+                        <table class="recv-bulk-table" style="min-width:600px;">
+                            <thead>
+                                <tr>
+                                    <th style="width:24%">Add New Date</th>
+                                    <th style="width:26%">Amount</th>
+                                    <th style="width:32%">Zoho Record No</th>
+                                    <th style="width:18%; text-align:center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><input type="date" id="epNewDate" class="recv-cell-input" value="${today}" /></td>
+                                    <td>
+                                        <div class="recv-amt-wrap">
+                                            <input type="number" id="epNewAmount" class="recv-cell-input" step="0.01" min="0.01" placeholder="0.00" />
+                                            <button type="button" class="recv-full-btn" onclick="document.getElementById('epNewAmount').value = '${Math.max(0, Number(r.remaining_balance || 0)).toFixed(2)}'">Full</button>
+                                        </div>
+                                    </td>
+                                    <td><input type="text" id="epNewZoho" class="recv-cell-input" placeholder="e.g. PR-2026-0042" /></td>
+                                    <td style="text-align:center;"><button type="button" class="btn btn-sm btn-success" onclick="addReceiptInEditModal(${r.id})">Add</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Already Received (${items.length})</div>
+                    <div style="border:1px solid var(--border); border-radius:8px; overflow:auto;">
+                        <table class="recv-bulk-table" style="min-width:600px;">
+                            <thead>
+                                <tr>
+                                    <th style="width:24%">Date</th>
+                                    <th style="width:22%">Amount</th>
+                                    <th style="width:32%">Zoho Record No</th>
+                                    <th style="width:22%; text-align:center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>${existingRows}</tbody>
+                        </table>
+                    </div>`;
+            }
+
+            async function addReceiptInEditModal(recordId) {
+                const received_date = document.getElementById('epNewDate').value;
+                const received_amount = Number(document.getElementById('epNewAmount').value);
+                const zoho_payment_record_no = document.getElementById('epNewZoho').value.trim();
+                if (!received_date || !Number.isFinite(received_amount) || received_amount <= 0) {
+                    showToast('Enter a valid date and amount > 0.');
+                    return;
+                }
+                const res = await apiFetch('/receipts', {
+                    method: 'POST',
+                    body: JSON.stringify({ record_id: recordId, received_date, received_amount, zoho_payment_record_no }),
+                });
+                if (res.success && res.record) {
+                    const idx = records.findIndex((x) => x.id === res.record.id);
+                    if (idx !== -1) records[idx] = res.record;
+                    renderTable();
+                    renderEditPaymentsModal();
+                    if (document.getElementById('receiveModal')?.classList.contains('is-open')) renderReceiveTable();
+                    showToast('Payment added.');
+                } else {
+                    showToast(res.message || 'Failed to add payment.');
+                }
+            }
+
+            async function updateExistingReceipt(receiptId, btnEl) {
+                const tr = btnEl ? btnEl.closest('tr') : null;
+                if (!tr) return;
+                const received_date = tr.querySelector('[data-field="date"]').value;
+                const received_amount = Number(tr.querySelector('[data-field="amount"]').value);
+                const zoho_payment_record_no = tr.querySelector('[data-field="zoho"]').value.trim();
+                if (!received_date || !Number.isFinite(received_amount) || received_amount <= 0) {
+                    showToast('Enter a valid date and amount > 0.');
+                    return;
+                }
+                const res = await apiFetch(`/receipts/${receiptId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ received_date, received_amount, zoho_payment_record_no }),
+                });
+                if (res.success && res.record) {
+                    const idx = records.findIndex((x) => x.id === res.record.id);
+                    if (idx !== -1) records[idx] = res.record;
+                    renderTable();
+                    renderEditPaymentsModal();
+                    if (document.getElementById('receiveModal')?.classList.contains('is-open')) renderReceiveTable();
+                    showToast('Payment updated.');
+                } else {
+                    showToast(res.message || 'Failed to update payment.');
+                }
+            }
+
+            async function deleteReceiptInEditModal(receiptId) {
+                if (!(await customConfirm('Remove this payment receipt?', 'Remove Receipt'))) return;
+                const res = await apiFetch(`/receipts/${receiptId}`, { method: 'DELETE' });
+                if (res.success) {
+                    if (res.record) {
+                        const idx = records.findIndex((x) => x.id === res.record.id);
+                        if (idx !== -1) records[idx] = res.record;
+                    }
+                    renderTable();
+                    renderEditPaymentsModal();
+                    if (document.getElementById('receiveModal')?.classList.contains('is-open')) renderReceiveTable();
+                    showToast('Receipt removed.');
+                } else {
+                    showToast(res.message || 'Failed to remove receipt.');
                 }
             }
 

@@ -606,6 +606,53 @@ router.post('/receipts', async (req, res) => {
 });
 
 // 8. Delete a payment receipt
+router.put('/receipts/:id', async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id)) {
+        return res.status(400).json({ success: false, message: 'Invalid receipt ID.' });
+    }
+    const receivedDate = normalizeDateStr(req.body.received_date);
+    const receivedAmount = toNum(req.body.received_amount, NaN);
+    const zohoRef = cleanText(req.body.zoho_payment_record_no);
+
+    if (!receivedDate) {
+        return res.status(400).json({ success: false, message: 'Valid received date is required.' });
+    }
+    if (!Number.isFinite(receivedAmount) || receivedAmount <= 0) {
+        return res.status(400).json({ success: false, message: 'Received amount must be greater than 0.' });
+    }
+
+    try {
+        const updRes = await pool.query(
+            `UPDATE payment_tracker_receipts
+             SET received_date = $1,
+                 received_amount = $2,
+                 zoho_payment_record_no = $3
+             WHERE id = $4
+             RETURNING record_id`,
+            [receivedDate, Number(receivedAmount.toFixed(2)), zohoRef, id],
+        );
+        if (updRes.rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Receipt not found.' });
+        }
+        const recordId = updRes.rows[0].record_id;
+        const [recRes, rcptRes] = await Promise.all([
+            pool.query('SELECT * FROM payment_tracker_records WHERE id = $1', [recordId]),
+            pool.query(
+                'SELECT * FROM payment_tracker_receipts WHERE record_id = $1 ORDER BY received_date ASC NULLS LAST, id ASC',
+                [recordId],
+            ),
+        ]);
+        res.json({
+            success: true,
+            record: recRes.rows[0] ? hydrateRecord(recRes.rows[0], rcptRes.rows) : null,
+        });
+    } catch (err) {
+        console.error('Payment Tracker PUT /receipts/:id error:', err);
+        res.status(500).json({ success: false, message: 'Failed to update payment receipt.' });
+    }
+});
+
 router.delete('/receipts/:id', async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
