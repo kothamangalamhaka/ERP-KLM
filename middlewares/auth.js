@@ -86,10 +86,16 @@ const verifySuperAdmin = async (req, res, next) => {
         if (!decoded.id || !decoded.username) {
             return res.status(401).json({ success: false, message: 'Invalid token identity.' });
         }
-        const userRes = await pool.query(
+        let userRes = await pool.query(
             'SELECT role, status FROM users WHERE id = $1 AND LOWER(username) = LOWER($2)',
             [decoded.id, String(decoded.username).trim()],
         );
+        if (userRes.rows.length === 0) {
+            userRes = await pool.query(
+                'SELECT role, status FROM timesheet_users WHERE id = $1 AND LOWER(username) = LOWER($2)',
+                [decoded.id, String(decoded.username).trim()],
+            );
+        }
         if (userRes.rows.length === 0 || userRes.rows[0].status !== 'Active') {
             return res.status(401).json({ success: false, message: 'Account disabled or not found.' });
         }
