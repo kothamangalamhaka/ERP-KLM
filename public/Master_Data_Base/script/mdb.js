@@ -4853,7 +4853,9 @@ function attachEditListeners() {
 
                 if (colUpper === 'STATUS') {
                     $input.on('change', function () {
-                        const chosen = String($(this).val() || '').trim().toLowerCase();
+                        const chosen = String($(this).val() || '')
+                            .trim()
+                            .toLowerCase();
                         if (chosen === 'replaced' || chosen === 'released') {
                             $(this).blur();
                         }
@@ -4982,7 +4984,9 @@ function attachEditListeners() {
                     }).catch(() => console.warn('Unlock bypass'));
 
                     if (newVal !== oldVal) {
-                        const statusLower = String(newVal || '').trim().toLowerCase();
+                        const statusLower = String(newVal || '')
+                            .trim()
+                            .toLowerCase();
                         if (colUpper === 'STATUS' && (statusLower === 'replaced' || statusLower === 'released')) {
                             $cell.text(oldVal);
                             erpDataTable.cell($cell[0]).data(oldVal);
@@ -5088,7 +5092,9 @@ function populateStatusModalPlateSuggestions(excludePlate) {
     if (plateIdx === -1) return;
 
     const seen = new Set();
-    const excludeNorm = String(excludePlate || '').trim().toUpperCase();
+    const excludeNorm = String(excludePlate || '')
+        .trim()
+        .toUpperCase();
     const rows = erpDataTable.rows().data().toArray();
     rows.forEach((r) => {
         const val = String(r[plateIdx] || '').trim();

@@ -8,10 +8,7 @@
         <script>
             tailwind.config = { darkMode: 'class' };
         </script>
-        <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-            rel="stylesheet"
-        />
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
         <style>
             body {
                 font-family: 'Inter', sans-serif;
@@ -509,7 +506,7 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
                 <div class="stat-card flex flex-col justify-between">
                     <div class="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-widest">
-                        Total Vehicles
+                        Total Vehicles Log
                     </div>
                     <div class="text-3xl md:text-4xl font-extrabold text-slate-900 mt-2 md:mt-3" id="totalVehicles">
                         0
@@ -862,11 +859,44 @@
             initTheme();
 
             // ==========================================
-            // 🟢 AUTH CHECK
+            // 🟢 AUTH CHECK (Including Back-Button / BFCache Guard)
             // ==========================================
+            function enforceDashboardAuth() {
+                const tok = localStorage.getItem('erpToken');
+                let usr = null;
+                try {
+                    usr = JSON.parse(localStorage.getItem('erpUser'));
+                } catch (e) {
+                    usr = null;
+                }
+                if (!tok || !usr) {
+                    document.documentElement.style.display = 'none';
+                    window.location.replace('index.html');
+                    return false;
+                }
+                return true;
+            }
+
             const token = localStorage.getItem('erpToken');
-            const currentUser = JSON.parse(localStorage.getItem('erpUser'));
-            if (!token || !currentUser) window.location.href = '/';
+            const currentUser = (() => {
+                try {
+                    return JSON.parse(localStorage.getItem('erpUser'));
+                } catch (e) {
+                    return null;
+                }
+            })();
+            enforceDashboardAuth();
+
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted || !localStorage.getItem('erpToken') || !localStorage.getItem('erpUser')) {
+                    enforceDashboardAuth();
+                }
+            });
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') {
+                    enforceDashboardAuth();
+                }
+            });
 
             if (currentUser && currentUser.role === 'Super Admin') {
                 ['logBtn', 'adminBtn', 'mobileLogBtn', 'mobileAdminBtn'].forEach((id) => {
@@ -1780,7 +1810,8 @@
             function logout() {
                 localStorage.removeItem('erpToken');
                 localStorage.removeItem('erpUser');
-                window.location.href = 'index.html';
+                document.documentElement.style.display = 'none';
+                window.location.replace('index.html');
             }
 
             // ==========================================
