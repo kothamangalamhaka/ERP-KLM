@@ -1842,7 +1842,7 @@
             <div class="po-form" id="poModal">
                 <div class="po-form-card">
                     <nav class="po-rail" aria-label="Actions">
-                        <button class="go" onclick="savePO()">💾 Save</button>
+                        <button class="go" onclick="saveAll()">💾 Save</button>
                         <button class="pri" onclick="downloadPDF()">⬇️ PDF</button>
                         <button class="" onclick="resetNewPO()">📄 New PO</button>
                         <a href="dashboard.html">📊 Dashboard</a>
@@ -1946,8 +1946,8 @@
                             padding-top: 10px;
                         "
                     >
-                        <button style="background: #10b981; color: white" onclick="applyPOModal()" class="btn-ribbon">
-                            Save new vendor and equipment
+                        <button style="background: #10b981; color: white" onclick="saveAll()" class="btn-ribbon">
+                            💾 Save
                         </button>
                     </div>
                 </div>
@@ -3477,6 +3477,19 @@
         <script>
             // Input panel <-> PO preview live sync
             closePOModal = function () {};
+            let saving = false;
+            async function saveAll() {
+                if (saving) return;
+                saving = true;
+                let ready = false;
+                closePOModal = () => (ready = true); // applyPOModal calls this only on success
+                try {
+                    await applyPOModal();
+                    if (ready) await savePO();
+                } finally {
+                    saving = false;
+                }
+            }
             document.addEventListener(
                 'wheel',
                 (e) => {
@@ -3585,6 +3598,107 @@
                         notes.value = raw.notes || '';
                         refresh();
                     })(restorePO);
+            })();
+        </script>
+        <style>
+            .loc-list {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                z-index: 20;
+                margin-top: 4px;
+                padding: 4px;
+                background: #0c1528;
+                border: 1px solid #2b3a5a;
+                border-radius: 8px;
+                max-height: 220px;
+                overflow-y: auto;
+                box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+            }
+            .loc-list div {
+                padding: 8px 10px;
+                border-radius: 6px;
+                font-size: 13px;
+                color: #e5ecf6;
+                cursor: pointer;
+            }
+            .loc-list div:hover,
+            .loc-list div.on {
+                background: #1f3361;
+            }
+        </style>
+        <script>
+            // Location suggestions from saved POs
+            (function () {
+                const input = document.getElementById('modalLocation');
+                input.parentElement.style.position = 'relative';
+                input.setAttribute('autocomplete', 'off');
+                const list = document.createElement('div');
+                list.className = 'loc-list';
+                list.hidden = true;
+                input.after(list);
+                let places = [];
+                let active = -1;
+
+                async function load() {
+                    try {
+                        const data = await (await fetch('/purchase-order/api/dashboard-pos')).json();
+                        const seen = new Map();
+                        (data.orders || []).forEach((po) => {
+                            const loc = (po.location || '').trim();
+                            if (loc && loc !== '------' && !seen.has(loc.toLowerCase()))
+                                seen.set(loc.toLowerCase(), loc);
+                        });
+                        places = [...seen.values()];
+                    } catch (e) {
+                        console.error(e);
+                    }
+                }
+                function show() {
+                    const typed = input.value.trim().toLowerCase();
+                    const found = places
+                        .filter((p) => p.toLowerCase().includes(typed) && p.toLowerCase() !== typed)
+                        .slice(0, 8);
+                    active = -1;
+                    list.innerHTML = '';
+                    found.forEach((p) => {
+                        const row = list.appendChild(document.createElement('div'));
+                        row.textContent = p;
+                        row.onmousedown = (e) => {
+                            e.preventDefault();
+                            pick(p);
+                        };
+                    });
+                    list.hidden = !found.length;
+                }
+                function pick(value) {
+                    input.value = value;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    list.hidden = true;
+                }
+                input.addEventListener('focus', async () => {
+                    await load();
+                    if (document.activeElement === input) show();
+                });
+                input.addEventListener('input', (e) => {
+                    if (e.isTrusted) show();
+                });
+                input.addEventListener('blur', () => (list.hidden = true));
+                input.addEventListener('keydown', (e) => {
+                    const rows = list.children;
+                    if (list.hidden) return;
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        active =
+                            (active + (e.key === 'ArrowDown' ? 1 : active < 0 ? 0 : -1) + rows.length) % rows.length;
+                        [...rows].forEach((r, i) => r.classList.toggle('on', i === active));
+                        rows[active].scrollIntoView({ block: 'nearest' });
+                    } else if (e.key === 'Enter' && active >= 0) {
+                        e.preventDefault();
+                        pick(rows[active].textContent);
+                    } else if (e.key === 'Escape') list.hidden = true;
+                });
             })();
         </script>
     </body>
