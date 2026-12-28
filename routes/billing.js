@@ -711,12 +711,12 @@ router.get('/export-excel', async (req, res) => {
 // 🟢 5. Combined Multi-Month Bill Generator API for a Specific Vehicle (WITH RATE LOG & SITE LOG HISTORICAL CHECK)
 router.get('/combined-bill', async (req, res) => {
     try {
-        const { plate_no, from_month, from_year, to_month, to_year } = req.query;
+        const { plate_no, owner_name, from_month, from_year, to_month, to_year } = req.query;
 
-        if (!plate_no || !from_month || !from_year || !to_month || !to_year) {
+        if ((!plate_no && !owner_name) || !from_month || !from_year || !to_month || !to_year) {
             return res.status(400).json({
                 success: false,
-                message: 'Missing required parameters: plate_no, from_month, from_year, to_month, to_year',
+                message: 'Missing required parameters: plate_no or owner_name, from_month, from_year, to_month, to_year',
             });
         }
 
@@ -754,6 +754,108 @@ router.get('/combined-bill', async (req, res) => {
             let yNum = curDate.getFullYear();
             targetMonths.push(`${mName} ${yNum}`);
             curDate.setMonth(curDate.getMonth() + 1);
+        }
+
+        // 🟢 Owner-wise Combined Bill Mode
+        if (owner_name && owner_name.trim() !== '') {
+            const cleanOwner = owner_name.trim();
+            const ownerBillsRes = await pool.query(
+                `SELECT * FROM billing_records
+                 WHERE LOWER(TRIM(owner)) = LOWER(TRIM($1))
+                   AND billing_month = ANY($2::text[])
+                 ORDER BY TO_DATE(billing_month, 'Month YYYY') ASC, site_name ASC, plate_no ASC, id DESC`,
+                [cleanOwner, targetMonths],
+            );
+
+            const ownerVehiclesRes = await pool.query(
+                `SELECT plate_no, owner_name, vat, site_name, vehicle_type, driver_name, rate, company
+                 FROM timesheet_vehicles
+                 WHERE LOWER(TRIM(owner_name)) = LOWER(TRIM($1))`,
+                [cleanOwner],
+            );
+
+            let combinedRows = [];
+            let totals = {
+                nhr: 0,
+                othr: 0,
+                rent: 0,
+                vat_amount: 0,
+                total: 0,
+                adjusted_amount: 0,
+                after_adjustment: 0,
+            };
+
+            ownerBillsRes.rows.forEach((savedRow) => {
+                const [mName, yStr] = String(savedRow.billing_month || '').split(' ');
+                const shortDate = mName ? mName.substring(0, 3) + ' ' + (yStr ? yStr.substring(2, 4) : '') : savedRow.date || '';
+
+                const nhr = parseFloat(savedRow.nhr) || 0;
+                const othr = parseFloat(savedRow.othr) || 0;
+                const rowNRate = parseFloat(savedRow.nrate) || 0;
+                const rowOTRate = parseFloat(savedRow.otrate) || 0;
+
+                const rent = rowNRate > 0 || rowOTRate > 0
+                    ? Number((nhr * rowNRate + othr * rowOTRate).toFixed(2))
+                    : Number((parseFloat(savedRow.rent) || 0).toFixed(2));
+                const vatPercent = parseFloat(savedRow.vat_percent) || 0;
+                const vatAmt = vatPercent > 0
+                    ? Number((rent * (vatPercent / 100)).toFixed(2))
+                    : Number((parseFloat(savedRow.vat_amount) || 0).toFixed(2));
+                const total = Number((rent + vatAmt).toFixed(2));
+                const adjAmt = parseFloat(savedRow.adjusted_amount) || 0;
+                const afterAdj = Number((total + adjAmt).toFixed(2));
+
+                totals.nhr += nhr;
+                totals.othr += othr;
+                totals.rent += rent;
+                totals.vat_amount += vatAmt;
+                totals.total += total;
+                totals.adjusted_amount += adjAmt;
+                totals.after_adjustment += afterAdj;
+
+                const targetSite = savedRow.site_name || 'N/A';
+                const resolvedCompany = savedRow.company || getCompanyFromSite(targetSite, 'Haka');
+
+                combinedRows.push({
+                    billing_month: savedRow.billing_month,
+                    date: savedRow.date || shortDate,
+                    company: resolvedCompany,
+                    owner: savedRow.owner || cleanOwner,
+                    site_name: targetSite,
+                    vtype: savedRow.vtype || 'N/A',
+                    driver: savedRow.driver || 'N/A',
+                    plate_no: savedRow.plate_no || '',
+                    nhr,
+                    nrate: rowNRate,
+                    othr,
+                    otrate: rowOTRate,
+                    rent,
+                    vat_percent: vatPercent,
+                    vat_amount: vatAmt,
+                    total,
+                    adjustment_desc: savedRow.adjustment_desc || '',
+                    adjusted_amount: adjAmt,
+                    after_adjustment: afterAdj,
+                    remark: savedRow.remark || '',
+                });
+            });
+
+            const isVatFromMaster = ownerVehiclesRes.rows.some((v) =>
+                String(v.vat || '').toLowerCase().includes('yes'),
+            );
+            const isVatFromRows = combinedRows.some(
+                (r) => parseFloat(r.vat_amount) > 0 || parseFloat(r.vat_percent) > 0,
+            );
+
+            return res.status(200).json({
+                success: true,
+                search_type: 'owner',
+                owner_name: cleanOwner,
+                plate_no: cleanOwner,
+                is_vat: isVatFromMaster || isVatFromRows,
+                rows: combinedRows,
+                totals,
+            });
         }
 
         const cleanPlate = plate_no.trim().toUpperCase();

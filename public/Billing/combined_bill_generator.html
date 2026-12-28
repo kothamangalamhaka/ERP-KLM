@@ -39,9 +39,12 @@
             <i class="fas fa-arrow-left" style="font-size: 16px; color: #007bff"></i>
           </a>
 
-        <!-- 🟢 Plate No Auto-search (Fixed Label on Single Line) -->
-        <div class="selector-wrapper autocomplete-wrapper" style="width: 260px; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;">
-          <label style="white-space: nowrap; font-weight: bold; color: #1a4d80; font-size: 13px; margin: 0; flex-shrink: 0;">Plate No:</label>
+        <!-- 🟢 Plate No / Owner Name Auto-search (Fixed Label on Single Line) -->
+        <div class="selector-wrapper autocomplete-wrapper" style="width: 310px; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;">
+          <select id="searchType" onchange="onSearchTypeChange()" style="height:32px; border:none; background:transparent; font-weight:bold; color:#1a4d80; cursor:pointer; flex-shrink:0;">
+            <option value="plate">Plate No:</option>
+            <option value="owner">Owner:</option>
+          </select>
           <input type="text" id="plateSearch" placeholder="Type Plate No..." oninput="searchPlate(this)" autocomplete="off" style="text-transform: uppercase; font-weight: bold; flex: 1; min-width: 130px;" />
           <div class="suggestion-box" id="plateSuggestions"></div>
         </div>
@@ -319,12 +322,54 @@
         }
       }
 
+      function onSearchTypeChange() {
+        const mode = document.getElementById("searchType").value;
+        const input = document.getElementById("plateSearch");
+        const box = document.getElementById("plateSuggestions");
+        input.value = "";
+        input.placeholder = mode === "owner" ? "Type Owner Name..." : "Type Plate No...";
+        if (box) box.style.display = "none";
+        input.focus();
+      }
+
       function searchPlate(input) {
+        const mode = document.getElementById("searchType") ? document.getElementById("searchType").value : "plate";
         const val = input.value.trim().toUpperCase().replace(/\s+/g, "");
         const box = document.getElementById("plateSuggestions");
         currentFocus = -1;
 
         if (!val) { box.style.display = "none"; return; }
+
+        if (mode === "owner") {
+          let allOwners = [];
+          vehiclesMaster.forEach(r => {
+            let ow = (r.owner || "").trim();
+            if (ow && !allOwners.some(x => x.toUpperCase() === ow.toUpperCase())) {
+              allOwners.push(ow);
+            }
+          });
+          allOwners.sort((a, b) => a.localeCompare(b));
+          const matches = allOwners.filter((o) => o.toUpperCase().replace(/\s+/g, "").includes(val));
+
+          if (matches.length > 0) {
+            box.innerHTML = "";
+            matches.forEach((m, index) => {
+              let div = document.createElement("div");
+              div.className = "suggestion-item";
+              if (index === 0) div.classList.add("active");
+              div.innerText = m;
+              div.onmousedown = function (e) {
+                e.preventDefault();
+                input.value = m;
+                box.style.display = "none";
+                fetchCombinedBill();
+              };
+              box.appendChild(div);
+            });
+            box.style.display = "block";
+          } else box.style.display = "none";
+          return;
+        }
 
         let allPlateOptions = [];
         vehiclesMaster.forEach(r => {
@@ -402,20 +447,24 @@
       }
 
       async function fetchCombinedBill() {
-        const plate = document.getElementById("plateSearch").value.trim();
+        const mode = document.getElementById("searchType") ? document.getElementById("searchType").value : "plate";
+        const queryVal = document.getElementById("plateSearch").value.trim();
         const fromM = document.getElementById("fromMonth").value;
         const fromY = document.getElementById("fromYear").value;
         const toM = document.getElementById("toMonth").value;
         const toY = document.getElementById("toYear").value;
 
-        if (!plate) return showToast("Please enter a Plate No.");
+        if (!queryVal) return showToast(mode === "owner" ? "Please enter an Owner Name." : "Please enter a Plate No.");
 
         const token = localStorage.getItem("invoiceToken") || localStorage.getItem("token");
         const tbody = document.getElementById("combinedTableBody");
         tbody.innerHTML = '<tr><td colspan="10" style="padding:20px; color:#666;">Fetching combined bill data...</td></tr>';
 
         try {
-          const url = `/billing/combined-bill?plate_no=${encodeURIComponent(plate)}&from_month=${fromM}&from_year=${fromY}&to_month=${toM}&to_year=${toY}`;
+          const param = mode === "owner"
+            ? `owner_name=${encodeURIComponent(queryVal)}`
+            : `plate_no=${encodeURIComponent(queryVal)}`;
+          const url = `/billing/combined-bill?${param}&from_month=${fromM}&from_year=${fromY}&to_month=${toM}&to_year=${toY}`;
           const res = await fetch(url, {
             headers: { Authorization: `Bearer ${token}` }
           });
@@ -428,6 +477,18 @@
           if (data.success) {
             combinedDataCache = data;
             renderCombinedTable(data);
+            if (mode === "owner" && !isSplitMode && data.rows && data.rows.length > 0) {
+              isSplitMode = true;
+              document.getElementById("combinedBillCard").style.display = "none";
+              const btnDl = document.getElementById("btnCombinedDl");
+              const btnCopy = document.getElementById("btnCombinedCopy");
+              if (btnDl) btnDl.style.display = "none";
+              if (btnCopy) btnCopy.style.display = "none";
+              document.getElementById("splitCardsContainer").style.display = "flex";
+              const toggleBtn = document.getElementById("btnToggleSplit");
+              toggleBtn.innerHTML = `<i class="fas fa-layer-group" style="font-size:14px;"></i> Combined View`;
+              toggleBtn.style.background = "#28a745";
+            }
             if (isSplitMode) {
               renderSplitCards(data);
             }
@@ -569,14 +630,73 @@
         const container = document.getElementById("splitCardsContainer");
         container.innerHTML = "";
 
+        if (!data || !Array.isArray(data.rows) || data.rows.length === 0) {
+          container.innerHTML = '<div style="padding:20px; color:#888; text-align:center;">No records found for this period.</div>';
+          return;
+        }
+
         const isHidden = !isImagesVerified;
         const imgClass = isHidden ? "hidden-image" : "";
+        const isVatCustomer = Boolean(
+          data.is_vat || data.rows.some((r) => parseFloat(r.vat_amount) > 0 || parseFloat(r.vat_percent) > 0)
+        );
 
-        data.rows.forEach((r, idx) => {
+        // Group by Site for VAT customers, by Month for Non-VAT customers
+        const groupMap = new Map();
+        data.rows.forEach((r) => {
+          const groupKey = isVatCustomer
+            ? (r.site_name || "N/A").trim()
+            : (r.billing_month || r.date || "N/A").trim();
+          if (!groupMap.has(groupKey)) {
+            groupMap.set(groupKey, []);
+          }
+          groupMap.get(groupKey).push(r);
+        });
+
+        let cardIndex = 0;
+        groupMap.forEach((groupRows, groupKey) => {
+          const idx = cardIndex++;
           const cardId = `splitCard_${idx}`;
           const printAreaId = `printArea_split_${idx}`;
-          const hasVat = parseFloat(r.vat_amount) > 0 || parseFloat(r.vat_percent) > 0;
-          const ownerName = r.owner || data.rows[0].owner || "COMPANY VEHICLE";
+          const ownerName = groupRows[0].owner || data.owner_name || data.rows[0].owner || "COMPANY VEHICLE";
+          const hasVat = isVatCustomer || groupRows.some((r) => parseFloat(r.vat_amount) > 0 || parseFloat(r.vat_percent) > 0);
+
+          let sumNhr = 0, sumOthr = 0, sumRent = 0, sumVat = 0, sumTotal = 0;
+          const tbodyHtml = groupRows.map((r, rIdx) => {
+            const rNhr = parseFloat(r.nhr) || 0;
+            const rOthr = parseFloat(r.othr) || 0;
+            const rRent = parseFloat(r.rent) || 0;
+            const rVat = parseFloat(r.vat_amount) || 0;
+            const rTot = parseFloat(r.total) || 0;
+
+            sumNhr += rNhr;
+            sumOthr += rOthr;
+            sumRent += rRent;
+            sumVat += rVat;
+            sumTotal += rTot;
+
+            return `
+              <tr>
+                <td>${rIdx + 1}</td>
+                <td class="date-cell">${escapeHTML(r.date)}</td>
+                <td>${escapeHTML(r.vtype)}</td>
+                <td>${escapeHTML(r.driver)}</td>
+                <td>${escapeHTML(r.plate_no)}</td>
+                <td>${rNhr}</td>
+                <td>${rOthr}</td>
+                <td>${rRent.toFixed(2)}</td>
+                ${hasVat ? `<td>${rVat > 0 ? rVat.toFixed(2) : "0.00"}</td>` : ''}
+                <td style="font-weight:bold;">${rTot.toFixed(2)}</td>
+              </tr>
+            `;
+          }).join("");
+
+          const headerTitle = isVatCustomer
+            ? `Site: ${groupKey} — ${ownerName} (${groupRows.length} Row${groupRows.length > 1 ? 's' : ''})`
+            : `${groupKey} — ${ownerName} (${groupRows.length === 1 ? groupRows[0].plate_no : `${groupRows.length} Vehicles`})`;
+
+          const fileTag = isVatCustomer ? groupKey : (groupRows[0].date || groupKey);
+          const plateTag = groupRows.length === 1 ? groupRows[0].plate_no : ownerName;
 
           const card = document.createElement("div");
           card.className = "bill-card";
@@ -584,15 +704,15 @@
 
           card.innerHTML = `
             <div class="no-export" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; background:#f8f9fa; padding:10px 15px; border-radius:6px; border:1px solid #ddd;">
-              <b style="color:#1a4d80; font-size:15px;">${r.date} — ${ownerName} (${r.plate_no})</b>
+              <b style="color:#1a4d80; font-size:15px;">${escapeHTML(headerTitle)}</b>
               <div style="display:flex; gap:10px;">
-                <button class="icon-btn" title="Download Image" style="background:#007bff;" onclick="downloadSingleSplit('${cardId}', '${r.date}', '${r.plate_no}')">
+                <button class="icon-btn btn-split-dl" title="Download Image" style="background:#007bff;">
                   <i class="fas fa-download"></i>
                 </button>
-                <button class="icon-btn" title="Copy High Quality" style="background:#17a2b8;" onclick="copySingleSplit('${cardId}')">
+                <button class="icon-btn btn-split-copy" title="Copy High Quality" style="background:#17a2b8;">
                   <i class="fas fa-copy"></i>
                 </button>
-                <button class="icon-btn" title="WhatsApp Share" style="background:#25D366;" onclick="shareSingleWhatsAppSplit('${cardId}', '${ownerName}', '${r.date}')">
+                <button class="icon-btn btn-split-wa" title="WhatsApp Share" style="background:#25D366;">
                   <i class="fab fa-whatsapp"></i>
                 </button>
               </div>
@@ -605,6 +725,7 @@
               <div class="card-owner-print-wrapper" style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
                 <div style="font-weight: 800; font-size: 16px; color: #1a4d80; text-transform: uppercase;">
                   OWNER : <span>${escapeHTML(ownerName)}</span>
+                  ${isVatCustomer ? `<span style="margin-left:12px; font-size:13px; color:#0f766e;">SITE : ${escapeHTML(groupKey)}</span>` : ''}
                 </div>
               </div>
 
@@ -615,38 +736,27 @@
                   <tr>
                     <th style="width: 4%;">#</th>
                     <th style="width: 10%;">Date</th>
-                    <th style="width: 18%;">Vehicle Type</th>
-                    <th style="width: 22%;">Driver</th>
-                    <th style="width: 14%;">Plate No</th>
-                    <th style="width: 8%;">N.Hr</th>
-                    <th style="width: 8%;">OT Hr</th>
+                    <th style="width: 16%;">Vehicle Type</th>
+                    <th style="width: 20%;">Driver</th>
+                    <th style="width: 12%;">Plate No</th>
+                    <th style="width: 7%;">N.Hr</th>
+                    <th style="width: 7%;">OT Hr</th>
                     <th style="width: 8%;">Rent</th>
                     ${hasVat ? '<th style="width: 8%;">VAT</th>' : ''}
                     <th style="width: 8%;">Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>1</td>
-                    <td class="date-cell">${r.date}</td>
-                    <td>${escapeHTML(r.vtype)}</td>
-                    <td>${escapeHTML(r.driver)}</td>
-                    <td>${escapeHTML(r.plate_no)}</td>
-                    <td>${r.nhr}</td>
-                    <td>${r.othr}</td>
-                    <td>${r.rent}</td>
-                    ${hasVat ? `<td>${r.vat_amount > 0 ? parseFloat(r.vat_amount).toFixed(2) : "0"}</td>` : ''}
-                    <td style="font-weight:bold;">${r.total}</td>
-                  </tr>
+                  ${tbodyHtml}
                 </tbody>
                 <tfoot>
                   <tr class="total-row">
                     <td colspan="5" style="text-align: right; padding-right: 15px; font-weight: bold;">Grand Total:</td>
-                    <td>${r.nhr}</td>
-                    <td>${r.othr}</td>
-                    <td>${r.rent}</td>
-                    ${hasVat ? `<td>${parseFloat(r.vat_amount || 0).toFixed(2)}</td>` : ''}
-                    <td>${r.total}</td>
+                    <td>${sumNhr}</td>
+                    <td>${sumOthr}</td>
+                    <td>${sumRent.toFixed(2)}</td>
+                    ${hasVat ? `<td>${sumVat.toFixed(2)}</td>` : ''}
+                    <td>${sumTotal.toFixed(2)}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -663,6 +773,10 @@
               </div>
             </div>
           `;
+
+          card.querySelector(".btn-split-dl").onclick = () => downloadSingleSplit(cardId, fileTag, plateTag);
+          card.querySelector(".btn-split-copy").onclick = () => copySingleSplit(cardId);
+          card.querySelector(".btn-split-wa").onclick = () => shareSingleWhatsAppSplit(cardId, ownerName, fileTag);
 
           container.appendChild(card);
         });
