@@ -7,7 +7,7 @@ const { verifyToken } = require('../middlewares/auth');
 const JWT_SECRET = process.env.JWT_SECRET;
 
 function issuePaymentEditToken(scope, user) {
-    return jwt.sign({ scope, username: user?.username || 'user' }, JWT_SECRET, { expiresIn: '2h' });
+    return jwt.sign({ scope, username: user?.username || 'user' }, JWT_SECRET, { expiresIn: '12h' });
 }
 
 function requirePaymentEditScope(allowedScopes) {

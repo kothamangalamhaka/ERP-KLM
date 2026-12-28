@@ -322,7 +322,7 @@ def face_login(payload: FaceRequest, request: Request):
                 "username": username,
                 "role": role,
                 "email": email,
-                "exp": datetime.now(timezone.utc) + timedelta(hours=24),
+                "exp": datetime.now(timezone.utc) + timedelta(days=7),
             },
             JWT_SECRET,
             algorithm="HS256",

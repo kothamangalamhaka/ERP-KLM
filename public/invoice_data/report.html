@@ -3124,6 +3124,43 @@
 
                 // 🟢 Initial state-il Cancel button eppozhum hide aayi irikkan
                 updateEditButtonsState(false);
+                applyEditButtonRoleVisibility();
+            }
+
+            function canUserEditReport() {
+                try {
+                    const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || '';
+                    if (!token || token.split('.').length !== 3) return false;
+                    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+                    const role = String(payload.role || '').trim().toLowerCase();
+                    return ['super_admin', 'super admin', 'superadmin', 'admin', 'editor'].includes(role);
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function applyEditButtonRoleVisibility() {
+                const allowed = canUserEditReport();
+                const editBtnIds = [
+                    'btnEditData',
+                    'btnCancelEdit',
+                    'btnCompactEditData',
+                    'btnCompactCancelEdit',
+                    'btnSpecialEditMode',
+                    'btnMasterEditMode',
+                    'btnMasterCancelEdit',
+                ];
+                if (!allowed) {
+                    editBtnIds.forEach((id) => {
+                        const el = document.getElementById(id);
+                        if (el) el.style.setProperty('display', 'none', 'important');
+                    });
+                } else {
+                    ['btnSpecialEditMode', 'btnMasterEditMode'].forEach((id) => {
+                        const el = document.getElementById(id);
+                        if (el) el.style.removeProperty('display');
+                    });
+                }
             }
 
             window.alert = function (message) {
@@ -4368,6 +4405,10 @@
             });
 
             function updateEditButtonsState(active) {
+                if (!canUserEditReport()) {
+                    applyEditButtonRoleVisibility();
+                    return;
+                }
                 const btnCard = document.getElementById('btnEditData');
                 const btnCardCancel = document.getElementById('btnCancelEdit');
                 const btnCompact = document.getElementById('btnCompactEditData');
