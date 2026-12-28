@@ -133,7 +133,10 @@
                 color: #f8fafc;
                 box-sizing: border-box;
                 outline: none;
-                transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+                transition:
+                    border-color 0.2s ease,
+                    box-shadow 0.2s ease,
+                    background 0.2s ease;
             }
             .login-box input::placeholder {
                 color: #64748b;
@@ -157,7 +160,10 @@
                 text-transform: uppercase;
                 cursor: pointer;
                 box-shadow: 0 12px 26px rgba(212, 175, 55, 0.24);
-                transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+                transition:
+                    transform 0.16s ease,
+                    box-shadow 0.2s ease,
+                    filter 0.2s ease;
             }
             .login-box button:not(.btn-face-corner):hover {
                 filter: brightness(1.06);
@@ -3132,7 +3138,9 @@
                     const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || '';
                     if (!token || token.split('.').length !== 3) return false;
                     const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-                    const role = String(payload.role || '').trim().toLowerCase();
+                    const role = String(payload.role || '')
+                        .trim()
+                        .toLowerCase();
                     return ['super_admin', 'super admin', 'superadmin', 'admin', 'editor'].includes(role);
                 } catch (e) {
                     return false;
@@ -6654,9 +6662,12 @@
                 toast.innerText = msg;
                 toast.className = type === 'error' ? 'show error' : type === 'warning' ? 'show warning' : 'show';
                 if (toastTimer) clearTimeout(toastTimer);
-                toastTimer = setTimeout(function () {
-                    toast.className = '';
-                }, type === 'error' ? 4000 : 3000);
+                toastTimer = setTimeout(
+                    function () {
+                        toast.className = '';
+                    },
+                    type === 'error' ? 4000 : 3000,
+                );
             }
 
             function copySinglePlate(e, plate) {
