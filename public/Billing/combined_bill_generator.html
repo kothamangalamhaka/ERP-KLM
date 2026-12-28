@@ -123,6 +123,90 @@
       .top-controls button[onclick="exportToExcel()"] {
         background: #166534 !important;
       }
+      /* Smooth Custom Search Type Dropdown */
+      .search-type-dropdown {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .search-type-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 28px;
+        padding: 0 8px;
+        border: none;
+        border-radius: 5px;
+        background: #eef2f7;
+        color: #1a4d80;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .search-type-btn:hover {
+        background: #e2e8f0;
+      }
+      .search-type-btn svg {
+        transition: transform 0.18s ease;
+      }
+      .search-type-dropdown.open .search-type-btn svg {
+        transform: rotate(180deg);
+      }
+      .search-type-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: -4px;
+        min-width: 145px;
+        background: #ffffff;
+        border: 1px solid #d8e1eb;
+        border-radius: 8px;
+        padding: 5px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+        z-index: 1200;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-6px);
+        transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+      }
+      .search-type-dropdown.open .search-type-menu {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+      }
+      .search-type-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 8px 10px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: #1e293b;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.14s ease, color 0.14s ease;
+      }
+      .search-type-option:hover {
+        background: #f1f5f9;
+        color: #1a4d80;
+      }
+      .search-type-option.active {
+        background: #e8f1fb;
+        color: #1a4d80;
+        font-weight: 700;
+      }
+      .search-type-option .chk {
+        opacity: 0;
+        font-size: 12px;
+      }
+      .search-type-option.active .chk {
+        opacity: 1;
+      }
     </style>
   </head>
   <body>
@@ -157,10 +241,21 @@
 
         <!-- 🟢 Plate No / Owner Name Auto-search (Fixed Label on Single Line) -->
         <div class="selector-wrapper autocomplete-wrapper" style="width: 310px; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;">
-          <select id="searchType" onchange="onSearchTypeChange()" style="height:32px; border:none; background:transparent; font-weight:bold; color:#1a4d80; cursor:pointer; flex-shrink:0;">
-            <option value="plate">Plate No:</option>
-            <option value="owner">Owner:</option>
-          </select>
+          <input type="hidden" id="searchType" value="plate" />
+          <div class="search-type-dropdown" id="searchTypeDropdown">
+            <button type="button" class="search-type-btn" onclick="toggleSearchTypeMenu(event)">
+              <span id="searchTypeLabel">Plate No:</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="search-type-menu" id="searchTypeMenu">
+              <button type="button" class="search-type-option active" data-val="plate" onclick="selectSearchType('plate', 'Plate No:')">
+                <span>Plate No</span><span class="chk">✓</span>
+              </button>
+              <button type="button" class="search-type-option" data-val="owner" onclick="selectSearchType('owner', 'Owner:')">
+                <span>Owner Name</span><span class="chk">✓</span>
+              </button>
+            </div>
+          </div>
           <input type="text" id="plateSearch" placeholder="Type Plate No..." oninput="searchPlate(this)" autocomplete="off" style="text-transform: uppercase; font-weight: bold; flex: 1; min-width: 130px;" />
           <div class="suggestion-box" id="plateSuggestions"></div>
         </div>
@@ -437,6 +532,32 @@
           console.error("Error loading vehicle list", e);
         }
       }
+
+      function toggleSearchTypeMenu(e) {
+        if (e) e.stopPropagation();
+        const dd = document.getElementById("searchTypeDropdown");
+        if (dd) dd.classList.toggle("open");
+      }
+
+      function selectSearchType(val, label) {
+        const inputEl = document.getElementById("searchType");
+        const labelEl = document.getElementById("searchTypeLabel");
+        const dd = document.getElementById("searchTypeDropdown");
+        if (inputEl) inputEl.value = val;
+        if (labelEl) labelEl.innerText = label;
+        document.querySelectorAll(".search-type-option").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.val === val);
+        });
+        if (dd) dd.classList.remove("open");
+        onSearchTypeChange();
+      }
+
+      document.addEventListener("click", function (e) {
+        const dd = document.getElementById("searchTypeDropdown");
+        if (dd && !dd.contains(e.target)) {
+          dd.classList.remove("open");
+        }
+      });
 
       function onSearchTypeChange() {
         const mode = document.getElementById("searchType").value;
