@@ -1298,6 +1298,18 @@
                 top: 0;
                 user-select: none;
             }
+            .table-scroll table {
+                table-layout: fixed;
+                min-width: 0 !important;
+                width: max-content;
+            }
+            .table-scroll thead th,
+            .table-scroll tbody td {
+                white-space: normal !important;
+                word-break: break-word;
+                overflow-wrap: anywhere;
+                box-sizing: border-box;
+            }
             thead th.has-col-filter::after {
                 content: ' ⏷';
                 font-size: 9.5px;
@@ -3395,6 +3407,16 @@
                 hideHeaderPopups();
             }
 
+            function applyPtTableTotalWidth(ths) {
+                const tbl = getMainTable();
+                if (!tbl) return;
+                const total = ths.reduce((sum, th) => {
+                    const w = parseFloat(th.style.width) || th.getBoundingClientRect().width || 100;
+                    return sum + w;
+                }, 0);
+                tbl.style.width = Math.round(total) + 'px';
+            }
+
             function initExcelHeadersAndResizers() {
                 const ths = getHeaderCells();
                 let savedWidths = {};
@@ -3402,11 +3424,16 @@
                     savedWidths = JSON.parse(localStorage.getItem(PT_COL_WIDTHS_KEY) || '{}') || {};
                 } catch (_) {}
 
+                // Lock every column to an explicit pixel width so columns can shrink freely & wrap text
                 ths.forEach((th, idx) => {
-                    if (savedWidths[idx]) {
-                        th.style.width = savedWidths[idx] + 'px';
-                        th.style.minWidth = savedWidths[idx] + 'px';
-                    }
+                    const w = savedWidths[idx] ? Math.max(36, Number(savedWidths[idx])) : Math.max(45, Math.round(th.getBoundingClientRect().width || 110));
+                    th.style.width = w + 'px';
+                    th.style.minWidth = '36px';
+                    th.style.maxWidth = w + 'px';
+                });
+                applyPtTableTotalWidth(ths);
+
+                ths.forEach((th, idx) => {
                     if (!th.dataset.ptHdrBound) {
                         th.dataset.ptHdrBound = '1';
                         th.addEventListener('contextmenu', (e) => openHeaderCtxMenu(e, idx));
@@ -3421,10 +3448,12 @@
                             handle.classList.add('is-resizing');
 
                             const onMove = (ev) => {
-                                const w = Math.max(45, Math.round(startW + (ev.clientX - startX)));
+                                const w = Math.max(36, Math.round(startW + (ev.clientX - startX)));
                                 th.style.width = w + 'px';
-                                th.style.minWidth = w + 'px';
+                                th.style.minWidth = '36px';
+                                th.style.maxWidth = w + 'px';
                                 savedWidths[idx] = w;
+                                applyPtTableTotalWidth(ths);
                             };
                             const onUp = () => {
                                 handle.classList.remove('is-resizing');
