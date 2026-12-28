@@ -2831,7 +2831,7 @@
             function emitTypingUpdate(tr, field, value) {
                 clearTimeout(typingSyncTimer);
                 typingSyncTimer = setTimeout(() => {
-                    const token = localStorage.getItem('timesheetToken') || localStorage.getItem('invoiceToken') || '';
+                    const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || '';
                     const targetPlate = tr.dataset.masterPlate || tr.dataset.plate || '';
                     const targetSite = tr.dataset.site || '';
                     const targetMonth = `${tr.dataset.month || ''} ${tr.dataset.year || ''}`.trim();
@@ -2855,7 +2855,7 @@
             }
 
             function emitCellLock(tr, field, action) {
-                const token = localStorage.getItem('timesheetToken') || localStorage.getItem('invoiceToken') || '';
+                const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || '';
                 const targetPlate = tr.dataset.masterPlate || tr.dataset.plate || '';
                 const targetSite = tr.dataset.site || '';
                 const targetMonth = `${tr.dataset.month || ''} ${tr.dataset.year || ''}`.trim();
@@ -3194,7 +3194,7 @@
                     });
                     const data = await res.json();
                     if (!res.ok || !data.success) {
-                        if (data.message && data.message.includes('token')) executeLogout();
+                        if (res.status === 401 || (data.message && data.message.includes('token'))) executeLogout();
                         throw new Error(data.message || 'Could not load batch report data.');
                     }
 
@@ -6977,7 +6977,7 @@
             }
 
             function clearAllMyActiveLocks() {
-                const token = localStorage.getItem('timesheetToken') || localStorage.getItem('invoiceToken') || '';
+                const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || '';
                 fetch('/payment/clear-client-locks', {
                     method: 'POST',
                     headers: {
@@ -7977,7 +7977,7 @@
 
                     if (data.success) {
                         localStorage.setItem('invoiceToken', data.token);
-                        localStorage.setItem('timesheetToken', data.timesheetToken || data.token);
+                        if (data.timesheetToken) localStorage.setItem('timesheetToken', data.timesheetToken);
                         closeReportFaceModal();
                         loadApp();
                         initLiveSyncStream();
@@ -8169,7 +8169,7 @@
             // 🟢 Realtime SSE Connection for Multi-User Sync
             let sseConnection = null;
             function initLiveSyncStream() {
-                const token = localStorage.getItem('timesheetToken') || localStorage.getItem('invoiceToken') || '';
+                const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || '';
                 if (!token) return;
 
                 if (sseConnection) {

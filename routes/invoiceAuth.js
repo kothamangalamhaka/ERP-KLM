@@ -166,7 +166,7 @@ router.post('/login', async (req, res) => {
                 email: user.email,
             },
             JWT_SECRET,
-            { expiresIn: '24h' },
+            { expiresIn: '7d' },
         );
 
         res.json({
