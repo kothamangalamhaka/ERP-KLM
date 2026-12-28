@@ -763,16 +763,28 @@ router.get('/combined-bill', async (req, res) => {
                 `SELECT * FROM billing_records
                  WHERE LOWER(TRIM(owner)) = LOWER(TRIM($1))
                    AND billing_month = ANY($2::text[])
-                 ORDER BY TO_DATE(billing_month, 'Month YYYY') ASC, site_name ASC, plate_no ASC, id DESC`,
+                 ORDER BY site_name ASC, plate_no ASC, id DESC`,
                 [cleanOwner, targetMonths],
             );
 
-            const ownerVehiclesRes = await pool.query(
-                `SELECT plate_no, owner_name, vat
-                 FROM timesheet_vehicles
-                 WHERE LOWER(TRIM(owner_name)) = LOWER(TRIM($1))`,
-                [cleanOwner],
-            );
+            ownerBillsRes.rows.sort((a, b) => {
+                const mDiff = targetMonths.indexOf(a.billing_month) - targetMonths.indexOf(b.billing_month);
+                if (mDiff !== 0) return mDiff;
+                const sDiff = String(a.site_name || '').localeCompare(String(b.site_name || ''));
+                if (sDiff !== 0) return sDiff;
+                return String(a.plate_no || '').localeCompare(String(b.plate_no || ''));
+            });
+
+            let ownerVehicleRows = [];
+            try {
+                const ownerVehiclesRes = await pool.query(
+                    `SELECT * FROM timesheet_vehicles WHERE LOWER(TRIM(owner_name)) = LOWER(TRIM($1))`,
+                    [cleanOwner],
+                );
+                ownerVehicleRows = ownerVehiclesRes.rows || [];
+            } catch (tvErr) {
+                console.warn('Owner VAT lookup warning:', tvErr.message);
+            }
 
             let combinedRows = [];
             let totals = {
@@ -840,8 +852,8 @@ router.get('/combined-bill', async (req, res) => {
                 });
             });
 
-            const isVatFromMaster = ownerVehiclesRes.rows.some((v) =>
-                String(v.vat || '').toLowerCase().includes('yes'),
+            const isVatFromMaster = ownerVehicleRows.some((v) =>
+                String(v.vat || v.vat_bill || v['vat (yes/no)'] || '').toLowerCase().includes('yes'),
             );
             const isVatFromRows = combinedRows.some(
                 (r) => parseFloat(r.vat_amount) > 0 || parseFloat(r.vat_percent) > 0,
