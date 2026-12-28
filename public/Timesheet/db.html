@@ -418,6 +418,8 @@
                                     id="slName"
                                     list="globalSiteNameList"
                                     class="modal-input"
+                                    oninput="prioritizeProjectSuggestions(this.value)"
+                                    onchange="prioritizeProjectSuggestions(this.value)"
                                     autocomplete="off"
                                 />
                             </div>
@@ -493,6 +495,7 @@
                                     id="slProjectName"
                                     class="modal-input"
                                     list="globalProjectNameList"
+                                    onfocus="prioritizeProjectSuggestions(document.getElementById('slName').value)"
                                     placeholder="e.g. Master Gas III"
                                     autocomplete="off"
                                 />

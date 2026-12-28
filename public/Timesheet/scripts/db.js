@@ -1446,6 +1446,34 @@ function updateGlobalDatalists() {
   `;
 }
 
+function prioritizeProjectSuggestions(siteName) {
+    const dl = document.getElementById('globalProjectNameList');
+    if (!dl) return;
+
+    const targetSite = String(siteName || '').trim().toLowerCase();
+    const allProjects = [...new Set(tableData.map((r) => String(r.project_name || '').trim()).filter(Boolean))].sort();
+
+    if (!targetSite) {
+        dl.innerHTML = allProjects.map((v) => `<option value="${escapeHTML(v)}">`).join('');
+        return;
+    }
+
+    const matchedProjects = [
+        ...new Set(
+            tableData
+                .filter((r) => String(r.site_name || '').trim().toLowerCase() === targetSite)
+                .map((r) => String(r.project_name || '').trim())
+                .filter(Boolean),
+        ),
+    ].sort();
+
+    const matchedSet = new Set(matchedProjects.map((p) => p.toLowerCase()));
+    const otherProjects = allProjects.filter((p) => !matchedSet.has(p.toLowerCase()));
+    const ordered = [...matchedProjects, ...otherProjects];
+
+    dl.innerHTML = ordered.map((v) => `<option value="${escapeHTML(v)}">`).join('');
+}
+
 async function fastUpdateLog(plate_no, type, field, value, logId) {
     if (!logId) {
         customAlert('Warning', 'No active log found to update! Please open the log (📝) and create one first.');
