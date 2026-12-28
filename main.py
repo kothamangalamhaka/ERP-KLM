@@ -55,6 +55,7 @@ from routers.own_equipment_py import router as own_equipment_router
 from routers.own_staff_directory.odometer import router as staff_odometer_router
 from routers.payment_export_py import router as payment_export_router
 from routers.payment_py import router as payment_router
+from routers.payment_Tracker.export_excel import router as payment_tracker_export_router
 from routers.pdf_tools import router as pdf_tools_router
 from routers.portal_notifications import router as portal_notifications_router
 from routers.Site_Coordinators.lumin_magesh import auth as lumin_auth
@@ -144,6 +145,7 @@ app.add_middleware(
 app.include_router(own_equipment_router)
 app.include_router(payment_router)
 app.include_router(payment_export_router)
+app.include_router(payment_tracker_export_router)
 app.include_router(we1_own_eq_data_base.router)
 app.include_router(Staff_salary_export.router, prefix="/py", tags=["Salary Export"])
 app.include_router(

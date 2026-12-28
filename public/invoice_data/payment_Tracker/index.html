@@ -3067,68 +3067,77 @@
                 }
             }
 
-            // Export CSV (Excel-friendly UTF-8 BOM)
-            function exportCSV() {
+            // Export Excel (.xlsx via Python with Summary Report + Freeze Header + AutoFilter + 80% Zoom)
+            async function exportCSV() {
                 const rows = getFilteredRows();
                 if (rows.length === 0) {
                     showToast('No records to export.');
                     return;
                 }
-                const headers = [
-                    'Client Name',
-                    'Payment Gap',
-                    'Invoice Date',
-                    'Invoice Number',
-                    'Plate No',
-                    'Site Name',
-                    'Company',
-                    'Subtotal',
-                    'Deductions',
-                    'Deduction Note',
-                    'Balance Amount',
-                    'Invoice Amount',
-                    'Amount Received',
-                    'Amount Received Date',
-                    'Remaining Balance',
-                    'Payment Record No in Zoho',
-                    'Over Due Status',
-                    'Payment Date',
-                ];
-                const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-                const lines = [headers.map(csvCell).join(',')];
-                rows.forEach((r) => {
-                    lines.push(
-                        [
-                            r.client_name,
-                            r.payment_gap != null ? `${r.payment_gap} Days` : '',
-                            fmtDate(r.invoice_date),
-                            r.invoice_number,
-                            (r.plate_nos || []).join(' | '),
-                            r.site_name,
-                            r.company,
-                            Number(r.subtotal || 0).toFixed(2),
-                            Number(r.deductions || 0).toFixed(2),
-                            r.deduction_note,
-                            Number(r.balance_amount || 0).toFixed(2),
-                            Number(r.invoice_amount || 0).toFixed(2),
-                            Number(r.amount_received || 0).toFixed(2),
-                            (r.receipts || []).map((x) => fmtDate(x.received_date)).join(' | '),
-                            Number(r.remaining_balance || 0).toFixed(2),
-                            (r.receipts || []).map((x) => x.zoho_payment_record_no).filter(Boolean).join(' | '),
-                            r.status_label,
-                            r.payment_date ? fmtDate(r.payment_date) : '',
-                        ]
-                            .map(csvCell)
-                            .join(','),
-                    );
-                });
-                const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Payment_Tracker_${new Date().toISOString().slice(0, 10)}.csv`;
-                a.click();
-                URL.revokeObjectURL(url);
+                const exportBtn = document.querySelector('.btn-excel');
+                const origBtnHtml = exportBtn ? exportBtn.innerHTML : '';
+                if (exportBtn) {
+                    exportBtn.disabled = true;
+                    exportBtn.innerHTML = '⏳ Exporting...';
+                }
+                try {
+                    const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || localStorage.getItem('token') || '';
+                    const fileName = `Payment_Tracker_${new Date().toISOString().slice(0, 10)}.xlsx`;
+                    const payloadRows = rows.map((r) => ({
+                        client_name: r.client_name || '',
+                        payment_gap: r.payment_gap,
+                        invoice_date: r.invoice_date ? fmtDate(r.invoice_date) : '',
+                        supply_month: r.supply_month || '',
+                        invoice_number: r.invoice_number || '',
+                        plate_nos: r.plate_nos || [],
+                        site_name: r.site_name || '',
+                        company: r.company || '',
+                        subtotal: Number(r.subtotal || 0),
+                        deductions: Number(r.deductions || 0),
+                        deduction_note: r.deduction_note || '',
+                        balance_amount: Number(r.balance_amount || 0),
+                        invoice_amount: Number(r.invoice_amount || 0),
+                        amount_received: Number(r.amount_received || 0),
+                        remaining_balance: Number(r.remaining_balance || 0),
+                        receipts: (r.receipts || []).map((x) => ({
+                            received_date: x.received_date ? fmtDate(x.received_date) : '',
+                            received_amount: Number(x.received_amount || 0),
+                            zoho_payment_record_no: x.zoho_payment_record_no || '',
+                        })),
+                        status_label: r.status_label || '',
+                        payment_date: r.payment_date ? fmtDate(r.payment_date) : '',
+                    }));
+
+                    const res = await fetch('/py/payment-tracker/export-excel', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: 'Bearer ' + token,
+                        },
+                        body: JSON.stringify({ file_name: fileName, rows: payloadRows }),
+                    });
+                    if (!res.ok) {
+                        const errData = await res.json().catch(() => ({}));
+                        throw new Error(errData.detail || errData.message || 'Excel export failed.');
+                    }
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    showToast(`Exported ${rows.length} record(s) to Excel.`);
+                } catch (err) {
+                    showToast(err.message || 'Failed to export Excel.');
+                } finally {
+                    if (exportBtn) {
+                        exportBtn.disabled = false;
+                        exportBtn.innerHTML = origBtnHtml;
+                    }
+                }
             }
 
             async function syncFromReport() {
