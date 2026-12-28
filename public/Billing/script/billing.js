@@ -174,7 +174,6 @@ async function executeLogin() {
 function executeLogout() {
     localStorage.removeItem('invoiceToken');
     localStorage.removeItem('token');
-    localStorage.removeItem('timesheetToken');
     sessionStorage.setItem('skipAutoFace', '1');
     window.location.replace('index.html');
 }
@@ -2388,7 +2387,7 @@ async function downloadAllAsZip() {
 function submitBulkData() {
     const textEl = document.getElementById('selectedMonthText');
     const fullMonth = (textEl.dataset.fullMonth || textEl.innerText).trim();
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('invoiceToken') || localStorage.getItem('token');
     const cards = document.querySelectorAll('.bill-card');
 
     if (!fullMonth || cards.length === 0) return showToast('No generated bills to save.');
@@ -2640,7 +2639,7 @@ function fetchDataSilently() {
 function submitSingleCard(cardId) {
     const textEl = document.getElementById('selectedMonthText');
     const fullMonth = (textEl.dataset.fullMonth || textEl.innerText).trim();
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('invoiceToken') || localStorage.getItem('token');
     const card = document.getElementById(`billCard_${cardId}`);
 
     if (!fullMonth || !card) return showToast('No generated bills to save.');

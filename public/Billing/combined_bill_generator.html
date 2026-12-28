@@ -217,7 +217,7 @@
       let isSplitMode = false;
 
       document.addEventListener("DOMContentLoaded", async () => {
-        const token = localStorage.getItem("token");
+        const token = localStorage.getItem("invoiceToken") || localStorage.getItem("token");
         if (token) {
           verifyToken(token);
         } else {
@@ -302,7 +302,7 @@
 
       async function loadVehiclesList() {
         try {
-          const token = localStorage.getItem("token");
+          const token = localStorage.getItem("invoiceToken") || localStorage.getItem("token");
           const res = await fetch("/billing/vehicles", {
             headers: { Authorization: `Bearer ${token}` },
           });
@@ -410,7 +410,7 @@
 
         if (!plate) return showToast("Please enter a Plate No.");
 
-        const token = localStorage.getItem("token");
+        const token = localStorage.getItem("invoiceToken") || localStorage.getItem("token");
         const tbody = document.getElementById("combinedTableBody");
         tbody.innerHTML = '<tr><td colspan="10" style="padding:20px; color:#666;">Fetching combined bill data...</td></tr>';
 
@@ -796,7 +796,7 @@
         const code = document.getElementById("imgSecurityCode").value.trim();
         if (!code) return showToast("Please enter the security code!");
 
-        const token = localStorage.getItem("token");
+        const token = localStorage.getItem("invoiceToken") || localStorage.getItem("token");
         try {
           const res = await fetch("/billing/verify-combined-security", {
             method: "POST",
