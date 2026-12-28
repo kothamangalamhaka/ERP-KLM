@@ -1013,6 +1013,630 @@
                 font-size: 18px;
                 letter-spacing: 0.4px;
             }
+
+            /* ===== Studio layout ===== */
+            body {
+                padding: 0;
+                margin: 0;
+                height: 100vh;
+                overflow: hidden;
+                display: block;
+                background: #0b1220;
+            }
+            .po-shell {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 380px 190px;
+                height: 100vh;
+            }
+            .po-stage {
+                overflow: auto;
+                padding: 24px;
+                background: #1a2436;
+            }
+            .po-stage .po-page {
+                margin: 0 auto;
+                flex-shrink: 0;
+            }
+            .po-form,
+            .po-rail {
+                overflow-y: auto;
+                background: #111a2e;
+                color: #e5ecf6;
+                border-left: 1px solid #26334f;
+                box-sizing: border-box;
+            }
+            .po-form {
+                padding: 18px 16px;
+            }
+            .po-form h2 {
+                font-size: 16px;
+                margin: 0 0 14px;
+            }
+            .po-form h4 {
+                color: #e5ecf6 !important;
+                margin: 18px 0 8px !important;
+            }
+            .po-form label {
+                display: block;
+                font-size: 12px;
+                color: #93a4bf;
+                margin: 0 0 4px;
+            }
+            .po-form .form-group {
+                margin: 10px 0 0;
+            }
+            .po-form input,
+            .po-form select {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 9px 11px;
+                border-radius: 8px;
+                border: 1px solid #2b3a5a;
+                background: #0c1528 !important;
+                color: #e5ecf6;
+                font: 13px inherit;
+                color-scheme: dark;
+            }
+            .po-form input:focus,
+            .po-form select:focus {
+                outline: 2px solid #3b82f6;
+                border-color: transparent;
+            }
+            .po-form .item-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr 30px;
+                gap: 6px;
+                padding: 10px;
+                margin-bottom: 8px;
+                border: 1px solid #2b3a5a;
+                border-radius: 10px;
+            }
+            .item-row input:nth-of-type(-n + 2) {
+                grid-column: 1/3;
+            }
+            .item-row button {
+                grid-column: 3;
+                grid-row: 1;
+            }
+            .po-rail {
+                padding: 16px 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .po-rail a,
+            .po-rail button {
+                flex-shrink: 0;
+                text-align: left;
+                padding: 11px 12px;
+                border-radius: 8px;
+                border: 1px solid #2b3a5a;
+                background: #17233d;
+                color: #e5ecf6;
+                font: 600 13px inherit;
+                text-decoration: none;
+                cursor: pointer;
+            }
+            .po-rail a:hover,
+            .po-rail button:hover {
+                filter: brightness(1.25);
+            }
+            .po-rail .go {
+                background: #059669;
+                border-color: #059669;
+            }
+            .po-rail .pri {
+                background: #2563eb;
+                border-color: #2563eb;
+            }
+            .po-rail .out {
+                color: #fca5a5;
+                margin-top: auto;
+            }
+            .po-rail hr {
+                width: 100%;
+                border: 0;
+                border-top: 1px solid #2b3a5a;
+            }
+            @media (max-width: 1200px) {
+                .po-shell {
+                    grid-template-columns: minmax(0, 1fr) 320px 150px;
+                }
+            }
+            @media (max-width: 960px) {
+                body {
+                    height: auto;
+                    overflow: auto;
+                }
+                .po-shell {
+                    display: flex;
+                    flex-direction: column;
+                    height: auto;
+                }
+                .po-rail {
+                    order: -1;
+                    flex-direction: row;
+                    flex-wrap: wrap;
+                }
+                .po-rail hr {
+                    display: none;
+                }
+                .po-form,
+                .po-stage {
+                    overflow: visible;
+                }
+                .po-stage {
+                    order: 1;
+                    padding: 10px;
+                    overflow-x: auto;
+                }
+            }
+
+            /* buttons on top of the form + thin scrollbars */
+            .po-shell {
+                grid-template-columns: clamp(400px, 30vw, 520px) minmax(0, 1fr);
+            }
+            .po-form {
+                order: -1;
+                border-left: 0;
+                border-right: 1px solid #26334f;
+            }
+            .po-form .item-row input:nth-of-type(-n + 2) {
+                grid-column: auto;
+            }
+            .po-form {
+                padding: 16px 22px 90px;
+            }
+            .po-form .po-rail {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+                padding: 0 0 12px;
+                margin: 0 0 12px;
+                border: 0;
+                border-bottom: 1px solid #2b3a5a;
+                overflow: visible;
+            }
+            .po-form .po-rail a,
+            .po-form .po-rail button {
+                text-align: center;
+                padding: 8px 4px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+            .po-form .po-rail .out {
+                margin: 0;
+            }
+            .po-form h2 {
+                margin: 0 0 10px;
+            }
+            .po-form .form-group {
+                margin: 8px 0 0;
+            }
+            .po-form .item-row input:nth-of-type(2) {
+                grid-column: 1/-1;
+            }
+            .po-form::-webkit-scrollbar,
+            .po-stage::-webkit-scrollbar {
+                width: 4px;
+                height: 4px;
+            }
+            .po-form::-webkit-scrollbar-track,
+            .po-stage::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            .po-form::-webkit-scrollbar-thumb,
+            .po-stage::-webkit-scrollbar-thumb {
+                background: #3a4a6b;
+                border-radius: 4px;
+            }
+            @supports not selector(::-webkit-scrollbar) {
+                .po-form,
+                .po-stage {
+                    scrollbar-width: thin;
+                    scrollbar-color: #3a4a6b transparent;
+                }
+            }
+            .po-form .item-row {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 8px;
+            }
+            .po-form .item-row input {
+                flex: 2 1 0;
+                min-width: 0;
+                padding: 8px;
+            }
+            .po-form .item-row input:nth-of-type(n + 3) {
+                flex: 1 1 0;
+            }
+            .po-form .item-row button {
+                flex: 0 0 30px;
+                height: 34px;
+            }
+            @media (max-width: 960px) {
+                .po-shell {
+                    display: flex;
+                }
+            }
+
+            /* ===== Totals and per-company identity ===== */
+            .po-page .po-totals {
+                width: 380px;
+                margin: 10px 0 4px auto;
+                font-size: 12px;
+                color: #0f172a;
+            }
+            .po-page .t-row {
+                display: grid;
+                grid-template-columns: 1fr auto 90px;
+                gap: 8px;
+                align-items: center;
+                padding: 6px 10px;
+            }
+            .po-page .t-row span:first-child {
+                font-weight: 700;
+            }
+            .po-page .t-row span[dir] {
+                font-family: 'Tajawal', sans-serif;
+                font-size: 11px;
+            }
+            .po-page .t-row b {
+                text-align: right;
+                font-size: 13px;
+            }
+            .po-page .t-net {
+                grid-template-columns: 1fr 90px;
+            }
+            .po-page .t-net span[dir] {
+                grid-column: 1;
+                grid-row: 2;
+                text-align: left;
+            }
+            .po-page .t-net b {
+                grid-column: 2;
+                grid-row: 1/3;
+            }
+            .po-page .party-label,
+            .po-page #dispCompNameEn {
+                display: none;
+            }
+            .po-page .party-label {
+                font-size: 12px;
+                font-weight: 800;
+                color: var(--primary-dark);
+                margin-bottom: 5px;
+            }
+            .po-page .party-label span {
+                font-family: 'Tajawal', sans-serif;
+                margin-left: 6px;
+            }
+
+            /* HAKA: Arabic names, boxed totals with a solid last row */
+            .po-page.theme-haka .vendor-box:has(#dispVendorNameAr:not(:empty)) #dispVendorName {
+                display: none;
+            }
+            .po-page.theme-haka #dispVendorNameAr {
+                direction: rtl;
+                text-align: right;
+                font-size: 15px !important;
+            }
+            .po-page.theme-haka .info-box {
+                border-right: 5px solid var(--primary-dark);
+            }
+            .po-page.theme-haka .po-totals {
+                border: 1.5px solid var(--primary-dark);
+            }
+            .po-page.theme-haka .t-row + .t-row {
+                border-top: 1px solid var(--primary-dark);
+            }
+            .po-page.theme-haka .t-net {
+                background: var(--primary-dark);
+                color: #fff;
+            }
+
+            /* Al Joda: single "To" block, open ruled totals */
+            .po-page.theme-joda .company-box {
+                display: none;
+            }
+            .po-page.theme-joda .vendor-box {
+                flex: 1;
+                border: 0;
+                border-bottom: 2px solid var(--primary-theme);
+                border-radius: 0;
+                background: none;
+                padding: 0 0 10px;
+            }
+            .po-page.theme-joda .party-label {
+                display: block;
+            }
+            .po-page.theme-joda .po-title {
+                text-align: left;
+            }
+            .po-page.theme-joda .po-table td {
+                border-left: 0;
+                border-right: 0;
+            }
+            .po-page.theme-joda .t-net {
+                border-top: 1px solid #0f172a;
+                border-bottom: 4px double #0f172a;
+            }
+
+            .po-page.theme-joda .vendor-box {
+                width: 100%;
+                max-width: none;
+            }
+            .po-page.theme-we1 #dispVendorName {
+                text-align: right;
+            }
+            /* Masar: From and To columns without boxes */
+            .po-page.theme-masar .info-box {
+                border: 0;
+                border-radius: 0;
+                background: none;
+                padding: 2px 14px;
+            }
+            .po-page.theme-masar .company-box {
+                order: -1;
+                border-right: 2px solid var(--primary-theme);
+                text-align: left;
+                direction: ltr;
+            }
+            .po-page.theme-masar .party-label,
+            .po-page.theme-masar #dispCompNameEn {
+                display: block;
+            }
+            .po-page.theme-masar .po-title {
+                text-align: left;
+                border-left: 8px solid var(--primary-theme);
+                padding-left: 12px;
+            }
+            .po-page.theme-masar .po-table tbody tr:nth-child(even) td {
+                background: #f1f5f9;
+            }
+            .po-page.theme-masar .t-net {
+                border-top: 3px solid var(--primary-theme);
+                color: var(--primary-dark);
+            }
+
+            /* WE1: Arabic first then English, rounded boxes */
+            .po-page.theme-we1 #dispCompNameEn {
+                display: block;
+                font-weight: 800;
+            }
+            .po-page.theme-we1 .info-box {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+                border-radius: 12px;
+            }
+            .po-page.theme-we1 #dispVendorNameAr {
+                order: -1;
+                direction: rtl;
+                text-align: right;
+            }
+            .po-page.theme-we1 .po-totals {
+                border: 1px solid var(--primary-theme);
+                border-radius: 12px;
+                overflow: hidden;
+            }
+            .po-page.theme-we1 .t-row + .t-row {
+                border-top: 1px dashed var(--primary-theme);
+            }
+            .po-page.theme-we1 .t-net {
+                background: var(--primary-light-bg);
+                color: var(--primary-dark);
+            }
+
+            /* ===== A4 letterhead ===== */
+            .po-stage > #printablePO {
+                position: absolute;
+                left: -10000px;
+                top: 0;
+            }
+            #poPreview .po-page {
+                margin: 0 auto 24px;
+            }
+            .po-page.a4 {
+                width: 860px;
+                height: 1216px;
+                min-height: 0;
+                box-sizing: border-box;
+                padding: 34px 40px 0;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                position: relative;
+                --lh: var(--primary-dark);
+                --lh2: var(--primary-theme);
+            }
+            .po-page.a4::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 12px;
+                background: var(--lh);
+                border-bottom: 4px solid var(--lh2);
+            }
+            .po-page.a4.theme-haka {
+                --lh: #0f2c59;
+                --lh2: #c9a227;
+            }
+            .po-page.a4.theme-joda {
+                --lh: #0f766e;
+                --lh2: #99f6e4;
+            }
+            .po-page.a4.theme-masar {
+                --lh: #0f2a4a;
+                --lh2: #f26522;
+            }
+            .po-page.a4.theme-we1 {
+                --lh: #182747;
+                --lh2: #d93a2b;
+            }
+            .po-page.a4 .header-wrap {
+                border-bottom: 3px solid var(--lh2);
+                flex-shrink: 0;
+            }
+            .a4-body {
+                flex: 1;
+                min-height: 0;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+            }
+            .a4-body > * {
+                flex-shrink: 0;
+            }
+            .po-page.a4 .sign-section {
+                margin: 0;
+                padding: 10px 0;
+                flex-shrink: 0;
+            }
+            .po-page:is(.theme-haka, .theme-masar, .theme-we1) .sign-box:first-child {
+                width: 360px;
+            }
+            .po-page:is(.theme-haka, .theme-masar, .theme-we1) .sign-box-title {
+                margin-bottom: 8px;
+            }
+            .po-page:is(.theme-haka, .theme-masar, .theme-we1) .stamp-area {
+                height: 150px;
+                gap: 10px;
+            }
+            .po-page:is(.theme-haka, .theme-masar, .theme-we1) #poStampImg {
+                height: 150px;
+                max-height: 150px !important;
+                max-width: 170px;
+                object-fit: contain;
+            }
+            .po-page:is(.theme-haka, .theme-masar, .theme-we1) #poSignImg {
+                height: 85px;
+                max-height: 85px !important;
+                max-width: 180px;
+                object-fit: contain;
+            }
+            .po-page.a4 .po-footer {
+                margin: 0 -40px;
+                padding: 14px 40px;
+                background: var(--lh);
+                color: #fff;
+                border-top: 4px solid var(--lh2);
+                text-align: center;
+                flex-shrink: 0;
+            }
+            .po-page.a4 .po-footer * {
+                color: #fff;
+            }
+            .a4-head {
+                margin: 14px 0 6px;
+                padding-bottom: 4px;
+                border-bottom: 2px solid var(--lh2);
+                color: var(--lh);
+                font-weight: 800;
+                font-size: 13.5px;
+            }
+            .a4-line p {
+                margin: 0;
+                padding: 3px 0 3px 16px;
+                font-size: 12px;
+                line-height: 1.55;
+                color: #0f172a;
+                position: relative;
+            }
+            .a4-line p::before {
+                content: '•';
+                position: absolute;
+                left: 2px;
+                color: var(--lh2);
+            }
+            .po-page .rtl {
+                direction: rtl;
+                text-align: right;
+                font-family: 'Tajawal', sans-serif;
+            }
+            .a4-line.rtl p {
+                padding: 3px 16px 3px 0;
+            }
+            .a4-line.rtl p::before {
+                left: auto;
+                right: 2px;
+            }
+            .terms-table {
+                width: 100%;
+                table-layout: fixed;
+                border-collapse: collapse;
+                border: 1.5px solid var(--lh);
+                margin-top: 6px;
+            }
+            .terms-table th {
+                background: var(--lh);
+                color: #fff;
+                padding: 9px 12px;
+                font-size: 13px;
+                text-align: left;
+            }
+            .terms-table th.rtl {
+                text-align: right;
+            }
+            .terms-table td {
+                padding: 8px 12px;
+                font-size: 12px;
+                line-height: 1.6;
+                vertical-align: top;
+                color: #0f172a;
+                border-bottom: 1px solid #cbd5e1;
+            }
+            .terms-table td + td {
+                border-left: 1.5px solid var(--lh);
+            }
+            .po-form textarea {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 9px 11px;
+                border-radius: 8px;
+                border: 1px solid #2b3a5a;
+                background: #0c1528;
+                color: #e5ecf6;
+                font: 13px inherit;
+                resize: vertical;
+            }
+            @page {
+                size: A4;
+                margin: 0;
+            }
+            @media print {
+                body {
+                    height: auto !important;
+                    overflow: visible !important;
+                    background: #fff !important;
+                    padding: 0 !important;
+                }
+                body > *:not(.po-shell),
+                .po-form,
+                .po-stage > #printablePO {
+                    display: none !important;
+                }
+                .po-shell {
+                    display: block !important;
+                    height: auto !important;
+                }
+                .po-stage {
+                    overflow: visible !important;
+                    padding: 0 !important;
+                    background: #fff !important;
+                }
+                #poPreview .po-page {
+                    zoom: 0.923;
+                    margin: 0;
+                    box-shadow: none;
+                    break-after: page;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+            }
         </style>
     </head>
     <body>
@@ -1022,325 +1646,310 @@
             <span id="poToastMsg">Processing...</span>
         </div>
 
-        <!-- Top Ribbon -->
-        <div class="top-ribbon">
-            <div class="ribbon-brand-bar">
-                <select id="companySelect" class="ribbon-select" onchange="onCompanyChange()">
-                    <option value="">-- Choose Company --</option>
-                </select>
-                <button
-                    type="button"
-                    class="hamburger-btn"
-                    id="ribbonHamburgerBtn"
-                    aria-label="Toggle Menu"
-                    onclick="toggleRibbonMenu(event)"
-                >
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
-            </div>
+        <div class="po-shell">
+            <main class="po-stage">
+                <!-- PO Page -->
+                <div class="po-page theme-default" id="printablePO">
+                    <img id="poWatermark" class="po-watermark" src="" alt="" />
+                    <!-- Header -->
+                    <div class="header-wrap">
+                        <div class="comp-en" id="topHeaderEn"></div>
+                        <img id="compLogo" class="comp-logo" src="" style="display: none" />
+                        <div class="comp-ar" id="topHeaderAr"></div>
+                    </div>
 
-            <div class="ribbon-menu-collapse" id="ribbonMenuCollapse">
-                <div class="ribbon-group">
-                    <button class="btn-ribbon btn-new" onclick="resetNewPO()">📄 New</button>
-                    <button class="btn-ribbon btn-edit" onclick="openPOModal()">✏️ Edit PO</button>
-                    <a href="dashboard.html" class="btn-ribbon btn-dash">Dashboard</a>
+                    <!-- Center Title -->
+                    <div class="po-title">Purchase Order - أمر الشراء</div>
 
-                    <!-- Tools Dropdown -->
-                    <div class="dropdown-wrap">
-                        <button class="btn-ribbon btn-tools" onclick="toggleToolsMenu(event)">⚙️ Tools ▾</button>
-                        <div class="dropdown-content" id="toolsDropdown">
-                            <button onclick="openVendorsModal()">🏢 Vendors Directory</button>
-                            <button onclick="openEquipmentsModal()">🚜 Equipment Directory</button>
-                            <button onclick="openTermsModal()">📝 Edit Terms</button>
-                            <button id="sealToggleBtn" onclick="toggleSeal()">🔏 Toggle Seal & Sign</button>
+                    <!-- Two Boxes -->
+                    <div class="two-boxes">
+                        <!-- Left: Vendor Details (Labels like 'Vendor Name', 'VAT No:' removed) -->
+                        <div class="info-box vendor-box">
+                            <div class="party-label">To <span>إلى</span></div>
+                            <div
+                                style="font-weight: 800; color: #0f172a; font-size: 14.5px; margin-bottom: 2px"
+                                id="dispVendorName"
+                            >
+                                -
+                            </div>
+                            <div
+                                style="
+                                    font-family: 'Tajawal', sans-serif;
+                                    font-weight: 700;
+                                    color: #334155;
+                                    font-size: 13.5px;
+                                    margin-bottom: 3px;
+                                "
+                                id="dispVendorNameAr"
+                            ></div>
+                            <div id="dispVendorCr" style="color: #475569; font-size: 12.5px">CR: -</div>
+                            <div
+                                id="dispVendorVat"
+                                style="color: #0f172a; font-weight: 700; font-family: monospace; font-size: 13px"
+                            >
+                                -
+                            </div>
+                        </div>
+
+                        <!-- Right: Our Company Details -->
+                        <div class="info-box company-box">
+                            <div class="party-label">From <span>من</span></div>
+                            <div style="font-weight: 800; color: #0f172a; font-size: 14.5px" id="dispCompNameAr">
+                                اسم الشركة
+                            </div>
+                            <div id="dispCompNameEn"></div>
+                            <div>
+                                CR:
+                                <span id="dispCompCr" style="font-family: monospace; font-weight: 700">-</span>
+                            </div>
+                            <div id="dispCompVat" style="font-family: monospace; font-weight: 700">-</div>
                         </div>
                     </div>
-                </div>
 
-                <div class="ribbon-group">
-                    <button class="btn-ribbon btn-save" onclick="savePO()">💾 Save</button>
-                    <button class="btn-ribbon btn-pdf" onclick="downloadPDF()">PDF ⬇️</button>
-                    <button
-                        class="btn-ribbon"
-                        style="background: #ef4444; color: white"
-                        onclick="window.poSession.logoutPO()"
-                    >
-                        Logout
-                    </button>
-                </div>
-            </div>
-        </div>
+                    <!-- PO Meta Table (Row 1: All Headers, Row 2: All Data) -->
+                    <table class="meta-box-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%">P.O. Number<br />رقم أمر الشراء</th>
+                                <th style="width: 18%">P.O. Date<br />تاريخ أمر الشراء</th>
+                                <th style="width: 20%">Plate No<br />رقم اللوحة</th>
+                                <th style="width: 22%">Payment Terms<br />شروط الدفع</th>
+                                <th style="width: 20%">Location<br />الموقع</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td id="dispPoNo">------</td>
+                                <td id="dispPoDate">------</td>
+                                <td id="dispPlateNo">------</td>
+                                <td id="dispPaymentTerms">------</td>
+                                <td id="dispLocation">------</td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <!-- PO Page -->
-        <div class="po-page theme-default" id="printablePO">
-            <img id="poWatermark" class="po-watermark" src="" alt="" />
-            <!-- Header -->
-            <div class="header-wrap">
-                <div class="comp-en" id="topHeaderEn"></div>
-                <img id="compLogo" class="comp-logo" src="" style="display: none" />
-                <div class="comp-ar" id="topHeaderAr"></div>
-            </div>
+                    <!-- Equipment Table -->
+                    <table class="po-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 48px">No.<br />م</th>
+                                <th style="text-align: center">Equipment / Description<br />نوع المعدة / البيان</th>
+                                <th style="width: 78px">Qty<br />الكمية</th>
+                                <th style="width: 118px">Monthly Rent<br />الإيجار الشهري</th>
+                                <th style="width: 122px">Total Rent<br />إجمالي الإيجار</th>
+                            </tr>
+                        </thead>
+                        <tbody id="poItemsBody"></tbody>
+                    </table>
 
-            <!-- Center Title -->
-            <div class="po-title">Purchase Order - أمر الشراء</div>
-
-            <!-- Two Boxes -->
-            <div class="two-boxes">
-                <!-- Left: Vendor Details (Labels like 'Vendor Name', 'VAT No:' removed) -->
-                <div class="info-box vendor-box">
-                    <div
-                        style="font-weight: 800; color: #0f172a; font-size: 14.5px; margin-bottom: 2px"
-                        id="dispVendorName"
-                    >
-                        -
+                    <!-- Bilingual VAT Note -->
+                    <div class="note-wrap">
+                        <div class="po-totals">
+                            <div class="t-row t-sub">
+                                <span>Sub Total</span><span dir="rtl">المجموع الفرعي</span><b id="tot_sub">-</b>
+                            </div>
+                            <div class="t-row t-vat">
+                                <span>VAT 15%</span><span dir="rtl">ضريبة القيمة المضافة</span><b id="tot_vat">-</b>
+                            </div>
+                            <div class="t-row t-net">
+                                <span>Total Monthly Rent incl. VAT</span
+                                ><span dir="rtl">إجمالي الإيجار الشهري شامل الضريبة</span><b id="tot_net">-</b>
+                            </div>
+                        </div>
+                        <div class="note-vat-row">
+                            <div class="note-vat-en">The Above prices are excluding from vat</div>
+                            <div class="note-vat-ar">الأسعار الموضحة أعلاه غير شاملة ضريبة القيمة المضافة</div>
+                        </div>
                     </div>
+
+                    <!-- Terms & Conditions -->
+                    <div class="terms-section" id="termsSectionWrapper">
+                        <!-- 🟢 Arabic Heading directly above Arabic Terms -->
+                        <div id="hdrTermsAr" style="text-align: right; margin-bottom: 5px; display: none">
+                            <span
+                                style="
+                                    font-weight: 800;
+                                    font-size: 13.5px;
+                                    color: var(--primary-dark);
+                                    font-family: 'Tajawal', sans-serif;
+                                    direction: rtl;
+                                "
+                            >
+                                الشروط والأحكام :-
+                            </span>
+                        </div>
+                        <div class="terms-ar" id="dispTermsAr"></div>
+
+                        <!-- 🟢 English Heading directly above English Terms -->
+                        <div
+                            id="hdrTermsEn"
+                            style="text-align: left; margin-top: 10px; margin-bottom: 5px; display: none"
+                        >
+                            <span
+                                style="
+                                    font-weight: 800;
+                                    font-size: 12px;
+                                    color: var(--primary-dark);
+                                    text-transform: uppercase;
+                                "
+                            >
+                                TERMS & CONDITIONS :-
+                            </span>
+                        </div>
+                        <div class="terms-en" id="dispTermsEn"></div>
+                    </div>
+
+                    <!-- Signatures -->
+                    <div class="sign-section">
+                        <div class="sign-box">
+                            <!-- 🟢 First Party maatti Company Name dynamic aayi kaanikunnu -->
+                            <div
+                                class="sign-box-title"
+                                id="signFirstPartyName"
+                                style="font-weight: 800; font-size: 14px; font-family: 'Tajawal', sans-serif"
+                            >
+                                -
+                            </div>
+                            <div class="stamp-area">
+                                <img id="poStampImg" style="max-height: 80px; display: none" src="" />
+                                <img id="poSignImg" style="max-height: 60px; display: none" src="" />
+                            </div>
+                        </div>
+                        <div class="sign-box">
+                            <!-- 🟢 Second Party maatti Vendor Name dynamic aayi kaanikunnu -->
+                            <div
+                                class="sign-box-title"
+                                id="signSecondPartyName"
+                                style="font-weight: 800; font-size: 14px; font-family: 'Tajawal', sans-serif"
+                            >
+                                -
+                            </div>
+                            <div
+                                class="stamp-area"
+                                style="border-bottom: 1.5px solid #0f172a; width: 200px; margin: 0 auto"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Address Footer -->
+                    <div class="po-footer">
+                        <span id="footerAddrContainer"></span>
+                        <div id="footerEmail" style="margin-top: 2px"></div>
+                    </div>
+                </div>
+            </main>
+            <!-- ================= EDIT PO DETAILS POPUP ================= -->
+            <div class="po-form" id="poModal">
+                <div class="po-form-card">
+                    <nav class="po-rail" aria-label="Actions">
+                        <button class="go" onclick="savePO()">💾 Save</button>
+                        <button class="pri" onclick="downloadPDF()">⬇️ PDF</button>
+                        <button class="" onclick="resetNewPO()">📄 New PO</button>
+                        <a href="dashboard.html">📊 Dashboard</a>
+                        <button class="" onclick="openVendorsModal()">🏢 Vendors</button>
+                        <button class="" onclick="openEquipmentsModal()">🚜 Equipment</button>
+                        <button class="" onclick="openTermsModal()">📝 Terms</button>
+                        <button id="sealToggleBtn" onclick="toggleSeal()">🔏 Seal &amp; Sign</button>
+                        <button class="out" onclick="window.poSession.logoutPO()">Logout</button>
+                    </nav>
+                    <h2>Purchase order details</h2>
+                    <label>Company</label>
+                    <select id="companySelect" class="form-input" onchange="onCompanyChange()">
+                        <option value="">-- Choose Company --</option>
+                    </select>
+                    <datalist id="vendorsDatalist"></datalist>
+                    <datalist id="equipmentsDatalist"></datalist>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+                        <div class="form-group">
+                            <label>PO Number:</label>
+                            <input type="text" id="modalPoNo" class="form-input" readonly style="background: #f1f5f9" />
+                        </div>
+                        <div class="form-group">
+                            <label>PO Date:</label>
+                            <input type="date" id="modalPoDate" class="form-input" />
+                        </div>
+                        <div class="form-group">
+                            <label>Vendor name</label>
+                            <!-- 🟢 onchange-ൽ checkAndPromptNewVendor കോൾ ചെയ്യുന്നു -->
+                            <input
+                                type="text"
+                                id="modalVendorName"
+                                list="vendorsDatalist"
+                                oninput="onModalVendorSelect(this.value)"
+                                onchange="checkAndPromptNewVendor(this.value)"
+                                class="form-input"
+                                placeholder="Search or type vendor name..."
+                            />
+                        </div>
+                        <div class="form-group">
+                            <label>Vendor VAT no.</label>
+                            <input type="text" id="modalVendorVat" class="form-input" placeholder="Enter VAT Number" />
+                        </div>
+                        <div class="form-group">
+                            <label>Plate no. (comma separated)</label>
+                            <input
+                                type="text"
+                                id="modalPlateNo"
+                                class="form-input"
+                                placeholder="e.g. 1234 ABC, 5678 XYZ"
+                            />
+                        </div>
+                        <div class="form-group">
+                            <label>Payment Terms:</label>
+                            <input type="text" id="modalPaymentTerms" class="form-input" placeholder="e.g. 30 Days" />
+                        </div>
+                        <div class="form-group" style="grid-column: span 2">
+                            <label>Location:</label>
+                            <input
+                                type="text"
+                                id="modalLocation"
+                                class="form-input"
+                                placeholder="e.g. Riyadh / Project Site"
+                            />
+                        </div>
+                    </div>
+
+                    <h4 style="margin: 12px 0 6px 0; color: #0f172a">Line Items / Equipment:</h4>
+                    <div id="modalItemsWrap"></div>
+                    <button
+                        type="button"
+                        onclick="addModalItemRow()"
+                        style="
+                            padding: 5px 12px;
+                            font-size: 12px;
+                            font-weight: bold;
+                            background: #e0f2fe;
+                            color: #0284c7;
+                            border: 1px dashed #0284c7;
+                            border-radius: 4px;
+                            cursor: pointer;
+                        "
+                    >
+                        + Add Line Item
+                    </button>
+                    <label style="margin-top: 14px">Important notes (one point per line)</label>
+                    <textarea
+                        id="poNotes"
+                        rows="4"
+                        class="form-input"
+                        placeholder="Each line becomes one point"
+                    ></textarea>
+
                     <div
                         style="
-                            font-family: 'Tajawal', sans-serif;
-                            font-weight: 700;
-                            color: #334155;
-                            font-size: 13.5px;
-                            margin-bottom: 3px;
-                        "
-                        id="dispVendorNameAr"
-                    ></div>
-                    <div id="dispVendorCr" style="color: #475569; font-size: 12.5px">CR: -</div>
-                    <div
-                        id="dispVendorVat"
-                        style="color: #0f172a; font-weight: 700; font-family: monospace; font-size: 13px"
-                    >
-                        -
-                    </div>
-                </div>
-
-                <!-- Right: Our Company Details -->
-                <div class="info-box company-box">
-                    <div style="font-weight: 800; color: #0f172a; font-size: 14.5px" id="dispCompNameAr">
-                        اسم الشركة
-                    </div>
-                    <div>
-                        CR:
-                        <span id="dispCompCr" style="font-family: monospace; font-weight: 700">-</span>
-                    </div>
-                    <div id="dispCompVat" style="font-family: monospace; font-weight: 700">-</div>
-                </div>
-            </div>
-
-            <!-- PO Meta Table (Row 1: All Headers, Row 2: All Data) -->
-            <table class="meta-box-table">
-                <thead>
-                    <tr>
-                        <th style="width: 20%">P.O. Number<br />رقم أمر الشراء</th>
-                        <th style="width: 18%">P.O. Date<br />تاريخ أمر الشراء</th>
-                        <th style="width: 20%">Plate No<br />رقم اللوحة</th>
-                        <th style="width: 22%">Payment Terms<br />شروط الدفع</th>
-                        <th style="width: 20%">Location<br />الموقع</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td id="dispPoNo">------</td>
-                        <td id="dispPoDate">------</td>
-                        <td id="dispPlateNo">------</td>
-                        <td id="dispPaymentTerms">------</td>
-                        <td id="dispLocation">------</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <!-- Equipment Table -->
-            <table class="po-table">
-                <thead>
-                    <tr>
-                        <th style="width: 48px">No.<br />م</th>
-                        <th style="text-align: center">Equipment / Description<br />نوع المعدة / البيان</th>
-                        <th style="width: 78px">Qty<br />الكمية</th>
-                        <th style="width: 118px">Monthly Rent<br />الإيجار الشهري</th>
-                        <th style="width: 122px">Total Rent<br />إجمالي الإيجار</th>
-                    </tr>
-                </thead>
-                <tbody id="poItemsBody"></tbody>
-            </table>
-
-            <!-- Bilingual VAT Note -->
-            <div class="note-vat-row">
-                <div class="note-vat-en">The Above prices are excluding from vat</div>
-                <div class="note-vat-ar">الأسعار الموضحة أعلاه غير شاملة ضريبة القيمة المضافة</div>
-            </div>
-
-            <!-- Terms & Conditions -->
-            <div class="terms-section" id="termsSectionWrapper">
-                <!-- 🟢 Arabic Heading directly above Arabic Terms -->
-                <div id="hdrTermsAr" style="text-align: right; margin-bottom: 5px; display: none">
-                    <span
-                        style="
-                            font-weight: 800;
-                            font-size: 13.5px;
-                            color: var(--primary-dark);
-                            font-family: 'Tajawal', sans-serif;
-                            direction: rtl;
+                            display: flex;
+                            justify-content: flex-end;
+                            gap: 8px;
+                            margin-top: 15px;
+                            border-top: 1px solid #e2e8f0;
+                            padding-top: 10px;
                         "
                     >
-                        الشروط والأحكام :-
-                    </span>
-                </div>
-                <div class="terms-ar" id="dispTermsAr"></div>
-
-                <!-- 🟢 English Heading directly above English Terms -->
-                <div id="hdrTermsEn" style="text-align: left; margin-top: 10px; margin-bottom: 5px; display: none">
-                    <span
-                        style="font-weight: 800; font-size: 12px; color: var(--primary-dark); text-transform: uppercase"
-                    >
-                        TERMS & CONDITIONS :-
-                    </span>
-                </div>
-                <div class="terms-en" id="dispTermsEn"></div>
-            </div>
-
-            <!-- Signatures -->
-            <div class="sign-section">
-                <div class="sign-box">
-                    <!-- 🟢 First Party maatti Company Name dynamic aayi kaanikunnu -->
-                    <div
-                        class="sign-box-title"
-                        id="signFirstPartyName"
-                        style="font-weight: 800; font-size: 14px; font-family: 'Tajawal', sans-serif"
-                    >
-                        -
+                        <button style="background: #10b981; color: white" onclick="applyPOModal()" class="btn-ribbon">
+                            Save new vendor and equipment
+                        </button>
                     </div>
-                    <div class="stamp-area">
-                        <img id="poStampImg" style="max-height: 80px; display: none" src="" />
-                        <img id="poSignImg" style="max-height: 60px; display: none" src="" />
-                    </div>
-                </div>
-                <div class="sign-box">
-                    <!-- 🟢 Second Party maatti Vendor Name dynamic aayi kaanikunnu -->
-                    <div
-                        class="sign-box-title"
-                        id="signSecondPartyName"
-                        style="font-weight: 800; font-size: 14px; font-family: 'Tajawal', sans-serif"
-                    >
-                        -
-                    </div>
-                    <div
-                        class="stamp-area"
-                        style="border-bottom: 1.5px solid #0f172a; width: 200px; margin: 0 auto"
-                    ></div>
-                </div>
-            </div>
-
-            <!-- Bottom Address Footer -->
-            <div class="po-footer">
-                <span id="footerAddrContainer"></span>
-                <div id="footerEmail" style="margin-top: 2px"></div>
-            </div>
-        </div>
-
-        <!-- ================= EDIT PO DETAILS POPUP ================= -->
-        <div class="modal-backdrop" id="poModal">
-            <div class="modal-card">
-                <div
-                    style="
-                        display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        border-bottom: 1px solid #e2e8f0;
-                        padding-bottom: 8px;
-                        margin-bottom: 12px;
-                    "
-                >
-                    <h3 style="margin: 0; color: #0f172a">✏️ Edit Purchase Order</h3>
-                    <button
-                        onclick="closePOModal()"
-                        style="border: none; background: transparent; font-size: 18px; cursor: pointer"
-                    >
-                        &times;
-                    </button>
-                </div>
-
-                <datalist id="vendorsDatalist"></datalist>
-                <datalist id="equipmentsDatalist"></datalist>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
-                    <div class="form-group">
-                        <label>PO Number:</label>
-                        <input type="text" id="modalPoNo" class="form-input" readonly style="background: #f1f5f9" />
-                    </div>
-                    <div class="form-group">
-                        <label>PO Date:</label>
-                        <input type="date" id="modalPoDate" class="form-input" />
-                    </div>
-                    <div class="form-group">
-                        <label>Vendor Name (Search or Type New):</label>
-                        <!-- 🟢 onchange-ൽ checkAndPromptNewVendor കോൾ ചെയ്യുന്നു -->
-                        <input
-                            type="text"
-                            id="modalVendorName"
-                            list="vendorsDatalist"
-                            oninput="onModalVendorSelect(this.value)"
-                            onchange="checkAndPromptNewVendor(this.value)"
-                            class="form-input"
-                            placeholder="Search or type vendor name..."
-                        />
-                    </div>
-                    <div class="form-group">
-                        <label>Vendor VAT Number:</label>
-                        <input type="text" id="modalVendorVat" class="form-input" placeholder="Enter VAT Number" />
-                    </div>
-                    <div class="form-group">
-                        <label>Plate No (Separate multiple with commas ','):</label>
-                        <input type="text" id="modalPlateNo" class="form-input" placeholder="e.g. 1234 ABC, 5678 XYZ" />
-                    </div>
-                    <div class="form-group">
-                        <label>Payment Terms:</label>
-                        <input type="text" id="modalPaymentTerms" class="form-input" placeholder="e.g. 30 Days" />
-                    </div>
-                    <div class="form-group" style="grid-column: span 2">
-                        <label>Location:</label>
-                        <input
-                            type="text"
-                            id="modalLocation"
-                            class="form-input"
-                            placeholder="e.g. Riyadh / Project Site"
-                        />
-                    </div>
-                </div>
-
-                <h4 style="margin: 12px 0 6px 0; color: #0f172a">Line Items / Equipment:</h4>
-                <div id="modalItemsWrap"></div>
-                <button
-                    type="button"
-                    onclick="addModalItemRow()"
-                    style="
-                        padding: 5px 12px;
-                        font-size: 12px;
-                        font-weight: bold;
-                        background: #e0f2fe;
-                        color: #0284c7;
-                        border: 1px dashed #0284c7;
-                        border-radius: 4px;
-                        cursor: pointer;
-                    "
-                >
-                    + Add Line Item
-                </button>
-
-                <div
-                    style="
-                        display: flex;
-                        justify-content: flex-end;
-                        gap: 8px;
-                        margin-top: 15px;
-                        border-top: 1px solid #e2e8f0;
-                        padding-top: 10px;
-                    "
-                >
-                    <button onclick="closePOModal()" class="btn-ribbon btn-dash">Cancel</button>
-                    <button style="background: #10b981; color: white" onclick="applyPOModal()" class="btn-ribbon">
-                        Apply to PO
-                    </button>
                 </div>
             </div>
         </div>
@@ -1662,14 +2271,17 @@
 
             function applyCompanyLayoutTheme(themeKey) {
                 currentCompanyTheme = themeKey;
+                renderTable();
                 const page = document.getElementById('printablePO');
                 if (page) page.className = `po-page theme-${themeKey}`;
+                fitNames();
             }
 
             function renderCompanyHeader(comp) {
                 const theme = detectThemeByCompany(comp);
                 const enName = comp.company_name_en || '';
                 const arName = comp.company_name_ar || enName;
+                document.getElementById('dispCompNameEn').innerText = enName;
                 const cr = comp.cr_number || '-';
                 const vat = comp.vat_number || '-';
 
@@ -1803,7 +2415,7 @@
                 const data = await res.json();
                 if (data.success) {
                     companiesList = [...data.companies].sort(
-                        (a, b) => getCompanyRankAndShortName(a).rank - getCompanyRankAndShortName(b).rank
+                        (a, b) => getCompanyRankAndShortName(a).rank - getCompanyRankAndShortName(b).rank,
                     );
                     const sel = document.getElementById('companySelect');
                     sel.innerHTML = '<option value="">-- Choose Company --</option>';
@@ -2177,19 +2789,51 @@
                 if (compId) fetchNextPoNo(compId);
             }
 
+            // WE1: party names on one line, shrinking the font only as needed
+            function fitNames() {
+                ['dispVendorNameAr', 'dispVendorName', 'dispCompNameAr', 'dispCompNameEn'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el.dataset.size === undefined) el.dataset.size = el.style.fontSize;
+                    el.style.fontSize = el.dataset.size;
+                    el.style.whiteSpace = '';
+                    if (currentCompanyTheme !== 'we1') return;
+                    el.style.whiteSpace = 'nowrap';
+                    let size = 13;
+                    el.style.fontSize = `${size}px`;
+                    while (size > 9 && el.scrollWidth > el.clientWidth) el.style.fontSize = `${(size -= 0.5)}px`;
+                    if (el.scrollWidth > el.clientWidth) el.style.whiteSpace = 'normal';
+                });
+            }
+
+            function fmtTerms(v) {
+                const t = (v || '').trim();
+                if (!/^\d+([\s,]+\d+)*$/.test(t)) return t;
+                return t
+                    .match(/\d+/g)
+                    .map((n) => `${n} Days`)
+                    .join(', ');
+            }
+
             function renderTable() {
                 const tbody = document.getElementById('poItemsBody');
                 tbody.innerHTML = '';
+                let sub = 0;
                 currentItems.forEach((it, idx) => {
                     const tot = (parseFloat(it.qty) || 0) * (parseFloat(it.rate) || 0);
+                    sub += tot;
                     let nameDisp = '-';
                     if (it.vtype && it.vtype_ar) {
-                        nameDisp = `${it.vtype} / ${it.vtype_ar}`;
+                        nameDisp =
+                            currentCompanyTheme === 'we1'
+                                ? `${it.vtype}<br><span dir="rtl">${it.vtype_ar}</span>`
+                                : `${it.vtype} / ${it.vtype_ar}`;
                     } else if (it.vtype) {
                         nameDisp = it.vtype;
                     } else if (it.vtype_ar) {
                         nameDisp = it.vtype_ar;
                     }
+
+                    if (currentCompanyTheme === 'haka') nameDisp = it.vtype_ar || it.vtype || '-';
 
                     tbody.innerHTML += `
             <tr>
@@ -2200,6 +2844,14 @@
               <td style="font-weight: 800;">${tot > 0 ? tot.toFixed(2) : '-'}</td>
             </tr>
           `;
+                });
+                const vat = Math.round(sub * 15) / 100;
+                [
+                    ['sub', sub],
+                    ['vat', vat],
+                    ['net', sub + vat],
+                ].forEach(([k, v]) => {
+                    document.getElementById(`tot_${k}`).innerText = v > 0 ? v.toFixed(2) : '-';
                 });
             }
 
@@ -2236,11 +2888,11 @@
                 wrap.innerHTML = '';
                 currentItems.forEach((it, i) => {
                     wrap.innerHTML += `
-            <div style="display: flex; gap: 6px; margin-bottom: 6px;">
-              <input type="text" class="form-input" style="flex: 2;" list="equipmentsDatalist" onchange="onModalEqSelect(${i}, this.value)" value="${it.vtype}" placeholder="Equipment (EN)" />
-              <input type="text" class="form-input" style="flex: 2;" dir="rtl" value="${it.vtype_ar || ''}" onchange="currentItems[${i}].vtype_ar = this.value" placeholder="المعدة (AR)" />
-              <input type="number" class="form-input" style="width: 70px;" value="${it.qty}" onchange="currentItems[${i}].qty = this.value" placeholder="Qty" />
-              <input type="number" class="form-input" style="width: 90px;" value="${it.rate}" onchange="currentItems[${i}].rate = this.value" placeholder="Rent" />
+            <div class="item-row">
+              <input type="text" class="form-input" list="equipmentsDatalist" oninput="currentItems[${i}].vtype = this.value; renderTable()" onchange="onModalEqSelect(${i}, this.value)" value="${it.vtype}" placeholder="Equipment (EN)" />
+              <input type="text" class="form-input" dir="rtl" value="${it.vtype_ar || ''}" oninput="currentItems[${i}].vtype_ar = this.value; renderTable()" placeholder="المعدة (AR)" />
+              <input type="number" class="form-input" value="${it.qty}" oninput="currentItems[${i}].qty = this.value; renderTable()" placeholder="Qty" />
+              <input type="number" class="form-input" value="${it.rate}" oninput="currentItems[${i}].rate = this.value; renderTable()" placeholder="Rent" />
               <button onclick="removeModalItemRow(${i})" style="background:#ef4444; color:white; border:none; border-radius:4px; padding:0 8px; cursor:pointer;">&times;</button>
             </div>
           `;
@@ -2250,10 +2902,12 @@
             function addModalItemRow() {
                 currentItems.push({ vtype: '', vtype_ar: '', qty: 1, rate: 0 });
                 renderModalItemRows();
+                renderTable();
             }
             function removeModalItemRow(i) {
                 currentItems.splice(i, 1);
                 renderModalItemRows();
+                renderTable();
             }
 
             // 🟢 വെണ്ടർ സെലക്ട് ചെയ്യുമ്പോഴും പുതിയതാണെങ്കിൽ Add Popup വരാനും
@@ -2417,7 +3071,7 @@
                 document.getElementById('dispPlateNo').innerText = plates || '------';
 
                 document.getElementById('dispPaymentTerms').innerText =
-                    document.getElementById('modalPaymentTerms').value || '------';
+                    fmtTerms(document.getElementById('modalPaymentTerms').value) || '------';
                 document.getElementById('dispLocation').innerText =
                     document.getElementById('modalLocation').value || '------';
 
@@ -2561,6 +3215,7 @@
                     grand_total: subtotal,
                     has_seal: isSealEngaged,
                     line_items: currentItems,
+                    raw_payload: { notes: document.getElementById('poNotes').value },
                     terms_ar: document.getElementById('dispTermsAr').innerText,
                     terms_en: document.getElementById('dispTermsEn').innerText,
                 };
@@ -2586,259 +3241,150 @@
             async function downloadPDF() {
                 const poNo = document.getElementById('dispPoNo').innerText.trim();
                 if (!poNo || poNo === '------') return alert('Please configure PO No first!');
-
-                const originalPO = document.getElementById('printablePO');
-                const printContainer = document.createElement('div');
-                printContainer.style.position = 'fixed';
-                printContainer.style.left = '-10000px';
-                printContainer.style.top = '0';
-                document.body.appendChild(printContainer);
-
-                const headerTop = originalPO.querySelector('.header-wrap').cloneNode(true);
-                const poTitle = originalPO.querySelector('.po-title').cloneNode(true);
-                const twoBoxes = originalPO.querySelector('.two-boxes').cloneNode(true);
-                const metaTable = originalPO.querySelector('.meta-box-table').cloneNode(true);
-                const poTableHead = originalPO.querySelector('.po-table thead').cloneNode(true);
-                const noteVat = originalPO.querySelector('.note-vat-row').cloneNode(true);
-                const signSection = originalPO.querySelector('.sign-section').cloneNode(true);
-                const poFooter = originalPO.querySelector('.po-footer').cloneNode(true);
-
-                const pageElements = [];
-                const PAGE_WIDTH = 860;
-                const PAGE_HEIGHT = 1216;
-
-                function createPageSkeleton(isFirstPage = false) {
-                    const page = document.createElement('div');
-                    page.className = `po-page theme-${currentCompanyTheme}`;
-                    page.style.width = `${PAGE_WIDTH}px`;
-                    page.style.height = `${PAGE_HEIGHT}px`;
-                    page.style.minHeight = `${PAGE_HEIGHT}px`;
-                    page.style.maxHeight = `${PAGE_HEIGHT}px`;
-                    page.style.position = 'relative';
-                    page.style.background = '#ffffff';
-                    page.style.padding = '35px 40px';
-                    page.style.boxSizing = 'border-box';
-                    page.style.overflow = 'hidden';
-                    page.style.display = 'block';
-
-                    const wmSrc = originalPO.querySelector('#poWatermark');
-                    if (wmSrc && wmSrc.src && wmSrc.style.display !== 'none') {
-                        const wmClone = wmSrc.cloneNode(true);
-                        wmClone.removeAttribute('id');
-                        wmClone.style.display = 'block';
-                        page.appendChild(wmClone);
-                    }
-
-                    const content = document.createElement('div');
-                    content.style.position = 'relative';
-                    content.style.zIndex = '1';
-                    content.style.width = '100%';
-                    page.appendChild(content);
-
-                    // Footer Address
-                    const foot = poFooter.cloneNode(true);
-                    foot.style.position = 'absolute';
-                    foot.style.bottom = '20px';
-                    foot.style.left = '40px';
-                    foot.style.right = '40px';
-                    foot.style.width = 'calc(100% - 80px)';
-                    page.appendChild(foot);
-
-                    // 🟢 Seal & Sign section first page-nte bottom portion-il fixed aayi nilkkanam
-                    let signBoxEl = null;
-                    if (isFirstPage) {
-                        signBoxEl = signSection.cloneNode(true);
-                        signBoxEl.style.position = 'absolute';
-                        signBoxEl.style.bottom = '65px';
-                        signBoxEl.style.left = '40px';
-                        signBoxEl.style.right = '40px';
-                        signBoxEl.style.width = 'calc(100% - 80px)';
-                        page.appendChild(signBoxEl);
-                    }
-
-                    printContainer.appendChild(page);
-                    pageElements.push(page);
-                    return { page, content, foot, signBoxEl };
-                }
-
-                function getMaxBottom(page, bottomBarrier) {
-                    const pageRect = page.getBoundingClientRect();
-                    const barrierRect = bottomBarrier.getBoundingClientRect();
-                    return barrierRect.top - pageRect.top - 12;
-                }
-
-                function getElBottom(el, page) {
-                    const pageRect = page.getBoundingClientRect();
-                    const elRect = el.getBoundingClientRect();
-                    return elRect.bottom - pageRect.top;
-                }
-
-                // Page 1 Init
-                let curPageObj = createPageSkeleton(true);
-                let curContent = curPageObj.content;
-                curContent.appendChild(headerTop.cloneNode(true));
-                curContent.appendChild(poTitle.cloneNode(true));
-                curContent.appendChild(twoBoxes.cloneNode(true));
-                curContent.appendChild(metaTable.cloneNode(true));
-
-                function startNewPage() {
-                    curPageObj = createPageSkeleton(false);
-                    curContent = curPageObj.content;
-                    curContent.appendChild(headerTop.cloneNode(true));
-                }
-
-                // 1. Line Items Table Split
-                const allRows = Array.from(originalPO.querySelector('#poItemsBody').children);
-                if (allRows.length > 0) {
-                    let table = document.createElement('table');
-                    table.className = 'po-table';
-                    table.appendChild(poTableHead.cloneNode(true));
-                    let tbody = document.createElement('tbody');
-                    table.appendChild(tbody);
-                    curContent.appendChild(table);
-
-                    for (let i = 0; i < allRows.length; i++) {
-                        const rClone = allRows[i].cloneNode(true);
-                        tbody.appendChild(rClone);
-
-                        const limit = getMaxBottom(curPageObj.page, curPageObj.signBoxEl || curPageObj.foot);
-                        if (getElBottom(rClone, curPageObj.page) > limit && tbody.children.length > 1) {
-                            tbody.removeChild(rClone);
-                            startNewPage();
-
-                            table = document.createElement('table');
-                            table.className = 'po-table';
-                            table.style.marginTop = '15px';
-                            table.appendChild(poTableHead.cloneNode(true));
-                            tbody = document.createElement('tbody');
-                            table.appendChild(tbody);
-                            curContent.appendChild(table);
-
-                            tbody.appendChild(rClone);
-                        }
-                    }
-                }
-
-                // VAT Note
-                const noteClone = noteVat.cloneNode(true);
-                curContent.appendChild(noteClone);
-                let noteLimit = getMaxBottom(curPageObj.page, curPageObj.signBoxEl || curPageObj.foot);
-                if (getElBottom(noteClone, curPageObj.page) > noteLimit) {
-                    curContent.removeChild(noteClone);
-                    startNewPage();
-                    curContent.appendChild(noteClone);
-                }
-
-                // 2. Terms & Conditions Line-by-Line Split (Arabic & English)
-                const termsArText = document.getElementById('dispTermsAr').innerText.trim();
-                const termsEnText = document.getElementById('dispTermsEn').innerText.trim();
-
-                if (termsArText || termsEnText) {
-                    let termsWrap = document.createElement('div');
-                    termsWrap.className = 'terms-section';
-                    curContent.appendChild(termsWrap);
-
-                    // 1. Arabic Heading & Lines
-                    if (termsArText) {
-                        const arHdr = document.createElement('div');
-                        arHdr.style.cssText = 'text-align: right; margin-bottom: 5px;';
-                        arHdr.innerHTML = `<span style="font-weight: 800; font-size: 13.5px; color: var(--primary-dark); font-family: 'Tajawal', sans-serif; direction: rtl;">الشروط والأحكام :-</span>`;
-                        termsWrap.appendChild(arHdr);
-
-                        const arLines = termsArText.split('\n');
-                        let arEl = document.createElement('div');
-                        arEl.className = 'terms-ar';
-                        termsWrap.appendChild(arEl);
-
-                        for (const line of arLines) {
-                            const p = document.createElement('div');
-                            p.innerText = line;
-                            arEl.appendChild(p);
-
-                            const lim = getMaxBottom(curPageObj.page, curPageObj.signBoxEl || curPageObj.foot);
-                            if (getElBottom(p, curPageObj.page) > lim) {
-                                arEl.removeChild(p);
-                                startNewPage();
-
-                                termsWrap = document.createElement('div');
-                                termsWrap.className = 'terms-section';
-                                termsWrap.style.marginTop = '15px';
-                                curContent.appendChild(termsWrap);
-
-                                arEl = document.createElement('div');
-                                arEl.className = 'terms-ar';
-                                termsWrap.appendChild(arEl);
-                                arEl.appendChild(p);
-                            }
-                        }
-                    }
-
-                    // 2. English Heading & Lines (Arabic kazhinju mathram)
-                    if (termsEnText) {
-                        const enHdr = document.createElement('div');
-                        enHdr.style.cssText = 'text-align: left; margin-top: 10px; margin-bottom: 5px;';
-                        enHdr.innerHTML = `<span style="font-weight: 800; font-size: 12px; color: var(--primary-dark); text-transform: uppercase;">TERMS & CONDITIONS :-</span>`;
-                        termsWrap.appendChild(enHdr);
-
-                        const enLines = termsEnText.split('\n');
-                        let enEl = document.createElement('div');
-                        enEl.className = 'terms-en';
-                        termsWrap.appendChild(enEl);
-
-                        for (const line of enLines) {
-                            const p = document.createElement('div');
-                            p.innerText = line;
-                            enEl.appendChild(p);
-
-                            const lim = getMaxBottom(curPageObj.page, curPageObj.signBoxEl || curPageObj.foot);
-                            if (getElBottom(p, curPageObj.page) > lim) {
-                                enEl.removeChild(p);
-                                startNewPage();
-
-                                termsWrap = document.createElement('div');
-                                termsWrap.className = 'terms-section';
-                                termsWrap.style.marginTop = '15px';
-                                curContent.appendChild(termsWrap);
-
-                                enEl = document.createElement('div');
-                                enEl.className = 'terms-en';
-                                termsWrap.appendChild(enEl);
-                                enEl.appendChild(p);
-                            }
-                        }
-                    }
-                }
-
-                // 🟢 PDF Generation with Toast Status
-                showPoToast('Generating PDF Pages...', true);
-
+                const box = document.createElement('div');
+                box.style.cssText = 'position:fixed;left:-10000px;top:0';
+                document.body.appendChild(box);
                 try {
-                    const { jsPDF } = window.jspdf;
-                    const pdf = new jsPDF('p', 'pt', 'a4');
-                    const a4W = pdf.internal.pageSize.getWidth();
-                    const a4H = pdf.internal.pageSize.getHeight();
-
-                    for (let i = 0; i < pageElements.length; i++) {
-                        showPoToast(`Processing Page ${i + 1} of ${pageElements.length}...`, true);
-                        await new Promise((r) => setTimeout(r, 60));
-                        const canvas = await html2canvas(pageElements[i], {
+                    showPoToast('Generating PDF Pages...', true);
+                    await document.fonts.ready;
+                    const pages = buildPages(box);
+                    const pdf = new window.jspdf.jsPDF('p', 'pt', 'a4');
+                    const w = pdf.internal.pageSize.getWidth();
+                    const h = pdf.internal.pageSize.getHeight();
+                    for (let i = 0; i < pages.length; i++) {
+                        showPoToast(`Processing Page ${i + 1} of ${pages.length}...`, true);
+                        const canvas = await html2canvas(pages[i], {
                             scale: 2,
                             useCORS: true,
-                            logging: false,
                             backgroundColor: '#ffffff',
                         });
-                        const imgData = canvas.toDataURL('image/jpeg', 0.95);
                         if (i > 0) pdf.addPage();
-                        pdf.addImage(imgData, 'JPEG', 0, 0, a4W, a4H);
+                        pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, w, h);
                     }
                     pdf.save(`${poNo}.pdf`);
                     showPoToast('✅ PDF Generated & Downloaded Successfully!', false);
                 } catch (e) {
-                    console.error('PDF Gen Error', e);
+                    console.error(e);
                     showPoToast('❌ Failed to export PDF!', false);
                 } finally {
-                    document.body.removeChild(printContainer);
+                    box.remove();
                 }
+            }
+
+            /* ===== A4 letterhead pages (screen preview, PDF, print) ===== */
+            function buildPages(root) {
+                const src = document.getElementById('printablePO');
+                const theme = currentCompanyTheme;
+                const q = (sel) => src.querySelector(sel);
+                const el = (tag, cls, text) => {
+                    const n = document.createElement(tag);
+                    if (cls) n.className = cls;
+                    if (text) n.textContent = text;
+                    return n;
+                };
+                const lines = (v) =>
+                    (v || '')
+                        .split('\n')
+                        .map((t) => t.trim())
+                        .filter(Boolean);
+                const pages = [];
+                let body;
+                root.innerHTML = '';
+
+                function newPage() {
+                    const page = el('div', `po-page a4 theme-${theme}`);
+                    const wm = q('#poWatermark');
+                    if (wm) page.appendChild(wm.cloneNode(true));
+                    page.appendChild(q('.header-wrap').cloneNode(true));
+                    body = page.appendChild(el('div', 'a4-body'));
+                    if (!pages.length) page.appendChild(q('.sign-section').cloneNode(true));
+                    page.appendChild(q('.po-footer').cloneNode(true));
+                    root.appendChild(page);
+                    pages.push(page);
+                }
+                const over = () => body.scrollHeight > body.clientHeight + 1;
+                function add(node) {
+                    body.appendChild(node);
+                    if (over() && body.children.length > 1) {
+                        node.remove();
+                        newPage();
+                        body.appendChild(node);
+                    }
+                }
+                function addTable(cls, head, rows) {
+                    let tbody;
+                    const start = () => {
+                        const table = el('table', cls);
+                        table.appendChild(head.cloneNode(true));
+                        tbody = table.appendChild(el('tbody'));
+                        body.appendChild(table);
+                    };
+                    start();
+                    rows.forEach((row) => {
+                        tbody.appendChild(row);
+                        if (!over()) return;
+                        row.remove();
+                        if (!tbody.children.length) tbody.parentNode.remove();
+                        if (body.children.length) newPage();
+                        start();
+                        tbody.appendChild(row);
+                    });
+                }
+                function addList(title, texts, rtl) {
+                    texts.forEach((t, i) => {
+                        const block = el('div', rtl ? 'a4-line rtl' : 'a4-line');
+                        if (i === 0 && title) block.appendChild(title);
+                        block.appendChild(el('p', '', t));
+                        add(block);
+                    });
+                }
+                const heading = (en, ar) => {
+                    const h = el('div', 'a4-head');
+                    if (en) h.appendChild(el('div', '', en));
+                    if (ar) h.appendChild(el('div', 'rtl', ar));
+                    return h;
+                };
+
+                newPage();
+                ['.po-title', '.two-boxes', '.meta-box-table'].forEach((sel) => add(q(sel).cloneNode(true)));
+                addTable(
+                    'po-table',
+                    q('.po-table thead'),
+                    [...q('#poItemsBody').children].map((r) => r.cloneNode(true)),
+                );
+                add(q('.note-wrap').cloneNode(true));
+
+                const notes = lines(document.getElementById('poNotes').value);
+                addList(heading('Important Notes', 'ملاحظات هامة'), notes);
+
+                const en = lines(document.getElementById('dispTermsEn').innerText);
+                const ar = lines(document.getElementById('dispTermsAr').innerText);
+                if (theme === 'we1' || theme === 'joda') {
+                    const count = Math.max(en.length, ar.length);
+                    if (!count) return pages;
+                    newPage();
+                    const head = el('thead');
+                    const tr = head.appendChild(el('tr'));
+                    tr.appendChild(el('th', '', 'Terms & Conditions'));
+                    tr.appendChild(el('th', 'rtl', 'الشروط والأحكام'));
+                    const rows = Array.from({ length: count }, (_, i) => {
+                        const row = el('tr');
+                        row.appendChild(el('td', '', en[i] || ''));
+                        row.appendChild(el('td', 'rtl', ar[i] || ''));
+                        return row;
+                    });
+                    addTable('terms-table', head, rows);
+                } else if (theme === 'haka') {
+                    addList(heading('', 'الشروط والأحكام'), ar, true);
+                } else if (theme === 'masar') {
+                    const title = heading('Terms', 'الشروط');
+                    addList(title, en);
+                    addList(en.length ? null : title, ar, true);
+                } else {
+                    addList(heading('', 'الشروط والأحكام'), ar, true);
+                    addList(heading('Terms & Conditions', ''), en);
+                }
+                return pages;
             }
 
             async function restorePO(po) {
@@ -2899,7 +3445,7 @@
 
                 // 4. Meta and Line items
                 document.getElementById('dispPlateNo').innerText = po.plate_no || '------';
-                document.getElementById('dispPaymentTerms').innerText = po.payment_terms || '------';
+                document.getElementById('dispPaymentTerms').innerText = fmtTerms(po.payment_terms) || '------';
                 document.getElementById('dispLocation').innerText = po.location || '------';
 
                 currentItems = typeof po.line_items === 'object' ? po.line_items : JSON.parse(po.line_items || '[]');
@@ -2927,6 +3473,119 @@
                     }, 3500);
                 }
             }
+        </script>
+        <script>
+            // Input panel <-> PO preview live sync
+            closePOModal = function () {};
+            document.addEventListener(
+                'wheel',
+                (e) => {
+                    if (e.target.type === 'number') e.target.blur();
+                },
+                { passive: true },
+            );
+            (function () {
+                const $ = (id) => document.getElementById(id);
+                const fill = () => {
+                    openPOModal();
+                    const date = $('dispPoDate').innerText.trim();
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) $('modalPoDate').value = date;
+                    $('modalPoNo').value = $('dispPoNo').innerText.trim();
+                };
+                openPOModal = ((open) =>
+                    function () {
+                        open();
+                        $('poModal').style.display = '';
+                    })(openPOModal);
+                resetNewPO = ((reset) =>
+                    function () {
+                        reset();
+                        fill();
+                    })(resetNewPO);
+                restorePO = ((restore) =>
+                    async function (d) {
+                        await restore(d);
+                        fill();
+                    })(restorePO);
+                new MutationObserver(() => ($('modalPoNo').value = $('dispPoNo').innerText.trim())).observe(
+                    $('dispPoNo'),
+                    { childList: true, characterData: true, subtree: true },
+                );
+
+                new MutationObserver(fitNames).observe(document.querySelector('.two-boxes'), {
+                    childList: true,
+                    characterData: true,
+                    subtree: true,
+                });
+
+                const map = {
+                    modalPoDate: ['dispPoDate', ''],
+                    modalVendorName: ['dispVendorName', '-'],
+                    modalVendorVat: ['dispVendorVat', '-'],
+                    modalPlateNo: ['dispPlateNo', '------'],
+                    modalPaymentTerms: ['dispPaymentTerms', '------'],
+                    modalLocation: ['dispLocation', '------'],
+                };
+                $('poModal').addEventListener('input', (e) => {
+                    const target = map[e.target.id];
+                    if (!target) return;
+                    const val = e.target.id === 'modalPaymentTerms' ? fmtTerms(e.target.value) : e.target.value;
+                    $(target[0]).innerText = val || target[1];
+                    if (e.target.id !== 'modalVendorName') return;
+                    const name = e.target.value.trim().toLowerCase();
+                    if (!savedVendors.some((v) => v.vendor_name_en.toLowerCase() === name)) {
+                        $('dispVendorNameAr').innerText = '';
+                        $('dispVendorCr').innerText = 'CR: -';
+                    }
+                    const sign = $('signSecondPartyName');
+                    if (sign) sign.innerText = $('dispVendorNameAr').innerText || e.target.value || '-';
+                    onModalVendorSelect(e.target.value);
+                });
+            })();
+        </script>
+        <script>
+            // Live A4 preview + important notes
+            (function () {
+                const src = document.getElementById('printablePO');
+                const view = document.createElement('div');
+                view.id = 'poPreview';
+                src.after(view);
+                const notes = document.getElementById('poNotes');
+                let timer;
+                const refresh = () => {
+                    clearTimeout(timer);
+                    timer = setTimeout(() => buildPages(view), 150);
+                };
+                new MutationObserver(refresh).observe(src, {
+                    subtree: true,
+                    childList: true,
+                    characterData: true,
+                    attributes: true,
+                });
+                notes.addEventListener('input', refresh);
+                src.addEventListener('load', refresh, true);
+                document.fonts.ready.then(refresh);
+                resetNewPO = ((reset) =>
+                    function () {
+                        notes.value = '';
+                        reset();
+                        refresh();
+                    })(resetNewPO);
+                restorePO = ((restore) =>
+                    async function (po) {
+                        await restore(po);
+                        let raw = po.raw_payload || {};
+                        if (typeof raw === 'string') {
+                            try {
+                                raw = JSON.parse(raw);
+                            } catch (e) {
+                                raw = {};
+                            }
+                        }
+                        notes.value = raw.notes || '';
+                        refresh();
+                    })(restorePO);
+            })();
         </script>
     </body>
 </html>
