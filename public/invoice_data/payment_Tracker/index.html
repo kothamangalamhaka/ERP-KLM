@@ -1354,12 +1354,31 @@
                 display: none;
                 position: fixed;
                 z-index: 2100;
-                min-width: 175px;
+                min-width: 205px;
                 background: var(--surface);
                 border: 1px solid var(--border-strong);
-                border-radius: 8px;
-                box-shadow: var(--shadow-lg);
-                padding: 5px;
+                border-radius: 10px;
+                box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+                padding: 6px;
+                backdrop-filter: blur(8px);
+            }
+            .hdr-ctx-title {
+                font-size: 10.5px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: var(--muted);
+                padding: 4px 10px 6px;
+                border-bottom: 1px solid var(--border);
+                margin-bottom: 4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .hdr-ctx-sep {
+                height: 1px;
+                background: var(--border);
+                margin: 4px 6px;
             }
             .hdr-ctx-menu button {
                 width: 100%;
@@ -1371,15 +1390,34 @@
                 font-weight: 600;
                 text-align: left;
                 padding: 7px 10px;
-                border-radius: 6px;
+                border-radius: 7px;
                 cursor: pointer;
-                display: block;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                transition: background 0.14s ease, color 0.14s ease;
+            }
+            .hdr-ctx-menu button svg {
+                width: 15px;
+                height: 15px;
+                flex-shrink: 0;
+                opacity: 0.8;
+            }
+            .hdr-ctx-menu button.is-active {
+                background: rgba(37, 99, 235, 0.1);
+                color: var(--primary);
+                font-weight: 700;
             }
             .hdr-ctx-menu button:hover:not(:disabled) {
                 background: var(--surface-alt);
+                color: var(--primary);
+            }
+            .hdr-ctx-menu button.is-danger:hover:not(:disabled) {
+                background: rgba(220, 38, 38, 0.08);
+                color: #dc2626;
             }
             .hdr-ctx-menu button:disabled {
-                opacity: 0.45;
+                opacity: 0.42;
                 cursor: not-allowed;
             }
             .xl-filter-popup {
@@ -1418,27 +1456,34 @@
                 border-color: var(--primary);
             }
             .xl-filter-list {
-                max-height: 210px;
-                overflow: auto;
+                max-height: 220px;
+                overflow-y: auto;
+                overflow-x: hidden;
                 border: 1px solid var(--border);
                 border-radius: 6px;
                 padding: 4px 6px;
                 margin: 6px 0 8px;
-                display: flex;
-                flex-direction: column;
-                gap: 3px;
+                display: block;
             }
             .xl-filter-list label {
                 display: flex;
                 align-items: center;
                 gap: 6px;
-                font-size: 11.5px;
+                font-size: 12px;
+                line-height: 1.4;
+                min-height: 24px;
+                flex-shrink: 0;
                 cursor: pointer;
-                padding: 2px 3px;
+                padding: 3px 4px;
+                margin-bottom: 2px;
                 border-radius: 4px;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
+            }
+            .xl-filter-list label input[type='checkbox'] {
+                flex-shrink: 0;
+                margin: 0;
             }
             .xl-filter-list label:hover {
                 background: var(--surface-alt);
@@ -3407,14 +3452,37 @@
                 hideHeaderPopups();
                 const menu = document.getElementById('hdrCtxMenu');
                 const hasFilter = ptColFilters[colIdx] instanceof Set || ptColSort.col === colIdx;
+                const isAsc = ptColSort.col === colIdx && ptColSort.dir === 'asc';
+                const isDesc = ptColSort.col === colIdx && ptColSort.dir === 'desc';
+                const colLabel = escapeHTML(getColumnLabel(colIdx) || 'Column');
                 menu.innerHTML = `
-                    <button type="button" onclick="openXlFilterPopup(${e.clientX}, ${e.clientY}, ${colIdx})">⏷ Filter</button>
-                    <button type="button" onclick="hideHeaderPopups(); copyColumnData(${colIdx})">📋 Copy Column Data</button>
-                    <button type="button" ${hasFilter ? '' : 'disabled'} onclick="hideHeaderPopups(); clearColumnFilter(${colIdx})">✖ Clear Column Filter</button>
+                    <div class="hdr-ctx-title">${colLabel}</div>
+                    <button type="button" class="${isAsc ? 'is-active' : ''}" onclick="setColSort(${colIdx}, 'asc')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10M11 9h7M11 13h4"/><path d="m3 17 3 3 3-3"/><path d="M6 18V4"/></svg>
+                        <span>Sort A – Z</span>
+                    </button>
+                    <button type="button" class="${isDesc ? 'is-active' : ''}" onclick="setColSort(${colIdx}, 'desc')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h4M11 9h7M11 13h10"/><path d="m3 7 3-3 3 3"/><path d="M6 6v14"/></svg>
+                        <span>Sort Z – A</span>
+                    </button>
+                    <div class="hdr-ctx-sep"></div>
+                    <button type="button" onclick="openXlFilterPopup(${e.clientX}, ${e.clientY}, ${colIdx})">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                        <span>Filter Values...</span>
+                    </button>
+                    <button type="button" onclick="hideHeaderPopups(); copyColumnData(${colIdx})">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Copy Column</span>
+                    </button>
+                    <div class="hdr-ctx-sep"></div>
+                    <button type="button" class="is-danger" ${hasFilter ? '' : 'disabled'} onclick="hideHeaderPopups(); clearColumnFilter(${colIdx})">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+                        <span>Clear Filter</span>
+                    </button>
                 `;
                 menu.style.display = 'block';
-                const left = Math.min(e.clientX, window.innerWidth - 190);
-                const top = Math.min(e.clientY, window.innerHeight - 130);
+                const left = Math.min(e.clientX, window.innerWidth - 220);
+                const top = Math.min(e.clientY, window.innerHeight - 235);
                 menu.style.left = Math.max(8, left) + 'px';
                 menu.style.top = Math.max(8, top) + 'px';
             }
