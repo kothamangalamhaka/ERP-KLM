@@ -920,6 +920,7 @@ router.post('/sync-from-report', async (req, res) => {
         }
 
         let inserted = 0;
+        let updated = 0;
         let skipped = 0;
 
         await client.query('BEGIN');
@@ -932,6 +933,7 @@ router.post('/sync-from-report', async (req, res) => {
                         'UPDATE payment_tracker_records SET supply_month = $1 WHERE id = $2',
                         [smText, exRow.id],
                     );
+                    updated++;
                 }
                 skipped++;
                 continue;
@@ -1000,6 +1002,7 @@ router.post('/sync-from-report', async (req, res) => {
         res.json({
             success: true,
             inserted,
+            updated,
             skipped,
             total_report_invoices: grouped.size,
         });

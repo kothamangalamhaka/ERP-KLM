@@ -1310,6 +1310,28 @@
                 overflow-wrap: anywhere;
                 box-sizing: border-box;
             }
+            /* Preserve one-by-one newlines in Plate No, Received Date & Zoho Ref */
+            .table-scroll tbody td.multi-line {
+                white-space: pre-line !important;
+            }
+            .table-scroll tbody td.plate-cell,
+            .table-scroll tbody td.multi-line {
+                white-space: pre-line !important;
+                word-break: normal;
+                overflow-wrap: normal;
+            }
+            /* Temporary mode used once on initial data load to measure fit-to-content widths */
+            .table-scroll table.pt-measuring {
+                table-layout: auto !important;
+                width: auto !important;
+            }
+            .table-scroll table.pt-measuring thead th,
+            .table-scroll table.pt-measuring tbody td {
+                white-space: nowrap !important;
+                width: auto !important;
+                min-width: 0 !important;
+                max-width: none !important;
+            }
             thead th.has-col-filter::after {
                 content: ' ⏷';
                 font-size: 9.5px;
@@ -1425,6 +1447,47 @@
                 display: flex;
                 justify-content: flex-end;
                 gap: 6px;
+            }
+            /* Sync Spinner Overlay */
+            .pt-sync-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 3000;
+                background: rgba(15, 23, 42, 0.28);
+                backdrop-filter: blur(2px);
+                align-items: center;
+                justify-content: center;
+            }
+            .pt-sync-overlay.is-open {
+                display: flex;
+            }
+            .pt-sync-card {
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 12px;
+                padding: 16px 22px;
+                box-shadow: var(--shadow-lg);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                font-size: 13.5px;
+                font-weight: 600;
+                color: var(--text);
+            }
+            .pt-spinner {
+                width: 22px;
+                height: 22px;
+                border: 3px solid var(--border-strong);
+                border-top-color: var(--primary);
+                border-radius: 50%;
+                animation: ptSpin 0.75s linear infinite;
+                flex-shrink: 0;
+            }
+            @keyframes ptSpin {
+                to {
+                    transform: rotate(360deg);
+                }
             }
         </style>
     </head>
@@ -1803,6 +1866,14 @@
                 <div style="display: flex; justify-content: flex-end; margin-top: 12px">
                     <button type="button" class="btn" onclick="closeModal('editPaymentsModal')">Close</button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Sync Loading Spinner Overlay -->
+        <div id="ptSyncOverlay" class="pt-sync-overlay" role="status" aria-live="polite">
+            <div class="pt-sync-card">
+                <span class="pt-spinner"></span>
+                <span id="ptSyncOverlayText">Syncing from Report...</span>
             </div>
         </div>
 
@@ -3034,6 +3105,7 @@
                     btn.disabled = true;
                     btn.textContent = 'Syncing...';
                 }
+                showSyncSpinner('Syncing from Report...');
                 try {
                     const res = await apiFetch('/sync-from-report', { method: 'POST' });
                     if (!res.success) {
@@ -3045,6 +3117,7 @@
                 } catch (err) {
                     showToast('Sync failed — check server logs');
                 } finally {
+                    hideSyncSpinner();
                     if (btn) {
                         btn.disabled = false;
                         btn.textContent = oldLabel || '⬇️ Sync Report';
@@ -3196,7 +3269,12 @@
             }
 
             // --- EXCEL-LIKE HEADER FILTER, SORT (A-Z / Z-A), COPY COLUMN & RESIZABLE WIDTHS ---
-            const PT_COL_WIDTHS_KEY = 'pt_col_widths_v1';
+            const PT_COL_WIDTHS_KEY = 'pt_col_widths_v2';
+            const PT_SCROLL_BATCH = 25;
+            let ptFitMeasured = false;
+            let ptDisplayLimit = PT_SCROLL_BATCH;
+            let ptCachedAllRows = [];      // all rendered data <tr> nodes (for accurate filter/sort/copy)
+            let ptCachedMatchedRows = [];  // rows matching active column filters + sort
             const ptColFilters = {}; // colIndex -> Set of selected display values
             let ptColSort = { col: null, dir: 'asc' }; // 'asc' | 'desc'
             let ptActiveFilterCol = null;
@@ -3234,12 +3312,41 @@
                 });
             }
 
-            function applyColumnFiltersAndSort() {
+            function renderPtVirtualSlice() {
                 const tbl = getMainTable();
                 if (!tbl) return;
                 const tbody = tbl.querySelector('tbody');
                 if (!tbody) return;
-                const rows = [...tbody.querySelectorAll('tr')].filter((tr) => tr.children.length > 1);
+
+                const slice = ptCachedMatchedRows.slice(0, ptDisplayLimit);
+                const frag = document.createDocumentFragment();
+                for (const tr of slice) {
+                    tr.style.display = '';
+                    frag.appendChild(tr);
+                }
+                tbody.innerHTML = '';
+                tbody.appendChild(frag);
+
+                const countEl = document.getElementById('tableCount');
+                if (countEl && ptCachedMatchedRows.length > 0) {
+                    const moreHint =
+                        ptCachedMatchedRows.length > slice.length
+                            ? ' (scroll for more)'
+                            : '';
+                    countEl.textContent = `Showing ${slice.length} of ${ptCachedMatchedRows.length} record(s)${moreHint}`;
+                }
+            }
+
+            function applyColumnFiltersAndSort(resetLimit = true) {
+                const tbl = getMainTable();
+                if (!tbl) return;
+                const tbody = tbl.querySelector('tbody');
+                if (!tbody) return;
+
+                // Source rows always include the full rendered dataset (not just the visible 25 slice)
+                const rows = ptCachedAllRows.length > 0
+                    ? [...ptCachedAllRows]
+                    : [...tbody.querySelectorAll('tr')].filter((tr) => tr.children.length > 1);
 
                 // Sort first if active
                 if (ptColSort.col !== null) {
@@ -3255,33 +3362,26 @@
                         }
                         return va.localeCompare(vb, undefined, { numeric: true, sensitivity: 'base' }) * dir;
                     });
-                    for (const tr of rows) tbody.appendChild(tr);
                 }
 
-                // Apply column value filters
-                let shown = 0;
-                for (const tr of rows) {
-                    let visible = true;
+                // Filter across ALL rows
+                ptCachedMatchedRows = rows.filter((tr) => {
                     for (const [colKey, allowedSet] of Object.entries(ptColFilters)) {
                         if (!(allowedSet instanceof Set)) continue;
                         const val = getCellTextValue(tr, Number(colKey)) || '(Blanks)';
-                        if (!allowedSet.has(val)) {
-                            visible = false;
-                            break;
-                        }
+                        if (!allowedSet.has(val)) return false;
                     }
-                    tr.style.display = visible ? '' : 'none';
-                    if (visible) shown++;
-                }
+                    return true;
+                });
+
+                if (resetLimit) ptDisplayLimit = PT_SCROLL_BATCH;
+                renderPtVirtualSlice();
                 updateHeaderFilterBadges();
             }
 
             function copyColumnData(colIdx) {
-                const tbl = getMainTable();
-                if (!tbl) return;
-                const rows = [...tbl.querySelectorAll('tbody tr')].filter(
-                    (tr) => tr.children.length > 1 && tr.style.display !== 'none',
-                );
+                // Copies ALL matched rows (not only the first 25 visible)
+                const rows = ptCachedMatchedRows.length > 0 ? ptCachedMatchedRows : [];
                 const lines = rows.map((tr) => getCellTextValue(tr, colIdx));
                 const text = lines.join('\n');
                 if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3332,7 +3432,9 @@
                 const popup = document.getElementById('xlFilterPopup');
                 if (!tbl || !popup) return;
 
-                const allRows = [...tbl.querySelectorAll('tbody tr')].filter((tr) => tr.children.length > 1);
+                const allRows = ptCachedAllRows.length > 0
+                    ? ptCachedAllRows
+                    : [...tbl.querySelectorAll('tbody tr')].filter((tr) => tr.children.length > 1);
                 const valSet = new Set();
                 for (const tr of allRows) {
                     valSet.add(getCellTextValue(tr, colIdx) || '(Blanks)');
@@ -3417,6 +3519,44 @@
                 tbl.style.width = Math.round(total) + 'px';
             }
 
+            function fitPtColumnsToContent(forceMeasure = false) {
+                const tbl = getMainTable();
+                const ths = getHeaderCells();
+                if (!tbl || ths.length === 0) return;
+
+                let savedWidths = {};
+                try {
+                    savedWidths = JSON.parse(localStorage.getItem(PT_COL_WIDTHS_KEY) || '{}') || {};
+                } catch (_) {}
+
+                const hasDataRows = [...tbl.querySelectorAll('tbody tr')].some((tr) => tr.children.length > 1);
+                const needsMeasure = forceMeasure || (!ptFitMeasured && hasDataRows);
+
+                if (needsMeasure) {
+                    tbl.classList.add('pt-measuring');
+                    const measured = ths.map((th) => Math.min(320, Math.max(44, Math.ceil(th.getBoundingClientRect().width) + 8)));
+                    tbl.classList.remove('pt-measuring');
+
+                    ths.forEach((th, idx) => {
+                        const w = savedWidths[idx] ? Math.max(36, Number(savedWidths[idx])) : measured[idx];
+                        th.style.width = w + 'px';
+                        th.style.minWidth = '36px';
+                        th.style.maxWidth = w + 'px';
+                    });
+                    if (hasDataRows) ptFitMeasured = true;
+                } else {
+                    ths.forEach((th, idx) => {
+                        if (savedWidths[idx]) {
+                            const w = Math.max(36, Number(savedWidths[idx]));
+                            th.style.width = w + 'px';
+                            th.style.minWidth = '36px';
+                            th.style.maxWidth = w + 'px';
+                        }
+                    });
+                }
+                applyPtTableTotalWidth(ths);
+            }
+
             function initExcelHeadersAndResizers() {
                 const ths = getHeaderCells();
                 let savedWidths = {};
@@ -3424,14 +3564,7 @@
                     savedWidths = JSON.parse(localStorage.getItem(PT_COL_WIDTHS_KEY) || '{}') || {};
                 } catch (_) {}
 
-                // Lock every column to an explicit pixel width so columns can shrink freely & wrap text
-                ths.forEach((th, idx) => {
-                    const w = savedWidths[idx] ? Math.max(36, Number(savedWidths[idx])) : Math.max(45, Math.round(th.getBoundingClientRect().width || 110));
-                    th.style.width = w + 'px';
-                    th.style.minWidth = '36px';
-                    th.style.maxWidth = w + 'px';
-                });
-                applyPtTableTotalWidth(ths);
+                fitPtColumnsToContent(false);
 
                 ths.forEach((th, idx) => {
                     if (!th.dataset.ptHdrBound) {
@@ -3479,15 +3612,65 @@
 
             // Re-apply column filters/sort automatically whenever main table re-renders
             const _origRenderTable = typeof renderTable === 'function' ? renderTable : null;
+            // Infinite / virtual 25-row scroll loader
+            const _ptScrollWrap = document.querySelector('.table-scroll');
+            if (_ptScrollWrap) {
+                _ptScrollWrap.addEventListener('scroll', () => {
+                    if (ptDisplayLimit >= ptCachedMatchedRows.length) return;
+                    const nearBottom =
+                        _ptScrollWrap.scrollTop + _ptScrollWrap.clientHeight >= _ptScrollWrap.scrollHeight - 180;
+                    if (nearBottom) {
+                        ptDisplayLimit = Math.min(ptCachedMatchedRows.length, ptDisplayLimit + PT_SCROLL_BATCH);
+                        renderPtVirtualSlice();
+                    }
+                });
+            }
+
             if (_origRenderTable) {
                 renderTable = function () {
                     _origRenderTable.apply(this, arguments);
-                    applyColumnFiltersAndSort();
+                    const tbl = getMainTable();
+                    const tbody = tbl ? tbl.querySelector('tbody') : null;
+                    ptCachedAllRows = tbody
+                        ? [...tbody.querySelectorAll('tr')].filter((tr) => tr.children.length > 1)
+                        : [];
+                    applyColumnFiltersAndSort(true);
+                    if (!ptFitMeasured) fitPtColumnsToContent(false);
                 };
             }
 
+            function showSyncSpinner(label = 'Syncing from Report...') {
+                const el = document.getElementById('ptSyncOverlay');
+                const txt = document.getElementById('ptSyncOverlayText');
+                if (txt) txt.textContent = label;
+                if (el) el.classList.add('is-open');
+            }
+
+            function hideSyncSpinner() {
+                const el = document.getElementById('ptSyncOverlay');
+                if (el) el.classList.remove('is-open');
+            }
+
+            async function autoSyncReportOnLoad() {
+                showSyncSpinner('Syncing from Report...');
+                try {
+                    const res = await apiFetch('/sync-from-report', { method: 'POST' });
+                    if (res && res.success && ((res.inserted || 0) > 0 || (res.updated || 0) > 0)) {
+                        await loadAllData();
+                        const parts = [];
+                        if (res.inserted > 0) parts.push(`${res.inserted} new`);
+                        if (res.updated > 0) parts.push(`${res.updated} updated`);
+                        showToast(`Auto-synced from Report (${parts.join(', ')})`);
+                    }
+                } catch (_) {
+                    // Silent background sync — keep already-loaded data visible
+                } finally {
+                    hideSyncSpinner();
+                }
+            }
+
             initExcelHeadersAndResizers();
-            loadAllData();
+            loadAllData().then(() => autoSyncReportOnLoad());
         </script>
     </body>
 </html>
