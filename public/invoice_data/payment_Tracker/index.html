@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Payment Tracker | ERP-KLM</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                --bg: #f1f5f9;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --border: #e2e8f0;
+                --border-strong: #cbd5e1;
+                --text: #0f172a;
+                --text-muted: #64748b;
+                --thead-bg: #0f172a;
+                --thead-text: #f8fafc;
+                --primary: #2563eb;
+                --primary-hover: #1d4ed8;
+                --success: #10b981;
+                --success-bg: #ecfdf5;
+                --success-text: #047857;
+                --warning: #f59e0b;
+                --warning-bg: #fffbeb;
+                --warning-text: #b45309;
+                --danger: #ef4444;
+                --danger-bg: #fef2f2;
+                --danger-text: #b91c1c;
+                --info-bg: #eff6ff;
+                --info-text: #1d4ed8;
+                --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+                --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+                --row-hover: #f8fafc;
+            }
+
+            [data-theme='dark'] {
+                --bg: #0b1120;
+                --surface: #111827;
+                --surface-alt: #1e293b;
+                --border: #1e293b;
+                --border-strong: #334155;
+                --text: #f1f5f9;
+                --text-muted: #94a3b8;
+                --thead-bg: #020617;
+                --thead-text: #e2e8f0;
+                --success-bg: rgba(16, 185, 129, 0.14);
+                --success-text: #34d399;
+                --warning-bg: rgba(245, 158, 11, 0.14);
+                --warning-text: #fbbf24;
+                --danger-bg: rgba(239, 68, 68, 0.14);
+                --danger-text: #f87171;
+                --info-bg: rgba(37, 99, 235, 0.16);
+                --info-text: #60a5fa;
+                --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+                --row-hover: #172033;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+                height: 100%;
+                font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                -webkit-font-smoothing: antialiased;
+            }
+
+            .app-shell {
+                display: flex;
+                flex-direction: column;
+                min-height: 100vh;
+                padding: 14px 18px 18px;
+                gap: 12px;
+            }
+
+            /* Header */
+            .top-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 12px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px 18px;
+                box-shadow: var(--shadow);
+            }
+
+            .brand-block {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .brand-icon {
+                width: 38px;
+                height: 38px;
+                border-radius: 9px;
+                background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+                color: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+                font-weight: 700;
+                flex-shrink: 0;
+            }
+
+            .brand-title {
+                margin: 0;
+                font-size: 18px;
+                font-weight: 700;
+                letter-spacing: -0.01em;
+                line-height: 1.2;
+            }
+
+            .brand-subtitle {
+                margin: 2px 0 0;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            .header-actions {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                height: 34px;
+                padding: 0 12px;
+                border-radius: 7px;
+                font-size: 12.5px;
+                font-weight: 600;
+                font-family: inherit;
+                border: 1px solid var(--border-strong);
+                background: var(--surface);
+                color: var(--text);
+                cursor: pointer;
+                transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+                white-space: nowrap;
+            }
+
+            .btn:hover {
+                background: var(--surface-alt);
+            }
+
+            .btn-primary {
+                background: var(--primary);
+                border-color: var(--primary);
+                color: #fff;
+            }
+
+            .btn-primary:hover {
+                background: var(--primary-hover);
+                border-color: var(--primary-hover);
+            }
+
+            .btn-excel {
+                background: #107c41;
+                border-color: #107c41;
+                color: #fff;
+            }
+
+            .btn-excel:hover {
+                background: #0d6635;
+                border-color: #0d6635;
+            }
+
+            .btn-ghost {
+                background: transparent;
+                border-color: var(--border);
+                color: var(--text-muted);
+            }
+
+            /* KPI Strip */
+            .kpi-grid {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .kpi-card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px 14px;
+                box-shadow: var(--shadow);
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                min-width: 0;
+            }
+
+            .kpi-label {
+                font-size: 11px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: var(--text-muted);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .kpi-value {
+                font-size: 19px;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+                color: var(--text);
+                line-height: 1.2;
+            }
+
+            .kpi-sub {
+                font-size: 11px;
+                color: var(--text-muted);
+            }
+
+            .kpi-card.is-success .kpi-value {
+                color: var(--success-text);
+            }
+
+            .kpi-card.is-warning .kpi-value {
+                color: var(--warning-text);
+            }
+
+            .kpi-card.is-danger .kpi-value {
+                color: var(--danger-text);
+            }
+
+            /* Filter Toolbar */
+            .toolbar {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 10px 14px;
+                box-shadow: var(--shadow);
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .search-wrap {
+                position: relative;
+                flex: 1 1 240px;
+                min-width: 200px;
+            }
+
+            .search-wrap span {
+                position: absolute;
+                left: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                font-size: 13px;
+                color: var(--text-muted);
+                pointer-events: none;
+            }
+
+            .ctrl-input,
+            .ctrl-select {
+                height: 34px;
+                border: 1px solid var(--border-strong);
+                border-radius: 7px;
+                background: var(--surface-alt);
+                color: var(--text);
+                font-size: 12.5px;
+                font-family: inherit;
+                padding: 0 10px;
+                outline: none;
+                transition: border-color 0.15s, background 0.15s;
+            }
+
+            .search-wrap .ctrl-input {
+                width: 100%;
+                padding-left: 30px;
+            }
+
+            .ctrl-input:focus,
+            .ctrl-select:focus {
+                border-color: var(--primary);
+                background: var(--surface);
+            }
+
+            .date-pair {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            /* Table Card */
+            .table-card {
+                flex: 1 1 auto;
+                display: flex;
+                flex-direction: column;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                box-shadow: var(--shadow);
+                overflow: hidden;
+                min-height: 360px;
+            }
+
+            .table-meta {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 9px 14px;
+                border-bottom: 1px solid var(--border);
+                font-size: 12px;
+                color: var(--text-muted);
+                background: var(--surface-alt);
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .table-scroll {
+                overflow: auto;
+                flex: 1 1 auto;
+                max-height: calc(100vh - 290px);
+            }
+
+            table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                min-width: 1680px;
+                font-size: 12.5px;
+            }
+
+            thead th {
+                position: sticky;
+                top: 0;
+                z-index: 10;
+                background: var(--thead-bg);
+                color: var(--thead-text);
+                font-weight: 600;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                padding: 11px 10px;
+                border-right: 1px solid rgba(255, 255, 255, 0.1);
+                border-bottom: 2px solid var(--primary);
+                text-align: left;
+                white-space: nowrap;
+                vertical-align: middle;
+            }
+
+            thead th.num,
+            tbody td.num,
+            tfoot td.num {
+                text-align: right;
+                font-variant-numeric: tabular-nums;
+            }
+
+            thead th.ctr,
+            tbody td.ctr {
+                text-align: center;
+            }
+
+            tbody td {
+                padding: 9px 10px;
+                border-right: 1px solid var(--border);
+                border-bottom: 1px solid var(--border);
+                vertical-align: middle;
+                white-space: nowrap;
+                color: var(--text);
+            }
+
+            tbody td.wrap-cell {
+                white-space: normal;
+                min-width: 160px;
+                max-width: 240px;
+                line-height: 1.35;
+            }
+
+            tbody tr:hover td {
+                background: var(--row-hover);
+            }
+
+            tbody tr.is-clickable {
+                cursor: pointer;
+            }
+
+            tfoot td {
+                position: sticky;
+                bottom: 0;
+                z-index: 9;
+                background: var(--surface-alt);
+                border-top: 2px solid var(--border-strong);
+                border-right: 1px solid var(--border);
+                padding: 10px 10px;
+                font-weight: 700;
+                font-size: 12.5px;
+                white-space: nowrap;
+            }
+
+            .amount-muted {
+                color: var(--text-muted);
+            }
+
+            .amount-balance {
+                font-weight: 600;
+            }
+
+            .amount-remaining.has-due {
+                color: var(--danger-text);
+                font-weight: 700;
+            }
+
+            .amount-remaining.is-clear {
+                color: var(--success-text);
+                font-weight: 600;
+            }
+
+            .gap-pill {
+                display: inline-block;
+                padding: 2px 8px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 600;
+                background: var(--info-bg);
+                color: var(--info-text);
+            }
+
+            .inv-link {
+                font-weight: 600;
+                color: var(--primary);
+            }
+
+            .zoho-ref {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 12px;
+                color: var(--text);
+            }
+
+            .status-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+            }
+
+            .status-paid {
+                background: var(--success-bg);
+                color: var(--success-text);
+            }
+
+            .status-pending {
+                background: var(--info-bg);
+                color: var(--info-text);
+            }
+
+            .status-due-soon {
+                background: var(--warning-bg);
+                color: var(--warning-text);
+            }
+
+            .status-overdue {
+                background: var(--danger-bg);
+                color: var(--danger-text);
+            }
+
+            /* Empty State */
+            .empty-state {
+                padding: 58px 20px;
+                text-align: center;
+                color: var(--text-muted);
+            }
+
+            .empty-state-icon {
+                font-size: 36px;
+                margin-bottom: 10px;
+                opacity: 0.85;
+            }
+
+            .empty-state h3 {
+                margin: 0 0 6px;
+                font-size: 15px;
+                color: var(--text);
+            }
+
+            .empty-state p {
+                margin: 0 auto 14px;
+                max-width: 460px;
+                font-size: 12.5px;
+                line-height: 1.5;
+            }
+
+            /* Modal */
+            .modal-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.55);
+                z-index: 1000;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+            }
+
+            .modal-overlay.is-open {
+                display: flex;
+            }
+
+            .modal-box {
+                width: 100%;
+                max-width: 720px;
+                max-height: 92vh;
+                overflow-y: auto;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                box-shadow: var(--shadow-lg);
+                padding: 20px 22px;
+            }
+
+            .modal-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding-bottom: 12px;
+                margin-bottom: 16px;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .modal-header h3 {
+                margin: 0;
+                font-size: 16px;
+                font-weight: 700;
+            }
+
+            .modal-close {
+                background: transparent;
+                border: none;
+                font-size: 20px;
+                color: var(--text-muted);
+                cursor: pointer;
+                padding: 2px 6px;
+                border-radius: 6px;
+            }
+
+            .modal-close:hover {
+                background: var(--surface-alt);
+                color: var(--text);
+            }
+
+            .form-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .form-group {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .form-group.full {
+                grid-column: 1 / -1;
+            }
+
+            .form-group label {
+                font-size: 11px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: var(--text-muted);
+            }
+
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                border: 1px solid var(--border-strong);
+                border-radius: 7px;
+                background: var(--surface-alt);
+                color: var(--text);
+                font-size: 13px;
+                font-family: inherit;
+                padding: 8px 10px;
+                outline: none;
+            }
+
+            .form-group input[readonly] {
+                background: var(--bg);
+                color: var(--text-muted);
+                cursor: not-allowed;
+            }
+
+            .form-group textarea {
+                resize: vertical;
+                min-height: 64px;
+            }
+
+            .modal-footer {
+                display: flex;
+                justify-content: flex-end;
+                gap: 8px;
+                margin-top: 18px;
+                padding-top: 14px;
+                border-top: 1px solid var(--border);
+            }
+
+            .toast {
+                display: none;
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: var(--thead-bg);
+                color: #fff;
+                padding: 10px 16px;
+                border-radius: 8px;
+                font-size: 12.5px;
+                font-weight: 500;
+                box-shadow: var(--shadow-lg);
+                z-index: 2000;
+            }
+
+            @media (max-width: 1200px) {
+                .kpi-grid {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                }
+            }
+
+            @media (max-width: 680px) {
+                .app-shell {
+                    padding: 10px;
+                }
+                .kpi-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                .form-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app-shell">
+            <!-- Top Header Bar -->
+            <header class="top-bar">
+                <div class="brand-block">
+                    <div class="brand-icon">💳</div>
+                    <div>
+                        <h1 class="brand-title">Payment Tracker</h1>
+                        <p class="brand-subtitle">Client Invoice Receivables, Deductions &amp; Overdue Monitoring</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-ghost" id="toggleSampleBtn" onclick="togglePreviewMode()">
+                        👁️ Preview UI Layout
+                    </button>
+                    <button type="button" class="btn" onclick="notifyPending('Sync with Backend')">
+                        🔄 Refresh
+                    </button>
+                    <button type="button" class="btn btn-excel" onclick="notifyPending('Export Excel')">
+                        📗 Export Excel
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="openPaymentModal()">
+                        + Add Record
+                    </button>
+                    <button type="button" class="btn btn-ghost" id="themeBtn" onclick="toggleTheme()" title="Toggle Theme">
+                        🌙
+                    </button>
+                </div>
+            </header>
+
+            <!-- KPI Summary Cards -->
+            <section class="kpi-grid" aria-label="Payment Summary">
+                <div class="kpi-card">
+                    <span class="kpi-label">Total Invoices</span>
+                    <span class="kpi-value" id="kpiCount">0</span>
+                    <span class="kpi-sub" id="kpiPaidSub">0 Paid</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Invoice Amount</span>
+                    <span class="kpi-value" id="kpiInvoiceAmt">0.00</span>
+                    <span class="kpi-sub">Total Billed</span>
+                </div>
+                <div class="kpi-card is-warning">
+                    <span class="kpi-label">Deductions</span>
+                    <span class="kpi-value" id="kpiDeductions">0.00</span>
+                    <span class="kpi-sub">Adjusted</span>
+                </div>
+                <div class="kpi-card is-success">
+                    <span class="kpi-label">Amount Received</span>
+                    <span class="kpi-value" id="kpiReceived">0.00</span>
+                    <span class="kpi-sub">Collected</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Remaining Balance</span>
+                    <span class="kpi-value" id="kpiRemaining">0.00</span>
+                    <span class="kpi-sub">Pending Collection</span>
+                </div>
+                <div class="kpi-card is-danger">
+                    <span class="kpi-label">Over Due</span>
+                    <span class="kpi-value" id="kpiOverdue">0</span>
+                    <span class="kpi-sub" id="kpiOverdueAmt">0.00 SAR</span>
+                </div>
+            </section>
+
+            <!-- Filter & Search Toolbar -->
+            <section class="toolbar" aria-label="Filters">
+                <div class="search-wrap">
+                    <span>🔍</span>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        class="ctrl-input"
+                        placeholder="Search Client, Invoice No, Site, Zoho Ref..."
+                        oninput="renderTable()"
+                    />
+                </div>
+                <select id="clientFilter" class="ctrl-select" onchange="renderTable()">
+                    <option value="">All Clients</option>
+                </select>
+                <select id="siteFilter" class="ctrl-select" onchange="renderTable()">
+                    <option value="">All Sites</option>
+                </select>
+                <select id="statusFilter" class="ctrl-select" onchange="renderTable()">
+                    <option value="">All Status</option>
+                    <option value="Overdue">Overdue</option>
+                    <option value="Due Soon">Due Soon</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Paid">Paid</option>
+                </select>
+                <div class="date-pair">
+                    <span>From</span>
+                    <input type="date" id="dateFrom" class="ctrl-input" onchange="renderTable()" />
+                    <span>To</span>
+                    <input type="date" id="dateTo" class="ctrl-input" onchange="renderTable()" />
+                </div>
+                <button type="button" class="btn btn-ghost" onclick="resetFilters()">Clear</button>
+            </section>
+
+            <!-- Main 14-Column Table -->
+            <main class="table-card">
+                <div class="table-meta">
+                    <span id="rowMetaText">Showing 0 records (Outer UI shell ready)</span>
+                    <span id="modeBadge">Data Mode: Live (not connected yet)</span>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Client Name</th>
+                                <th class="ctr">Payment Gap</th>
+                                <th class="ctr">Invoice Date</th>
+                                <th>Invoice Number</th>
+                                <th>Site Name</th>
+                                <th class="num">Invoice Amount</th>
+                                <th class="num">Deductions</th>
+                                <th>Deduction Note</th>
+                                <th class="num">Balance Amount</th>
+                                <th class="num">Amount Received</th>
+                                <th class="ctr">Amount Received Date</th>
+                                <th class="num">Remaining Balance</th>
+                                <th>Payment Record No in Zoho</th>
+                                <th class="ctr">Over Due Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trackerBody"></tbody>
+                        <tfoot id="trackerFoot" style="display: none">
+                            <tr>
+                                <td colspan="5">Filtered Totals</td>
+                                <td class="num" id="ftInvoiceAmt">0.00</td>
+                                <td class="num" id="ftDeductions">0.00</td>
+                                <td></td>
+                                <td class="num" id="ftBalanceAmt">0.00</td>
+                                <td class="num" id="ftReceived">0.00</td>
+                                <td></td>
+                                <td class="num" id="ftRemaining">0.00</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </main>
+        </div>
+
+        <!-- Add / Edit Payment Record Modal Shell -->
+        <div id="paymentModal" class="modal-overlay" onclick="if (event.target === this) closePaymentModal()">
+            <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+                <div class="modal-header">
+                    <h3 id="modalTitle">Payment Record</h3>
+                    <button type="button" class="modal-close" onclick="closePaymentModal()" aria-label="Close">×</button>
+                </div>
+                <form id="paymentForm" onsubmit="event.preventDefault(); notifyPending('Save API');">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="mClientName">Client Name</label>
+                            <input type="text" id="mClientName" placeholder="Select or type client" />
+                        </div>
+                        <div class="form-group">
+                            <label for="mPaymentGap">Payment Gap (Days)</label>
+                            <input type="number" id="mPaymentGap" min="0" step="1" placeholder="e.g. 60" />
+                        </div>
+                        <div class="form-group">
+                            <label for="mInvoiceDate">Invoice Date</label>
+                            <input type="date" id="mInvoiceDate" />
+                        </div>
+                        <div class="form-group">
+                            <label for="mInvoiceNumber">Invoice Number</label>
+                            <input type="text" id="mInvoiceNumber" placeholder="e.g. INV-0001" />
+                        </div>
+                        <div class="form-group full">
+                            <label for="mSiteName">Site Name</label>
+                            <input type="text" id="mSiteName" placeholder="e.g. Afif L&T We1 Hydro" />
+                        </div>
+                        <div class="form-group">
+                            <label for="mInvoiceAmount">Invoice Amount</label>
+                            <input type="number" id="mInvoiceAmount" step="0.01" placeholder="0.00" oninput="recalcModalTotals()" />
+                        </div>
+                        <div class="form-group">
+                            <label for="mDeductions">Deductions</label>
+                            <input type="number" id="mDeductions" step="0.01" placeholder="0.00" oninput="recalcModalTotals()" />
+                        </div>
+                        <div class="form-group full">
+                            <label for="mDeductionNote">Deduction Note</label>
+                            <textarea id="mDeductionNote" placeholder="Reason for deduction (optional)"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="mBalanceAmount">Balance Amount (Auto)</label>
+                            <input type="text" id="mBalanceAmount" readonly value="0.00" />
+                        </div>
+                        <div class="form-group">
+                            <label for="mAmountReceived">Amount Received</label>
+                            <input type="number" id="mAmountReceived" step="0.01" placeholder="0.00" oninput="recalcModalTotals()" />
+                        </div>
+                        <div class="form-group">
+                            <label for="mReceivedDate">Amount Received Date</label>
+                            <input type="date" id="mReceivedDate" />
+                        </div>
+                        <div class="form-group">
+                            <label for="mRemainingBalance">Remaining Balance (Auto)</label>
+                            <input type="text" id="mRemainingBalance" readonly value="0.00" />
+                        </div>
+                        <div class="form-group full">
+                            <label for="mZohoRef">Payment Record No in Zoho</label>
+                            <input type="text" id="mZohoRef" placeholder="e.g. PR-2026-0042" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn" onclick="closePaymentModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Record</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="toast" class="toast"></div>
+
+        <script>
+            // UI-only preview records (kept OFF by default; live backend wiring comes next)
+            const PREVIEW_ROWS = [
+                {
+                    client_name: 'Larsen & Toubro Hydro',
+                    payment_gap: 60,
+                    invoice_date: '2026-09-30',
+                    invoice_number: 'INV-SAMPLE-001',
+                    site_name: 'Afif L&T We1 Hydro',
+                    invoice_amount: 145000.0,
+                    deductions: 5000.0,
+                    deduction_note: '2 days breakdown deduction',
+                    amount_received: 100000.0,
+                    amount_received_date: '2026-12-05',
+                    zoho_payment_record_no: 'PR-1024',
+                    status_label: 'Overdue',
+                    status_detail: '29 Days Overdue',
+                },
+                {
+                    client_name: 'Aston Greens',
+                    payment_gap: 45,
+                    invoice_date: '2026-11-20',
+                    invoice_number: 'INV-SAMPLE-002',
+                    site_name: 'Z Bisha Aston Greens We1',
+                    invoice_amount: 82500.0,
+                    deductions: 0.0,
+                    deduction_note: '',
+                    amount_received: 0.0,
+                    amount_received_date: '',
+                    zoho_payment_record_no: '',
+                    status_label: 'Due Soon',
+                    status_detail: 'Due in 7 Days',
+                },
+                {
+                    client_name: 'Arabian Qudra',
+                    payment_gap: 30,
+                    invoice_date: '2026-10-15',
+                    invoice_number: 'INV-SAMPLE-003',
+                    site_name: 'Z Arabian Qudra Taif Haka',
+                    invoice_amount: 54000.0,
+                    deductions: 1500.0,
+                    deduction_note: 'Diesel recovery',
+                    amount_received: 52500.0,
+                    amount_received_date: '2026-11-12',
+                    zoho_payment_record_no: 'PR-0988',
+                    status_label: 'Paid',
+                    status_detail: 'Paid',
+                },
+            ];
+
+            let previewMode = false;
+            let records = [];
+            let toastTimer = null;
+
+            function escapeHTML(str) {
+                if (str === null || str === undefined) return '';
+                return String(str).replace(/[&<>'"]/g, (ch) => {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch] || ch;
+                });
+            }
+
+            function fmtAmt(val) {
+                const n = Number(val) || 0;
+                return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function fmtDate(iso) {
+                if (!iso) return '-';
+                const parts = String(iso).split('-');
+                if (parts.length !== 3) return iso;
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const m = months[Number(parts[1]) - 1] || parts[1];
+                return `${parts[2]}-${m}-${parts[0]}`;
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.style.display = 'block';
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    el.style.display = 'none';
+                }, 2600);
+            }
+
+            function notifyPending(action) {
+                showToast(`${action}: outer UI ready — backend function next step-ൽ connect ചെയ്യാം.`);
+            }
+
+            function toggleTheme() {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+                document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+            }
+
+            function togglePreviewMode() {
+                previewMode = !previewMode;
+                records = previewMode ? [...PREVIEW_ROWS] : [];
+                document.getElementById('toggleSampleBtn').textContent = previewMode
+                    ? '🧹 Clear Preview'
+                    : '👁️ Preview UI Layout';
+                document.getElementById('modeBadge').textContent = previewMode
+                    ? 'Data Mode: Sample UI Preview (not real DB data)'
+                    : 'Data Mode: Live (not connected yet)';
+                populateFilterOptions();
+                renderTable();
+            }
+
+            function populateFilterOptions() {
+                const clients = [...new Set(records.map((r) => r.client_name).filter(Boolean))].sort();
+                const sites = [...new Set(records.map((r) => r.site_name).filter(Boolean))].sort();
+
+                const cf = document.getElementById('clientFilter');
+                const prevC = cf.value;
+                cf.innerHTML =
+                    '<option value="">All Clients</option>' +
+                    clients.map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+                cf.value = clients.includes(prevC) ? prevC : '';
+
+                const sf = document.getElementById('siteFilter');
+                const prevS = sf.value;
+                sf.innerHTML =
+                    '<option value="">All Sites</option>' +
+                    sites.map((s) => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+                sf.value = sites.includes(prevS) ? prevS : '';
+            }
+
+            function resetFilters() {
+                document.getElementById('searchInput').value = '';
+                document.getElementById('clientFilter').value = '';
+                document.getElementById('siteFilter').value = '';
+                document.getElementById('statusFilter').value = '';
+                document.getElementById('dateFrom').value = '';
+                document.getElementById('dateTo').value = '';
+                renderTable();
+            }
+
+            function getStatusBadge(label, detail) {
+                const map = {
+                    Paid: 'status-paid',
+                    Pending: 'status-pending',
+                    'Due Soon': 'status-due-soon',
+                    Overdue: 'status-overdue',
+                };
+                const cls = map[label] || 'status-pending';
+                return `<span class="status-badge ${cls}">${escapeHTML(detail || label || '-')}</span>`;
+            }
+
+            function getFilteredRows() {
+                const q = document.getElementById('searchInput').value.trim().toLowerCase();
+                const cVal = document.getElementById('clientFilter').value;
+                const sVal = document.getElementById('siteFilter').value;
+                const stVal = document.getElementById('statusFilter').value;
+                const dFrom = document.getElementById('dateFrom').value;
+                const dTo = document.getElementById('dateTo').value;
+
+                return records.filter((r) => {
+                    if (cVal && r.client_name !== cVal) return false;
+                    if (sVal && r.site_name !== sVal) return false;
+                    if (stVal && r.status_label !== stVal) return false;
+                    if (dFrom && r.invoice_date && r.invoice_date < dFrom) return false;
+                    if (dTo && r.invoice_date && r.invoice_date > dTo) return false;
+                    if (q) {
+                        const hay = [
+                            r.client_name,
+                            r.invoice_number,
+                            r.site_name,
+                            r.deduction_note,
+                            r.zoho_payment_record_no,
+                        ]
+                            .join(' ')
+                            .toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    return true;
+                });
+            }
+
+            function renderTable() {
+                const rows = getFilteredRows();
+                const tbody = document.getElementById('trackerBody');
+                const tfoot = document.getElementById('trackerFoot');
+
+                let totalInv = 0;
+                let totalDed = 0;
+                let totalBal = 0;
+                let totalRec = 0;
+                let totalRem = 0;
+                let paidCount = 0;
+                let overdueCount = 0;
+                let overdueAmt = 0;
+
+                if (rows.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="14">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">📋</div>
+                                    <h3>Payment Tracker UI Ready</h3>
+                                    <p>
+                                        14 columns, KPI summary, filters, and modal layout are set up.
+                                        Click <strong>Preview UI Layout</strong> above to inspect how sample rows and status badges look, or share your calculation rules to wire the backend.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    tfoot.style.display = 'none';
+                } else {
+                    tbody.innerHTML = rows
+                        .map((r, idx) => {
+                            const inv = Number(r.invoice_amount) || 0;
+                            const ded = Number(r.deductions) || 0;
+                            const bal = inv - ded;
+                            const rec = Number(r.amount_received) || 0;
+                            const rem = bal - rec;
+
+                            totalInv += inv;
+                            totalDed += ded;
+                            totalBal += bal;
+                            totalRec += rec;
+                            totalRem += rem;
+                            if (r.status_label === 'Paid') paidCount++;
+                            if (r.status_label === 'Overdue') {
+                                overdueCount++;
+                                overdueAmt += Math.max(rem, 0);
+                            }
+
+                            return `
+                                <tr class="is-clickable" onclick="openPaymentModal(${idx})">
+                                    <td><strong>${escapeHTML(r.client_name || '-')}</strong></td>
+                                    <td class="ctr"><span class="gap-pill">${r.payment_gap != null ? escapeHTML(r.payment_gap) + ' Days' : '-'}</span></td>
+                                    <td class="ctr">${fmtDate(r.invoice_date)}</td>
+                                    <td><span class="inv-link">${escapeHTML(r.invoice_number || '-')}</span></td>
+                                    <td>${escapeHTML(r.site_name || '-')}</td>
+                                    <td class="num">${fmtAmt(inv)}</td>
+                                    <td class="num ${ded > 0 ? '' : 'amount-muted'}">${fmtAmt(ded)}</td>
+                                    <td class="wrap-cell">${escapeHTML(r.deduction_note || '-')}</td>
+                                    <td class="num amount-balance">${fmtAmt(bal)}</td>
+                                    <td class="num">${fmtAmt(rec)}</td>
+                                    <td class="ctr">${fmtDate(r.amount_received_date)}</td>
+                                    <td class="num amount-remaining ${rem > 0 ? 'has-due' : 'is-clear'}">${fmtAmt(rem)}</td>
+                                    <td><span class="zoho-ref">${escapeHTML(r.zoho_payment_record_no || '-')}</span></td>
+                                    <td class="ctr">${getStatusBadge(r.status_label, r.status_detail)}</td>
+                                </tr>
+                            `;
+                        })
+                        .join('');
+
+                    document.getElementById('ftInvoiceAmt').textContent = fmtAmt(totalInv);
+                    document.getElementById('ftDeductions').textContent = fmtAmt(totalDed);
+                    document.getElementById('ftBalanceAmt').textContent = fmtAmt(totalBal);
+                    document.getElementById('ftReceived').textContent = fmtAmt(totalRec);
+                    document.getElementById('ftRemaining').textContent = fmtAmt(totalRem);
+                    tfoot.style.display = 'table-footer-group';
+                }
+
+                document.getElementById('kpiCount').textContent = rows.length;
+                document.getElementById('kpiPaidSub').textContent = `${paidCount} Paid`;
+                document.getElementById('kpiInvoiceAmt').textContent = fmtAmt(totalInv);
+                document.getElementById('kpiDeductions').textContent = fmtAmt(totalDed);
+                document.getElementById('kpiReceived').textContent = fmtAmt(totalRec);
+                document.getElementById('kpiRemaining').textContent = fmtAmt(totalRem);
+                document.getElementById('kpiOverdue').textContent = overdueCount;
+                document.getElementById('kpiOverdueAmt').textContent = `${fmtAmt(overdueAmt)} SAR`;
+                document.getElementById('rowMetaText').textContent =
+                    rows.length === 0
+                        ? 'Showing 0 records (Outer UI shell ready)'
+                        : `Showing ${rows.length} of ${records.length} record(s)`;
+            }
+
+            function recalcModalTotals() {
+                const inv = Number(document.getElementById('mInvoiceAmount').value) || 0;
+                const ded = Number(document.getElementById('mDeductions').value) || 0;
+                const bal = inv - ded;
+                const rec = Number(document.getElementById('mAmountReceived').value) || 0;
+                const rem = bal - rec;
+                document.getElementById('mBalanceAmount').value = fmtAmt(bal);
+                document.getElementById('mRemainingBalance').value = fmtAmt(rem);
+            }
+
+            function openPaymentModal(rowIndex = null) {
+                const form = document.getElementById('paymentForm');
+                form.reset();
+                const rows = getFilteredRows();
+                if (rowIndex !== null && rows[rowIndex]) {
+                    const r = rows[rowIndex];
+                    document.getElementById('modalTitle').textContent = `Edit Payment — ${r.invoice_number || ''}`;
+                    document.getElementById('mClientName').value = r.client_name || '';
+                    document.getElementById('mPaymentGap').value = r.payment_gap ?? '';
+                    document.getElementById('mInvoiceDate').value = r.invoice_date || '';
+                    document.getElementById('mInvoiceNumber').value = r.invoice_number || '';
+                    document.getElementById('mSiteName').value = r.site_name || '';
+                    document.getElementById('mInvoiceAmount').value = r.invoice_amount ?? '';
+                    document.getElementById('mDeductions').value = r.deductions ?? '';
+                    document.getElementById('mDeductionNote').value = r.deduction_note || '';
+                    document.getElementById('mAmountReceived').value = r.amount_received ?? '';
+                    document.getElementById('mReceivedDate').value = r.amount_received_date || '';
+                    document.getElementById('mZohoRef').value = r.zoho_payment_record_no || '';
+                } else {
+                    document.getElementById('modalTitle').textContent = 'Add Payment Record';
+                }
+                recalcModalTotals();
+                document.getElementById('paymentModal').classList.add('is-open');
+            }
+
+            function closePaymentModal() {
+                document.getElementById('paymentModal').classList.remove('is-open');
+            }
+
+            renderTable();
+        </script>
+    </body>
+</html>
