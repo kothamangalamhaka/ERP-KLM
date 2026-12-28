@@ -282,8 +282,8 @@ app.use('/debit-notes', debitNotesRoute);
 app.get('/tools/editor', (req, res) => res.sendFile(path.join(__dirname, 'public/Tools/editor/index.html')));
 app.use('/e-invoice', eInvoiceRoutes);
 app.use('/purchase-order', verifyOwnEqToken, poRoutes);
-app.use('/rfq', verifyToken, rfqRoutes);
-app.use('/quotation', verifyToken, quotationRoutes);
+app.use('/rfq', verifyOwnEqToken, rfqRoutes);
+app.use('/quotation', verifyOwnEqToken, quotationRoutes);
 const verifyVendorBillToken = (req, res, next) => {
     if (req.path === '/api/verify-security') return next();
     const authToken = req.headers.authorization?.split(' ')[1];
