@@ -1292,6 +1292,128 @@
                 margin-top: 8px;
                 flex-wrap: wrap;
             }
+        /* Excel-style Header Filter, Context Menu & Column Resizer */
+            thead th {
+                position: sticky;
+                top: 0;
+                user-select: none;
+            }
+            thead th.has-col-filter::after {
+                content: ' ⏷';
+                font-size: 9.5px;
+                color: #fbbf24;
+            }
+            .col-resize-handle {
+                position: absolute;
+                top: 0;
+                right: 0;
+                width: 6px;
+                height: 100%;
+                cursor: col-resize;
+                z-index: 20;
+            }
+            .col-resize-handle:hover,
+            .col-resize-handle.is-resizing {
+                background: rgba(59, 130, 246, 0.7);
+            }
+            .hdr-ctx-menu {
+                display: none;
+                position: fixed;
+                z-index: 2100;
+                min-width: 175px;
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 8px;
+                box-shadow: var(--shadow-lg);
+                padding: 5px;
+            }
+            .hdr-ctx-menu button {
+                width: 100%;
+                border: none;
+                background: transparent;
+                color: var(--text);
+                font-family: inherit;
+                font-size: 12.5px;
+                font-weight: 600;
+                text-align: left;
+                padding: 7px 10px;
+                border-radius: 6px;
+                cursor: pointer;
+                display: block;
+            }
+            .hdr-ctx-menu button:hover:not(:disabled) {
+                background: var(--surface-alt);
+            }
+            .hdr-ctx-menu button:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+            .xl-filter-popup {
+                display: none;
+                position: fixed;
+                z-index: 2150;
+                width: 260px;
+                max-width: 92vw;
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 9px;
+                box-shadow: var(--shadow-lg);
+                padding: 10px;
+                font-size: 12px;
+            }
+            .xl-sort-row {
+                display: flex;
+                gap: 6px;
+                margin-bottom: 8px;
+            }
+            .xl-sort-row button {
+                flex: 1;
+                height: 28px;
+                border: 1px solid var(--border-strong);
+                background: var(--surface-alt);
+                color: var(--text);
+                border-radius: 6px;
+                font-size: 11.5px;
+                font-weight: 600;
+                cursor: pointer;
+                font-family: inherit;
+            }
+            .xl-sort-row button.is-active {
+                background: var(--primary);
+                color: #fff;
+                border-color: var(--primary);
+            }
+            .xl-filter-list {
+                max-height: 210px;
+                overflow: auto;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 4px 6px;
+                margin: 6px 0 8px;
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+            }
+            .xl-filter-list label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 11.5px;
+                cursor: pointer;
+                padding: 2px 3px;
+                border-radius: 4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .xl-filter-list label:hover {
+                background: var(--surface-alt);
+            }
+            .xl-filter-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 6px;
+            }
         </style>
     </head>
     <body>
@@ -1415,6 +1537,7 @@
                                 <th>Client Name</th>
                                 <th class="ctr">Payment Gap</th>
                                 <th class="ctr">Invoice Date</th>
+                                <th class="ctr">Supply Month</th>
                                 <th>Invoice Number</th>
                                 <th>Plate No</th>
                                 <th>Site Name</th>
@@ -1435,7 +1558,7 @@
                         <tbody id="trackerBody"></tbody>
                         <tfoot id="trackerFoot" style="display: none">
                             <tr>
-                                <td colspan="8">Filtered Totals</td>
+                                <td colspan="9">Filtered Totals</td>
                                 <td class="num" id="ftSubtotal">0.00</td>
                                 <td class="num" id="ftDeductions">0.00</td>
                                 <td></td>
@@ -1670,6 +1793,12 @@
                 </div>
             </div>
         </div>
+
+        <!-- Header Right-Click Menu -->
+        <div id="hdrCtxMenu" class="hdr-ctx-menu"></div>
+
+        <!-- Excel-style Column Filter Popup -->
+        <div id="xlFilterPopup" class="xl-filter-popup" onclick="event.stopPropagation()"></div>
 
         <!-- Right-click breakdown popover for Amount Received -->
         <div id="recvPopover" class="recv-popover"></div>
@@ -2052,6 +2181,7 @@
                                     <td><strong>${escapeHTML(r.client_name || '-')}</strong></td>
                                     <td class="ctr">${r.payment_gap != null ? `<span class="gap-pill">${r.payment_gap} Days</span>` : '-'}</td>
                                     <td class="ctr">${fmtDate(r.invoice_date)}</td>
+                                    <td class="ctr">${escapeHTML(r.supply_month || '-')}</td>
                                     <td><span class="inv-link" onclick="openRecordModal(${r.id})">${escapeHTML(r.invoice_number)}</span></td>
                                     <td class="multi-line plate-cell">${escapeHTML(platesText)}</td>
                                     <td>${escapeHTML(r.site_name || '-')}</td>
@@ -3053,6 +3183,281 @@
                 }
             }
 
+            // --- EXCEL-LIKE HEADER FILTER, SORT (A-Z / Z-A), COPY COLUMN & RESIZABLE WIDTHS ---
+            const PT_COL_WIDTHS_KEY = 'pt_col_widths_v1';
+            const ptColFilters = {}; // colIndex -> Set of selected display values
+            let ptColSort = { col: null, dir: 'asc' }; // 'asc' | 'desc'
+            let ptActiveFilterCol = null;
+
+            function getMainTable() {
+                return document.querySelector('.table-scroll table');
+            }
+
+            function getHeaderCells() {
+                const tbl = getMainTable();
+                return tbl ? [...tbl.querySelectorAll('thead th')] : [];
+            }
+
+            function getColumnLabel(colIdx) {
+                const ths = getHeaderCells();
+                return ths[colIdx] ? ths[colIdx].innerText.replace('⏷', '').trim() : `Col ${colIdx + 1}`;
+            }
+
+            function getCellTextValue(tr, colIdx) {
+                const td = tr.children[colIdx];
+                if (!td) return '';
+                return td.innerText.replace(/\r?\n/g, ' | ').trim();
+            }
+
+            function hideHeaderPopups() {
+                const m = document.getElementById('hdrCtxMenu');
+                const f = document.getElementById('xlFilterPopup');
+                if (m) m.style.display = 'none';
+                if (f) f.style.display = 'none';
+            }
+
+            function updateHeaderFilterBadges() {
+                getHeaderCells().forEach((th, idx) => {
+                    th.classList.toggle('has-col-filter', ptColFilters[idx] instanceof Set);
+                });
+            }
+
+            function applyColumnFiltersAndSort() {
+                const tbl = getMainTable();
+                if (!tbl) return;
+                const tbody = tbl.querySelector('tbody');
+                if (!tbody) return;
+                const rows = [...tbody.querySelectorAll('tr')].filter((tr) => tr.children.length > 1);
+
+                // Sort first if active
+                if (ptColSort.col !== null) {
+                    const c = ptColSort.col;
+                    const dir = ptColSort.dir === 'desc' ? -1 : 1;
+                    rows.sort((a, b) => {
+                        const va = getCellTextValue(a, c);
+                        const vb = getCellTextValue(b, c);
+                        const na = Number(va.replace(/,/g, ''));
+                        const nb = Number(vb.replace(/,/g, ''));
+                        if (va !== '' && vb !== '' && !Number.isNaN(na) && !Number.isNaN(nb)) {
+                            return (na - nb) * dir;
+                        }
+                        return va.localeCompare(vb, undefined, { numeric: true, sensitivity: 'base' }) * dir;
+                    });
+                    for (const tr of rows) tbody.appendChild(tr);
+                }
+
+                // Apply column value filters
+                let shown = 0;
+                for (const tr of rows) {
+                    let visible = true;
+                    for (const [colKey, allowedSet] of Object.entries(ptColFilters)) {
+                        if (!(allowedSet instanceof Set)) continue;
+                        const val = getCellTextValue(tr, Number(colKey)) || '(Blanks)';
+                        if (!allowedSet.has(val)) {
+                            visible = false;
+                            break;
+                        }
+                    }
+                    tr.style.display = visible ? '' : 'none';
+                    if (visible) shown++;
+                }
+                updateHeaderFilterBadges();
+            }
+
+            function copyColumnData(colIdx) {
+                const tbl = getMainTable();
+                if (!tbl) return;
+                const rows = [...tbl.querySelectorAll('tbody tr')].filter(
+                    (tr) => tr.children.length > 1 && tr.style.display !== 'none',
+                );
+                const lines = rows.map((tr) => getCellTextValue(tr, colIdx));
+                const text = lines.join('\n');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(
+                        () => showToast(`Copied ${lines.length} row(s) from ${getColumnLabel(colIdx)}`),
+                        () => showToast('Copy failed — check browser clipboard permission.'),
+                    );
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    showToast(`Copied ${lines.length} row(s) from ${getColumnLabel(colIdx)}`);
+                }
+            }
+
+            function clearColumnFilter(colIdx) {
+                delete ptColFilters[colIdx];
+                if (ptColSort.col === colIdx) ptColSort = { col: null, dir: 'asc' };
+                applyColumnFiltersAndSort();
+                showToast(`Cleared filter for ${getColumnLabel(colIdx)}`);
+            }
+
+            function openHeaderCtxMenu(e, colIdx) {
+                e.preventDefault();
+                e.stopPropagation();
+                hideHeaderPopups();
+                const menu = document.getElementById('hdrCtxMenu');
+                const hasFilter = ptColFilters[colIdx] instanceof Set || ptColSort.col === colIdx;
+                menu.innerHTML = `
+                    <button type="button" onclick="openXlFilterPopup(${e.clientX}, ${e.clientY}, ${colIdx})">⏷ Filter</button>
+                    <button type="button" onclick="hideHeaderPopups(); copyColumnData(${colIdx})">📋 Copy Column Data</button>
+                    <button type="button" ${hasFilter ? '' : 'disabled'} onclick="hideHeaderPopups(); clearColumnFilter(${colIdx})">✖ Clear Column Filter</button>
+                `;
+                menu.style.display = 'block';
+                const left = Math.min(e.clientX, window.innerWidth - 190);
+                const top = Math.min(e.clientY, window.innerHeight - 130);
+                menu.style.left = Math.max(8, left) + 'px';
+                menu.style.top = Math.max(8, top) + 'px';
+            }
+
+            function openXlFilterPopup(x, y, colIdx) {
+                hideHeaderPopups();
+                ptActiveFilterCol = colIdx;
+                const tbl = getMainTable();
+                const popup = document.getElementById('xlFilterPopup');
+                if (!tbl || !popup) return;
+
+                const allRows = [...tbl.querySelectorAll('tbody tr')].filter((tr) => tr.children.length > 1);
+                const valSet = new Set();
+                for (const tr of allRows) {
+                    valSet.add(getCellTextValue(tr, colIdx) || '(Blanks)');
+                }
+                const values = [...valSet].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+                const currentAllowed = ptColFilters[colIdx];
+                const isAsc = ptColSort.col === colIdx && ptColSort.dir === 'asc';
+                const isDesc = ptColSort.col === colIdx && ptColSort.dir === 'desc';
+
+                popup.innerHTML = `
+                    <div style="font-weight:700; font-size:12px; margin-bottom:6px;">${escapeHTML(getColumnLabel(colIdx))}</div>
+                    <div class="xl-sort-row">
+                        <button type="button" class="${isAsc ? 'is-active' : ''}" onclick="setColSort(${colIdx}, 'asc')">A–Z</button>
+                        <button type="button" class="${isDesc ? 'is-active' : ''}" onclick="setColSort(${colIdx}, 'desc')">Z–A</button>
+                    </div>
+                    <input type="text" id="xlFilterSearch" class="ctrl-input" style="width:100%; height:28px; font-size:11.5px;" placeholder="Search values..." oninput="filterXlChecklist()" />
+                    <div class="xl-filter-list" id="xlFilterList">
+                        <label><input type="checkbox" id="xlSelectAll" onchange="toggleXlSelectAll(this.checked)" ${!currentAllowed ? 'checked' : ''} /> <strong>(Select All)</strong></label>
+                        ${values
+                            .map((v) => {
+                                const checked = !currentAllowed || currentAllowed.has(v) ? 'checked' : '';
+                                return `<label data-val="${escapeHTML(v.toLowerCase())}"><input type="checkbox" class="xl-val-cb" value="${escapeHTML(v)}" ${checked} /> <span>${escapeHTML(v)}</span></label>`;
+                            })
+                            .join('')}
+                    </div>
+                    <div class="xl-filter-actions">
+                        <button type="button" class="btn btn-sm" onclick="hideHeaderPopups(); clearColumnFilter(${colIdx})">Clear</button>
+                        <button type="button" class="btn btn-sm" onclick="hideHeaderPopups()">Cancel</button>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="applyXlFilterPopup()">Apply</button>
+                    </div>
+                `;
+                popup.style.display = 'block';
+                const left = Math.min(x, window.innerWidth - 275);
+                const top = Math.min(y, window.innerHeight - 360);
+                popup.style.left = Math.max(8, left) + 'px';
+                popup.style.top = Math.max(8, top) + 'px';
+            }
+
+            function setColSort(colIdx, dir) {
+                ptColSort = { col: colIdx, dir };
+                applyColumnFiltersAndSort();
+                hideHeaderPopups();
+            }
+
+            function filterXlChecklist() {
+                const q = (document.getElementById('xlFilterSearch')?.value || '').trim().toLowerCase();
+                document.querySelectorAll('#xlFilterList label[data-val]').forEach((lbl) => {
+                    lbl.style.display = !q || lbl.getAttribute('data-val').includes(q) ? 'flex' : 'none';
+                });
+            }
+
+            function toggleXlSelectAll(checked) {
+                document.querySelectorAll('#xlFilterList label[data-val]').forEach((lbl) => {
+                    if (lbl.style.display !== 'none') {
+                        const cb = lbl.querySelector('.xl-val-cb');
+                        if (cb) cb.checked = checked;
+                    }
+                });
+            }
+
+            function applyXlFilterPopup() {
+                const colIdx = ptActiveFilterCol;
+                if (colIdx === null) return;
+                const allCbs = [...document.querySelectorAll('#xlFilterList .xl-val-cb')];
+                const checked = allCbs.filter((cb) => cb.checked).map((cb) => cb.value);
+                if (checked.length === allCbs.length) {
+                    delete ptColFilters[colIdx];
+                } else {
+                    ptColFilters[colIdx] = new Set(checked);
+                }
+                applyColumnFiltersAndSort();
+                hideHeaderPopups();
+            }
+
+            function initExcelHeadersAndResizers() {
+                const ths = getHeaderCells();
+                let savedWidths = {};
+                try {
+                    savedWidths = JSON.parse(localStorage.getItem(PT_COL_WIDTHS_KEY) || '{}') || {};
+                } catch (_) {}
+
+                ths.forEach((th, idx) => {
+                    if (savedWidths[idx]) {
+                        th.style.width = savedWidths[idx] + 'px';
+                        th.style.minWidth = savedWidths[idx] + 'px';
+                    }
+                    if (!th.dataset.ptHdrBound) {
+                        th.dataset.ptHdrBound = '1';
+                        th.addEventListener('contextmenu', (e) => openHeaderCtxMenu(e, idx));
+
+                        const handle = document.createElement('div');
+                        handle.className = 'col-resize-handle';
+                        handle.addEventListener('mousedown', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const startX = e.clientX;
+                            const startW = th.getBoundingClientRect().width;
+                            handle.classList.add('is-resizing');
+
+                            const onMove = (ev) => {
+                                const w = Math.max(45, Math.round(startW + (ev.clientX - startX)));
+                                th.style.width = w + 'px';
+                                th.style.minWidth = w + 'px';
+                                savedWidths[idx] = w;
+                            };
+                            const onUp = () => {
+                                handle.classList.remove('is-resizing');
+                                document.removeEventListener('mousemove', onMove);
+                                document.removeEventListener('mouseup', onUp);
+                                try {
+                                    localStorage.setItem(PT_COL_WIDTHS_KEY, JSON.stringify(savedWidths));
+                                } catch (_) {}
+                            };
+                            document.addEventListener('mousemove', onMove);
+                            document.addEventListener('mouseup', onUp);
+                        });
+                        th.appendChild(handle);
+                    }
+                });
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#hdrCtxMenu') && !e.target.closest('#xlFilterPopup')) {
+                    hideHeaderPopups();
+                }
+            });
+
+            // Re-apply column filters/sort automatically whenever main table re-renders
+            const _origRenderTable = typeof renderTable === 'function' ? renderTable : null;
+            if (_origRenderTable) {
+                renderTable = function () {
+                    _origRenderTable.apply(this, arguments);
+                    applyColumnFiltersAndSort();
+                };
+            }
+
+            initExcelHeadersAndResizers();
             loadAllData();
         </script>
     </body>

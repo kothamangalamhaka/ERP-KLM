@@ -27,8 +27,32 @@ function normalizeMatchKey(v) {
     return cleanText(v).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function normalizeInvoiceNo(v) {
-    return cleanText(v).replace(/^D\s*::\s*/i, '').trim();
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function formatSupplyMonth(v) {
+    if (v === null || v === undefined) return '';
+    const s = String(v).trim();
+    if (!s) return '';
+    let m = s.match(/^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?/);
+    if (m) {
+        const mi = parseInt(m[2], 10) - 1;
+        if (mi >= 0 && mi < 12) return `${SHORT_MONTHS[mi]}-${m[1].slice(-2)}`;
+    }
+    m = s.match(/^(\d{1,2})[-/](\d{4})$/);
+    if (m) {
+        const mi = parseInt(m[1], 10) - 1;
+        if (mi >= 0 && mi < 12) return `${SHORT_MONTHS[mi]}-${m[2].slice(-2)}`;
+    }
+    m = s.match(/^([A-Za-z]+)[-\s,]+(\d{2,4})$/);
+    if (m) {
+        const key = m[1].slice(0, 3).toLowerCase();
+        const mi = SHORT_MONTHS.findIndex((x) => x.toLowerCase() === key);
+        if (mi !== -1) return `${SHORT_MONTHS[mi]}-${m[2].slice(-2)}`;
+    }
+    const d = new Date(s);
+    if (!Number.isNaN(d.getTime())) {
+        return `${SHORT_MONTHS[d.getUTCMonth()]}-${String(d.getUTCFullYear()).slice(-2)}`;
+    }
+    return s;
 }
 
 function normalizeDateStr(v) {
@@ -138,6 +162,7 @@ function hydrateRecord(row, receipts = []) {
         client_name: row.client_name || '',
         payment_gap: row.payment_gap === null || row.payment_gap === undefined ? null : Number(row.payment_gap),
         invoice_date: invDate || '',
+        supply_month: formatSupplyMonth(row.supply_month) || '',
         invoice_number: row.invoice_number || '',
         plate_nos: plateNos,
         site_name: row.site_name || '',
@@ -238,7 +263,7 @@ router.get('/lookup-invoice', async (req, res) => {
 
         // Fetch all rows from invoice_records matching invoice_no (ignoring leading D:: / D ::)
         const invRes = await pool.query(
-            `SELECT id, plate_no, month, site_name, invoice_no, invoice_amount, inv_deduct, deduct_reason
+            `SELECT id, plate_no, month, site_name, invoice_no, invoice_amount, inv_deduct, deduct_reason, updated_at
              FROM invoice_records
              WHERE UPPER(REGEXP_REPLACE(TRIM(COALESCE(invoice_no, '')), '^D\\s*::\\s*', '', 'i'))
                    = UPPER(REGEXP_REPLACE(TRIM($1), '^D\\s*::\\s*', '', 'i'))
@@ -798,9 +823,9 @@ router.post('/sync-from-report', async (req, res) => {
     const client = await pool.connect();
     try {
         const [existingRes, invRes, kwRes, clientRes] = await Promise.all([
-            client.query('SELECT invoice_number FROM payment_tracker_records'),
+            client.query('SELECT id, invoice_number, supply_month FROM payment_tracker_records'),
             client.query(
-                `SELECT id, plate_no, site_name, invoice_no, invoice_amount, inv_deduct, deduct_reason, updated_at
+                `SELECT id, plate_no, month, site_name, invoice_no, invoice_amount, inv_deduct, deduct_reason, updated_at
                  FROM invoice_records
                  WHERE NULLIF(TRIM(invoice_no), '') IS NOT NULL
                  ORDER BY id ASC`,
@@ -829,9 +854,12 @@ router.post('/sync-from-report', async (req, res) => {
             `),
         ]);
 
-        const existingKeys = new Set(
-            existingRes.rows.map((r) => normalizeInvoiceNo(r.invoice_number).toUpperCase()).filter(Boolean),
-        );
+        const existingMap = new Map();
+        for (const r of existingRes.rows) {
+            const k = normalizeInvoiceNo(r.invoice_number).toUpperCase();
+            if (k) existingMap.set(k, r);
+        }
+        const existingKeys = new Set(existingMap.keys());
 
         const plateInfoMap = new Map();
         for (const r of clientRes.rows) {
@@ -860,6 +888,7 @@ router.post('/sync-from-report', async (req, res) => {
             if (!grouped.has(key)) {
                 grouped.set(key, {
                     invoice_number: cleanInv,
+                    supplyMonths: new Set(),
                     plates: new Set(),
                     rawSites: new Set(),
                     notes: new Set(),
@@ -869,6 +898,8 @@ router.post('/sync-from-report', async (req, res) => {
                 });
             }
             const g = grouped.get(key);
+            const sm = formatSupplyMonth(row.month);
+            if (sm) g.supplyMonths.add(sm);
             const plate = cleanText(row.plate_no).toUpperCase();
             if (plate) g.plates.add(plate);
             const site = cleanText(row.site_name);
@@ -894,6 +925,14 @@ router.post('/sync-from-report', async (req, res) => {
         await client.query('BEGIN');
         for (const [key, g] of grouped.entries()) {
             if (existingKeys.has(key)) {
+                const exRow = existingMap.get(key);
+                const smText = [...g.supplyMonths].join(', ');
+                if (exRow && !cleanText(exRow.supply_month) && smText) {
+                    await client.query(
+                        'UPDATE payment_tracker_records SET supply_month = $1 WHERE id = $2',
+                        [smText, exRow.id],
+                    );
+                }
                 skipped++;
                 continue;
             }
@@ -933,14 +972,15 @@ router.post('/sync-from-report', async (req, res) => {
 
             await client.query(
                 `INSERT INTO payment_tracker_records (
-                    client_name, payment_gap, invoice_date, invoice_number,
+                    client_name, payment_gap, invoice_date, supply_month, invoice_number,
                     plate_nos, site_name, company, raw_sites, subtotal, deductions,
                     deduction_note, invoice_amount, invoice_amount_manual
-                 ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,FALSE)`,
+                 ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,FALSE)`,
                 [
                     clientName,
                     paymentGap,
                     invoiceDate,
+                    [...g.supplyMonths].join(', '),
                     g.invoice_number,
                     plateNos.join('\n'),
                     siteName,
