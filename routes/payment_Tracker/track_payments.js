@@ -133,7 +133,7 @@ function computeDueMeta(invoiceDateStr, paymentGap, remainingBalance) {
     };
 }
 
-function hydrateRecord(row, receipts = []) {
+function hydrateRecord(row, receipts = [], plateItems = []) {
     const subtotal = toNum(row.subtotal, 0);
     const deductions = toNum(row.deductions, 0);
     // Deductions already stores tracker sign: report +500 => -500 (reduces balance), report -500 => +500 (adds)
@@ -165,6 +165,7 @@ function hydrateRecord(row, receipts = []) {
         supply_month: formatSupplyMonth(row.supply_month) || '',
         invoice_number: row.invoice_number || '',
         plate_nos: plateNos,
+        plate_items: plateItems,
         site_name: row.site_name || '',
         company: row.company || '',
         raw_sites: row.raw_sites || '',
@@ -196,9 +197,20 @@ router.use(verifyToken);
 // 1. Get all Payment Tracker records with receipts
 router.get('/records', async (req, res) => {
     try {
-        const [recRes, rcptRes] = await Promise.all([
+        const [recRes, rcptRes, invRes] = await Promise.all([
             pool.query('SELECT * FROM payment_tracker_records ORDER BY invoice_date DESC NULLS LAST, id DESC'),
             pool.query('SELECT * FROM payment_tracker_receipts ORDER BY received_date ASC NULLS LAST, id ASC'),
+            pool.query(`
+                SELECT UPPER(REGEXP_REPLACE(TRIM(COALESCE(invoice_no, '')), '^D\\s*::\\s*', '', 'i')) AS norm_inv,
+                       UPPER(TRIM(COALESCE(plate_no, ''))) AS norm_plate,
+                       TRIM(COALESCE(plate_no, '')) AS plate_no,
+                       COALESCE(invoice_amount, 0) AS subtotal,
+                       COALESCE(inv_deduct, 0) AS inv_deduct,
+                       COALESCE(deduct_reason, '') AS deduct_reason
+                FROM invoice_records
+                WHERE NULLIF(TRIM(COALESCE(invoice_no, '')), '') IS NOT NULL
+                ORDER BY id ASC
+            `),
         ]);
 
         const byRecord = new Map();
@@ -207,7 +219,60 @@ router.get('/records', async (req, res) => {
             byRecord.get(r.record_id).push(r);
         }
 
-        const records = recRes.rows.map((row) => hydrateRecord(row, byRecord.get(row.id) || []));
+        const invByInvoice = new Map();
+        for (const ir of invRes.rows) {
+            if (!ir.norm_inv || !ir.norm_plate) continue;
+            if (!invByInvoice.has(ir.norm_inv)) invByInvoice.set(ir.norm_inv, new Map());
+            const pMap = invByInvoice.get(ir.norm_inv);
+            const sub = toNum(ir.subtotal, 0);
+            const ded = Number((-toNum(ir.inv_deduct, 0)).toFixed(2));
+            const note = String(ir.deduct_reason || '').trim();
+            if (!pMap.has(ir.norm_plate)) {
+                pMap.set(ir.norm_plate, {
+                    plate_no: ir.plate_no,
+                    subtotal: sub,
+                    deductions: ded,
+                    deduction_note: note,
+                    balance_amount: Number((sub + ded).toFixed(2)),
+                });
+            } else {
+                const prev = pMap.get(ir.norm_plate);
+                prev.subtotal = Number((prev.subtotal + sub).toFixed(2));
+                prev.deductions = Number((prev.deductions + ded).toFixed(2));
+                prev.balance_amount = Number((prev.subtotal + prev.deductions).toFixed(2));
+                if (note && !prev.deduction_note.includes(note)) {
+                    prev.deduction_note = prev.deduction_note ? `${prev.deduction_note}; ${note}` : note;
+                }
+            }
+        }
+
+        const records = recRes.rows.map((row) => {
+            const plateNos = normalizePlatesArray(row.plate_nos);
+            let plateItems = [];
+            if (plateNos.length > 1) {
+                const normInv = String(row.invoice_number || '')
+                    .trim()
+                    .replace(/^D\s*::\s*/i, '')
+                    .trim()
+                    .toUpperCase();
+                const pMap = invByInvoice.get(normInv);
+                if (pMap && pMap.size > 0) {
+                    plateItems = plateNos.map((p) => {
+                        const hit = pMap.get(String(p || '').trim().toUpperCase());
+                        return (
+                            hit || {
+                                plate_no: p,
+                                subtotal: 0,
+                                deductions: 0,
+                                deduction_note: '',
+                                balance_amount: 0,
+                            }
+                        );
+                    });
+                }
+            }
+            return hydrateRecord(row, byRecord.get(row.id) || [], plateItems);
+        });
         res.json({ success: true, records });
     } catch (err) {
         console.error('Payment Tracker GET /records error:', err);

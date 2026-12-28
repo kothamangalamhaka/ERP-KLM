@@ -2259,6 +2259,20 @@
                             const dedCls = r.deductions < 0 ? 'amount-neg' : r.deductions > 0 ? 'amount-pos' : 'amount-muted';
                             const remCls = r.remaining_balance > 0.005 ? 'has-due' : 'is-clear';
 
+                            const hasMultiItems = Array.isArray(r.plate_items) && r.plate_items.length > 1;
+                            const subtotalHtml = hasMultiItems
+                                ? r.plate_items.map((it) => fmtAmt(it.subtotal)).join('\n')
+                                : fmtAmt(r.subtotal);
+                            const deductionsHtml = hasMultiItems
+                                ? r.plate_items.map((it) => fmtAmt(it.deductions)).join('\n')
+                                : fmtAmt(r.deductions);
+                            const dedNoteHtml = hasMultiItems
+                                ? r.plate_items.map((it) => escapeHTML(it.deduction_note || '-')).join('\n')
+                                : escapeHTML(r.deduction_note || '-');
+                            const balanceHtml = hasMultiItems
+                                ? r.plate_items.map((it) => fmtAmt(it.balance_amount)).join('\n')
+                                : fmtAmt(r.balance_amount);
+
                             return `
                                 <tr data-id="${r.id}">
                                     <td class="ctr sn-cell" title="Right-click for Edit / Delete" oncontextmenu="showSnMenu(event, ${r.id}); return false;">${rowIdx + 1}</td>
@@ -2270,10 +2284,10 @@
                                     <td class="multi-line plate-cell">${escapeHTML(platesText)}</td>
                                     <td>${escapeHTML(r.site_name || '-')}</td>
                                     <td>${escapeHTML(r.company || '-')}</td>
-                                    <td class="num">${fmtAmt(r.subtotal)}</td>
-                                    <td class="num ${dedCls}">${fmtAmt(r.deductions)}</td>
-                                    <td class="wrap-cell">${escapeHTML(r.deduction_note || '-')}</td>
-                                    <td class="num"><strong>${fmtAmt(r.balance_amount)}</strong></td>
+                                    <td class="num multi-line">${subtotalHtml}</td>
+                                    <td class="num multi-line ${dedCls}">${deductionsHtml}</td>
+                                    <td class="wrap-cell multi-line">${dedNoteHtml}</td>
+                                    <td class="num multi-line"><strong>${balanceHtml}</strong></td>
                                     <td class="num"><strong>${fmtAmt(r.invoice_amount)}</strong>${r.invoice_amount_manual ? '<span class="manual-tag" title="Manually edited">M</span>' : ''}</td>
                                     <td
                                         class="num recv-cell"
