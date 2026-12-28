@@ -12,7 +12,11 @@ const verifyEinvToken = (req, res, next) => {
     if (!token) return res.status(401).json({ success: false, message: 'Access code required' });
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        if (decoded.scope !== 'einvoice') {
+        const allowOwnEqCompanies =
+            req.method === 'GET' &&
+            req.path === '/api/companies' &&
+            decoded.module === 'own_equipment';
+        if (decoded.scope !== 'einvoice' && !allowOwnEqCompanies) {
             return res.status(401).json({ success: false, message: 'Invalid E-Invoice session' });
         }
         req.einv = decoded;
