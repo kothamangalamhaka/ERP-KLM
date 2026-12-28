@@ -768,7 +768,7 @@ router.get('/combined-bill', async (req, res) => {
             );
 
             const ownerVehiclesRes = await pool.query(
-                `SELECT plate_no, owner_name, vat, site_name, vehicle_type, driver_name, rate, company
+                `SELECT plate_no, owner_name, vat
                  FROM timesheet_vehicles
                  WHERE LOWER(TRIM(owner_name)) = LOWER(TRIM($1))`,
                 [cleanOwner],
