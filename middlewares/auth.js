@@ -188,7 +188,7 @@ const verifyOwnEqToken = async (req, res, next) => {
 const verifyOwnEqEditor = async (req, res, next) => {
     verifyOwnEqToken(req, res, () => {
         const roleNorm = String(req.user?.role || '').trim().toLowerCase();
-        if (!['super_admin', 'super admin', 'admin', 'editor', 'site coordinator'].includes(roleNorm)) {
+        if (!['super_admin', 'super admin', 'admin', 'editor', 'site coordinator', 'user'].includes(roleNorm)) {
             return res.status(403).json({ success: false, message: 'Access Denied.' });
         }
         next();

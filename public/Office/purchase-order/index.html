@@ -737,6 +737,45 @@
                 max-width: 95vw;
                 max-height: 90vh;
                 overflow-y: auto;
+                overflow-x: hidden;
+                box-sizing: border-box;
+                scrollbar-width: thin;
+                scrollbar-color: #cbd5e1 transparent;
+            }
+            .modal-card::-webkit-scrollbar,
+            .modal-card textarea::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            .modal-card::-webkit-scrollbar-track,
+            .modal-card textarea::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            .modal-card::-webkit-scrollbar-thumb,
+            .modal-card textarea::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+                border-radius: 999px;
+            }
+            .modal-card::-webkit-scrollbar-thumb:hover,
+            .modal-card textarea::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+            #termsModal .modal-card {
+                width: min(1100px, 95vw);
+                max-width: 95vw;
+            }
+            #termsModal textarea.form-input {
+                width: 100%;
+                max-width: 100%;
+                min-height: 200px;
+                box-sizing: border-box;
+                resize: vertical;
+                line-height: 1.5;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                overflow-x: hidden;
+                scrollbar-width: thin;
+                scrollbar-color: #cbd5e1 transparent;
             }
             .form-group {
                 display: flex;
@@ -1337,6 +1376,9 @@
             }
 
             /* Al Joda: single "To" block, open ruled totals */
+            .po-page.theme-joda .two-boxes {
+                grid-template-columns: 1fr;
+            }
             .po-page.theme-joda .company-box {
                 display: none;
             }
@@ -1744,6 +1786,10 @@
 
                     <!-- Bilingual VAT Note -->
                     <div class="note-wrap">
+                        <div class="note-vat-row">
+                            <div class="note-vat-en">The Above prices are excluding from vat</div>
+                            <div class="note-vat-ar">الأسعار الموضحة أعلاه غير شاملة ضريبة القيمة المضافة</div>
+                        </div>
                         <div class="po-totals">
                             <div class="t-row t-sub">
                                 <span>Sub Total</span><span dir="rtl">المجموع الفرعي</span><b id="tot_sub">-</b>
@@ -1755,10 +1801,6 @@
                                 <span>Total Monthly Rent incl. VAT</span
                                 ><span dir="rtl">إجمالي الإيجار الشهري شامل الضريبة</span><b id="tot_net">-</b>
                             </div>
-                        </div>
-                        <div class="note-vat-row">
-                            <div class="note-vat-en">The Above prices are excluding from vat</div>
-                            <div class="note-vat-ar">الأسعار الموضحة أعلاه غير شاملة ضريبة القيمة المضافة</div>
                         </div>
                     </div>
 
@@ -2197,21 +2239,38 @@
 
         <!-- ================= EDIT TERMS MODAL ================= -->
         <div class="modal-backdrop" id="termsModal">
-            <div class="modal-card" style="width: 650px">
-                <h3>📝 Global Terms & Conditions</h3>
+            <div class="modal-card">
+                <div
+                    style="
+                        position: sticky;
+                        top: -20px;
+                        z-index: 2;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 12px;
+                        flex-wrap: wrap;
+                        background: #ffffff;
+                        padding: 16px 0 12px;
+                        margin: -20px 0 14px;
+                        border-bottom: 1px solid #e2e8f0;
+                    "
+                >
+                    <h3 style="margin: 0">📝 Global Terms & Conditions</h3>
+                    <div style="display: flex; gap: 8px">
+                        <button onclick="closeTermsModal()" class="btn-ribbon btn-dash">Cancel</button>
+                        <button style="background: #6366f1; color: white" onclick="saveTermsGlobal()" class="btn-ribbon">
+                            Save Terms
+                        </button>
+                    </div>
+                </div>
                 <div class="form-group">
                     <label>الشروط والأحكام (Arabic):</label>
-                    <textarea id="modalTermsAr" rows="5" class="form-input" dir="rtl"></textarea>
+                    <textarea id="modalTermsAr" rows="10" class="form-input" dir="rtl"></textarea>
                 </div>
                 <div class="form-group">
                     <label>Terms & Conditions (English):</label>
-                    <textarea id="modalTermsEn" rows="5" class="form-input"></textarea>
-                </div>
-                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 15px">
-                    <button onclick="closeTermsModal()" class="btn-ribbon btn-dash">Cancel</button>
-                    <button style="background: #6366f1; color: white" onclick="saveTermsGlobal()" class="btn-ribbon">
-                        Save Terms
-                    </button>
+                    <textarea id="modalTermsEn" rows="10" class="form-input"></textarea>
                 </div>
             </div>
         </div>
@@ -2438,15 +2497,47 @@
                 if (wrap) wrap.style.display = arText || enText ? 'block' : 'none';
             }
 
+            function getSelectedCompanyObj() {
+                const id = document.getElementById('companySelect')?.value;
+                return companiesList.find((c) => String(c.id) === String(id)) || null;
+            }
+
+            function applyCompanyPlaceholders(text, comp) {
+                let out = text || '';
+                if (!comp) return out;
+                let email = (comp.email || '').trim();
+                if (!email) {
+                    const addrText = `${comp.address_line_en || ''} ${comp.address_line_ar || ''}`;
+                    const m = addrText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+                    if (m) email = m[0];
+                }
+                const nameEn = (comp.company_name_en || '').trim();
+                const nameAr = (comp.company_name_ar || '').trim();
+                if (email) {
+                    out = out.replace(/\{\{\s*COMPANY_EMAIL\s*\}\}/gi, email);
+                    out = out.replace(/we1trackco@gmail\.com/gi, email);
+                }
+                if (nameEn) out = out.replace(/\{\{\s*COMPANY_NAME_EN\s*\}\}/gi, nameEn);
+                if (nameAr) out = out.replace(/\{\{\s*COMPANY_NAME_AR\s*\}\}/gi, nameAr);
+                return out;
+            }
+
+            function renderTermsWithCompany(comp) {
+                const arRaw = document.getElementById('modalTermsAr')?.value || '';
+                const enRaw = document.getElementById('modalTermsEn')?.value || '';
+                const activeComp = comp !== undefined ? comp : getSelectedCompanyObj();
+                document.getElementById('dispTermsAr').innerText = applyCompanyPlaceholders(arRaw, activeComp);
+                document.getElementById('dispTermsEn').innerText = applyCompanyPlaceholders(enRaw, activeComp);
+                updateTermsHeadingsVisibility();
+            }
+
             async function loadGlobalTerms() {
                 const res = await fetch('/purchase-order/api/terms');
                 const data = await res.json();
                 if (data.success && data.terms) {
-                    document.getElementById('dispTermsAr').innerText = data.terms.terms_ar || '';
-                    document.getElementById('dispTermsEn').innerText = data.terms.terms_en || '';
                     document.getElementById('modalTermsAr').value = data.terms.terms_ar || '';
                     document.getElementById('modalTermsEn').value = data.terms.terms_en || '';
-                    updateTermsHeadingsVisibility();
+                    renderTermsWithCompany();
                 }
             }
 
@@ -2740,6 +2831,7 @@
                     if (comp.address_line_en) addr.push(comp.address_line_en.trim());
                     document.getElementById('footerAddrContainer').innerText = addr.join(' | ');
                     document.getElementById('footerEmail').innerText = comp.email ? `E-mail: ${comp.email}` : '';
+                    renderTermsWithCompany(comp);
 
                     fetchNextPoNo(comp.id);
                 } else {
@@ -2779,6 +2871,8 @@
                 document.getElementById('dispVendorNameAr').innerText = '';
                 document.getElementById('dispVendorCr').innerText = 'CR: -';
                 document.getElementById('dispVendorVat').innerText = '-';
+                const signVenEl = document.getElementById('signSecondPartyName');
+                if (signVenEl) signVenEl.innerText = '-';
                 document.getElementById('dispPlateNo').innerText = '------';
                 document.getElementById('dispPaymentTerms').innerText = '------';
                 document.getElementById('dispLocation').innerText = '------';
@@ -2838,7 +2932,7 @@
                     tbody.innerHTML += `
             <tr>
               <td>${idx + 1}</td>
-              <td style="text-align: right; padding-right: 12px; font-weight: 700;">${nameDisp}</td>
+              <td style="text-align: center; font-weight: 700;">${nameDisp}</td>
               <td>${it.qty || '-'}</td>
               <td>${it.rate ? parseFloat(it.rate).toFixed(2) : '-'}</td>
               <td style="font-weight: 800;">${tot > 0 ? tot.toFixed(2) : '-'}</td>
@@ -3155,9 +3249,7 @@
                         alert(data.message || 'Failed to save terms.');
                         return;
                     }
-                    document.getElementById('dispTermsAr').innerText = ar;
-                    document.getElementById('dispTermsEn').innerText = en;
-                    updateTermsHeadingsVisibility();
+                    renderTermsWithCompany();
                     closeTermsModal();
                 } catch (e) {
                     alert('Network error: Failed to save terms.');
@@ -3297,7 +3389,16 @@
                     if (wm) page.appendChild(wm.cloneNode(true));
                     page.appendChild(q('.header-wrap').cloneNode(true));
                     body = page.appendChild(el('div', 'a4-body'));
-                    if (!pages.length) page.appendChild(q('.sign-section').cloneNode(true));
+                    if (!pages.length) {
+                        const signClone = q('.sign-section').cloneNode(true);
+                        const signVen = signClone.querySelector('#signSecondPartyName');
+                        if (signVen) {
+                            const vAr = (q('#dispVendorNameAr')?.innerText || '').trim();
+                            const vEn = (q('#dispVendorName')?.innerText || '').trim();
+                            signVen.innerText = vAr || (vEn && vEn !== '-' ? vEn : '-');
+                        }
+                        page.appendChild(signClone);
+                    }
                     page.appendChild(q('.po-footer').cloneNode(true));
                     root.appendChild(page);
                     pages.push(page);
@@ -3377,9 +3478,8 @@
                 } else if (theme === 'haka') {
                     addList(heading('', 'الشروط والأحكام'), ar, true);
                 } else if (theme === 'masar') {
-                    const title = heading('Terms', 'الشروط');
-                    addList(title, en);
-                    addList(en.length ? null : title, ar, true);
+                    if (en.length) addList(heading('Terms & Conditions', ''), en);
+                    if (ar.length) addList(heading('', 'الشروط والأحكام'), ar, true);
                 } else {
                     addList(heading('', 'الشروط والأحكام'), ar, true);
                     addList(heading('Terms & Conditions', ''), en);
@@ -3420,6 +3520,7 @@
                         if (comp.address_line_en) addr.push(comp.address_line_en.trim());
                         document.getElementById('footerAddrContainer').innerText = addr.join(' | ');
                         document.getElementById('footerEmail').innerText = comp.email ? `E-mail: ${comp.email}` : '';
+                        renderTermsWithCompany(comp);
 
                         const signCompEl = document.getElementById('signFirstPartyName');
                         if (signCompEl) signCompEl.innerText = comp.company_name_ar || comp.company_name_en;
