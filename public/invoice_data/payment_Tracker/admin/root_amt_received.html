@@ -202,8 +202,8 @@
                     <div class="field">
                         <label>Paste Mode</label>
                         <div class="mode-toggle" role="tablist">
-                            <button type="button" class="mode-btn active" id="modeSingleBtn" onclick="setMode('single_date')">Single Date (Inv + Amt)</button>
-                            <button type="button" class="mode-btn" id="modeRowBtn" onclick="setMode('row_date')">Different Dates (Inv + Date + Amt + Zoho)</button>
+                            <button type="button" class="mode-btn active" id="modeSingleBtn" onclick="setMode('single_date')">Single Date</button>
+                            <button type="button" class="mode-btn" id="modeRowBtn" onclick="setMode('row_date')">Different Dates</button>
                         </div>
                     </div>
                     <div class="field">
@@ -359,11 +359,11 @@
                 if (mode === 'single_date') {
                     dateInp.disabled = false;
                     zohoInp.disabled = false;
-                    hint.textContent = 'Click any cell & press Ctrl+V (Invoice No ↹ Amount)';
+                    hint.textContent = 'Date & Zoho Reference once in headder';
                 } else {
                     dateInp.disabled = true;
                     zohoInp.disabled = true;
-                    hint.textContent = 'Click any cell & press Ctrl+V (Invoice No ↹ Date ↹ Amount ↹ Zoho Record No)';
+                    hint.textContent = 'Date & Zoho Reference sepearte columns';
                 }
                 invalidateVerifications();
                 renderGrid();
