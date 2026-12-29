@@ -43,6 +43,27 @@ function normalizeEmail(v) {
     return String(v || '').trim().toLowerCase();
 }
 
+function isValidFaceDescriptor(arr) {
+    return (
+        Array.isArray(arr) &&
+        arr.length >= 64 &&
+        arr.length <= 512 &&
+        arr.every((n) => typeof n === 'number' && Number.isFinite(n))
+    );
+}
+
+function euclideanDistance(desc1, desc2) {
+    if (!Array.isArray(desc1) || !Array.isArray(desc2) || desc1.length !== desc2.length) {
+        return 999;
+    }
+    let sum = 0;
+    for (let i = 0; i < desc1.length; i++) {
+        const diff = Number(desc1[i]) - Number(desc2[i]);
+        sum += diff * diff;
+    }
+    return Math.sqrt(sum);
+}
+
 function getMailer() {
     const user = process.env.EMAIL_USER;
     const pass = process.env.EMAIL_PASS;
@@ -151,7 +172,8 @@ router.post('/login', loginLimiter, async (req, res) => {
 
         const q = await pool.query(
             `SELECT id, username, full_name, email, password_hash, role,
-                    is_approved, is_active, failed_login_attempts, locked_until, token_version
+                    is_approved, is_active, failed_login_attempts, locked_until, token_version,
+                    (face_descriptor IS NOT NULL) AS has_face
              FROM invoice_payment_tracker
              WHERE LOWER(username) = $1 OR LOWER(email) = $1
              LIMIT 1`,
@@ -238,6 +260,7 @@ router.post('/login', loginLimiter, async (req, res) => {
                 full_name: user.full_name,
                 email: user.email,
                 role: user.role,
+                has_face: Boolean(user.has_face),
             },
         });
     } catch (err) {
@@ -250,11 +273,148 @@ router.post('/login', loginLimiter, async (req, res) => {
 });
 
 // ---------- 3. CURRENT USER (/me) ----------
-router.get('/me', requirePtAuth, (req, res) => {
-    return res.json({
-        success: true,
-        user: req.ptUser,
-    });
+router.get('/me', requirePtAuth, async (req, res) => {
+    try {
+        const faceRes = await pool.query(
+            `SELECT (face_descriptor IS NOT NULL) AS has_face
+             FROM invoice_payment_tracker
+             WHERE id = $1`,
+            [req.ptUser.id],
+        );
+        return res.json({
+            success: true,
+            user: {
+                ...req.ptUser,
+                has_face: Boolean(faceRes.rows[0]?.has_face),
+            },
+        });
+    } catch (_) {
+        return res.json({ success: true, user: req.ptUser });
+    }
+});
+
+// ---------- 3A. FACE REGISTER / RESET (Credentials + Face Scan) ----------
+router.post('/face/register', loginLimiter, async (req, res) => {
+    try {
+        const identifier = String(req.body?.identifier || req.body?.username || '').trim().toLowerCase();
+        const password = String(req.body?.password || '');
+        const faceDescriptor = req.body?.faceDescriptor;
+
+        if (!identifier || !password || !isValidFaceDescriptor(faceDescriptor)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Valid credentials and face scan are required.',
+            });
+        }
+
+        const q = await pool.query(
+            `SELECT id, username, full_name, email, password_hash, role,
+                    is_approved, is_active, token_version
+             FROM invoice_payment_tracker
+             WHERE LOWER(username) = $1 OR LOWER(email) = $1
+             LIMIT 1`,
+            [identifier],
+        );
+
+        if (q.rows.length === 0) {
+            await bcrypt.compare(password, DUMMY_PASSWORD_HASH).catch(() => {});
+            return res.status(401).json({ success: false, message: 'Invalid username/email or password.' });
+        }
+
+        const user = q.rows[0];
+        const ok = await bcrypt.compare(password, user.password_hash);
+        if (!ok) {
+            return res.status(401).json({ success: false, message: 'Invalid username/email or password.' });
+        }
+        if (!user.is_active) {
+            return res.status(403).json({ success: false, message: 'Your account has been deactivated.' });
+        }
+        if (!user.is_approved) {
+            return res.status(403).json({ success: false, message: 'Your account is pending Admin / Super Admin approval.' });
+        }
+
+        await pool.query(
+            `UPDATE invoice_payment_tracker
+             SET face_descriptor = $1::jsonb,
+                 last_login_at = NOW(),
+                 updated_at = NOW()
+             WHERE id = $2`,
+            [JSON.stringify(faceDescriptor), user.id],
+        );
+
+        const token = signPtToken(user);
+        return res.json({
+            success: true,
+            token,
+            user: {
+                id: user.id,
+                username: user.username,
+                full_name: user.full_name,
+                email: user.email,
+                role: user.role,
+                has_face: true,
+            },
+            message: 'Face ID saved successfully!',
+        });
+    } catch (err) {
+        console.error('Payment Tracker face/register error:', err.message);
+        return res.status(500).json({ success: false, message: 'Failed to save Face ID.' });
+    }
+});
+
+// ---------- 3B. FACE VERIFY LOGIN ----------
+router.post('/face/verify', loginLimiter, async (req, res) => {
+    try {
+        const faceDescriptor = req.body?.faceDescriptor;
+        if (!isValidFaceDescriptor(faceDescriptor)) {
+            return res.status(400).json({ success: false, message: 'Valid face scan data is required.' });
+        }
+
+        const q = await pool.query(
+            `SELECT id, username, full_name, email, role, token_version, face_descriptor
+             FROM invoice_payment_tracker
+             WHERE is_approved = TRUE AND is_active = TRUE AND face_descriptor IS NOT NULL`,
+        );
+
+        let bestUser = null;
+        let bestDist = 999;
+        for (const u of q.rows) {
+            const dist = euclideanDistance(faceDescriptor, u.face_descriptor);
+            if (dist < bestDist) {
+                bestDist = dist;
+                bestUser = u;
+            }
+        }
+
+        if (!bestUser || bestDist > 0.5) {
+            return res.status(401).json({
+                success: false,
+                message: 'Face not recognized. Please try again or use Password.',
+            });
+        }
+
+        await pool.query(
+            `UPDATE invoice_payment_tracker SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1`,
+            [bestUser.id],
+        );
+
+        const token = signPtToken(bestUser);
+        return res.json({
+            success: true,
+            token,
+            user: {
+                id: bestUser.id,
+                username: bestUser.username,
+                full_name: bestUser.full_name,
+                email: bestUser.email,
+                role: bestUser.role,
+                has_face: true,
+            },
+        });
+    } catch (err) {
+        console.error('Payment Tracker face/verify error:', err.message);
+        return res.status(500).json({ success: false, message: 'Face verification failed.' });
+    }
 });
 
 // ---------- 4. LOGOUT (Invalidates all tokens for this user) ----------
