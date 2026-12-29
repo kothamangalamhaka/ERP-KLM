@@ -1678,9 +1678,6 @@
                     </div>
                 </div>
                 <div class="header-actions">
-                    <button type="button" class="btn btn-amber" onclick="openKeywordModal()">
-                        🔑 Key Word
-                    </button>
                     <button type="button" class="btn btn-success" onclick="openReceiveModal()">
                         💰 Amount Received
                     </button>
@@ -1717,16 +1714,17 @@
                                 </div>
                             </div>
                             <div class="pt-user-grid">
-                                <a
-                                    href="./admin/index.html"
-                                    class="pt-user-tile is-admin"
-                                    id="ptAdminLink"
-                                    style="display: none;"
+                                <button
+                                    type="button"
+                                    class="pt-user-tile"
+                                    id="ptKeywordBtn"
+                                    onclick="closeUserMenu(); openKeywordModal();"
+                                    title="Manage Keywords"
                                     role="menuitem"
                                 >
-                                    <span class="pt-user-tile-icon">👑</span>
-                                    <span>Admin Panel</span>
-                                </a>
+                                    <span class="pt-user-tile-icon">🔑</span>
+                                    <span>Key Word</span>
+                                </button>
                                 <button
                                     type="button"
                                     class="pt-user-tile"
@@ -1738,6 +1736,16 @@
                                     <span class="pt-user-tile-icon" id="themeIcon">🌙</span>
                                     <span id="themeLabel">Dark Mode</span>
                                 </button>
+                                <a
+                                    href="./admin/index.html"
+                                    class="pt-user-tile is-admin"
+                                    id="ptAdminLink"
+                                    style="display: none;"
+                                    role="menuitem"
+                                >
+                                    <span class="pt-user-tile-icon">👑</span>
+                                    <span>Admin Panel</span>
+                                </a>
                                 <button
                                     type="button"
                                     class="pt-user-tile is-danger"
@@ -2278,9 +2286,11 @@
                 if (!canEdit) {
                     const addBtn = document.getElementById('addRecordBtn');
                     const syncBtn = document.getElementById('syncReportBtn');
+                    const kwBtn = document.getElementById('ptKeywordBtn');
                     if (addBtn) addBtn.style.display = 'none';
                     if (syncBtn) syncBtn.style.display = 'none';
-                    document.querySelectorAll('.header-actions button[onclick="openKeywordModal()"], .header-actions button[onclick="openReceiveModal()"]').forEach((b) => {
+                    if (kwBtn) kwBtn.style.display = 'none';
+                    document.querySelectorAll('.header-actions button[onclick="openReceiveModal()"]').forEach((b) => {
                         b.style.display = 'none';
                     });
                 }
@@ -2376,6 +2386,13 @@
                 const labelEl = document.getElementById('themeLabel');
                 if (iconEl) iconEl.textContent = nextDark ? '☀️' : '🌙';
                 if (labelEl) labelEl.textContent = nextDark ? 'Light Mode' : 'Dark Mode';
+            }
+
+            function closeUserMenu() {
+                const wrap = document.getElementById('ptUserMenuWrap');
+                const btn = document.getElementById('ptUserMenuBtn');
+                if (wrap) wrap.classList.remove('is-open');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
             }
 
             function toggleUserMenu(e) {
