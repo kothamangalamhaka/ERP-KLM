@@ -46,6 +46,7 @@ const { createProxyMiddleware, fixRequestBody } = require('http-proxy-middleware
 const billingRoutes = require('./routes/billing');
 const timesheetRoutes = require('./routes/Timesheet');
 const paymentRoutes = require('./routes/paymentstatus');
+const paymentTrackerAuthRoutes = require('./routes/payment_Tracker/payment_tracker_auth');
 const paymentTrackerRoutes = require('./routes/payment_Tracker/track_payments');
 const employeeRoutes = require('./routes/employee');
 const expenseRoutes = require('./routes/expense');
@@ -250,6 +251,7 @@ startEmailCron();
 app.use('/billing', billingRoutes);
 app.use('/timesheet', timesheetRoutes);
 app.use('/payment', paymentRoutes);
+app.use('/api/payment-tracker/auth', paymentTrackerAuthRoutes);
 app.use('/api/payment-tracker', paymentTrackerRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/expenses', expenseRoutes);

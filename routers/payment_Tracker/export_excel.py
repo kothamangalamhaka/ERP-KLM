@@ -1,21 +1,41 @@
 import io
+import os
 from collections import defaultdict
 from datetime import datetime
 from typing import Any, List, Optional
 
+import jwt
 import openpyxl
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import Response
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from pydantic import BaseModel
 
-from utils.erp_auth import verify_erp_token
+def verify_payment_tracker_token(authorization: Optional[str] = Header(None)):
+    secret = os.getenv("PAYMENT_TRACKER_JWT_SECRET") or os.getenv("JWT_SECRET")
+    if not secret or secret == "fallback_secret":
+        raise HTTPException(status_code=500, detail="JWT secret not configured")
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    raw_token = authorization.split(" ", 1)[1].strip()
+    try:
+        decoded = jwt.decode(raw_token, secret, algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired.")
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid session.")
+    if decoded.get("module") != "payment_tracker" or decoded.get("scope") or decoded.get("purpose"):
+        raise HTTPException(status_code=403, detail="Invalid Payment Tracker token scope.")
+    if str(decoded.get("role") or "").lower() not in {"viewer", "editor", "admin", "super_admin"}:
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+    return decoded
+
 
 router = APIRouter(
     prefix="/py/payment-tracker",
     tags=["Payment Tracker Export"],
-    dependencies=[Depends(verify_erp_token)],
+    dependencies=[Depends(verify_payment_tracker_token)],
 )
 
 

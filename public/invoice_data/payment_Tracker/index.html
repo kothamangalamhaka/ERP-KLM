@@ -1563,8 +1563,15 @@
                     <button type="button" class="btn btn-excel" onclick="exportCSV()">
                         📗 Export Excel
                     </button>
-                    <button type="button" class="btn btn-primary" onclick="openRecordModal()">
+                    <button type="button" class="btn btn-primary" id="addRecordBtn" onclick="openRecordModal()">
                         + Add Record
+                    </button>
+                    <a href="./admin/index.html" class="btn btn-amber" id="ptAdminLink" style="display: none; text-decoration: none;">
+                        👑 Admin Panel
+                    </a>
+                    <span class="btn btn-ghost" id="ptUserBadge" style="cursor: default; pointer-events: none; font-size: 12px;"></span>
+                    <button type="button" class="btn btn-ghost" id="ptLogoutBtn" onclick="ptLogout()" title="Sign Out">
+                        ⏻ Logout
                     </button>
                     <button type="button" class="btn btn-ghost" id="themeBtn" onclick="toggleTheme()" title="Toggle Theme">
                         🌙
@@ -2042,13 +2049,83 @@
                 { passive: true },
             );
 
+            const PT_TOKEN_KEY = 'ptAuthToken';
+            const PT_USER_KEY = 'ptAuthUser';
+            let ptCurrentUser = null;
+
             function getAuthToken() {
-                return (
-                    localStorage.getItem('timesheetToken') ||
-                    localStorage.getItem('invoiceToken') ||
-                    localStorage.getItem('token') ||
-                    ''
-                );
+                return localStorage.getItem(PT_TOKEN_KEY) || '';
+            }
+
+            function ptRedirectToLogin() {
+                const next = encodeURIComponent('/invoice_data/payment_Tracker/index.html');
+                window.location.replace(`/invoice_data/payment_Tracker/login.html?next=${next}`);
+            }
+
+            async function ptLogout() {
+                const tok = getAuthToken();
+                try {
+                    if (tok) {
+                        await fetch(API_BASE + '/auth/logout', {
+                            method: 'POST',
+                            headers: { Authorization: 'Bearer ' + tok },
+                        });
+                    }
+                } catch (_) {}
+                localStorage.removeItem(PT_TOKEN_KEY);
+                localStorage.removeItem(PT_USER_KEY);
+                window.location.replace('/invoice_data/payment_Tracker/login.html');
+            }
+
+            function applyPtRoleUI(user) {
+                const role = String(user?.role || '').toLowerCase();
+                const canEdit = ['editor', 'admin', 'super_admin'].includes(role);
+                const isSuperAdmin = role === 'super_admin';
+
+                const badge = document.getElementById('ptUserBadge');
+                if (badge) {
+                    const roleLabel = role.replace('_', ' ').toUpperCase();
+                    badge.textContent = `👤 ${user.full_name || user.username} (${roleLabel})`;
+                }
+                const adminLink = document.getElementById('ptAdminLink');
+                if (adminLink) adminLink.style.display = isSuperAdmin ? 'inline-flex' : 'none';
+
+                if (!canEdit) {
+                    const addBtn = document.getElementById('addRecordBtn');
+                    const syncBtn = document.getElementById('syncReportBtn');
+                    if (addBtn) addBtn.style.display = 'none';
+                    if (syncBtn) syncBtn.style.display = 'none';
+                    document.querySelectorAll('.header-actions button[onclick="openKeywordModal()"], .header-actions button[onclick="openReceiveModal()"]').forEach((b) => {
+                        b.style.display = 'none';
+                    });
+                }
+            }
+
+            async function ptVerifySession() {
+                const tok = getAuthToken();
+                if (!tok) {
+                    ptRedirectToLogin();
+                    return false;
+                }
+                try {
+                    const res = await fetch(API_BASE + '/auth/me', {
+                        headers: { Authorization: 'Bearer ' + tok },
+                    });
+                    const data = await res.json().catch(() => ({ success: false }));
+                    if (!res.ok || !data.success || !data.user) {
+                        localStorage.removeItem(PT_TOKEN_KEY);
+                        localStorage.removeItem(PT_USER_KEY);
+                        ptRedirectToLogin();
+                        return false;
+                    }
+                    ptCurrentUser = data.user;
+                    localStorage.setItem(PT_USER_KEY, JSON.stringify(data.user));
+                    applyPtRoleUI(data.user);
+                    return true;
+                } catch (_) {
+                    showToast('Unable to verify session. Please check connection.');
+                    return false;
+                }
             }
 
             async function apiFetch(path, options = {}) {
@@ -2060,10 +2137,15 @@
                 if (tok) headers.Authorization = 'Bearer ' + tok;
 
                 const res = await fetch(API_BASE + path, { ...options, headers });
-                if (res.status === 401 || res.status === 403) {
-                    showToast('Session expired — please login via Timesheet.');
-                }
                 const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response' }));
+                if (res.status === 401) {
+                    localStorage.removeItem(PT_TOKEN_KEY);
+                    localStorage.removeItem(PT_USER_KEY);
+                    showToast(data.message || 'Session expired — redirecting to login.');
+                    setTimeout(ptRedirectToLogin, 500);
+                } else if (res.status === 403) {
+                    showToast(data.message || 'Permission denied for your role.');
+                }
                 if (!res.ok && data.success !== false) {
                     data.success = false;
                 }
@@ -3081,7 +3163,7 @@
                     exportBtn.innerHTML = '⏳ Exporting...';
                 }
                 try {
-                    const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || localStorage.getItem('token') || '';
+                    const token = getAuthToken();
                     const fileName = `Payment_Tracker_${new Date().toISOString().slice(0, 10)}.xlsx`;
                     const payloadRows = rows.map((r) => ({
                         client_name: r.client_name || '',
@@ -3748,7 +3830,14 @@
             }
 
             initExcelHeadersAndResizers();
-            loadAllData().then(() => autoSyncReportOnLoad());
+            (async function bootPaymentTracker() {
+                const ok = await ptVerifySession();
+                if (!ok) return;
+                await loadAllData();
+                if (ptCurrentUser && ['editor', 'admin', 'super_admin'].includes(String(ptCurrentUser.role || '').toLowerCase())) {
+                    await autoSyncReportOnLoad();
+                }
+            })();
         </script>
     </body>
 </html>

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Sign In | Payment Tracker — ERP-KLM</title>
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <style>
+            :root {
+                --bg-deep: #070b14;
+                --bg-surface: #0f1626;
+                --bg-card: rgba(15, 22, 38, 0.92);
+                --bg-input: #0a101d;
+                --border: rgba(212, 175, 55, 0.22);
+                --border-subtle: rgba(148, 163, 184, 0.16);
+                --gold: #d4af37;
+                --gold-light: #f0d37b;
+                --gold-dim: rgba(212, 175, 55, 0.14);
+                --text: #f1f5f9;
+                --text-muted: #94a3b8;
+                --danger: #f87171;
+                --danger-bg: rgba(239, 68, 68, 0.12);
+                --danger-border: rgba(239, 68, 68, 0.35);
+                --success: #34d399;
+                --success-bg: rgba(16, 185, 129, 0.12);
+                --success-border: rgba(16, 185, 129, 0.35);
+                --warning: #fbbf24;
+            }
+            * { box-sizing: border-box; }
+            html, body {
+                margin: 0; padding: 0; min-height: 100%;
+                font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                background:
+                    radial-gradient(circle at 18% 18%, rgba(212, 175, 55, 0.12), transparent 42%),
+                    radial-gradient(circle at 82% 85%, rgba(37, 99, 235, 0.12), transparent 44%),
+                    linear-gradient(145deg, #060a12 0%, #0d1424 52%, #080d18 100%);
+                color: var(--text);
+            }
+            body { display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+            .vault-wrapper { width: 100%; max-width: 460px; position: relative; }
+            .vault-card {
+                background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+                padding: 32px 30px 26px;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+                backdrop-filter: blur(14px); position: relative;
+            }
+            .top-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+            .home-link {
+                display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted);
+                text-decoration: none; font-size: 12px; font-weight: 500; padding: 6px 10px;
+                border-radius: 8px; border: 1px solid var(--border-subtle); transition: all 0.2s ease;
+            }
+            .home-link:hover { color: var(--gold-light); border-color: var(--border); background: var(--gold-dim); }
+            .security-pill {
+                display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+                letter-spacing: 0.4px; color: var(--gold-light); background: var(--gold-dim);
+                border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; text-transform: uppercase;
+            }
+            .brand-header { text-align: center; margin-bottom: 22px; }
+            .brand-emblem {
+                width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 14px;
+                display: flex; align-items: center; justify-content: center; font-size: 24px;
+                background: linear-gradient(145deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.06));
+                border: 1px solid rgba(212, 175, 55, 0.45);
+                box-shadow: 0 8px 24px rgba(212, 175, 55, 0.14);
+            }
+            .brand-header h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.2px; color: #f8fafc; }
+            .brand-header p { margin: 5px 0 0; font-size: 12.5px; color: var(--text-muted); }
+            .tabs {
+                display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+                background: rgba(6, 10, 18, 0.72); border: 1px solid var(--border-subtle);
+                border-radius: 11px; padding: 4px; margin-bottom: 20px;
+            }
+            .tab-btn {
+                border: none; background: transparent; color: var(--text-muted); font-size: 12.5px;
+                font-weight: 600; padding: 9px 6px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;
+            }
+            .tab-btn:hover { color: #e2e8f0; }
+            .tab-btn.active {
+                background: linear-gradient(135deg, rgba(212, 175, 55, 0.24), rgba(212, 175, 55, 0.12));
+                color: var(--gold-light); border: 1px solid rgba(212, 175, 55, 0.42);
+            }
+            .banner {
+                display: none; padding: 10px 12px; border-radius: 9px; font-size: 12.5px;
+                line-height: 1.45; margin-bottom: 16px; border: 1px solid transparent;
+            }
+            .banner.show { display: block; }
+            .banner.error { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+            .banner.success { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+            .panel { display: none; }
+            .panel.active { display: block; }
+            .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+            .field { margin-bottom: 14px; }
+            .field label { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: 0.3px; color: #cbd5e1; margin-bottom: 6px; }
+            .input-wrap { position: relative; }
+            .field input {
+                width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border-subtle);
+                background: var(--bg-input); color: var(--text); font-size: 13.5px; font-family: inherit;
+                outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            }
+            .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14); }
+            .field input.has-toggle { padding-right: 40px; }
+            .pwd-toggle {
+                position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+                background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; padding: 4px;
+            }
+            .pwd-toggle:hover { color: var(--gold-light); }
+            .caps-hint { display: none; font-size: 11px; color: var(--warning); margin-top: 4px; }
+            .caps-hint.show { display: block; }
+            .btn-submit {
+                width: 100%; padding: 11px 16px; border: none; border-radius: 10px;
+                background: linear-gradient(135deg, #d4af37 0%, #b89122 100%);
+                color: #0b0f19; font-size: 13.5px; font-weight: 700; letter-spacing: 0.3px;
+                cursor: pointer; transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease; margin-top: 4px;
+            }
+            .btn-submit:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+            .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+            .btn-secondary {
+                width: 100%; padding: 9px 14px; border-radius: 9px; border: 1px solid var(--border-subtle);
+                background: transparent; color: #cbd5e1; font-size: 12.5px; font-weight: 600;
+                cursor: pointer; margin-top: 8px; transition: all 0.2s ease;
+            }
+            .btn-secondary:hover:not(:disabled) { border-color: var(--border); color: var(--gold-light); background: var(--gold-dim); }
+            .helper-note { font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin: 0 0 14px; }
+            .vault-footer {
+                text-align: center; margin-top: 18px; padding-top: 14px;
+                border-top: 1px solid var(--border-subtle); font-size: 11.5px; color: var(--text-muted);
+            }
+            .vault-footer strong { color: var(--gold-light); font-weight: 600; }
+            .otp-input { letter-spacing: 6px; text-align: center; font-weight: 700; font-size: 16px !important; }
+            @media (max-width: 480px) {
+                .vault-card { padding: 24px 20px 20px; }
+                .form-grid-2 { grid-template-columns: 1fr; gap: 0; }
+            }
+        </style>
+    </head>
+    <body>
+        <main class="vault-wrapper">
+            <div class="vault-card">
+                <div class="top-nav">
+                    <a href="/" class="home-link" title="Back to ERP Portal">← Home</a>
+                    <span class="security-pill">🔒 Protected</span>
+                </div>
+
+                <div class="brand-header">
+                    <div class="brand-emblem">💳</div>
+                    <h1>Payment Tracker</h1>
+                    <p>We1 Track Company · A Haka Rentals (P) Ltd Company</p>
+                </div>
+
+                <div class="tabs" role="tablist">
+                    <button type="button" class="tab-btn active" data-tab="login" onclick="switchTab('login')">Sign In</button>
+                    <button type="button" class="tab-btn" data-tab="signup" onclick="switchTab('signup')">Request Access</button>
+                    <button type="button" class="tab-btn" data-tab="forgot" onclick="switchTab('forgot')">Reset Password</button>
+                </div>
+
+                <div id="statusBanner" class="banner" role="alert"></div>
+
+                <!-- 1. SIGN IN -->
+                <section id="panel-login" class="panel active">
+                    <form id="loginForm" autocomplete="on" novalidate>
+                        <div class="field">
+                            <label for="loginIdentifier">Username or Email</label>
+                            <input type="text" id="loginIdentifier" name="identifier" placeholder="Enter username or email" autocomplete="username" required />
+                        </div>
+                        <div class="field">
+                            <label for="loginPassword">Password</label>
+                            <div class="input-wrap">
+                                <input type="password" id="loginPassword" name="password" class="has-toggle" placeholder="Enter password" autocomplete="current-password" required />
+                                <button type="button" class="pwd-toggle" onclick="togglePwd('loginPassword', this)" aria-label="Toggle password visibility">👁</button>
+                            </div>
+                            <div id="capsHint" class="caps-hint">⚠ Caps Lock is ON</div>
+                        </div>
+                        <button type="submit" id="loginBtn" class="btn-submit">Sign In</button>
+                    </form>
+                </section>
+
+                <!-- 2. SIGN UP (REQUEST ACCESS) -->
+                <section id="panel-signup" class="panel">
+                    <p class="helper-note">New accounts require Admin / Super Admin approval and role assignment before signing in.</p>
+                    <form id="signupForm" autocomplete="off" novalidate>
+                        <div class="field">
+                            <label for="signupUsername">Username</label>
+                            <input type="text" id="signupUsername" placeholder="e.g. john.doe" maxlength="40" required />
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="field">
+                                <label for="signupFullName">Full Name</label>
+                                <input type="text" id="signupFullName" placeholder="Full name" maxlength="120" required />
+                            </div>
+                            <div class="field">
+                                <label for="signupEmail">Email Address</label>
+                                <input type="email" id="signupEmail" placeholder="name@company.com" maxlength="160" required />
+                            </div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="field">
+                                <label for="signupPassword">Password (min 8 chars)</label>
+                                <div class="input-wrap">
+                                    <input type="password" id="signupPassword" class="has-toggle" placeholder="Min 8 chars" minlength="8" maxlength="128" required />
+                                    <button type="button" class="pwd-toggle" onclick="togglePwd('signupPassword', this)" aria-label="Toggle password visibility">👁</button>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="signupConfirm">Confirm Password</label>
+                                <div class="input-wrap">
+                                    <input type="password" id="signupConfirm" class="has-toggle" placeholder="Re-enter password" minlength="8" maxlength="128" required />
+                                    <button type="button" class="pwd-toggle" onclick="togglePwd('signupConfirm', this)" aria-label="Toggle password visibility">👁</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" id="signupBtn" class="btn-submit">Submit Access Request</button>
+                    </form>
+                </section>
+
+                <!-- 3. FORGOT PASSWORD (EMAIL OTP) -->
+                <section id="panel-forgot" class="panel">
+                    <div id="otpStep1">
+                        <p class="helper-note">Enter your registered email address to receive a 6-digit password reset OTP (valid for 10 minutes).</p>
+                        <form id="forgotForm" novalidate>
+                            <div class="field">
+                                <label for="forgotEmail">Registered Email Address</label>
+                                <input type="email" id="forgotEmail" placeholder="name@company.com" maxlength="160" required />
+                            </div>
+                            <button type="submit" id="sendOtpBtn" class="btn-submit">Send OTP</button>
+                        </form>
+                    </div>
+
+                    <div id="otpStep2" style="display: none">
+                        <p class="helper-note">Enter the 6-digit OTP sent to <strong id="otpTargetEmail"></strong> and choose a new password.</p>
+                        <form id="resetForm" novalidate>
+                            <div class="field">
+                                <label for="resetOtp">6-Digit OTP</label>
+                                <input type="text" id="resetOtp" class="otp-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required />
+                            </div>
+                            <div class="form-grid-2">
+                                <div class="field">
+                                    <label for="resetPassword">New Password</label>
+                                    <div class="input-wrap">
+                                        <input type="password" id="resetPassword" class="has-toggle" placeholder="Min 8 chars" minlength="8" maxlength="128" required />
+                                        <button type="button" class="pwd-toggle" onclick="togglePwd('resetPassword', this)" aria-label="Toggle password visibility">👁</button>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="resetConfirm">Confirm Password</label>
+                                    <div class="input-wrap">
+                                        <input type="password" id="resetConfirm" class="has-toggle" placeholder="Re-enter password" minlength="8" maxlength="128" required />
+                                        <button type="button" class="pwd-toggle" onclick="togglePwd('resetConfirm', this)" aria-label="Toggle password visibility">👁</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" id="resetBtn" class="btn-submit">Verify OTP &amp; Reset Password</button>
+                            <button type="button" class="btn-secondary" onclick="backToOtpStep1()">← Change Email / Resend OTP</button>
+                        </form>
+                    </div>
+                </section>
+
+                <div class="vault-footer">
+                    Role-based access managed by <strong>Super Admin</strong> · Encrypted Session
+                </div>
+            </div>
+        </main>
+
+        <script>
+            const AUTH_API = '/api/payment-tracker/auth';
+            const TOKEN_KEY = 'ptAuthToken';
+            const USER_KEY = 'ptAuthUser';
+            let otpEmail = '';
+
+            function showBanner(msg, type = 'error') {
+                const el = document.getElementById('statusBanner');
+                el.textContent = msg;
+                el.className = 'banner show ' + type;
+            }
+            function clearBanner() {
+                const el = document.getElementById('statusBanner');
+                el.textContent = '';
+                el.className = 'banner';
+            }
+            function switchTab(tab) {
+                clearBanner();
+                document.querySelectorAll('.tab-btn').forEach((btn) => {
+                    btn.classList.toggle('active', btn.dataset.tab === tab);
+                });
+                document.querySelectorAll('.panel').forEach((panel) => {
+                    panel.classList.toggle('active', panel.id === 'panel-' + tab);
+                });
+                if (tab === 'login') setTimeout(() => document.getElementById('loginIdentifier').focus(), 40);
+                else if (tab === 'signup') setTimeout(() => document.getElementById('signupUsername').focus(), 40);
+                else if (tab === 'forgot') setTimeout(() => document.getElementById('forgotEmail').focus(), 40);
+            }
+            function togglePwd(inputId, btn) {
+                const inp = document.getElementById(inputId);
+                if (!inp) return;
+                const isHidden = inp.type === 'password';
+                inp.type = isHidden ? 'text' : 'password';
+                btn.textContent = isHidden ? '🙈' : '👁';
+            }
+            function backToOtpStep1() {
+                document.getElementById('otpStep2').style.display = 'none';
+                document.getElementById('otpStep1').style.display = 'block';
+                clearBanner();
+            }
+            function safeRedirectUrl() {
+                const params = new URLSearchParams(window.location.search);
+                const next = params.get('next') || '';
+                if (next.startsWith('/invoice_data/payment_Tracker/') && !next.startsWith('//') && !next.includes('\\')) {
+                    return next;
+                }
+                return '/invoice_data/payment_Tracker/index.html';
+            }
+            document.getElementById('loginPassword').addEventListener('keyup', (e) => {
+                const on = e.getModifierState && e.getModifierState('CapsLock');
+                document.getElementById('capsHint').classList.toggle('show', Boolean(on));
+            });
+
+            (async function checkExistingSession() {
+                const tok = localStorage.getItem(TOKEN_KEY);
+                if (!tok) return;
+                try {
+                    const res = await fetch(AUTH_API + '/me', { headers: { Authorization: 'Bearer ' + tok } });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.success && data.user) {
+                        localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+                        window.location.replace(safeRedirectUrl());
+                    } else {
+                        localStorage.removeItem(TOKEN_KEY);
+                        localStorage.removeItem(USER_KEY);
+                    }
+                } catch (_) {}
+            })();
+
+            document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                clearBanner();
+                const identifier = document.getElementById('loginIdentifier').value.trim();
+                const password = document.getElementById('loginPassword').value;
+                if (!identifier || !password) {
+                    showBanner('Please enter your username/email and password.');
+                    return;
+                }
+                const btn = document.getElementById('loginBtn');
+                btn.disabled = true;
+                btn.textContent = 'Signing in...';
+                try {
+                    const res = await fetch(AUTH_API + '/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ identifier, password }),
+                    });
+                    const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+                    if (!res.ok || !data.success || !data.token) {
+                        showBanner(data.message || 'Sign in failed.', 'error');
+                        return;
+                    }
+                    localStorage.setItem(TOKEN_KEY, data.token);
+                    localStorage.setItem(USER_KEY, JSON.stringify(data.user || {}));
+                    showBanner('Signed in successfully! Redirecting...', 'success');
+                    setTimeout(() => window.location.replace(safeRedirectUrl()), 350);
+                } catch (_) {
+                    showBanner('Network error. Please check your connection and try again.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Sign In';
+                }
+            });
+
+            document.getElementById('signupForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                clearBanner();
+                const username = document.getElementById('signupUsername').value.trim().toLowerCase();
+                const full_name = document.getElementById('signupFullName').value.trim();
+                const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+                const password = document.getElementById('signupPassword').value;
+                const confirm = document.getElementById('signupConfirm').value;
+
+                if (!/^[a-z0-9._-]{3,40}$/.test(username)) { showBanner('Username must be 3–40 characters (letters, numbers, ., _, -).'); return; }
+                if (full_name.length < 2) { showBanner('Please enter your full name.'); return; }
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showBanner('Please enter a valid email address.'); return; }
+                if (password.length < 8) { showBanner('Password must be at least 8 characters long.'); return; }
+                if (password !== confirm) { showBanner('Passwords do not match.'); return; }
+
+                const btn = document.getElementById('signupBtn');
+                btn.disabled = true;
+                btn.textContent = 'Submitting...';
+                try {
+                    const res = await fetch(AUTH_API + '/signup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, full_name, email, password }),
+                    });
+                    const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+                    if (!res.ok || !data.success) { showBanner(data.message || 'Could not submit access request.', 'error'); return; }
+                    document.getElementById('signupForm').reset();
+                    showBanner(data.message || 'Request submitted! Await Admin/Super Admin approval.', 'success');
+                } catch (_) {
+                    showBanner('Network error. Please try again.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Submit Access Request';
+                }
+            });
+
+            document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                clearBanner();
+                const email = document.getElementById('forgotEmail').value.trim().toLowerCase();
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showBanner('Please enter a valid email address.'); return; }
+
+                const btn = document.getElementById('sendOtpBtn');
+                btn.disabled = true;
+                btn.textContent = 'Sending OTP...';
+                try {
+                    const res = await fetch(AUTH_API + '/forgot-password', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email }),
+                    });
+                    const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+                    if (!res.ok || !data.success) { showBanner(data.message || 'Could not send OTP.', 'error'); return; }
+                    otpEmail = email;
+                    document.getElementById('otpTargetEmail').textContent = email;
+                    document.getElementById('otpStep1').style.display = 'none';
+                    document.getElementById('otpStep2').style.display = 'block';
+                    showBanner(data.message || 'If registered, a 6-digit OTP has been sent to your email.', 'success');
+                    setTimeout(() => document.getElementById('resetOtp').focus(), 40);
+                } catch (_) {
+                    showBanner('Network error. Please try again.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Send OTP';
+                }
+            });
+
+            document.getElementById('resetForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                clearBanner();
+                const otp = document.getElementById('resetOtp').value.trim();
+                const new_password = document.getElementById('resetPassword').value;
+                const confirm = document.getElementById('resetConfirm').value;
+
+                if (!/^\d{6}$/.test(otp)) { showBanner('Please enter the 6-digit numeric OTP.'); return; }
+                if (new_password.length < 8) { showBanner('New password must be at least 8 characters.'); return; }
+                if (new_password !== confirm) { showBanner('Passwords do not match.'); return; }
+
+                const btn = document.getElementById('resetBtn');
+                btn.disabled = true;
+                btn.textContent = 'Verifying...';
+                try {
+                    const res = await fetch(AUTH_API + '/reset-password', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: otpEmail, otp, new_password }),
+                    });
+                    const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+                    if (!res.ok || !data.success) { showBanner(data.message || 'Failed to reset password.', 'error'); return; }
+                    document.getElementById('resetForm').reset();
+                    document.getElementById('forgotForm').reset();
+                    document.getElementById('otpStep2').style.display = 'none';
+                    document.getElementById('otpStep1').style.display = 'block';
+                    switchTab('login');
+                    showBanner(data.message || 'Password reset successful! You can now sign in.', 'success');
+                } catch (_) {
+                    showBanner('Network error. Please try again.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Verify OTP & Reset Password';
+                }
+            });
+
+            document.getElementById('loginIdentifier').focus();
+        </script>
+    </body>
+</html>

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../../config/db');
-const { verifyToken } = require('../../middlewares/auth');
+const { requirePtAuth, requirePtRole } = require('../../middlewares/payment_tracker_auth');
 
 function toNum(v, fallback = 0) {
     if (v === null || v === undefined || v === '') return fallback;
@@ -191,8 +191,8 @@ function hydrateRecord(row, receipts = [], plateItems = []) {
     };
 }
 
-// Allow authenticated ERP requests (supports both Timesheet/Invoice tokens)
-router.use(verifyToken);
+// Require dedicated Payment Tracker login for all routes
+router.use(requirePtAuth);
 
 // 1. Get all Payment Tracker records with receipts
 router.get('/records', async (req, res) => {
@@ -472,7 +472,7 @@ router.get('/lookup-invoice', async (req, res) => {
 });
 
 // 4. Create Payment Tracker record
-router.post('/records', async (req, res) => {
+router.post('/records', requirePtRole('editor', 'admin', 'super_admin'), async (req, res) => {
     try {
         const invoiceNumber = normalizeInvoiceNo(req.body.invoice_number);
         if (!invoiceNumber) {
@@ -540,7 +540,7 @@ router.post('/records', async (req, res) => {
 });
 
 // 5. Update Payment Tracker record
-router.put('/records/:id', async (req, res) => {
+router.put('/records/:id', requirePtRole('editor', 'admin', 'super_admin'), async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
         return res.status(400).json({ success: false, message: 'Invalid record ID.' });
@@ -641,7 +641,7 @@ router.put('/records/:id', async (req, res) => {
 });
 
 // 6. Delete Payment Tracker record (cascades receipts)
-router.delete('/records/:id', async (req, res) => {
+router.delete('/records/:id', requirePtRole('admin', 'super_admin'), async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
         return res.status(400).json({ success: false, message: 'Invalid record ID.' });
@@ -656,7 +656,7 @@ router.delete('/records/:id', async (req, res) => {
 });
 
 // 7. Add a payment receipt against an invoice (supports multiple payments per invoice)
-router.post('/receipts', async (req, res) => {
+router.post('/receipts', requirePtRole('editor', 'admin', 'super_admin'), async (req, res) => {
     const recordId = parseInt(req.body.record_id, 10);
     const receivedDate = normalizeDateStr(req.body.received_date);
     const receivedAmount = Number(toNum(req.body.received_amount, NaN).toFixed(2));
@@ -696,7 +696,7 @@ router.post('/receipts', async (req, res) => {
 });
 
 // 8. Delete a payment receipt
-router.put('/receipts/:id', async (req, res) => {
+router.put('/receipts/:id', requirePtRole('editor', 'admin', 'super_admin'), async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
         return res.status(400).json({ success: false, message: 'Invalid receipt ID.' });
@@ -743,7 +743,7 @@ router.put('/receipts/:id', async (req, res) => {
     }
 });
 
-router.delete('/receipts/:id', async (req, res) => {
+router.delete('/receipts/:id', requirePtRole('admin', 'super_admin'), async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
         return res.status(400).json({ success: false, message: 'Invalid receipt ID.' });
@@ -786,7 +786,7 @@ router.get('/keywords', async (req, res) => {
     }
 });
 
-router.post('/keywords', async (req, res) => {
+router.post('/keywords', requirePtRole('editor', 'admin', 'super_admin'), async (req, res) => {
     const kwType = cleanText(req.body.keyword_type).toLowerCase();
     const keyword = cleanText(req.body.keyword);
     if (!['site', 'company'].includes(kwType)) {
@@ -827,7 +827,7 @@ router.post('/keywords', async (req, res) => {
     }
 });
 
-router.put('/keywords/:id', async (req, res) => {
+router.put('/keywords/:id', requirePtRole('editor', 'admin', 'super_admin'), async (req, res) => {
     const id = parseInt(req.params.id, 10);
     const keyword = cleanText(req.body.keyword);
     if (!Number.isFinite(id) || !keyword) {
@@ -868,7 +868,7 @@ router.put('/keywords/:id', async (req, res) => {
     }
 });
 
-router.delete('/keywords/:id', async (req, res) => {
+router.delete('/keywords/:id', requirePtRole('admin', 'super_admin'), async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isFinite(id)) {
         return res.status(400).json({ success: false, message: 'Invalid keyword ID.' });
@@ -884,7 +884,7 @@ router.delete('/keywords/:id', async (req, res) => {
 
 // 8. One-way Sync from report.html (invoice_records) -> payment_tracker_records
 // Strictly read-only on invoice_records; never overwrites existing tracker rows or receipts.
-router.post('/sync-from-report', async (req, res) => {
+router.post('/sync-from-report', requirePtRole('editor', 'admin', 'super_admin'), async (req, res) => {
     const client = await pool.connect();
     try {
         const [existingRes, invRes, kwRes, clientRes] = await Promise.all([
