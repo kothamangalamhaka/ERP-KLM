@@ -191,6 +191,7 @@ router.post('/verify', async (req, res) => {
             const normKey = normalizeInvoiceKey(rawInv);
             const amount = parseAmount(row?.amount);
             const rowDate = mode === 'row_date' ? normalizeDateStr(row?.date) : defaultDate;
+            const rowZoho = cleanText(row?.zoho_payment_record_no).slice(0, 120);
 
             if (!normKey) {
                 return {
@@ -262,6 +263,7 @@ router.post('/verify', async (req, res) => {
                 site_name: hit.site_name,
                 received_date: rowDate,
                 received_amount: amount,
+                zoho_payment_record_no: rowZoho,
                 invoice_amount: hit.invoice_amount,
                 already_received: hit.already_received,
                 remaining_before: hit.remaining_balance,
