@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Root Amount Received | Payment Tracker — Super Admin</title>
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
+        <style>
+            :root {
+                --bg: #070b14; --surface: #0f1626; --surface-alt: #141d31; --input-bg: #080d18;
+                --border: rgba(212, 175, 55, 0.24); --border-subtle: rgba(148, 163, 184, 0.16);
+                --gold: #d4af37; --gold-light: #f3d783; --gold-dim: rgba(212, 175, 55, 0.14);
+                --text: #f1f5f9; --text-muted: #94a3b8;
+                --success: #34d399; --success-bg: rgba(16, 185, 129, 0.13);
+                --warning: #fbbf24; --warning-bg: rgba(245, 158, 11, 0.13);
+                --danger: #f87171; --danger-bg: rgba(239, 68, 68, 0.13);
+            }
+            * { box-sizing: border-box; }
+            body {
+                margin: 0; font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+                background:
+                    radial-gradient(circle at 14% 12%, rgba(212, 175, 55, 0.08), transparent 36%),
+                    radial-gradient(circle at 86% 88%, rgba(37, 99, 235, 0.08), transparent 40%),
+                    var(--bg);
+                color: var(--text); min-height: 100vh;
+            }
+            .shell { max-width: 1320px; margin: 0 auto; padding: 20px 18px 46px; display: none; }
+            .shell.ready { display: block; }
+            .top-bar {
+                display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+                background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
+                padding: 14px 18px; margin-bottom: 18px;
+            }
+            .brand { display: flex; align-items: center; gap: 12px; }
+            .brand-icon {
+                width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center;
+                justify-content: center; font-size: 20px; background: var(--gold-dim); border: 1px solid var(--border);
+            }
+            .brand h1 { margin: 0; font-size: 18px; color: #f8fafc; }
+            .brand p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+            .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+            .btn {
+                display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 9px;
+                border: 1px solid var(--border-subtle); background: var(--surface-alt); color: var(--text);
+                font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.15s ease;
+            }
+            .btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-light); }
+            .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+            .btn-gold { background: linear-gradient(135deg, #e0bc4a, #c19724); border-color: transparent; color: #090d16; }
+            .btn-gold:hover:not(:disabled) { filter: brightness(1.07); color: #090d16; }
+            .btn-success { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; color: #ffffff; }
+            .btn-success:hover:not(:disabled) { filter: brightness(1.07); color: #ffffff; }
+            .btn-danger { background: var(--danger-bg); border-color: rgba(248, 113, 113, 0.35); color: var(--danger); }
+            .control-card {
+                background: var(--surface); border: 1px solid var(--border-subtle);
+                border-radius: 15px; padding: 18px 20px; margin-bottom: 16px;
+            }
+            .controls-row { display: grid; grid-template-columns: auto 1fr 1fr; gap: 14px; align-items: end; margin-bottom: 14px; }
+            .field label { display: block; font-size: 11.5px; font-weight: 600; color: #cbd5e1; letter-spacing: 0.25px; margin-bottom: 6px; }
+            .field input, .paste-box {
+                width: 100%; border-radius: 10px; border: 1px solid var(--border-subtle);
+                background: var(--input-bg); color: var(--text); font-family: inherit;
+                font-size: 13.5px; outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            }
+            .field input { height: 40px; padding: 0 12px; }
+            .field input:focus, .paste-box:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.13); }
+            .field input:disabled { opacity: 0.45; cursor: not-allowed; }
+            .mode-toggle {
+                display: inline-flex; background: var(--input-bg); border: 1px solid var(--border-subtle);
+                border-radius: 10px; padding: 3px; gap: 4px;
+            }
+            .mode-btn {
+                border: 1px solid transparent; background: transparent; color: var(--text-muted);
+                font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 8px;
+                cursor: pointer; white-space: nowrap; transition: all 0.18s ease;
+            }
+            .mode-btn.active { background: var(--gold-dim); border-color: var(--border); color: var(--gold-light); }
+            .paste-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+            .format-hint {
+                font-size: 11.5px; color: var(--gold-light); background: var(--gold-dim);
+                border: 1px solid var(--border); padding: 3px 10px; border-radius: 999px;
+            }
+            .paste-box {
+                min-height: 170px; padding: 12px 14px; resize: vertical;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                font-size: 13px; line-height: 1.55;
+            }
+            .action-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+            .action-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+            .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+            .kpi { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 13px 16px; }
+            .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
+            .kpi-val { margin-top: 5px; font-size: 23px; font-weight: 700; color: #f8fafc; }
+            .kpi.ok .kpi-val { color: var(--success); }
+            .kpi.drop .kpi-val { color: var(--danger); }
+            .kpi.amt .kpi-val { color: var(--gold-light); }
+            .table-card { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 14px; overflow: hidden; }
+            .table-wrap { overflow-x: auto; max-height: 540px; }
+            table { width: 100%; border-collapse: collapse; min-width: 980px; }
+            thead th {
+                position: sticky; top: 0; z-index: 2; text-align: left; padding: 11px 13px;
+                font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+                color: var(--gold-light); background: #0a0f1c; border-bottom: 1px solid var(--border);
+            }
+            tbody td { padding: 10px 13px; font-size: 12.5px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+            tbody tr.row-drop { opacity: 0.68; background: rgba(239, 68, 68, 0.04); }
+            tbody tr.row-ok:hover { background: rgba(16, 185, 129, 0.05); }
+            .num { text-align: right; font-variant-numeric: tabular-nums; }
+            .status-ok {
+                display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+                border-radius: 999px; font-size: 11.5px; font-weight: 700;
+                background: var(--success-bg); color: var(--success);
+            }
+            .status-drop {
+                display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+                border-radius: 999px; font-size: 11.5px; font-weight: 700;
+                background: var(--danger-bg); color: var(--danger);
+            }
+            .warn-text { display: block; font-size: 11px; color: var(--warning); margin-top: 2px; }
+            .muted { color: var(--text-muted); font-size: 11.5px; }
+            .empty-row { text-align: center; padding: 36px 16px; color: var(--text-muted); }
+            .toast {
+                position: fixed; bottom: 20px; right: 20px; background: #111827; color: #f8fafc;
+                border: 1px solid var(--border); border-radius: 10px; padding: 11px 16px;
+                font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+                display: none; z-index: 9999; max-width: 390px;
+            }
+            .toast.show { display: block; }
+            .toast.error { border-color: rgba(248, 113, 113, 0.55); color: var(--danger); }
+            .toast.success { border-color: rgba(52, 211, 153, 0.55); color: var(--success); }
+            .modal-bg {
+                position: fixed; inset: 0; background: rgba(2, 6, 23, 0.74); backdrop-filter: blur(5px);
+                display: none; align-items: center; justify-content: center; z-index: 9000; padding: 16px;
+            }
+            .modal-bg.open { display: flex; }
+            .modal-box {
+                width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border);
+                border-radius: 16px; padding: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            }
+            .modal-box h3 { margin: 0 0 8px; font-size: 16px; color: #f8fafc; }
+            .modal-box p { margin: 0 0 18px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+            .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+            @media (max-width: 900px) {
+                .controls-row { grid-template-columns: 1fr; }
+                .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            }
+        </style>
+    </head>
+    <body>
+        <div id="rootShell" class="shell">
+            <header class="top-bar">
+                <div class="brand">
+                    <div class="brand-icon">📥</div>
+                    <div>
+                        <h1>Root Amount Received</h1>
+                        <p>Bulk Excel Paste, Server Verify &amp; Push Matched Receipts</p>
+                    </div>
+                </div>
+                <div class="top-actions">
+                    <a href="./index.html" class="btn">Admin Console</a>
+                    <a href="../index.html" class="btn">Payment Tracker</a>
+                    <button type="button" class="btn btn-danger" onclick="logout()">⏻ Logout</button>
+                </div>
+            </header>
+
+            <section class="control-card">
+                <div class="controls-row">
+                    <div class="field">
+                        <label>Paste Mode</label>
+                        <div class="mode-toggle" role="tablist">
+                            <button type="button" class="mode-btn active" id="modeSingleBtn" onclick="setMode('single_date')">Single Date (Inv + Amt)</button>
+                            <button type="button" class="mode-btn" id="modeRowBtn" onclick="setMode('row_date')">Different Dates (Inv + Date + Amt)</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="paymentDateInput">Payment Date</label>
+                        <input type="date" id="paymentDateInput" />
+                    </div>
+                    <div class="field">
+                        <label for="zohoRefInput">Zoho Ref / Note (Optional)</label>
+                        <input type="text" id="zohoRefInput" maxlength="120" placeholder="e.g. Bulk Root Import" />
+                    </div>
+                </div>
+
+                <div class="paste-header">
+                    <label for="pasteBox" style="font-size: 12px; font-weight: 600; color: #cbd5e1">Paste from Excel</label>
+                    <span id="formatHint" class="format-hint">Format: Invoice No &nbsp;↹&nbsp; Amount</span>
+                </div>
+                <textarea id="pasteBox" class="paste-box" placeholder="INV-2025-001	12500.00&#10;INV-2025-002	8400.50"></textarea>
+
+                <div class="action-bar">
+                    <div class="action-group">
+                        <button type="button" class="btn btn-gold" id="verifyBtn" onclick="verifyRows()">Verify Against Server</button>
+                        <button type="button" class="btn" onclick="clearAll()">Clear</button>
+                    </div>
+                    <div class="action-group">
+                        <button type="button" class="btn btn-success" id="pushBtn" onclick="confirmAndPush()" disabled>Push Matched Rows (0)</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="kpi-grid">
+                <div class="kpi"><div class="kpi-label">Total Pasted</div><div class="kpi-val" id="kpiTotal">0</div></div>
+                <div class="kpi ok"><div class="kpi-label">Matched (OK)</div><div class="kpi-val" id="kpiOk">0</div></div>
+                <div class="kpi drop"><div class="kpi-label">Will Be Dropped</div><div class="kpi-val" id="kpiDrop">0</div></div>
+                <div class="kpi amt"><div class="kpi-label">Matched Amount</div><div class="kpi-val" id="kpiAmount">0.00</div></div>
+            </section>
+
+            <div class="table-card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Status</th>
+                                <th>Invoice No</th>
+                                <th>Client</th>
+                                <th>Payment Date</th>
+                                <th class="num">Amount</th>
+                                <th class="num">Already Recv</th>
+                                <th class="num">Rem. Before</th>
+                                <th class="num">Rem. After</th>
+                                <th>Note</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewTbody">
+                            <tr><td colspan="10" class="empty-row">Paste Excel rows above and click <strong>Verify Against Server</strong>.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="confirmModal" class="modal-bg" role="dialog" aria-modal="true">
+            <div class="modal-box">
+                <h3 id="confirmTitle">Push Matched Receipts</h3>
+                <p id="confirmMessage"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn" onclick="resolveConfirm(false)">Cancel</button>
+                    <button type="button" class="btn btn-success" onclick="resolveConfirm(true)">Confirm Push</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="toast"></div>
+
+        <script>
+            const AUTH_API = '/api/payment-tracker/auth';
+            const ROOT_API = '/api/payment-tracker/admin/root-receipts';
+            const TOKEN_KEY = 'ptAuthToken';
+            const USER_KEY = 'ptAuthUser';
+            let currentMode = 'single_date', verifiedRows = [], toastTimer = null, confirmResolver = null;
+
+            function escapeHTML(str) {
+                if (str === null || str === undefined) return '';
+                return String(str).replace(/[&<>'"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch] || ch));
+            }
+            function fmtAmt(v) {
+                const n = Number(v);
+                return Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+            }
+            function showToast(msg, type = 'success') {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.className = 'toast show ' + type;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => { el.className = 'toast'; }, 3800);
+            }
+            function askConfirm(title, message) {
+                return new Promise((resolve) => {
+                    confirmResolver = resolve;
+                    document.getElementById('confirmTitle').textContent = title;
+                    document.getElementById('confirmMessage').textContent = message;
+                    document.getElementById('confirmModal').classList.add('open');
+                });
+            }
+            function resolveConfirm(val) {
+                document.getElementById('confirmModal').classList.remove('open');
+                if (confirmResolver) { const fn = confirmResolver; confirmResolver = null; fn(val); }
+            }
+            function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+            function redirectToLogin() {
+                window.location.replace(`../login.html?next=${encodeURIComponent('/invoice_data/payment_Tracker/admin/root_amt_received.html')}`);
+            }
+            async function logout() {
+                try { await fetch(AUTH_API + '/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + getToken() } }); } catch (_) {}
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USER_KEY);
+                window.location.replace('../login.html');
+            }
+            function setMode(mode) {
+                currentMode = mode;
+                document.getElementById('modeSingleBtn').classList.toggle('active', mode === 'single_date');
+                document.getElementById('modeRowBtn').classList.toggle('active', mode === 'row_date');
+                const dateInp = document.getElementById('paymentDateInput');
+                const hint = document.getElementById('formatHint');
+                const box = document.getElementById('pasteBox');
+                if (mode === 'single_date') {
+                    dateInp.disabled = false;
+                    hint.innerHTML = 'Format: Invoice No &nbsp;↹&nbsp; Amount';
+                    box.placeholder = 'INV-2025-001\t12500.00\nINV-2025-002\t8400.50';
+                } else {
+                    dateInp.disabled = true;
+                    hint.innerHTML = 'Format: Invoice No &nbsp;↹&nbsp; Date &nbsp;↹&nbsp; Amount';
+                    box.placeholder = 'INV-2025-001\t2025-11-15\t12500.00\nINV-2025-002\t18/11/2025\t8400.50';
+                }
+                resetVerificationState();
+            }
+            function resetVerificationState() {
+                verifiedRows = [];
+                document.getElementById('kpiTotal').textContent = '0';
+                document.getElementById('kpiOk').textContent = '0';
+                document.getElementById('kpiDrop').textContent = '0';
+                document.getElementById('kpiAmount').textContent = '0.00';
+                const pushBtn = document.getElementById('pushBtn');
+                pushBtn.disabled = true;
+                pushBtn.textContent = 'Push Matched Rows (0)';
+            }
+            function clearAll() {
+                document.getElementById('pasteBox').value = '';
+                resetVerificationState();
+                document.getElementById('previewTbody').innerHTML =
+                    '<tr><td colspan="10" class="empty-row">Paste Excel rows above and click <strong>Verify Against Server</strong>.</td></tr>';
+            }
+            function parsePastedText(raw) {
+                const lines = String(raw || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                const rows = [];
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    const cols = line.includes('\t')
+                        ? line.split('\t').map((c) => c.trim())
+                        : line.includes(';') ? line.split(';').map((c) => c.trim()) : line.split(',').map((c) => c.trim());
+                    if (i === 0 && /invoice/i.test(cols[0] || '') && /amount|amt|date/i.test(cols.join(' '))) continue;
+                    rows.push(currentMode === 'single_date'
+                        ? { invoice_no: cols[0] || '', amount: cols[1] || '' }
+                        : { invoice_no: cols[0] || '', date: cols[1] || '', amount: cols[2] || '' });
+                }
+                return rows;
+            }
+            async function verifyRows() {
+                const parsed = parsePastedText(document.getElementById('pasteBox').value);
+                const paymentDate = document.getElementById('paymentDateInput').value;
+                if (!parsed.length) { showToast('Please paste at least one row from Excel.', 'error'); return; }
+                if (currentMode === 'single_date' && !paymentDate) {
+                    showToast('Please select a Payment Date first.', 'error');
+                    document.getElementById('paymentDateInput').focus();
+                    return;
+                }
+                const btn = document.getElementById('verifyBtn');
+                btn.disabled = true; btn.textContent = 'Verifying...';
+                try {
+                    const res = await fetch(ROOT_API + '/verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() },
+                        body: JSON.stringify({ mode: currentMode, payment_date: paymentDate || null, rows: parsed }),
+                    });
+                    const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+                    if (res.status === 401 || res.status === 403) {
+                        showToast(data.message || 'Super Admin access required.', 'error');
+                        setTimeout(redirectToLogin, 800);
+                        return;
+                    }
+                    if (!res.ok || !data.success) { showToast(data.message || 'Verification failed.', 'error'); return; }
+                    verifiedRows = data.rows || [];
+                    document.getElementById('kpiTotal').textContent = data.total || 0;
+                    document.getElementById('kpiOk').textContent = data.matched_count || 0;
+                    document.getElementById('kpiDrop').textContent = data.dropped_count || 0;
+                    document.getElementById('kpiAmount').textContent = fmtAmt(data.matched_total || 0);
+                    const pushBtn = document.getElementById('pushBtn');
+                    pushBtn.disabled = (data.matched_count || 0) === 0;
+                    pushBtn.textContent = `Push Matched Rows (${data.matched_count || 0})`;
+                    renderPreviewTable(verifiedRows);
+                    showToast(`Verified: ${data.matched_count} matched (OK), ${data.dropped_count} will be dropped.`, data.matched_count > 0 ? 'success' : 'error');
+                } catch (_) {
+                    showToast('Network error during verification.', 'error');
+                } finally { btn.disabled = false; btn.textContent = 'Verify Against Server'; }
+            }
+            function renderPreviewTable(rows) {
+                const tbody = document.getElementById('previewTbody');
+                if (!rows.length) { tbody.innerHTML = '<tr><td colspan="10" class="empty-row">No rows to display.</td></tr>'; return; }
+                tbody.innerHTML = rows.map((r) => {
+                    if (r.matched) {
+                        const warnHtml = (r.warnings || []).map((w) => `<span class="warn-text">⚠ ${escapeHTML(w)}</span>`).join('');
+                        return `<tr class="row-ok">
+                            <td>${r.row_index}</td>
+                            <td><span class="status-ok">✅ OK</span></td>
+                            <td><strong>${escapeHTML(r.invoice_number)}</strong></td>
+                            <td>${escapeHTML(r.client_name || '—')}</td>
+                            <td>${escapeHTML(r.received_date)}</td>
+                            <td class="num"><strong>${fmtAmt(r.received_amount)}</strong></td>
+                            <td class="num">${fmtAmt(r.already_received)}</td>
+                            <td class="num">${fmtAmt(r.remaining_before)}</td>
+                            <td class="num">${fmtAmt(r.remaining_after)}</td>
+                            <td>${warnHtml || '<span class="muted">Ready to push</span>'}</td>
+                        </tr>`;
+                    }
+                    return `<tr class="row-drop">
+                        <td>${r.row_index}</td>
+                        <td><span class="status-drop">❌ DROP</span></td>
+                        <td>${escapeHTML(r.input_invoice_no || '—')}</td>
+                        <td class="muted">—</td>
+                        <td>${escapeHTML(r.input_date || '—')}</td>
+                        <td class="num">${escapeHTML(r.input_amount !== '' ? String(r.input_amount) : '—')}</td>
+                        <td class="num muted">—</td><td class="num muted">—</td><td class="num muted">—</td>
+                        <td style="color: var(--danger); font-size: 12px;">${escapeHTML(r.reason || 'Unmatched — will drop')}</td>
+                    </tr>`;
+                }).join('');
+            }
+            async function confirmAndPush() {
+                const matched = verifiedRows.filter((r) => r.matched);
+                const droppedCount = verifiedRows.length - matched.length;
+                if (!matched.length) { showToast('No matched rows available to push.', 'error'); return; }
+                const totalAmt = matched.reduce((s, r) => s + Number(r.received_amount || 0), 0);
+                const confirmed = await askConfirm(
+                    'Confirm Push to Server',
+                    `Push ${matched.length} matched payment(s) totaling ${fmtAmt(totalAmt)}? ${droppedCount > 0 ? `${droppedCount} unmatched/invalid row(s) will be safely dropped.` : ''}`,
+                );
+                if (!confirmed) return;
+                const pushBtn = document.getElementById('pushBtn');
+                pushBtn.disabled = true; pushBtn.textContent = 'Pushing...';
+                try {
+                    const res = await fetch(ROOT_API + '/push', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() },
+                        body: JSON.stringify({
+                            mode: currentMode,
+                            payment_date: document.getElementById('paymentDateInput').value || null,
+                            zoho_payment_record_no: document.getElementById('zohoRefInput').value.trim(),
+                            rows: matched.map((r) => ({ invoice_no: r.invoice_number, date: r.received_date, amount: r.received_amount })),
+                        }),
+                    });
+                    const data = await res.json().catch(() => ({ success: false, message: 'Invalid server response.' }));
+                    if (!res.ok || !data.success) {
+                        showToast(data.message || 'Push failed.', 'error');
+                        pushBtn.disabled = false; pushBtn.textContent = `Push Matched Rows (${matched.length})`;
+                        return;
+                    }
+                    showToast(data.message || 'Matched payments pushed successfully!', 'success');
+                    pushBtn.textContent = 'Pushed Successfully';
+                    verifiedRows = [];
+                } catch (_) {
+                    showToast('Network error while pushing receipts.', 'error');
+                    pushBtn.disabled = false; pushBtn.textContent = `Push Matched Rows (${matched.length})`;
+                }
+            }
+            document.getElementById('pasteBox').addEventListener('input', resetVerificationState);
+            document.getElementById('paymentDateInput').addEventListener('change', resetVerificationState);
+            (async function init() {
+                if (!getToken()) { redirectToLogin(); return; }
+                try {
+                    const res = await fetch(AUTH_API + '/me', { headers: { Authorization: 'Bearer ' + getToken() } });
+                    const data = await res.json().catch(() => ({ success: false }));
+                    if (!res.ok || !data.success || !data.user) {
+                        localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY);
+                        redirectToLogin(); return;
+                    }
+                    if (data.user.role !== 'super_admin') { window.location.replace('../index.html'); return; }
+                    document.getElementById('paymentDateInput').value = new Date().toISOString().slice(0, 10);
+                    document.getElementById('rootShell').classList.add('ready');
+                } catch (_) { showToast('Unable to verify session.', 'error'); }
+            })();
+        </script>
+    </body>
+</html>
