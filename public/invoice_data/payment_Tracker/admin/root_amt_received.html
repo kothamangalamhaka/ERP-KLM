@@ -203,7 +203,7 @@
                         <label>Paste Mode</label>
                         <div class="mode-toggle" role="tablist">
                             <button type="button" class="mode-btn active" id="modeSingleBtn" onclick="setMode('single_date')">Single Date (Inv + Amt)</button>
-                            <button type="button" class="mode-btn" id="modeRowBtn" onclick="setMode('row_date')">Different Dates (Inv + Date + Amt)</button>
+                            <button type="button" class="mode-btn" id="modeRowBtn" onclick="setMode('row_date')">Different Dates (Inv + Date + Amt + Zoho)</button>
                         </div>
                     </div>
                     <div class="field">
@@ -245,6 +245,7 @@
                                 <th style="width: 170px">Invoice No</th>
                                 <th style="width: 140px" id="dateColHeader">Payment Date</th>
                                 <th style="width: 135px" class="num">Amount</th>
+                                <th style="width: 165px">Zoho Record No</th>
                                 <th style="width: 96px">Status</th>
                                 <th>Client</th>
                                 <th class="num">Already Recv</th>
@@ -258,7 +259,7 @@
                     </table>
                 </div>
                 <div class="table-footer">
-                    <span>Tip: Copy columns straight from Excel and press <strong>Ctrl+V</strong> inside any Invoice No / Date / Amount cell.</span>
+                    <span>Tip: Copy columns straight from Excel and press <strong>Ctrl+V</strong> inside any Invoice No / Date / Amount / Zoho Record No cell.</span>
                     <span id="rowCountText">0 row(s)</span>
                 </div>
             </div>
@@ -284,8 +285,8 @@
             const USER_KEY = 'ptAuthUser';
 
             let currentMode = 'single_date';
-            // Each item: { invoice_no, date, amount, verify: null | serverResult }
-            let gridRows = [{ invoice_no: '', date: '', amount: '', verify: null }];
+            // Each item: { invoice_no, date, amount, zoho_payment_record_no, verify: null | serverResult }
+            let gridRows = [{ invoice_no: '', date: '', amount: '', zoho_payment_record_no: '', verify: null }];
             let toastTimer = null;
             let confirmResolver = null;
 
@@ -328,7 +329,12 @@
             }
 
             function resetKPIs() {
-                const filled = gridRows.filter((r) => String(r.invoice_no || '').trim() || String(r.amount || '').trim()).length;
+                const filled = gridRows.filter(
+                    (r) =>
+                        String(r.invoice_no || '').trim() ||
+                        String(r.amount || '').trim() ||
+                        String(r.zoho_payment_record_no || '').trim(),
+                ).length;
                 document.getElementById('kpiTotal').textContent = filled;
                 document.getElementById('kpiOk').textContent = '0';
                 document.getElementById('kpiDrop').textContent = '0';
@@ -348,20 +354,23 @@
                 document.getElementById('modeSingleBtn').classList.toggle('active', mode === 'single_date');
                 document.getElementById('modeRowBtn').classList.toggle('active', mode === 'row_date');
                 const dateInp = document.getElementById('paymentDateInput');
+                const zohoInp = document.getElementById('zohoRefInput');
                 const hint = document.getElementById('formatHint');
                 if (mode === 'single_date') {
                     dateInp.disabled = false;
+                    zohoInp.disabled = false;
                     hint.textContent = 'Click any cell & press Ctrl+V (Invoice No ↹ Amount)';
                 } else {
                     dateInp.disabled = true;
-                    hint.textContent = 'Click any cell & press Ctrl+V (Invoice No ↹ Date ↹ Amount)';
+                    zohoInp.disabled = true;
+                    hint.textContent = 'Click any cell & press Ctrl+V (Invoice No ↹ Date ↹ Amount ↹ Zoho Record No)';
                 }
                 invalidateVerifications();
                 renderGrid();
             }
 
             function addEmptyRow(focusNew = false) {
-                gridRows.push({ invoice_no: '', date: '', amount: '', verify: null });
+                gridRows.push({ invoice_no: '', date: '', amount: '', zoho_payment_record_no: '', verify: null });
                 renderGrid();
                 if (focusNew) {
                     const last = document.querySelector(`input[data-row="${gridRows.length - 1}"][data-field="invoice_no"]`);
@@ -371,7 +380,7 @@
 
             function removeRow(idx) {
                 if (gridRows.length === 1) {
-                    gridRows[0] = { invoice_no: '', date: '', amount: '', verify: null };
+                    gridRows[0] = { invoice_no: '', date: '', amount: '', zoho_payment_record_no: '', verify: null };
                 } else {
                     gridRows.splice(idx, 1);
                 }
@@ -380,7 +389,7 @@
             }
 
             function clearAll() {
-                gridRows = [{ invoice_no: '', date: '', amount: '', verify: null }];
+                gridRows = [{ invoice_no: '', date: '', amount: '', zoho_payment_record_no: '', verify: null }];
                 resetKPIs();
                 renderGrid();
                 const first = document.querySelector('input[data-row="0"][data-field="invoice_no"]');
@@ -412,22 +421,52 @@
                     .map((l) => l.trim())
                     .filter(Boolean);
 
-                const parsed = [];
-                for (let i = 0; i < lines.length; i++) {
-                    const line = lines[i];
-                    const cols = line.includes('\t')
+                const targetField = e.target?.dataset?.field || 'invoice_no';
+                const splitRows = lines.map((line) =>
+                    line.includes('\t')
                         ? line.split('\t').map((c) => c.trim())
                         : line.includes(';')
                           ? line.split(';').map((c) => c.trim())
-                          : line.split(',').map((c) => c.trim());
+                          : line.split(',').map((c) => c.trim()),
+                );
 
-                    if (i === 0 && /invoice/i.test(cols[0] || '') && /amount|amt|date/i.test(cols.join(' '))) {
+                const isSingleCol = splitRows.every((cols) => cols.length === 1);
+                if (isSingleCol && targetField !== 'invoice_no') {
+                    splitRows.forEach((cols, offset) => {
+                        const rIdx = startRowIdx + offset;
+                        while (rIdx >= gridRows.length) {
+                            gridRows.push({ invoice_no: '', date: '', amount: '', zoho_payment_record_no: '', verify: null });
+                        }
+                        gridRows[rIdx][targetField] = cols[0] || '';
+                    });
+                    invalidateVerifications();
+                    renderGrid();
+                    showToast(`Pasted ${splitRows.length} value(s) into ${targetField.replace(/_/g, ' ')}.`, 'success');
+                    return;
+                }
+
+                const parsed = [];
+                for (let i = 0; i < splitRows.length; i++) {
+                    const cols = splitRows[i];
+                    if (i === 0 && /invoice/i.test(cols[0] || '') && /amount|amt|date|zoho|record/i.test(cols.join(' '))) {
                         continue;
                     }
                     if (currentMode === 'single_date') {
-                        parsed.push({ invoice_no: cols[0] || '', date: '', amount: cols[1] || '', verify: null });
+                        parsed.push({
+                            invoice_no: cols[0] || '',
+                            date: '',
+                            amount: cols[1] || '',
+                            zoho_payment_record_no: cols[2] || '',
+                            verify: null,
+                        });
                     } else {
-                        parsed.push({ invoice_no: cols[0] || '', date: cols[1] || '', amount: cols[2] || '', verify: null });
+                        parsed.push({
+                            invoice_no: cols[0] || '',
+                            date: cols[1] || '',
+                            amount: cols[2] || '',
+                            zoho_payment_record_no: cols[3] || '',
+                            verify: null,
+                        });
                     }
                 }
 
@@ -436,7 +475,8 @@
                 // Insert starting at focused row (replace empty starter row cleanly)
                 const isTargetEmpty =
                     !String(gridRows[startRowIdx]?.invoice_no || '').trim() &&
-                    !String(gridRows[startRowIdx]?.amount || '').trim();
+                    !String(gridRows[startRowIdx]?.amount || '').trim() &&
+                    !String(gridRows[startRowIdx]?.zoho_payment_record_no || '').trim();
                 const insertAt = isTargetEmpty ? startRowIdx : startRowIdx + 1;
                 const deleteCount = isTargetEmpty ? 1 : 0;
 
@@ -449,6 +489,7 @@
             function renderGrid() {
                 const tbody = document.getElementById('gridTbody');
                 const globalDate = document.getElementById('paymentDateInput').value || '';
+                const globalZoho = document.getElementById('zohoRefInput').value || '';
 
                 tbody.innerHTML = gridRows
                     .map((r, idx) => {
@@ -484,6 +525,11 @@
                                 ? `<input type="text" class="cell-input" data-row="${idx}" data-field="date" value="${escapeHTML(r.date)}" placeholder="YYYY-MM-DD" oninput="handleCellInput(${idx}, 'date', this.value)" onpaste="handleExcelPaste(event, ${idx})" />`
                                 : `<input type="text" class="cell-input" value="${escapeHTML(globalDate)}" disabled />`;
 
+                        const zohoCell =
+                            currentMode === 'row_date'
+                                ? `<input type="text" class="cell-input" data-row="${idx}" data-field="zoho_payment_record_no" value="${escapeHTML(r.zoho_payment_record_no || '')}" placeholder="Zoho Ref (Opt)" oninput="handleCellInput(${idx}, 'zoho_payment_record_no', this.value)" onpaste="handleExcelPaste(event, ${idx})" />`
+                                : `<input type="text" class="cell-input" value="${escapeHTML(globalZoho)}" placeholder="Top Zoho Ref" disabled />`;
+
                         return `
                             <tr data-row-idx="${idx}" class="${trClass}">
                                 <td class="muted">${idx + 1}</td>
@@ -494,6 +540,7 @@
                                 <td>
                                     <input type="text" class="cell-input num-inp" data-row="${idx}" data-field="amount" value="${escapeHTML(r.amount)}" placeholder="0.00" oninput="handleCellInput(${idx}, 'amount', this.value)" onpaste="handleExcelPaste(event, ${idx})" />
                                 </td>
+                                <td>${zohoCell}</td>
                                 <td class="status-cell">${statusHtml}</td>
                                 <td>${clientText}</td>
                                 <td class="num">${recvText}</td>
@@ -508,14 +555,23 @@
                     })
                     .join('');
 
-                const filled = gridRows.filter((r) => String(r.invoice_no || '').trim() || String(r.amount || '').trim()).length;
+                const filled = gridRows.filter(
+                    (r) =>
+                        String(r.invoice_no || '').trim() ||
+                        String(r.amount || '').trim() ||
+                        String(r.zoho_payment_record_no || '').trim(),
+                ).length;
                 document.getElementById('rowCountText').textContent = `${filled} row(s)`;
             }
 
             async function verifyRows() {
                 // Keep only rows that have some content
                 const activeRows = gridRows.filter(
-                    (r) => String(r.invoice_no || '').trim() || String(r.amount || '').trim() || String(r.date || '').trim(),
+                    (r) =>
+                        String(r.invoice_no || '').trim() ||
+                        String(r.amount || '').trim() ||
+                        String(r.date || '').trim() ||
+                        String(r.zoho_payment_record_no || '').trim(),
                 );
                 const paymentDate = document.getElementById('paymentDateInput').value;
 
@@ -545,6 +601,10 @@
                                 invoice_no: r.invoice_no,
                                 date: r.date,
                                 amount: r.amount,
+                                zoho_payment_record_no:
+                                    currentMode === 'row_date'
+                                        ? r.zoho_payment_record_no || ''
+                                        : document.getElementById('zohoRefInput').value.trim(),
                             })),
                         }),
                     });
@@ -611,11 +671,13 @@
                         body: JSON.stringify({
                             mode: currentMode,
                             payment_date: document.getElementById('paymentDateInput').value || null,
-                            zoho_payment_record_no: document.getElementById('zohoRefInput').value.trim(),
+                            zoho_payment_record_no:
+                                currentMode === 'single_date' ? document.getElementById('zohoRefInput').value.trim() : '',
                             rows: matched.map((r) => ({
                                 invoice_no: r.invoice_number,
                                 date: r.received_date,
                                 amount: r.received_amount,
+                                zoho_payment_record_no: r.zoho_payment_record_no || '',
                             })),
                         }),
                     });
@@ -637,6 +699,13 @@
             }
 
             document.getElementById('paymentDateInput').addEventListener('change', () => {
+                if (currentMode === 'single_date') {
+                    invalidateVerifications();
+                    renderGrid();
+                }
+            });
+
+            document.getElementById('zohoRefInput').addEventListener('input', () => {
                 if (currentMode === 'single_date') {
                     invalidateVerifications();
                     renderGrid();
