@@ -1534,6 +1534,136 @@
                     transform: rotate(360deg);
                 }
             }
+
+            /* User Emoji Grid Dropdown */
+            .pt-user-menu-wrap {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+            }
+            .pt-user-trigger {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 34px;
+                height: 34px;
+                padding: 0;
+                border-radius: 50%;
+                border: 1px solid var(--border-strong);
+                background: var(--surface-alt);
+                color: var(--text);
+                font-family: inherit;
+                font-size: 16px;
+                cursor: pointer;
+                transition: background 0.15s, border-color 0.15s, transform 0.12s;
+            }
+            .pt-user-trigger:hover {
+                background: var(--surface);
+                border-color: var(--primary);
+            }
+            .pt-user-dropdown {
+                display: none;
+                position: absolute;
+                top: calc(100% + 8px);
+                right: 0;
+                width: 248px;
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 12px;
+                box-shadow: var(--shadow-lg);
+                z-index: 2200;
+                overflow: hidden;
+            }
+            .pt-user-menu-wrap.is-open .pt-user-dropdown {
+                display: block;
+            }
+            .pt-user-card-head {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 12px 14px;
+                background: var(--surface-alt);
+                border-bottom: 1px solid var(--border);
+            }
+            .pt-user-avatar {
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                background: var(--info-bg);
+                color: var(--info-text);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+                flex-shrink: 0;
+                border: 1px solid var(--border-strong);
+            }
+            .pt-user-meta {
+                min-width: 0;
+                flex: 1;
+            }
+            .pt-user-name {
+                font-size: 13px;
+                font-weight: 700;
+                color: var(--text);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .pt-user-role {
+                display: inline-block;
+                margin-top: 2px;
+                padding: 1px 6px;
+                border-radius: 4px;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                background: var(--info-bg);
+                color: var(--info-text);
+            }
+            .pt-user-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                padding: 10px;
+            }
+            .pt-user-tile {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                padding: 11px 8px;
+                border-radius: 9px;
+                border: 1px solid var(--border);
+                background: var(--surface-alt);
+                color: var(--text);
+                font-family: inherit;
+                font-size: 11.5px;
+                font-weight: 600;
+                text-decoration: none;
+                cursor: pointer;
+                transition: background 0.15s, border-color 0.15s, transform 0.12s;
+            }
+            .pt-user-tile:hover {
+                background: var(--surface);
+                border-color: var(--primary);
+                transform: translateY(-1px);
+            }
+            .pt-user-tile-icon {
+                font-size: 18px;
+                line-height: 1;
+            }
+            .pt-user-tile.is-admin {
+                background: var(--warning-bg);
+                color: var(--warning-text);
+                border-color: rgba(245, 158, 11, 0.35);
+            }
+            .pt-user-tile.is-danger {
+                background: var(--danger-bg);
+                color: var(--danger-text);
+                border-color: rgba(239, 68, 68, 0.3);
+            }
         </style>
     </head>
     <body>
@@ -1566,16 +1696,62 @@
                     <button type="button" class="btn btn-primary" id="addRecordBtn" onclick="openRecordModal()">
                         + Add Record
                     </button>
-                    <a href="./admin/index.html" class="btn btn-amber" id="ptAdminLink" style="display: none; text-decoration: none;">
-                        👑 Admin Panel
-                    </a>
-                    <span class="btn btn-ghost" id="ptUserBadge" style="cursor: default; pointer-events: none; font-size: 12px;"></span>
-                    <button type="button" class="btn btn-ghost" id="ptLogoutBtn" onclick="ptLogout()" title="Sign Out">
-                        ⏻ Logout
-                    </button>
-                    <button type="button" class="btn btn-ghost" id="themeBtn" onclick="toggleTheme()" title="Toggle Theme">
-                        🌙
-                    </button>
+                    <div class="pt-user-menu-wrap" id="ptUserMenuWrap">
+                        <button
+                            type="button"
+                            class="pt-user-trigger"
+                            id="ptUserMenuBtn"
+                            onclick="toggleUserMenu(event)"
+                            title="Account &amp; Settings"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                        >
+                            <span>👤</span>
+                        </button>
+                        <div class="pt-user-dropdown" id="ptUserDropdown" role="menu">
+                            <div class="pt-user-card-head">
+                                <div class="pt-user-avatar">👤</div>
+                                <div class="pt-user-meta">
+                                    <div class="pt-user-name" id="ptUserBadge">User</div>
+                                    <span class="pt-user-role" id="ptUserRoleBadge">USER</span>
+                                </div>
+                            </div>
+                            <div class="pt-user-grid">
+                                <a
+                                    href="./admin/index.html"
+                                    class="pt-user-tile is-admin"
+                                    id="ptAdminLink"
+                                    style="display: none;"
+                                    role="menuitem"
+                                >
+                                    <span class="pt-user-tile-icon">👑</span>
+                                    <span>Admin Panel</span>
+                                </a>
+                                <button
+                                    type="button"
+                                    class="pt-user-tile"
+                                    id="themeBtn"
+                                    onclick="toggleTheme()"
+                                    title="Toggle Theme"
+                                    role="menuitem"
+                                >
+                                    <span class="pt-user-tile-icon" id="themeIcon">🌙</span>
+                                    <span id="themeLabel">Dark Mode</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="pt-user-tile is-danger"
+                                    id="ptLogoutBtn"
+                                    onclick="ptLogout()"
+                                    title="Sign Out"
+                                    role="menuitem"
+                                >
+                                    <span class="pt-user-tile-icon">⏻</span>
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -2081,14 +2257,23 @@
                 const role = String(user?.role || '').toLowerCase();
                 const canEdit = ['editor', 'admin', 'super_admin'].includes(role);
                 const isSuperAdmin = role === 'super_admin';
+                const displayName = user.full_name || user.username || 'User';
+                const roleLabel = role.replace('_', ' ').toUpperCase();
 
                 const badge = document.getElementById('ptUserBadge');
                 if (badge) {
-                    const roleLabel = role.replace('_', ' ').toUpperCase();
-                    badge.textContent = `👤 ${user.full_name || user.username} (${roleLabel})`;
+                    badge.textContent = displayName;
+                }
+                const roleBadge = document.getElementById('ptUserRoleBadge');
+                if (roleBadge) {
+                    roleBadge.textContent = roleLabel || 'USER';
+                }
+                const menuBtn = document.getElementById('ptUserMenuBtn');
+                if (menuBtn) {
+                    menuBtn.title = `${displayName} (${roleLabel})`;
                 }
                 const adminLink = document.getElementById('ptAdminLink');
-                if (adminLink) adminLink.style.display = isSuperAdmin ? 'inline-flex' : 'none';
+                if (adminLink) adminLink.style.display = isSuperAdmin ? 'flex' : 'none';
 
                 if (!canEdit) {
                     const addBtn = document.getElementById('addRecordBtn');
@@ -2185,9 +2370,42 @@
 
             function toggleTheme() {
                 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-                document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
-                document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+                const nextDark = !isDark;
+                document.documentElement.setAttribute('data-theme', nextDark ? 'dark' : 'light');
+                const iconEl = document.getElementById('themeIcon');
+                const labelEl = document.getElementById('themeLabel');
+                if (iconEl) iconEl.textContent = nextDark ? '☀️' : '🌙';
+                if (labelEl) labelEl.textContent = nextDark ? 'Light Mode' : 'Dark Mode';
             }
+
+            function toggleUserMenu(e) {
+                if (e) e.stopPropagation();
+                const wrap = document.getElementById('ptUserMenuWrap');
+                const btn = document.getElementById('ptUserMenuBtn');
+                if (!wrap) return;
+                const open = wrap.classList.toggle('is-open');
+                if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+
+            document.addEventListener('click', (e) => {
+                const wrap = document.getElementById('ptUserMenuWrap');
+                if (wrap && wrap.classList.contains('is-open') && !wrap.contains(e.target)) {
+                    wrap.classList.remove('is-open');
+                    const btn = document.getElementById('ptUserMenuBtn');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const wrap = document.getElementById('ptUserMenuWrap');
+                    if (wrap && wrap.classList.contains('is-open')) {
+                        wrap.classList.remove('is-open');
+                        const btn = document.getElementById('ptUserMenuBtn');
+                        if (btn) btn.setAttribute('aria-expanded', 'false');
+                    }
+                }
+            });
 
             function closeModal(id) {
                 document.getElementById(id).classList.remove('is-open');
