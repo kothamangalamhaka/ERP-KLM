@@ -5,6 +5,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const multer = require('multer');
 const jwt = require('jsonwebtoken');
+const archiver = require('archiver');
 const pool = require('../../config/db');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -341,6 +342,76 @@ router.delete('/:entryId/:docType', authenticateMSUser, async (req, res) => {
         return res.json({ success: true });
     } catch (err) {
         return res.status(500).json({ success: false, detail: err.message });
+    }
+});
+
+// Bulk ZIP Download for Purchase Bills (named by Bill No)
+router.post('/download-bills-zip', authenticateMSUser, async (req, res) => {
+    try {
+        const bills = Array.isArray(req.body?.bills) ? req.body.bills : [];
+        if (!bills.length) {
+            return res.status(400).json({ success: false, detail: 'No bill files provided.' });
+        }
+
+        const usedNames = new Set();
+        const entries = [];
+
+        for (let i = 0; i < bills.length; i++) {
+            const rawFile = String(bills[i]?.file_name || '').trim();
+            if (!rawFile) continue;
+
+            let filePath = resolveSafeFilePath(rawFile);
+            if (!filePath || !fs.existsSync(filePath)) {
+                filePath = findFileInUploadRoot(rawFile);
+            }
+            if (!filePath || !fs.existsSync(filePath)) continue;
+
+            const ext = path.extname(filePath) || path.extname(rawFile) || '';
+            const rawBillNo = String(bills[i]?.bill_no || '').trim();
+            let baseName = rawBillNo.replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_').replace(/^\.+|\.+$/g, '').trim();
+            if (!baseName) baseName = `Bill_${i + 1}`;
+
+            let entryName = `${baseName}${ext}`;
+            let counter = 2;
+            while (usedNames.has(entryName.toLowerCase())) {
+                entryName = `${baseName}_${counter}${ext}`;
+                counter++;
+            }
+            usedNames.add(entryName.toLowerCase());
+            entries.push({ filePath, entryName });
+        }
+
+        if (!entries.length) {
+            return res.status(404).json({ success: false, detail: 'No bill files found on server to zip.' });
+        }
+
+        const rawZipName = String(req.body?.zip_name || 'Purchase_Bills.zip')
+            .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
+            .trim();
+        const zipFileName = rawZipName.toLowerCase().endsWith('.zip') ? rawZipName : `${rawZipName}.zip`;
+
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename="${zipFileName}"`);
+
+        const archive = archiver('zip', { zlib: { level: 6 } });
+        archive.on('error', (err) => {
+            if (!res.headersSent) {
+                res.status(500).json({ success: false, detail: err.message });
+            } else {
+                res.destroy(err);
+            }
+        });
+        archive.pipe(res);
+
+        for (const item of entries) {
+            archive.file(item.filePath, { name: item.entryName });
+        }
+
+        await archive.finalize();
+    } catch (err) {
+        if (!res.headersSent) {
+            return res.status(500).json({ success: false, detail: err.message || 'Failed to create ZIP.' });
+        }
     }
 });
 

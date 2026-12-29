@@ -1566,6 +1566,9 @@
                         <i class="fa-solid fa-file-invoice-dollar me-2 text-warning"></i>Purchase Bills
                     </h6>
                     <div class="d-flex align-items-center gap-2">
+                        <button type="button" id="pbZipBtn" class="btn btn-outline-success btn-sm" onclick="downloadPurchaseBillsZip()" title="Download all bill documents as ZIP">
+                            <i class="fa-solid fa-file-zipper me-1"></i> Zip
+                        </button>
                         <button type="button" class="btn btn-warning btn-sm" onclick="addPurchaseBillRow()">
                             <i class="fa-solid fa-plus me-1"></i> Add Purchase Bill
                         </button>
@@ -4750,6 +4753,72 @@
                 }
                 renderPurchaseBillsList();
                 syncEntryItemTotalsUI();
+            }
+
+            async function downloadPurchaseBillsZip() {
+                const savedBills = (activePurchaseBills || []).filter((b) => String(b.file_name || '').trim());
+                const pendingCount = (activePurchaseBills || []).filter((b) => b._pendingFile && !String(b.file_name || '').trim()).length;
+
+                if (!savedBills.length) {
+                    if (pendingCount > 0) {
+                        alert('Newly attached bill file(s) are not saved yet. Please click "Done & Apply" to save first, then click Zip.');
+                    } else {
+                        alert('No bill documents attached to download.');
+                    }
+                    return;
+                }
+
+                const btn = document.getElementById('pbZipBtn');
+                const origHtml = btn ? btn.innerHTML : '';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Zipping...';
+                }
+
+                try {
+                    const token = localStorage.getItem(TOKEN_KEY) || '';
+                    const zipName = `Purchase_Bills_${new Date().toISOString().slice(0, 10)}.zip`;
+                    const res = await fetch(`${NODE_FILE_API}/download-bills-zip`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({
+                            zip_name: zipName,
+                            bills: savedBills.map((b) => ({
+                                bill_no: b.bill_no || '',
+                                file_name: b.file_name,
+                            })),
+                        }),
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.detail || err.message || 'Failed to download ZIP.');
+                    }
+
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = zipName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+
+                    if (pendingCount > 0) {
+                        alert(`Downloaded ${savedBills.length} saved bill(s). ${pendingCount} unsaved pending file(s) were skipped — click "Done & Apply" to save them first.`);
+                    }
+                } catch (err) {
+                    alert(err.message || 'Failed to download Purchase Bills ZIP.');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                }
             }
 
             function renderPurchaseBillsList() {
