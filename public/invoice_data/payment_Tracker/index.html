@@ -2626,7 +2626,7 @@
 
                             return `
                                 <tr data-id="${r.id}">
-                                    <td class="ctr sn-cell" title="Right-click for Edit / Delete" oncontextmenu="showSnMenu(event, ${r.id}); return false;">${rowIdx + 1}</td>
+                                    <td class="ctr sn-cell" title="${r.is_from_report ? 'Right-click for Payments (Synced from Report)' : 'Right-click for Edit / Payments / Delete'}" oncontextmenu="showSnMenu(event, ${r.id}); return false;">${rowIdx + 1}</td>
                                     <td><strong>${escapeHTML(r.client_name || '-')}</strong></td>
                                     <td class="ctr">${r.payment_gap != null ? `<span class="gap-pill">${r.payment_gap} Days</span>` : '-'}</td>
                                     <td class="ctr">${fmtDate(r.invoice_date)}</td>
@@ -2941,11 +2941,15 @@
                 e.preventDefault();
                 e.stopPropagation();
                 hideReceiptPopover();
+                const rec = records.find((x) => x.id === Number(recordId));
+                const isFromReport = Boolean(rec?.is_from_report);
                 const menu = document.getElementById('snActionMenu');
-                menu.innerHTML = `<button type="button" onclick="hideSnMenu(); openRecordModal(${recordId})">✏️ Edit Record</button><button type="button" onclick="hideSnMenu(); openEditPaymentsModal(${recordId})">💰 Payments </button><button type="button" class="is-delete" onclick="hideSnMenu(); deleteRecordById(${recordId})">🗑️ Delete</button>`;
+                menu.innerHTML = isFromReport
+                    ? `<button type="button" onclick="hideSnMenu(); openEditPaymentsModal(${recordId})">💰 Payments </button>`
+                    : `<button type="button" onclick="hideSnMenu(); openRecordModal(${recordId})">✏️ Edit Record</button><button type="button" onclick="hideSnMenu(); openEditPaymentsModal(${recordId})">💰 Payments </button><button type="button" class="is-delete" onclick="hideSnMenu(); deleteRecordById(${recordId})">🗑️ Delete</button>`;
                 menu.style.display = 'block';
                 const left = Math.min(e.clientX, window.innerWidth - 190);
-                const top = Math.min(e.clientY, window.innerHeight - 135);
+                const top = Math.min(e.clientY, window.innerHeight - (isFromReport ? 60 : 135));
                 menu.style.left = Math.max(8, left) + 'px';
                 menu.style.top = Math.max(8, top) + 'px';
             }
@@ -3455,7 +3459,7 @@
 
             async function syncFromReport() {
                 const ok = await customConfirm(
-                    'Import new invoices from Report (invoice_records) into Payment Tracker? Existing rows and receipts will not be modified, and Report data will never be changed.',
+                    'Sync latest invoices from Report (invoice_records) into Payment Tracker? Report-synced rows will be updated with the latest Report data, while manually added rows and all payment receipts will never be overwritten or deleted.',
                     'Sync from Report',
                 );
                 if (!ok) return;
@@ -3473,7 +3477,7 @@
                         showToast(res.message || 'Sync failed');
                         return;
                     }
-                    showToast(`Synced ${res.inserted} new invoice(s), skipped ${res.skipped} existing`);
+                    showToast(`Synced ${res.inserted} new, updated ${res.updated || 0} report row(s)${res.skipped ? `, ${res.skipped} manual kept` : ''}`);
                     await loadAllData();
                 } catch (err) {
                     showToast('Sync failed — check server logs');

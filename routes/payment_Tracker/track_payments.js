@@ -133,7 +133,7 @@ function computeDueMeta(invoiceDateStr, paymentGap, remainingBalance) {
     };
 }
 
-function hydrateRecord(row, receipts = [], plateItems = []) {
+function hydrateRecord(row, receipts = [], plateItems = [], isFromReport = false) {
     const subtotal = toNum(row.subtotal, 0);
     const deductions = toNum(row.deductions, 0);
     // Deductions already stores tracker sign: report +500 => -500 (reduces balance), report -500 => +500 (adds)
@@ -178,6 +178,7 @@ function hydrateRecord(row, receipts = [], plateItems = []) {
         auto_invoice_amount: autoInvoiceAmount,
         amount_received: totalReceived,
         remaining_balance: remainingBalance,
+        is_from_report: Boolean(isFromReport),
         receipts: sortedReceipts.map((r) => ({
             id: r.id,
             record_id: r.record_id,
@@ -191,12 +192,40 @@ function hydrateRecord(row, receipts = [], plateItems = []) {
     };
 }
 
+let _syncSourceReady = null;
+function ensureSyncSourceColumn() {
+    if (!_syncSourceReady) {
+        _syncSourceReady = pool
+            .query(`ALTER TABLE payment_tracker_records ADD COLUMN IF NOT EXISTS sync_source VARCHAR(20)`)
+            .catch((err) => {
+                _syncSourceReady = null;
+                throw err;
+            });
+    }
+    return _syncSourceReady;
+}
+
+async function isRecordFromReport(row) {
+    if (row.sync_source === 'report') return true;
+    if (row.sync_source === 'manual') return false;
+    const normInv = normalizeInvoiceNo(row.invoice_number).toUpperCase();
+    if (!normInv) return false;
+    const chk = await pool.query(
+        `SELECT 1 FROM invoice_records
+         WHERE UPPER(REGEXP_REPLACE(TRIM(COALESCE(invoice_no, '')), '^D\\s*::\\s*', '', 'i')) = $1
+         LIMIT 1`,
+        [normInv],
+    );
+    return chk.rows.length > 0;
+}
+
 // Require dedicated Payment Tracker login for all routes
 router.use(requirePtAuth);
 
 // 1. Get all Payment Tracker records with receipts
 router.get('/records', async (req, res) => {
     try {
+        await ensureSyncSourceColumn();
         const [recRes, rcptRes, invRes] = await Promise.all([
             pool.query('SELECT * FROM payment_tracker_records ORDER BY invoice_date DESC NULLS LAST, id DESC'),
             pool.query('SELECT * FROM payment_tracker_receipts ORDER BY received_date ASC NULLS LAST, id ASC'),
@@ -248,30 +277,30 @@ router.get('/records', async (req, res) => {
 
         const records = recRes.rows.map((row) => {
             const plateNos = normalizePlatesArray(row.plate_nos);
+            const normInv = String(row.invoice_number || '')
+                .trim()
+                .replace(/^D\s*::\s*/i, '')
+                .trim()
+                .toUpperCase();
+            const pMap = invByInvoice.get(normInv);
             let plateItems = [];
-            if (plateNos.length > 1) {
-                const normInv = String(row.invoice_number || '')
-                    .trim()
-                    .replace(/^D\s*::\s*/i, '')
-                    .trim()
-                    .toUpperCase();
-                const pMap = invByInvoice.get(normInv);
-                if (pMap && pMap.size > 0) {
-                    plateItems = plateNos.map((p) => {
-                        const hit = pMap.get(String(p || '').trim().toUpperCase());
-                        return (
-                            hit || {
-                                plate_no: p,
-                                subtotal: 0,
-                                deductions: 0,
-                                deduction_note: '',
-                                balance_amount: 0,
-                            }
-                        );
-                    });
-                }
+            if (plateNos.length > 1 && pMap && pMap.size > 0) {
+                plateItems = plateNos.map((p) => {
+                    const hit = pMap.get(String(p || '').trim().toUpperCase());
+                    return (
+                        hit || {
+                            plate_no: p,
+                            subtotal: 0,
+                            deductions: 0,
+                            deduction_note: '',
+                            balance_amount: 0,
+                        }
+                    );
+                });
             }
-            return hydrateRecord(row, byRecord.get(row.id) || [], plateItems);
+            const isFromReport =
+                row.sync_source === 'report' || (row.sync_source !== 'manual' && Boolean(pMap && pMap.size > 0));
+            return hydrateRecord(row, byRecord.get(row.id) || [], plateItems, isFromReport);
         });
         res.json({ success: true, records });
     } catch (err) {
@@ -508,12 +537,13 @@ router.post('/records', requirePtRole('editor', 'admin', 'super_admin'), async (
             });
         }
 
+        await ensureSyncSourceColumn();
         const insertRes = await pool.query(
             `INSERT INTO payment_tracker_records (
                 client_name, payment_gap, invoice_date, invoice_number, plate_nos,
                 site_name, company, raw_sites, subtotal, deductions, deduction_note,
-                invoice_amount, invoice_amount_manual
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+                invoice_amount, invoice_amount_manual, sync_source
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'manual')
             RETURNING *`,
             [
                 clientName,
@@ -547,11 +577,18 @@ router.put('/records/:id', requirePtRole('editor', 'admin', 'super_admin'), asyn
     }
 
     try {
+        await ensureSyncSourceColumn();
         const curRes = await pool.query('SELECT * FROM payment_tracker_records WHERE id = $1', [id]);
         if (curRes.rows.length === 0) {
             return res.status(404).json({ success: false, message: 'Record not found.' });
         }
         const cur = curRes.rows[0];
+        if (await isRecordFromReport(cur)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Report-synced records cannot be edited here. Update them in Report and click Sync Report.',
+            });
+        }
 
         const invoiceNumber =
             req.body.invoice_number !== undefined ? cleanText(req.body.invoice_number) : cur.invoice_number;
@@ -647,6 +684,17 @@ router.delete('/records/:id', requirePtRole('admin', 'super_admin'), async (req,
         return res.status(400).json({ success: false, message: 'Invalid record ID.' });
     }
     try {
+        await ensureSyncSourceColumn();
+        const curRes = await pool.query('SELECT * FROM payment_tracker_records WHERE id = $1', [id]);
+        if (curRes.rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Record not found.' });
+        }
+        if (await isRecordFromReport(curRes.rows[0])) {
+            return res.status(403).json({
+                success: false,
+                message: 'Report-synced records cannot be deleted here.',
+            });
+        }
         await pool.query('DELETE FROM payment_tracker_records WHERE id = $1', [id]);
         res.json({ success: true });
     } catch (err) {
