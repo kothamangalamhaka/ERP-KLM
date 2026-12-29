@@ -4756,63 +4756,100 @@
             }
 
             async function downloadPurchaseBillsZip() {
-                const savedBills = (activePurchaseBills || []).filter((b) => String(b.file_name || '').trim());
-                const pendingCount = (activePurchaseBills || []).filter((b) => b._pendingFile && !String(b.file_name || '').trim()).length;
-
-                if (!savedBills.length) {
-                    if (pendingCount > 0) {
-                        alert('Newly attached bill file(s) are not saved yet. Please click "Done & Apply" to save first, then click Zip.');
-                    } else {
-                        alert('No bill documents attached to download.');
-                    }
-                    return;
+                if (typeof JSZip === 'undefined') {
+                    return showToast('ZIP library failed to load. Please refresh.', 'danger');
+                }
+                const downloadable = (activePurchaseBills || []).filter((b) => Boolean(b._pendingFile || String(b.file_name || '').trim()));
+                if (!downloadable.length) {
+                    return showToast('No bill documents attached to download.', 'warning');
                 }
 
                 const btn = document.getElementById('pbZipBtn');
                 const origHtml = btn ? btn.innerHTML : '';
                 if (btn) {
                     btn.disabled = true;
-                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Zipping...';
+                    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Zipping 0/${downloadable.length}...`;
                 }
 
                 try {
-                    const token = localStorage.getItem(TOKEN_KEY) || '';
-                    const zipName = `Purchase_Bills_${new Date().toISOString().slice(0, 10)}.zip`;
-                    const res = await fetch(`${NODE_FILE_API}/download-bills-zip`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            Authorization: `Bearer ${token}`,
-                        },
-                        body: JSON.stringify({
-                            zip_name: zipName,
-                            bills: savedBills.map((b) => ({
-                                bill_no: b.bill_no || '',
-                                file_name: b.file_name,
-                            })),
-                        }),
-                    });
+                    const zip = new JSZip();
+                    const usedNames = new Set();
+                    let addedCount = 0;
+                    const failedBills = [];
 
-                    if (!res.ok) {
-                        const err = await res.json().catch(() => ({}));
-                        throw new Error(err.detail || err.message || 'Failed to download ZIP.');
+                    for (let i = 0; i < downloadable.length; i++) {
+                        const b = downloadable[i];
+                        if (btn) {
+                            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Zipping ${i + 1}/${downloadable.length}...`;
+                        }
+
+                        const origName = b._pendingFile ? b._pendingFile.name : String(b.file_name || '');
+                        const dotIdx = origName.lastIndexOf('.');
+                        const ext = dotIdx > 0 ? origName.slice(dotIdx) : '';
+
+                        let baseName = String(b.bill_no || '')
+                            .trim()
+                            .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
+                            .replace(/^\.+|\.+$/g, '')
+                            .trim();
+                        if (!baseName) baseName = `Bill_${i + 1}`;
+
+                        let entryName = `${baseName}${ext}`;
+                        let counter = 2;
+                        while (usedNames.has(entryName.toLowerCase())) {
+                            entryName = `${baseName}_${counter}${ext}`;
+                            counter++;
+                        }
+                        usedNames.add(entryName.toLowerCase());
+
+                        try {
+                            if (b._pendingFile) {
+                                const buf = await b._pendingFile.arrayBuffer();
+                                zip.file(entryName, buf);
+                                addedCount++;
+                            } else if (b.file_name) {
+                                const res = await fetch(
+                                    `${NODE_FILE_API}/view-file/${encodeURIComponent(b.file_name)}?download=1`,
+                                    { headers: authHeaders(false) },
+                                );
+                                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                                const buf = await res.arrayBuffer();
+                                zip.file(entryName, buf);
+                                addedCount++;
+                            }
+                        } catch (_) {
+                            failedBills.push(baseName);
+                        }
                     }
 
-                    const blob = await res.blob();
-                    const url = URL.createObjectURL(blob);
+                    if (!addedCount) {
+                        throw new Error('Could not fetch any bill documents for ZIP.');
+                    }
+
+                    const todayStr = new Date().toLocaleDateString('en-CA');
+                    const zipName = `Purchase_Bills_${todayStr}.zip`;
+                    const zipBlob = await zip.generateAsync({
+                        type: 'blob',
+                        compression: 'DEFLATE',
+                        compressionOptions: { level: 6 },
+                    });
+
+                    const url = URL.createObjectURL(zipBlob);
                     const a = document.createElement('a');
                     a.href = url;
                     a.download = zipName;
                     document.body.appendChild(a);
                     a.click();
                     a.remove();
-                    URL.revokeObjectURL(url);
+                    setTimeout(() => URL.revokeObjectURL(url), 2000);
 
-                    if (pendingCount > 0) {
-                        alert(`Downloaded ${savedBills.length} saved bill(s). ${pendingCount} unsaved pending file(s) were skipped — click "Done & Apply" to save them first.`);
+                    if (failedBills.length) {
+                        showToast(`Downloaded ${addedCount} bill(s) in ZIP. Failed: ${failedBills.join(', ')}`, 'warning');
+                    } else {
+                        showToast(`Downloaded ${addedCount} bill(s) as ${zipName}`, 'success');
                     }
                 } catch (err) {
-                    alert(err.message || 'Failed to download Purchase Bills ZIP.');
+                    showToast(err.message || 'Failed to create Purchase Bills ZIP.', 'danger');
                 } finally {
                     if (btn) {
                         btn.disabled = false;
@@ -4820,6 +4857,16 @@
                     }
                 }
             }
+
+            document.addEventListener(
+                'wheel',
+                () => {
+                    if (document.activeElement && document.activeElement.type === 'number') {
+                        document.activeElement.blur();
+                    }
+                },
+                { passive: true },
+            );
 
             function renderPurchaseBillsList() {
                 const box = document.getElementById('purchaseBillsListContainer');
