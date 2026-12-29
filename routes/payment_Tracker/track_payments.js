@@ -249,13 +249,30 @@ router.get('/records', async (req, res) => {
         }
 
         const invByInvoice = new Map();
+        const invSummaryByInvoice = new Map();
         for (const ir of invRes.rows) {
-            if (!ir.norm_inv || !ir.norm_plate) continue;
-            if (!invByInvoice.has(ir.norm_inv)) invByInvoice.set(ir.norm_inv, new Map());
-            const pMap = invByInvoice.get(ir.norm_inv);
+            if (!ir.norm_inv) continue;
             const sub = toNum(ir.subtotal, 0);
             const ded = Number((-toNum(ir.inv_deduct, 0)).toFixed(2));
             const note = String(ir.deduct_reason || '').trim();
+
+            if (!invSummaryByInvoice.has(ir.norm_inv)) {
+                invSummaryByInvoice.set(ir.norm_inv, {
+                    subtotal: 0,
+                    deductions: 0,
+                    notes: new Set(),
+                    plates: new Set(),
+                });
+            }
+            const sumObj = invSummaryByInvoice.get(ir.norm_inv);
+            sumObj.subtotal = Number((sumObj.subtotal + sub).toFixed(2));
+            sumObj.deductions = Number((sumObj.deductions + ded).toFixed(2));
+            if (note) sumObj.notes.add(note);
+            if (ir.plate_no) sumObj.plates.add(ir.plate_no.toUpperCase());
+
+            if (!ir.norm_plate) continue;
+            if (!invByInvoice.has(ir.norm_inv)) invByInvoice.set(ir.norm_inv, new Map());
+            const pMap = invByInvoice.get(ir.norm_inv);
             if (!pMap.has(ir.norm_plate)) {
                 pMap.set(ir.norm_plate, {
                     plate_no: ir.plate_no,
@@ -276,13 +293,30 @@ router.get('/records', async (req, res) => {
         }
 
         const records = recRes.rows.map((row) => {
-            const plateNos = normalizePlatesArray(row.plate_nos);
             const normInv = String(row.invoice_number || '')
                 .trim()
                 .replace(/^D\s*::\s*/i, '')
                 .trim()
                 .toUpperCase();
             const pMap = invByInvoice.get(normInv);
+            const liveSum = invSummaryByInvoice.get(normInv);
+            const isFromReport =
+                row.sync_source === 'report' || (row.sync_source !== 'manual' && Boolean(liveSum));
+
+            let effectiveRow = row;
+            if (isFromReport && liveSum) {
+                const livePlates = [...liveSum.plates];
+                effectiveRow = {
+                    ...row,
+                    plate_nos: livePlates.length ? livePlates.join('\n') : row.plate_nos,
+                    subtotal: liveSum.subtotal,
+                    deductions: liveSum.deductions,
+                    deduction_note: [...liveSum.notes].join(' | '),
+                    invoice_amount_manual: false,
+                };
+            }
+
+            const plateNos = normalizePlatesArray(effectiveRow.plate_nos);
             let plateItems = [];
             if (plateNos.length > 1 && pMap && pMap.size > 0) {
                 plateItems = plateNos.map((p) => {
@@ -298,9 +332,7 @@ router.get('/records', async (req, res) => {
                     );
                 });
             }
-            const isFromReport =
-                row.sync_source === 'report' || (row.sync_source !== 'manual' && Boolean(pMap && pMap.size > 0));
-            return hydrateRecord(row, byRecord.get(row.id) || [], plateItems, isFromReport);
+            return hydrateRecord(effectiveRow, byRecord.get(row.id) || [], plateItems, isFromReport);
         });
         res.json({ success: true, records });
     } catch (err) {
