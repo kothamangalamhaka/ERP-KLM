@@ -16,33 +16,34 @@
                 --danger: #f87171; --danger-bg: rgba(239, 68, 68, 0.13);
             }
             * { box-sizing: border-box; }
-            body {
-                margin: 0; font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            html, body {
+                margin: 0; padding: 0; height: 100%; overflow: hidden;
+                font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
                 background:
                     radial-gradient(circle at 14% 12%, rgba(212, 175, 55, 0.08), transparent 36%),
                     radial-gradient(circle at 86% 88%, rgba(37, 99, 235, 0.08), transparent 40%),
                     var(--bg);
-                color: var(--text); min-height: 100vh;
+                color: var(--text);
             }
-            .shell { max-width: 1360px; margin: 0 auto; padding: 20px 18px 46px; display: none; }
-            .shell.ready { display: block; }
+            .shell { max-width: 1360px; margin: 0 auto; padding: 12px 18px 14px; display: none; }
+            .shell.ready { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
             .top-bar {
-                display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-                background: var(--surface); border: 1px solid var(--border); border-radius: 15px;
-                padding: 14px 18px; margin-bottom: 16px;
+                display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+                background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+                padding: 10px 16px; margin-bottom: 10px; flex-shrink: 0;
             }
-            .brand { display: flex; align-items: center; gap: 12px; }
+            .brand { display: flex; align-items: center; gap: 10px; }
             .brand-icon {
-                width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center;
-                justify-content: center; font-size: 20px; background: var(--gold-dim); border: 1px solid var(--border);
+                width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center;
+                justify-content: center; font-size: 18px; background: var(--gold-dim); border: 1px solid var(--border);
             }
-            .brand h1 { margin: 0; font-size: 18px; color: #f8fafc; }
-            .brand p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+            .brand h1 { margin: 0; font-size: 16.5px; color: #f8fafc; }
+            .brand p { margin: 1px 0 0; font-size: 11.5px; color: var(--text-muted); }
             .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
             .btn {
-                display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 9px;
+                display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 8px;
                 border: 1px solid var(--border-subtle); background: var(--surface-alt); color: var(--text);
-                font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.15s ease;
+                font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.15s ease;
             }
             .btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-light); }
             .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -53,54 +54,63 @@
             .btn-danger { background: var(--danger-bg); border-color: rgba(248, 113, 113, 0.35); color: var(--danger); }
             .control-card {
                 background: var(--surface); border: 1px solid var(--border-subtle);
-                border-radius: 15px; padding: 16px 18px; margin-bottom: 14px;
+                border-radius: 13px; padding: 11px 16px; margin-bottom: 10px; flex-shrink: 0;
             }
-            .controls-row { display: grid; grid-template-columns: auto 1fr 1fr; gap: 14px; align-items: end; }
-            .field label { display: block; font-size: 11.5px; font-weight: 600; color: #cbd5e1; letter-spacing: 0.25px; margin-bottom: 6px; }
+            .controls-row { display: grid; grid-template-columns: auto 1fr 1fr; gap: 12px; align-items: end; }
+            .field label { display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; letter-spacing: 0.25px; margin-bottom: 4px; }
             .field input {
-                width: 100%; height: 40px; padding: 0 12px; border-radius: 10px;
+                width: 100%; height: 36px; padding: 0 11px; border-radius: 9px;
                 border: 1px solid var(--border-subtle); background: var(--input-bg); color: var(--text);
-                font-family: inherit; font-size: 13.5px; outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+                font-family: inherit; font-size: 13px; outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;
             }
             .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.13); }
             .field input:disabled { opacity: 0.45; cursor: not-allowed; }
             .mode-toggle {
                 display: inline-flex; background: var(--input-bg); border: 1px solid var(--border-subtle);
-                border-radius: 10px; padding: 3px; gap: 4px;
+                border-radius: 9px; padding: 3px; gap: 4px;
             }
             .mode-btn {
                 border: 1px solid transparent; background: transparent; color: var(--text-muted);
-                font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 8px;
+                font-size: 11.5px; font-weight: 600; padding: 6px 11px; border-radius: 7px;
                 cursor: pointer; white-space: nowrap; transition: all 0.18s ease;
             }
             .mode-btn.active { background: var(--gold-dim); border-color: var(--border); color: var(--gold-light); }
             .action-bar {
                 display: flex; align-items: center; justify-content: space-between;
-                gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px;
+                gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px;
                 border-top: 1px solid var(--border-subtle);
             }
             .action-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
             .format-hint {
-                font-size: 11.5px; color: var(--gold-light); background: var(--gold-dim);
-                border: 1px solid var(--border); padding: 5px 11px; border-radius: 999px;
+                font-size: 11px; color: var(--gold-light); background: var(--gold-dim);
+                border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
             }
-            .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
-            .kpi { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 16px; }
-            .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
-            .kpi-val { margin-top: 4px; font-size: 22px; font-weight: 700; color: #f8fafc; }
+            .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; flex-shrink: 0; }
+            .kpi { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: 11px; padding: 9px 14px; }
+            .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
+            .kpi-val { margin-top: 2px; font-size: 19px; font-weight: 700; color: #f8fafc; }
             .kpi.ok .kpi-val { color: var(--success); }
             .kpi.drop .kpi-val { color: var(--danger); }
             .kpi.amt .kpi-val { color: var(--gold-light); }
             .table-card {
                 background: var(--surface); border: 1px solid var(--border-subtle);
-                border-radius: 14px; overflow: hidden;
+                border-radius: 13px; overflow: hidden;
+                flex: 1; min-height: 0; display: flex; flex-direction: column;
             }
             .table-card:focus-within {
                 border-color: var(--border);
                 box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.12);
             }
-            .table-wrap { overflow-x: auto; max-height: 560px; }
-            table { width: 100%; border-collapse: collapse; min-width: 1020px; }
+            .table-wrap {
+                flex: 1; min-height: 0; overflow: auto;
+                scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+            }
+            .table-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+            .table-wrap::-webkit-scrollbar-track { background: transparent; }
+            .table-wrap::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+            .table-wrap::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.48); }
+            .table-wrap::-webkit-scrollbar-corner { background: transparent; }
+            table { width: 100%; border-collapse: collapse; min-width: 1120px; }
             thead th {
                 position: sticky; top: 0; z-index: 2; text-align: left; padding: 11px 12px;
                 font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
@@ -216,15 +226,15 @@
                     </div>
                 </div>
 
-                <div class="action-bar">
+                                <div class="action-bar">
                     <div class="action-group">
-                        <button type="button" class="btn btn-gold" id="verifyBtn" onclick="verifyRows()">Verify Against Server</button>
                         <button type="button" class="btn" onclick="addEmptyRow(true)">+ Add Row</button>
-                        <button type="button" class="btn" onclick="clearAll()">Clear Table</button>
-                        <span id="formatHint" class="format-hint">Click any cell &amp; press Ctrl+V (Invoice No ↹ Amount)</span>
+                        <span id="formatHint" class="format-hint">Date &amp; Zoho Reference once in header</span>
                     </div>
                     <div class="action-group">
+                        <button type="button" class="btn btn-gold" id="verifyBtn" onclick="verifyRows()">Verify Against Server</button>
                         <button type="button" class="btn btn-success" id="pushBtn" onclick="confirmAndPush()" disabled>Push Matched Rows (0)</button>
+                        <button type="button" class="btn" onclick="clearAll()">Clear Table</button>
                     </div>
                 </div>
             </section>
