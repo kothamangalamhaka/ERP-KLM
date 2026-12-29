@@ -439,7 +439,6 @@
 
             tbody td.plate-cell {
                 font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-                font-weight: 600;
                 color: var(--text);
             }
 
@@ -511,16 +510,6 @@
                 font-weight: 600;
                 background: var(--info-bg);
                 color: var(--info-text);
-            }
-
-            .inv-link {
-                font-weight: 700;
-                color: var(--primary);
-                cursor: pointer;
-            }
-
-            .inv-link:hover {
-                text-decoration: underline;
             }
 
             .manual-tag {
@@ -2642,15 +2631,15 @@
                                     <td class="ctr">${r.payment_gap != null ? `<span class="gap-pill">${r.payment_gap} Days</span>` : '-'}</td>
                                     <td class="ctr">${fmtDate(r.invoice_date)}</td>
                                     <td class="ctr">${escapeHTML(r.supply_month || '-')}</td>
-                                    <td><span class="inv-link" onclick="openRecordModal(${r.id})">${escapeHTML(r.invoice_number)}</span></td>
+                                    <td>${escapeHTML(r.invoice_number)}</td>
                                     <td class="multi-line plate-cell">${escapeHTML(platesText)}</td>
                                     <td>${escapeHTML(r.site_name || '-')}</td>
                                     <td>${escapeHTML(r.company || '-')}</td>
                                     <td class="num multi-line">${subtotalHtml}</td>
                                     <td class="num multi-line ${dedCls}">${deductionsHtml}</td>
                                     <td class="wrap-cell multi-line">${dedNoteHtml}</td>
-                                    <td class="num multi-line"><strong>${balanceHtml}</strong></td>
-                                    <td class="num"><strong>${fmtAmt(r.invoice_amount)}</strong>${r.invoice_amount_manual ? '<span class="manual-tag" title="Manually edited">M</span>' : ''}</td>
+                                    <td class="num multi-line">${balanceHtml}</td>
+                                    <td class="num">${fmtAmt(r.invoice_amount)}${r.invoice_amount_manual ? '<span class="manual-tag" title="Manually edited">M</span>' : ''}</td>
                                     <td
                                         class="num recv-cell"
                                         title="Right-click for date-wise payment breakdown"
