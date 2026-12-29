@@ -1566,7 +1566,13 @@
                         <i class="fa-solid fa-file-invoice-dollar me-2 text-warning"></i>Purchase Bills
                     </h6>
                     <div class="d-flex align-items-center gap-2">
-                        <button type="button" id="pbZipBtn" class="btn btn-outline-success btn-sm" onclick="downloadPurchaseBillsZip()" title="Download all bill documents as ZIP">
+                        <button
+                            type="button"
+                            id="pbZipBtn"
+                            class="btn btn-outline-success btn-sm"
+                            onclick="downloadPurchaseBillsZip()"
+                            title="Download all bill documents as ZIP"
+                        >
                             <i class="fa-solid fa-file-zipper me-1"></i> Zip
                         </button>
                         <button type="button" class="btn btn-warning btn-sm" onclick="addPurchaseBillRow()">
@@ -4759,7 +4765,9 @@
                 if (typeof JSZip === 'undefined') {
                     return showToast('ZIP library failed to load. Please refresh.', 'danger');
                 }
-                const downloadable = (activePurchaseBills || []).filter((b) => Boolean(b._pendingFile || String(b.file_name || '').trim()));
+                const downloadable = (activePurchaseBills || []).filter((b) =>
+                    Boolean(b._pendingFile || String(b.file_name || '').trim()),
+                );
                 if (!downloadable.length) {
                     return showToast('No bill documents attached to download.', 'warning');
                 }
@@ -4844,7 +4852,10 @@
                     setTimeout(() => URL.revokeObjectURL(url), 2000);
 
                     if (failedBills.length) {
-                        showToast(`Downloaded ${addedCount} bill(s) in ZIP. Failed: ${failedBills.join(', ')}`, 'warning');
+                        showToast(
+                            `Downloaded ${addedCount} bill(s) in ZIP. Failed: ${failedBills.join(', ')}`,
+                            'warning',
+                        );
                     } else {
                         showToast(`Downloaded ${addedCount} bill(s) as ${zipName}`, 'success');
                     }

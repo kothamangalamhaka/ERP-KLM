@@ -368,7 +368,10 @@ router.post('/download-bills-zip', authenticateMSUser, async (req, res) => {
 
             const ext = path.extname(filePath) || path.extname(rawFile) || '';
             const rawBillNo = String(bills[i]?.bill_no || '').trim();
-            let baseName = rawBillNo.replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_').replace(/^\.+|\.+$/g, '').trim();
+            let baseName = rawBillNo
+                .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
+                .replace(/^\.+|\.+$/g, '')
+                .trim();
             if (!baseName) baseName = `Bill_${i + 1}`;
 
             let entryName = `${baseName}${ext}`;
