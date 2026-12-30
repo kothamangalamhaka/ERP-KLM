@@ -440,12 +440,17 @@ async function exportDatabaseAsPDF() {
 }
 
 function performLogout(isAuto = false) {
+    clearTimeout(inactivityTimeout);
     if (isAuto) {
+        localStorage.removeItem('erpUser');
+        localStorage.removeItem('erpToken');
         Swal.fire({
             title: 'Session Expired',
             text: 'You have been logged out due to 60 minutes of inactivity.',
             icon: 'warning',
             confirmButtonText: 'Login Again',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
         }).then(() => clearSession());
     } else clearSession();
 }
