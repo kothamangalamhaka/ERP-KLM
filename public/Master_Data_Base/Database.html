@@ -196,26 +196,35 @@
             </div>
 
             <div class="user-dropdown-container" style="display: flex; align-items: center; gap: 10px">
-                <div
-                    id="activeUsersBadge"
-                    style="
-                        display: flex;
-                        align-items: center;
-                        gap: 4px;
-                        background: #ecfdf5;
-                        color: #059669;
-                        border: 1px solid #a7f3d0;
-                        padding: 3px 8px;
-                        border-radius: 20px;
-                        font-size: 11px;
-                        font-weight: 600;
-                        cursor: pointer;
-                        position: relative;
-                    "
-                    title="Active Users"
-                >
-                    <span class="material-icons" style="font-size: 12px; color: #10b981">fiber_manual_record</span>
-                    <span id="activeCountDisplay">0 active</span>
+                                <div class="active-users-dropdown-wrap">
+                    <div
+                        id="activeUsersBadge"
+                        onclick="toggleActiveUsersMenu(event)"
+                        style="
+                            display: flex;
+                            align-items: center;
+                            gap: 4px;
+                            background: #ecfdf5;
+                            color: #059669;
+                            border: 1px solid #a7f3d0;
+                            padding: 3px 8px;
+                            border-radius: 20px;
+                            font-size: 11px;
+                            font-weight: 600;
+                            cursor: pointer;
+                            position: relative;
+                        "
+                        title="Active Users"
+                    >
+                        <span class="material-icons" style="font-size: 11px; color: #10b981">fiber_manual_record</span>
+                        <span id="activeCountDisplay">0 active</span>
+                    </div>
+                    <div class="active-users-dropdown-menu" id="activeUsersDropdown">
+                        <div class="active-users-dropdown-header">Currently Active</div>
+                        <div class="active-users-dropdown-list" id="activeUsersList">
+                            <div class="active-users-empty">No active users</div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="user-badge" id="userProfileBtn" onclick="toggleUserMenu(event)">

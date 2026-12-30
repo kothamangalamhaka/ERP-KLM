@@ -481,8 +481,18 @@ window.addEventListener('beforeunload', function (e) {
     }
 });
 
+function toggleActiveUsersMenu(event) {
+    event.stopPropagation();
+    const activeMenu = document.getElementById('activeUsersDropdown');
+    const userMenu = document.getElementById('userDropdownMenu');
+    if (userMenu) userMenu.classList.remove('show');
+    if (activeMenu) activeMenu.classList.toggle('show');
+}
+
 function toggleUserMenu(event) {
     event.stopPropagation();
+    const activeMenu = document.getElementById('activeUsersDropdown');
+    if (activeMenu) activeMenu.classList.remove('show');
     document.getElementById('userDropdownMenu').classList.toggle('show');
 }
 
@@ -494,6 +504,8 @@ function toggleMobileTools(event) {
 document.addEventListener('click', function (event) {
     const userMenu = document.getElementById('userDropdownMenu');
     if (userMenu && !event.target.closest('.user-dropdown-container')) userMenu.classList.remove('show');
+    const activeMenu = document.getElementById('activeUsersDropdown');
+    if (activeMenu && !event.target.closest('.active-users-dropdown-wrap')) activeMenu.classList.remove('show');
     const toolsMenu = document.querySelector('.dt-buttons');
     if (toolsMenu && window.innerWidth <= 768 && !event.target.closest('.ribbon-left'))
         toolsMenu.classList.remove('show');
@@ -2258,39 +2270,41 @@ function toggleHeaderWrap() {
 }
 
 function updateActiveUsersUI(users) {
-    const count = users.length;
-    document.getElementById('activeCountDisplay').innerText = `${count} active`;
+    const safeUsers = Array.isArray(users) ? users : [];
+    const count = safeUsers.length;
+    const countEl = document.getElementById('activeCountDisplay');
+    if (countEl) countEl.innerText = `${count} active`;
 
     const badge = document.getElementById('activeUsersBadge');
-    badge.removeAttribute('title');
+    if (badge) badge.removeAttribute('title');
 
-    badge.onclick = function () {
-        // Creating a premium badge layout for usernames
-        let usersHtml =
-            '<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 15px;">';
+    const listEl = document.getElementById('activeUsersList');
+    if (!listEl) return;
 
-        users.forEach((user) => {
-            usersHtml += `
-        <div style="background: #f8fafc; color: #0f172a; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-          <span class="material-icons" style="font-size: 18px; color: #10b981;">account_circle</span>
-          ${user}
-        </div>
-      `;
-        });
+    listEl.innerHTML = '';
+    if (count === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'active-users-empty';
+        empty.textContent = 'No active users';
+        listEl.appendChild(empty);
+        return;
+    }
 
-        usersHtml += '</div>';
+    safeUsers.forEach((user) => {
+        const item = document.createElement('div');
+        item.className = 'active-users-item';
 
-        Swal.fire({
-            title: '<strong>Currently Active</strong>',
-            html: usersHtml,
-            showConfirmButton: true,
-            confirmButtonColor: '#0ea5e9',
-            confirmButtonText: 'Done',
-            customClass: {
-                popup: 'animated fadeIn faster',
-            },
-        });
-    };
+        const icon = document.createElement('span');
+        icon.className = 'material-icons';
+        icon.textContent = 'account_circle';
+
+        const name = document.createElement('span');
+        name.textContent = String(user);
+
+        item.appendChild(icon);
+        item.appendChild(name);
+        listEl.appendChild(item);
+    });
 }
 
 function renderTable(response, preserveState = true) {
