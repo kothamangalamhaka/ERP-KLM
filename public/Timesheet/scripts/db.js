@@ -1304,12 +1304,40 @@ async function initDB() {
             let owners = logData.success ? logData.owners || [] : [];
             let rates = logData.success ? logData.rates || [] : [];
 
-            tableData = dataJson.data.map((row) => {
-                let dLog = drivers.find((d) => d.plate_no === row.plate_no);
+            const applyRunningDriversToRow = (row, allDrivers) => {
+                const plateKey = (row.plate_no || '').trim().toUpperCase();
+                const plateDrivers = allDrivers.filter((d) => (d.plate_no || '').trim().toUpperCase() === plateKey);
+                const dLog = plateDrivers[0] || null;
                 row.current_driver_status = dLog ? dLog.status : 'N/A';
                 row.latest_driver_log_id = dLog ? dLog.id : null;
                 row.driver_start_date = dLog && dLog.start_date !== '-' ? dLog.start_date : '';
                 row.driver_end_date = dLog && dLog.end_date !== '-' ? dLog.end_date : '';
+
+                const runningDrivers = plateDrivers.filter((d) => d.status === 'Running');
+                if (runningDrivers.length > 0) {
+                    const names = [];
+                    const mobiles = [];
+                    const seenNames = new Set();
+                    const seenMobiles = new Set();
+                    runningDrivers.forEach((d) => {
+                        const nameVal = String(d.driver_name || '').trim();
+                        if (nameVal && nameVal !== '-' && !seenNames.has(nameVal.toLowerCase())) {
+                            seenNames.add(nameVal.toLowerCase());
+                            names.push(nameVal);
+                        }
+                        const mobVal = String(d.driver_mobile || '').trim();
+                        if (mobVal && mobVal !== '-' && !seenMobiles.has(mobVal)) {
+                            seenMobiles.add(mobVal);
+                            mobiles.push(mobVal);
+                        }
+                    });
+                    if (names.length > 0) row.driver_name = names.join(' & ');
+                    if (mobiles.length > 0) row.driver_mobile = mobiles.join(' & ');
+                }
+            };
+
+            tableData = dataJson.data.map((row) => {
+                applyRunningDriversToRow(row, drivers);
 
                 let sLog = sites.find((s) => s.plate_no === row.plate_no);
                 row.current_site_status = sLog ? sLog.status : 'N/A';
@@ -3552,11 +3580,35 @@ async function startLiveSyncWorker() {
                     let rates = logData.success ? logData.rates || [] : [];
 
                     let freshTableData = dataJson.data.map((row) => {
-                        let dLog = drivers.find((d) => d.plate_no === row.plate_no);
+                        let plateKey = (row.plate_no || '').trim().toUpperCase();
+                        let plateDrivers = drivers.filter((d) => (d.plate_no || '').trim().toUpperCase() === plateKey);
+                        let dLog = plateDrivers[0] || null;
                         row.current_driver_status = dLog ? dLog.status : 'N/A';
                         row.latest_driver_log_id = dLog ? dLog.id : null;
                         row.driver_start_date = dLog && dLog.start_date !== '-' ? dLog.start_date : '';
                         row.driver_end_date = dLog && dLog.end_date !== '-' ? dLog.end_date : '';
+
+                        let runningDrivers = plateDrivers.filter((d) => d.status === 'Running');
+                        if (runningDrivers.length > 0) {
+                            let names = [];
+                            let mobiles = [];
+                            let seenNames = new Set();
+                            let seenMobiles = new Set();
+                            runningDrivers.forEach((d) => {
+                                let nameVal = String(d.driver_name || '').trim();
+                                if (nameVal && nameVal !== '-' && !seenNames.has(nameVal.toLowerCase())) {
+                                    seenNames.add(nameVal.toLowerCase());
+                                    names.push(nameVal);
+                                }
+                                let mobVal = String(d.driver_mobile || '').trim();
+                                if (mobVal && mobVal !== '-' && !seenMobiles.has(mobVal)) {
+                                    seenMobiles.add(mobVal);
+                                    mobiles.push(mobVal);
+                                }
+                            });
+                            if (names.length > 0) row.driver_name = names.join(' & ');
+                            if (mobiles.length > 0) row.driver_mobile = mobiles.join(' & ');
+                        }
 
                         let sLog = sites.find((s) => s.plate_no === row.plate_no);
                         row.current_site_status = sLog ? sLog.status : 'N/A';
