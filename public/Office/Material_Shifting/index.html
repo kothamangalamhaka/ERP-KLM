@@ -4387,9 +4387,8 @@
                 activeDeliveries.forEach((d) => {
                     (d.items || []).forEach((it) => {
                         const name = (it.item_name || '').trim();
-                        if (!name) return;
+                        if (!name || isTransportationItemName(name)) return;
                         const key = name.toLowerCase();
-                        if (key.includes('transportation')) return;
                         const qty = Number(it.quantity || 0);
                         if (!invTotals.has(key)) {
                             invTotals.set(key, {
@@ -4424,11 +4423,41 @@
                 return out;
             }
 
+            function isTransportationItemName(name) {
+                const cleaned = String(name || '')
+                    .toLowerCase()
+                    .replace(/[^a-z]/g, '');
+                if (!cleaned) return false;
+                return (
+                    cleaned.includes('transport') ||
+                    cleaned.includes('tranport') ||
+                    cleaned.includes('transporat') ||
+                    cleaned.includes('trnsport')
+                );
+            }
+
+            function getInvoiceQtyByItemMap() {
+                const map = new Map();
+                (activeDeliveries || []).forEach((d) => {
+                    (d.items || []).forEach((it) => {
+                        const name = (it.item_name || '').trim();
+                        if (!name || isTransportationItemName(name)) return;
+                        const key = name.toLowerCase();
+                        const qty = Number(it.quantity || 0);
+                        map.set(key, Math.round(((map.get(key) || 0) + qty) * 100) / 100);
+                    });
+                });
+                return map;
+            }
+
             function rebuildPbPendingItems(showMsg = false) {
                 const remainingList = getInvoiceItemsRemainingForAllBills();
                 const existingManual = pbPendingItems.filter((x) => {
-                    const nm = (x.item_name || '').trim().toLowerCase();
+                    const nm = (x.item_name || '').trim();
                     if (!nm) return true;
+                    if (isTransportationItemName(nm) && Number(x.rate || 0) <= 0 && !String(x.bill_no || '').trim()) {
+                        return false;
+                    }
                     return Number(x.rate || 0) > 0 || String(x.bill_no || '').trim() !== '';
                 });
                 pbPendingItems = [...remainingList, ...existingManual];
@@ -4487,6 +4516,7 @@
             function buildUnifiedPurchaseBillRows() {
                 const groupedMap = new Map();
                 const displayRows = [];
+                const invQtyMap = getInvoiceQtyByItemMap();
 
                 activePurchaseBills.forEach((bill, bIdx) => {
                     if (!Array.isArray(bill.items)) bill.items = [];
@@ -4506,6 +4536,7 @@
                                 key,
                                 item_no: (r.item_no || '').trim(),
                                 item_name: name,
+                                invoice_qty: invQtyMap.get(name.toLowerCase()) ?? 0,
                                 quantity: 0,
                                 rate,
                                 vat_percent: vp,
@@ -4534,6 +4565,7 @@
                 });
 
                 pbPendingItems.forEach((r, pIdx) => {
+                    const name = (r.item_name || '').trim();
                     const qty = Number(r.quantity || 0);
                     const rate = Number(r.rate || 0);
                     const vp = Number(r.vat_percent ?? 15);
@@ -4545,6 +4577,7 @@
                         pIdx,
                         item_no: r.item_no || '',
                         item_name: r.item_name || '',
+                        invoice_qty: name ? (invQtyMap.get(name.toLowerCase()) ?? 0) : 0,
                         quantity: qty,
                         rate,
                         vat_percent: vp,
@@ -4554,6 +4587,18 @@
                         refs: [],
                         breakdown: [],
                     });
+                });
+
+                // Sort A-Z by Item Name (keeps billed & pending items in fixed alphabetical positions)
+                displayRows.sort((a, b) => {
+                    const na = String(a.item_name || '').trim();
+                    const nb = String(b.item_name || '').trim();
+                    if (!na && !nb) return 0;
+                    if (!na) return 1;
+                    if (!nb) return -1;
+                    const cmp = na.localeCompare(nb, undefined, { numeric: true, sensitivity: 'base' });
+                    if (cmp !== 0) return cmp;
+                    return (Number(a.rate) || 0) - (Number(b.rate) || 0);
                 });
 
                 window._pbUnifiedRows = displayRows;
