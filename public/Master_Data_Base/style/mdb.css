@@ -416,34 +416,47 @@ body.dark-mode .excel-filter-actions {
     align-items: center;
     width: 100%;
     background: #fff;
-    padding: 10px 20px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    padding: 5px 12px;
+    border-radius: 7px;
+    margin-bottom: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
     color: #000;
     border: 1px solid var(--border-color);
+    min-height: 40px;
 }
 
 .header-title {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 7px;
     color: #0a1f44;
+}
+
+.header-title h2 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.2;
 }
 
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 8px;
+}
+
+.header-actions .btn {
+    padding: 4px 10px;
+    font-size: 12px;
+    line-height: 1.2;
 }
 
 .sync-badge {
-    padding: 4px 8px;
+    padding: 3px 7px;
     border-radius: 20px;
-    font-size: 12px;
+    font-size: 11px;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     font-weight: 600;
 }
 
@@ -460,7 +473,7 @@ body.dark-mode .excel-filter-actions {
 
 .header-divider {
     width: 1px;
-    height: 24px;
+    height: 18px;
     background: var(--border-color);
 }
 
@@ -471,14 +484,14 @@ body.dark-mode .excel-filter-actions {
 .user-badge {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
+    gap: 5px;
+    padding: 3px 10px;
     background: #f1f5f9;
     border-radius: 20px;
     cursor: pointer;
     color: #0f172a;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 12.5px;
     border: 1px solid var(--border-color);
 }
 
