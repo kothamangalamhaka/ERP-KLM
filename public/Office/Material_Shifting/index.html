@@ -5002,6 +5002,10 @@
                       </div>`
                     : '<div class="text-center text-muted py-2 small">No purchase bills added. Click "+ Add Purchase Bill".</div>';
 
+                const activeEl = document.activeElement;
+                const prevFocusField = activeEl && box.contains(activeEl) ? activeEl.getAttribute('data-pb-field') : null;
+                const prevFocusRow = activeEl && box.contains(activeEl) ? activeEl.getAttribute('data-pb-row') : null;
+
                 const unifiedRows = buildUnifiedPurchaseBillRows();
                 let tBase = 0;
                 let tVat = 0;
@@ -5021,23 +5025,26 @@
                               const billTitle = isMerged
                                   ? `Combined from bills (${r.breakdown.join(' | ')})`
                                   : 'Enter Bill No to link this item to a bill above';
+                              const invQtyVal = Number(r.invoice_qty || 0);
+                              const qtyDiffers = invQtyVal > 0 && Math.abs((Number(r.quantity) || 0) - invQtyVal) > 0.001;
                               return `
                     <tr>
                       <td class="text-center fw-semibold">${i + 1}</td>
                       <td>
-                        <input type="text" class="form-control form-control-sm fw-semibold" value="${escHtml(r.item_no || '')}" oninput="updatePbUnifiedField(${i}, 'item_no', this.value)" placeholder="Code" />
+                        <input type="text" data-pb-row="${i}" data-pb-field="item_no" class="form-control form-control-sm fw-semibold" value="${escHtml(r.item_no || '')}" oninput="updatePbUnifiedField(${i}, 'item_no', this.value)" placeholder="Code" />
                       </td>
                       <td>
-                        <input type="text" class="form-control form-control-sm" value="${escHtml(r.item_name || '')}" oninput="updatePbUnifiedField(${i}, 'item_name', this.value)" placeholder="Item name..." />
+                        <input type="text" data-pb-row="${i}" data-pb-field="item_name" class="form-control form-control-sm" value="${escHtml(r.item_name || '')}" oninput="updatePbUnifiedField(${i}, 'item_name', this.value)" placeholder="Item name..." />
+                      </td>
+                      <td class="text-end align-middle fw-semibold ${invQtyVal > 0 ? 'text-secondary' : 'text-muted'}" title="Total quantity in Invoices">${invQtyVal > 0 ? invQtyVal : '—'}</td>
+                      <td>
+                        <input type="number" step="any" data-pb-row="${i}" data-pb-field="quantity" class="form-control form-control-sm text-end ${qtyDiffers ? 'border-warning text-warning fw-bold' : ''}" value="${r.quantity}" oninput="updatePbUnifiedField(${i}, 'quantity', this.value)" ${isMerged ? 'readonly title="Combined quantity from multiple bills at the same rate"' : `title="${qtyDiffers ? `Differs from Invoice Qty (${invQtyVal})` : 'Bill Quantity (editable)'}"`} />
                       </td>
                       <td>
-                        <input type="number" step="any" class="form-control form-control-sm text-end" value="${r.quantity}" oninput="updatePbUnifiedField(${i}, 'quantity', this.value)" ${isMerged ? 'readonly title="Combined quantity from multiple bills at the same rate"' : ''} />
+                        <input type="number" step="any" data-pb-row="${i}" data-pb-field="rate" class="form-control form-control-sm text-end" value="${r.rate}" oninput="updatePbUnifiedField(${i}, 'rate', this.value)" onchange="if (${r.kind === 'pending' ? 'true' : 'false'} && Number(this.value) > 0 && String((window._pbUnifiedRows[${i}] || {}).bill_no || '').trim()) { flushPendingItemsToBills(); rebuildPbPendingItems(false); renderPurchaseBillsList(); syncEntryItemTotalsUI(); }" />
                       </td>
                       <td>
-                        <input type="number" step="any" class="form-control form-control-sm text-end" value="${r.rate}" oninput="updatePbUnifiedField(${i}, 'rate', this.value)" onchange="if (${r.kind === 'pending' ? 'true' : 'false'} && Number(this.value) > 0 && String((window._pbUnifiedRows[${i}] || {}).bill_no || '').trim()) { flushPendingItemsToBills(); rebuildPbPendingItems(false); renderPurchaseBillsList(); syncEntryItemTotalsUI(); }" />
-                      </td>
-                      <td>
-                        <select class="form-select form-select-sm vat-select" onchange="updatePbUnifiedField(${i}, 'vat_percent', this.value)">
+                        <select data-pb-row="${i}" data-pb-field="vat_percent" class="form-select form-select-sm vat-select" onchange="updatePbUnifiedField(${i}, 'vat_percent', this.value)">
                           <option value="0" ${vp === 0 ? 'selected' : ''}>0%</option>
                           <option value="15" ${vp !== 0 ? 'selected' : ''}>15%</option>
                         </select>
@@ -5045,7 +5052,7 @@
                       <td id="pbUVat_${i}" class="text-end">${vat.toFixed(2)}</td>
                       <td id="pbUAmt_${i}" class="text-end fw-semibold">${amt.toFixed(2)}</td>
                       <td>
-                        <input type="text" class="form-control form-control-sm fw-semibold ${isMerged ? 'bg-light' : ''}" value="${escHtml(r.bill_no || '')}" ${isMerged ? 'readonly' : `oninput="updatePbUnifiedField(${i}, 'bill_no', this.value)" onchange="commitPbUnifiedBillNo(${i}, this.value)"`} placeholder="Bill No..." title="${escHtml(billTitle)}" />
+                        <input type="text" data-pb-row="${i}" data-pb-field="bill_no" class="form-control form-control-sm fw-semibold ${isMerged ? 'bg-light' : ''}" value="${escHtml(r.bill_no || '')}" ${isMerged ? 'readonly' : `oninput="updatePbUnifiedField(${i}, 'bill_no', this.value)" onchange="commitPbUnifiedBillNo(${i}, this.value)"`} placeholder="Bill No..." title="${escHtml(billTitle)}" />
                       </td>
                       <td class="text-center">
                         <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removePbUnifiedRow(${i})">
@@ -5055,7 +5062,7 @@
                     </tr>`;
                           })
                           .join('')
-                    : '<tr><td colspan="10" class="text-center text-muted py-2 small">No Invoice items found. Add Invoice items first or click "+ Add Row".</td></tr>';
+                    : '<tr><td colspan="11" class="text-center text-muted py-2 small">No Invoice items found. Add Invoice items first or click "+ Add Row".</td></tr>';
 
                 box.innerHTML = `
           <div class="section-card">
@@ -5084,7 +5091,8 @@
                     <th style="width: 44px">SN</th>
                     <th style="width: 115px">Item No</th>
                     <th>Item Name / Description</th>
-                    <th style="width: 90px">Quantity</th>
+                    <th style="width: 82px" class="text-end">Inv. Qty</th>
+                    <th style="width: 86px" class="text-end">Bill Qty</th>
                     <th style="width: 95px">Rate</th>
                     <th style="width: 78px">VAT %</th>
                     <th style="width: 90px">VAT</th>
@@ -5096,7 +5104,7 @@
                 <tbody>${rowsHtml}</tbody>
                 <tfoot>
                   <tr class="fw-bold">
-                    <td colspan="4" class="text-end">Totals:</td>
+                    <td colspan="5" class="text-end">Totals:</td>
                     <td id="pbUTotBase" class="text-end">${tBase.toFixed(2)}</td>
                     <td></td>
                     <td id="pbUTotVat" class="text-end">${tVat.toFixed(2)}</td>
@@ -5107,6 +5115,11 @@
               </table>
             </div>
           </div>`;
+
+                if (prevFocusField && prevFocusRow !== null) {
+                    const restoreEl = box.querySelector(`[data-pb-row="${prevFocusRow}"][data-pb-field="${prevFocusField}"]`);
+                    if (restoreEl) restoreEl.focus();
+                }
             }
 
             function getExistingTableItemCandidates() {
@@ -5116,8 +5129,8 @@
                     const nm = String(itemName || '').trim();
                     const remQty = Math.round(Number(qty || 0) * 1000) / 1000;
                     if (!nm || remQty <= 0.001) return;
+                    if (isTransportationItemName(nm)) return;
                     const key = nm.toLowerCase();
-                    if (key.includes('transportation')) return;
                     if (seen.has(key)) return;
                     seen.add(key);
                     list.push({
