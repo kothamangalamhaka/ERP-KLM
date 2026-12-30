@@ -464,11 +464,17 @@ router.get('/api/vehicle-info', verifyToken, async (req, res) => {
         }
         const result = await pool.query(query, params);
 
-        // 🟢 എല്ലാ പ്ലേറ്റ് മാറ്റങ്ങളുടെയും ലോഗുകൾ എടുത്ത് അയക്കുന്നു
-        const plateLogsRes = await pool.query(
-            "SELECT old_plate_no, new_plate_no, TO_CHAR(change_date, 'YYYY-MM-DD') as change_date FROM vehicle_plate_log ORDER BY change_date ASC",
-        );
+        // 🟢 എല്ലാ പ്ലേറ്റ് മാറ്റങ്ങളുടെയും ലോഗുകളും currently Running ആയ വാഹനങ്ങളും എടുക്കുന്നു
+        const [plateLogsRes, runningRes] = await Promise.all([
+            pool.query(
+                "SELECT old_plate_no, new_plate_no, TO_CHAR(change_date, 'YYYY-MM-DD') as change_date FROM vehicle_plate_log ORDER BY change_date ASC",
+            ),
+            pool.query(
+                "SELECT DISTINCT UPPER(TRIM(plate_no)) AS plate_no FROM vehicle_site_log WHERE status = 'Running' AND plate_no IS NOT NULL",
+            ),
+        ]);
         const plateLogs = plateLogsRes.rows;
+        const runningPlates = new Set(runningRes.rows.map((r) => r.plate_no));
 
         let vehicles = result.rows.map((v) => {
             let vPlate = (v.plate_no || '').trim().toUpperCase();
@@ -477,9 +483,18 @@ router.get('/api/vehicle-info', verifyToken, async (req, res) => {
                     (pl.new_plate_no || '').trim().toUpperCase() === vPlate ||
                     (pl.old_plate_no || '').trim().toUpperCase() === vPlate,
             );
+            let isRunning = runningPlates.has(vPlate);
+            if (!isRunning && matchedLogs.length > 0) {
+                isRunning = matchedLogs.some(
+                    (pl) =>
+                        runningPlates.has((pl.new_plate_no || '').trim().toUpperCase()) ||
+                        runningPlates.has((pl.old_plate_no || '').trim().toUpperCase()),
+                );
+            }
             return {
                 ...v,
                 plate_logs: matchedLogs,
+                is_running: isRunning,
             };
         });
 

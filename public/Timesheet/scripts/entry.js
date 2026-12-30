@@ -400,15 +400,36 @@ function searchPlate() {
             }
 
             if (priority === -1) return null;
-            return { vehicle: v, resolvedPlate: dispPlate, priority, assetIncludes, woIncludes, driverIncludes };
+            return {
+                vehicle: v,
+                resolvedPlate: dispPlate,
+                priority,
+                isRunning: Boolean(v.is_running),
+                assetIncludes,
+                woIncludes,
+                driverIncludes,
+            };
         })
         .filter(Boolean)
-        .sort((a, b) => a.priority - b.priority || a.resolvedPlate.localeCompare(b.resolvedPlate));
+        .sort((a, b) => {
+            if (a.isRunning !== b.isRunning) return a.isRunning ? -1 : 1;
+            return a.priority - b.priority || a.resolvedPlate.localeCompare(b.resolvedPlate);
+        });
 
     if (rankedMatches.length > 0) {
         sug.style.display = 'block';
-        rankedMatches.forEach(({ vehicle: m, resolvedPlate, assetIncludes, woIncludes, driverIncludes }) => {
+        let nonRunningDividerAdded = false;
+        rankedMatches.forEach(({ vehicle: m, resolvedPlate, isRunning, assetIncludes, woIncludes, driverIncludes }) => {
+            if (!isRunning && !nonRunningDividerAdded) {
+                const divider = document.createElement('div');
+                divider.className = 'suggestion-divider';
+                divider.innerText = 'Not Running';
+                sug.appendChild(divider);
+                nonRunningDividerAdded = true;
+            }
+
             let div = document.createElement('div');
+            if (!isRunning) div.classList.add('suggestion-not-running');
             let displayText = resolvedPlate;
 
             if (plateSearchMode === 'asset' && assetIncludes) {
@@ -480,7 +501,7 @@ document.getElementById('selPlate').addEventListener('keydown', function (e) {
         }
         return;
     }
-    let items = sug.getElementsByTagName('div');
+    let items = sug.querySelectorAll('div:not(.suggestion-divider)');
     if (e.key === 'ArrowDown') {
         e.preventDefault();
         currentFocus++;

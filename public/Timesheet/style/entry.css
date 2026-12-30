@@ -644,6 +644,30 @@ body.dark-mode .month-grid-btn.active {
     color: #0d6efd;
 }
 
+.suggestions div.suggestion-divider {
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #64748b;
+    background: #f1f5f9;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    cursor: default;
+    user-select: none;
+    pointer-events: none;
+}
+
+.suggestions div.suggestion-divider:hover {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.suggestions div.suggestion-not-running {
+    color: #64748b;
+}
+
 .suggestion-active {
     background-color: #eff6ff !important;
     color: #0d6efd !important;
@@ -914,6 +938,15 @@ body.dark-mode .detail-val {
 body.dark-mode .suggestions div:hover {
     background: #334155;
     color: #38bdf8;
+}
+body.dark-mode .suggestions div.suggestion-divider {
+    background: #0f172a;
+    color: #94a3b8;
+    border-top-color: #334155;
+    border-bottom-color: #334155;
+}
+body.dark-mode .suggestions div.suggestion-not-running {
+    color: #94a3b8;
 }
 body.dark-mode .suggestion-active {
     background: #334155 !important;
