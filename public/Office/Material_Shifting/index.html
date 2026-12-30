@@ -5036,9 +5036,9 @@
                       <td>
                         <input type="text" data-pb-row="${i}" data-pb-field="item_name" class="form-control form-control-sm" value="${escHtml(r.item_name || '')}" oninput="updatePbUnifiedField(${i}, 'item_name', this.value)" placeholder="Item name..." />
                       </td>
-                      <td class="text-end align-middle fw-semibold ${invQtyVal > 0 ? 'text-secondary' : 'text-muted'}" title="Total quantity in Invoices">${invQtyVal > 0 ? invQtyVal : '—'}</td>
+                      <td class="text-center align-middle fw-semibold ${invQtyVal > 0 ? 'text-secondary' : 'text-muted'}" title="Total quantity in Invoices">${invQtyVal > 0 ? invQtyVal : '—'}</td>
                       <td>
-                        <input type="number" step="any" data-pb-row="${i}" data-pb-field="quantity" class="form-control form-control-sm text-end ${qtyDiffers ? 'border-warning text-warning fw-bold' : ''}" value="${r.quantity}" oninput="updatePbUnifiedField(${i}, 'quantity', this.value)" ${isMerged ? 'readonly title="Combined quantity from multiple bills at the same rate"' : `title="${qtyDiffers ? `Differs from Invoice Qty (${invQtyVal})` : 'Bill Quantity (editable)'}"`} />
+                        <input type="number" step="any" data-pb-row="${i}" data-pb-field="quantity" class="form-control form-control-sm text-center ${qtyDiffers ? 'border-warning text-warning fw-bold' : ''}" value="${r.quantity}" oninput="updatePbUnifiedField(${i}, 'quantity', this.value)" ${isMerged ? 'readonly title="Combined quantity from multiple bills at the same rate"' : `title="${qtyDiffers ? `Differs from Invoice Qty (${invQtyVal})` : 'Bill Quantity (editable)'}"`} />
                       </td>
                       <td>
                         <input type="number" step="any" data-pb-row="${i}" data-pb-field="rate" class="form-control form-control-sm text-end" value="${r.rate}" oninput="updatePbUnifiedField(${i}, 'rate', this.value)" onchange="if (${r.kind === 'pending' ? 'true' : 'false'} && Number(this.value) > 0 && String((window._pbUnifiedRows[${i}] || {}).bill_no || '').trim()) { flushPendingItemsToBills(); rebuildPbPendingItems(false); renderPurchaseBillsList(); syncEntryItemTotalsUI(); }" />
@@ -5052,7 +5052,7 @@
                       <td id="pbUVat_${i}" class="text-end">${vat.toFixed(2)}</td>
                       <td id="pbUAmt_${i}" class="text-end fw-semibold">${amt.toFixed(2)}</td>
                       <td>
-                        <input type="text" data-pb-row="${i}" data-pb-field="bill_no" class="form-control form-control-sm fw-semibold ${isMerged ? 'bg-light' : ''}" value="${escHtml(r.bill_no || '')}" ${isMerged ? 'readonly' : `oninput="updatePbUnifiedField(${i}, 'bill_no', this.value)" onchange="commitPbUnifiedBillNo(${i}, this.value)"`} placeholder="Bill No..." title="${escHtml(billTitle)}" />
+                        <input type="text" data-pb-row="${i}" data-pb-field="bill_no" class="form-control form-control-sm text-center fw-semibold ${isMerged ? 'bg-light' : ''}" value="${escHtml(r.bill_no || '')}" ${isMerged ? 'readonly' : `oninput="updatePbUnifiedField(${i}, 'bill_no', this.value)" onchange="commitPbUnifiedBillNo(${i}, this.value)"`} placeholder="Bill No..." title="${escHtml(billTitle)}" />
                       </td>
                       <td class="text-center">
                         <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removePbUnifiedRow(${i})">
