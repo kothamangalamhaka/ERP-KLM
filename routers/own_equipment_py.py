@@ -9,8 +9,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from psycopg2 import sql
 from psycopg2.extras import RealDictCursor, execute_batch
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from utils.erp_auth import verify_erp_token
 
 router = APIRouter(
@@ -21,9 +22,9 @@ router = APIRouter(
 
 
 class InlineLogEdit(BaseModel):
-    equipment_id: int
-    year: int
-    month: int
+    equipment_id: int = Field(..., gt=0)
+    year: int = Field(..., ge=2000, le=2100)
+    month: int = Field(..., ge=1, le=12)
     maintenance_cost: float = 0
     basic_salary: float = 0
     overtime: float = 0
@@ -44,9 +45,9 @@ class BulkLogUpdateRequest(BaseModel):
 
 
 class CellUpdateItem(BaseModel):
-    equipment_id: int
-    year: int
-    month: int
+    equipment_id: int = Field(..., gt=0)
+    year: int = Field(..., ge=2000, le=2100)
+    month: int = Field(..., ge=1, le=12)
     field: str
     value: Any
 
@@ -91,12 +92,15 @@ async def cell_level_save(payload: CellLevelUpdateRequest):
             if item.field not in ALLOWED_COLUMNS:
                 continue
 
-            query = f"""
-                INSERT INTO equipment_monthly_logs (equipment_id, year, month, {item.field})
+            col_ident = sql.Identifier(item.field)
+            query = sql.SQL(
+                """
+                INSERT INTO equipment_monthly_logs (equipment_id, year, month, {col})
                 VALUES (%s, %s, %s, %s)
                 ON CONFLICT (equipment_id, year, month)
-                DO UPDATE SET {item.field} = EXCLUDED.{item.field};
-            """
+                DO UPDATE SET {col} = EXCLUDED.{col};
+                """
+            ).format(col=col_ident)
             cur.execute(query, (item.equipment_id, item.year, item.month, item.value))
 
         conn.commit()
