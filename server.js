@@ -132,6 +132,7 @@ app.use((req, res, next) => {
     if (
         req.method !== 'GET' ||
         req.path.toLowerCase().startsWith('/we1-site-coordinators') ||
+        req.path.toLowerCase().startsWith('/klm/expense/monthly_expense') ||
         (!req.path.endsWith('.html') && req.path !== '/' && !req.path.endsWith('/'))
     ) {
         return next();
