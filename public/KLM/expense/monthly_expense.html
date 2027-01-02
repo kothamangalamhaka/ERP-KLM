@@ -178,6 +178,54 @@
                 </div>
             </div>
 
+            <!-- Find & Replace Modal (Ctrl+H) -->
+            <div class="modal-overlay" id="findReplaceModal" style="z-index: 1190">
+                <div class="modal-box modal-box-wide">
+                    <div class="modal-head">
+                        <h3><i class="fas fa-exchange-alt" style="color:#0284c7; margin-right:6px"></i>Find &amp; Replace</h3>
+                        <button type="button" class="modal-close-x" onclick="closeFindReplaceModal()" aria-label="Close">×</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="frField">Column</label>
+                        <select id="frField" onchange="updateFindReplacePreview()">
+                            <option value="particulars">Particulars</option>
+                            <option value="category">Category</option>
+                            <option value="source">Source</option>
+                        </select>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="frFindInput">Find</label>
+                            <input type="text" id="frFindInput" maxlength="255" placeholder="Text to find..." autocomplete="off" oninput="updateFindReplacePreview()" />
+                        </div>
+                        <div class="form-group">
+                            <label for="frReplaceInput">Replace with</label>
+                            <input type="text" id="frReplaceInput" maxlength="255" placeholder="Replacement text..." autocomplete="off" oninput="updateFindReplacePreview()" />
+                        </div>
+                    </div>
+                    <div class="fr-options-row">
+                        <label class="fr-check">
+                            <input type="checkbox" id="frMatchCase" onchange="updateFindReplacePreview()" />
+                            <span>Match case</span>
+                        </label>
+                        <label class="fr-check">
+                            <input type="checkbox" id="frOnlyFiltered" onchange="updateFindReplacePreview()" />
+                            <span>Only current filtered rows</span>
+                        </label>
+                    </div>
+                    <div class="fr-preview-box" id="frPreviewBox">
+                        <div class="fr-preview-head" id="frPreviewCount">Type text to find matching rows.</div>
+                        <div class="fr-preview-list" id="frPreviewList"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeFindReplaceModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="frApplyBtn" onclick="executeFindReplace()" disabled>
+                            Replace All
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="container" id="ledgerContent">
                 <div class="card">
                     <div class="flex-header">
@@ -198,6 +246,9 @@
                             </div>
                             <div class="action-group">
                                 <button type="button" class="btn btn-primary btn-sm" onclick="openEntryModal()">+ Add New</button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="openFindReplaceModal()" title="Find & Replace (Ctrl+H)">
+                                    <i class="fas fa-exchange-alt"></i> Find &amp; Replace
+                                </button>
                                 <button type="button" class="btn btn-excel btn-sm" onclick="exportToExcel()">
                                     <i class="fas fa-file-excel"></i> Excel
                                 </button>

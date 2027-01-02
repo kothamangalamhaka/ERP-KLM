@@ -121,12 +121,14 @@ function populateCategoryDropdown(selectedVal = '') {
     const hidden = document.getElementById('popCategory');
     const search = document.getElementById('popCategorySearch');
     if (!hidden) return;
-    const cats = getAllCategories();
-    const targetVal = selectedVal || _lastSelectedCategory || cats[0]?.value || 'Expense';
-    const finalVal = targetVal && targetVal !== '__ADD_NEW__' ? targetVal : cats[0]?.value || 'Expense';
-    hidden.value = finalVal;
-    if (search) search.value = getCategoryLabel(finalVal);
-    _lastSelectedCategory = finalVal;
+    if (!selectedVal || selectedVal === '__ADD_NEW__') {
+        hidden.value = '';
+        if (search) search.value = '';
+        return;
+    }
+    hidden.value = selectedVal;
+    if (search) search.value = getCategoryLabel(selectedVal);
+    _lastSelectedCategory = selectedVal;
 }
 
 function hideCategorySuggestions() {
@@ -499,18 +501,46 @@ function renderParticularsSuggestions() {
 
 // 🟢 Login & Event Initialization
 document.addEventListener('DOMContentLoaded', () => {
-    populateCategoryDropdown('Expense');
+    populateCategoryDropdown('');
+
+    // Ctrl+H / Cmd+H shortcut for Find & Replace
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') {
+            const appMain = document.getElementById('appMain');
+            if (appMain && appMain.style.display !== 'none') {
+                e.preventDefault();
+                openFindReplaceModal();
+            }
+        }
+    });
 
     const popCatSearch = document.getElementById('popCategorySearch');
     if (popCatSearch) {
-        popCatSearch.addEventListener('focus', () => renderCategorySuggestions(true));
+        popCatSearch.addEventListener('focus', () => {
+            popCatSearch.value = '';
+            renderCategorySuggestions(true);
+        });
         popCatSearch.addEventListener('input', () => renderCategorySuggestions(false));
         popCatSearch.addEventListener('blur', () => {
             setTimeout(() => {
                 hideCategorySuggestions();
                 const hidden = document.getElementById('popCategory');
+                const typed = popCatSearch.value.trim();
+                if (typed) {
+                    const exact = getAllCategories().find(
+                        (c) =>
+                            c.label.toLowerCase() === typed.toLowerCase() ||
+                            c.value.toLowerCase() === typed.toLowerCase(),
+                    );
+                    if (exact) {
+                        selectCategoryOption(exact.value);
+                        return;
+                    }
+                }
                 if (hidden && hidden.value) {
                     popCatSearch.value = getCategoryLabel(hidden.value);
+                } else {
+                    popCatSearch.value = '';
                 }
             }, 130);
         });
@@ -777,9 +807,8 @@ function openEntryModal(editData = null) {
         document.getElementById('editId').value = '';
         document.getElementById('popDate').value = localYmd;
         document.getElementById('popAmount').value = '';
-        populateCategoryDropdown('Expense');
-        const defaultPrefix = getCategoryPrefix('Expense');
-        document.getElementById('popParticulars').value = defaultPrefix;
+        populateCategoryDropdown('');
+        document.getElementById('popParticulars').value = '';
     }
     document.getElementById('entryModal').classList.add('active');
 }
@@ -806,6 +835,10 @@ async function handleEntrySave() {
         particulars: document.getElementById('popParticulars').value.trim(),
     };
 
+    if (!entry.type) {
+        document.getElementById('popCategorySearch')?.focus();
+        return showToast('Select a Category!', '#ef4444');
+    }
     if (!entry.particulars || entry.amount <= 0) return showToast('Check Details!', '#ef4444');
 
     const token = sessionStorage.getItem('expense_token');
@@ -1567,3 +1600,143 @@ async function exportToExcel() {
         btn.disabled = false;
     }
 }
+
+// 🟢 Find & Replace Logic (Ctrl+H)
+function _frEscapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function openFindReplaceModal() {
+    const modal = document.getElementById('findReplaceModal');
+    if (!modal) return;
+    modal.classList.add('active');
+    updateFindReplacePreview();
+    setTimeout(() => {
+        const findInput = document.getElementById('frFindInput');
+        if (findInput) {
+            findInput.focus();
+            findInput.select();
+        }
+    }, 60);
+}
+
+function closeFindReplaceModal() {
+    document.getElementById('findReplaceModal')?.classList.remove('active');
+}
+
+function _computeFindReplaceMatches() {
+    const field = document.getElementById('frField')?.value || 'particulars';
+    const findText = document.getElementById('frFindInput')?.value || '';
+    const replaceText = document.getElementById('frReplaceInput')?.value ?? '';
+    const matchCase = Boolean(document.getElementById('frMatchCase')?.checked);
+    const onlyFiltered = Boolean(document.getElementById('frOnlyFiltered')?.checked);
+
+    if (!findText) return { field, findText, replaceText, matchCase, onlyFiltered, matches: [] };
+
+    const sourceRows = onlyFiltered ? currentRenderedRows : journalEntries;
+    const re = matchCase ? null : new RegExp(_frEscapeRegExp(findText), 'gi');
+    const maxLen = field === 'particulars' ? 255 : 100;
+    const matches = [];
+
+    for (let i = 0; i < sourceRows.length; i++) {
+        const row = sourceRows[i];
+        const orig = String(row[field] ?? '');
+        const hasMatch = matchCase ? orig.includes(findText) : orig.toLowerCase().includes(findText.toLowerCase());
+        if (!hasMatch) continue;
+        const nextVal = (matchCase ? orig.split(findText).join(replaceText) : orig.replace(re, () => replaceText)).trim();
+        if (nextVal === orig) continue;
+        if (!nextVal || nextVal.length > maxLen) continue;
+        matches.push({ id: row.id, before: orig, after: nextVal });
+    }
+    return { field, findText, replaceText, matchCase, onlyFiltered, matches };
+}
+
+function updateFindReplacePreview() {
+    const countEl = document.getElementById('frPreviewCount');
+    const listEl = document.getElementById('frPreviewList');
+    const applyBtn = document.getElementById('frApplyBtn');
+    if (!countEl || !listEl || !applyBtn) return;
+
+    const { findText, matches } = _computeFindReplaceMatches();
+    if (!findText) {
+        countEl.textContent = 'Type text to find matching rows.';
+        countEl.classList.remove('has-matches');
+        listEl.innerHTML = '';
+        applyBtn.textContent = 'Replace All';
+        applyBtn.disabled = true;
+        return;
+    }
+
+    if (matches.length === 0) {
+        countEl.textContent = 'No matching rows found.';
+        countEl.classList.remove('has-matches');
+        listEl.innerHTML = '';
+        applyBtn.textContent = 'Replace All';
+        applyBtn.disabled = true;
+        return;
+    }
+
+    const previewRows = matches.slice(0, 8);
+    countEl.textContent = `${matches.length} matching row${matches.length === 1 ? '' : 's'} found${matches.length > previewRows.length ? ` (showing first ${previewRows.length})` : ''}`;
+    countEl.classList.add('has-matches');
+    listEl.innerHTML = previewRows
+        .map(
+            (m) =>
+                `<div class="fr-preview-item"><span class="fr-old">${_escHtml(m.before)}</span><span class="fr-arrow">→</span><span class="fr-new">${_escHtml(m.after)}</span></div>`,
+        )
+        .join('');
+    applyBtn.textContent = `Replace All (${matches.length})`;
+    applyBtn.disabled = false;
+}
+
+async function executeFindReplace() {
+    const { field, findText, replaceText, matchCase, onlyFiltered, matches } = _computeFindReplaceMatches();
+    if (!findText || matches.length === 0) return;
+
+    const btn = document.getElementById('frApplyBtn');
+    const token = sessionStorage.getItem('expense_token');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Replacing...';
+    }
+
+    try {
+        const payload = {
+            field,
+            findText,
+            replaceText,
+            matchCase,
+        };
+        if (onlyFiltered) {
+            payload.ids = matches.map((m) => m.id);
+        }
+
+        const res = await fetch('/expenses/find-replace', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+            showToast('Session Expired. Please login again.', '#ef4444');
+            setTimeout(() => executeLogout(), 1200);
+            return;
+        }
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Find & Replace failed');
+        }
+
+        await loadDataFromServer();
+        closeFindReplaceModal();
+        const extra = data.skippedCount ? ` (${data.skippedCount} skipped)` : '';
+        showToast(`Replaced in ${data.updatedCount} row${data.updatedCount === 1 ? '' : 's'}${extra}!`, '#10b981');
+    } catch (err) {
+        showToast(err.message || 'Find & Replace failed', '#ef4444');
+    } finally {
+        updateFindReplacePreview();
+    }
+}
+

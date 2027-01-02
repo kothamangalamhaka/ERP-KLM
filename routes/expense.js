@@ -242,6 +242,86 @@ router.get('/', async (req, res) => {
     }
 });
 
+// 1b. Bulk Find & Replace across journal_entries (literal match, safe against regex chars)
+function _escapeRegExpLiteral(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+router.post('/find-replace', async (req, res) => {
+    const fieldMap = {
+        particulars: { col: 'particulars', maxLen: 255 },
+        category: { col: 'entry_type', maxLen: 100 },
+        source: { col: 'ledger_head', maxLen: 100 },
+    };
+    const fieldKey = String(req.body?.field || '').toLowerCase();
+    const spec = fieldMap[fieldKey];
+    if (!spec) {
+        return res.status(400).json({ success: false, message: 'Invalid field selected' });
+    }
+
+    const findText = String(req.body?.findText ?? '');
+    const replaceText = String(req.body?.replaceText ?? '');
+    const matchCase = Boolean(req.body?.matchCase);
+    const rawIds = req.body?.ids;
+
+    if (!findText || findText.length > spec.maxLen) {
+        return res.status(400).json({ success: false, message: `Find text must be 1 to ${spec.maxLen} characters` });
+    }
+    if (replaceText.length > spec.maxLen) {
+        return res.status(400).json({ success: false, message: `Replace text must be ${spec.maxLen} characters or fewer` });
+    }
+
+    let filterIds = null;
+    if (Array.isArray(rawIds)) {
+        filterIds = rawIds.map((v) => parseInt(v, 10)).filter((n) => Number.isInteger(n) && n > 0);
+        if (filterIds.length === 0) {
+            return res.json({ success: true, updatedCount: 0 });
+        }
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const col = spec.col;
+        const likeOp = matchCase ? 'LIKE' : 'ILIKE';
+        const escapedPattern = `%${findText.replace(/[\\%_]/g, '\\$&')}%`;
+
+        let selectSql = `SELECT id, ${col} AS val FROM journal_entries WHERE ${col} ${likeOp} $1 ESCAPE '\\'`;
+        const params = [escapedPattern];
+        if (filterIds) {
+            selectSql += ` AND id = ANY($2::int[])`;
+            params.push(filterIds);
+        }
+
+        const { rows } = await client.query(selectSql, params);
+        const re = matchCase ? null : new RegExp(_escapeRegExpLiteral(findText), 'gi');
+
+        let updatedCount = 0;
+        let skippedCount = 0;
+        for (const row of rows) {
+            const orig = String(row.val ?? '');
+            const nextRaw = matchCase ? orig.split(findText).join(replaceText) : orig.replace(re, () => replaceText);
+            const nextVal = nextRaw.trim();
+            if (nextVal === orig) continue;
+            if (!nextVal || nextVal.length > spec.maxLen) {
+                skippedCount += 1;
+                continue;
+            }
+            await client.query(`UPDATE journal_entries SET ${col} = $1 WHERE id = $2`, [nextVal, row.id]);
+            updatedCount += 1;
+        }
+
+        await client.query('COMMIT');
+        res.json({ success: true, updatedCount, skippedCount });
+    } catch (err) {
+        await client.query('ROLLBACK');
+        console.error('Find & Replace Error:', err);
+        res.status(500).json({ success: false, message: 'Failed to apply find & replace' });
+    } finally {
+        client.release();
+    }
+});
+
 // 2. Add New Entry
 router.post('/add', async (req, res) => {
     const validationError = _validateEntryPayload(req.body);
