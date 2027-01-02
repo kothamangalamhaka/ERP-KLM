@@ -256,12 +256,21 @@ def run_single_merge_job(
                     continue
 
                 first_sheet_name = src_wb.sheetnames[0]
-                extra_sheet_names = src_wb.sheetnames[1:] if include_all_tabs else []
 
-                if extra_sheet_names:
-                    for extra_name in extra_sheet_names:
+                if include_all_tabs:
+                    # First copy the file's main sheet named after the file (e.g., Haka, Aljoda)
+                    try:
+                        file_tab_title = make_unique_sheet_name(company_name, out_wb.sheetnames)
+                        copy_sheet_to_workbook(src_wb[first_sheet_name], out_wb, file_tab_title)
+                        extra_tabs_copied += 1
+                    except Exception as tab_err:
+                        warnings.append(f"Could not copy tab '{company_name}' from {orig_name}: {str(tab_err)}")
+
+                    # Also preserve any additional tabs inside the same file right after it
+                    for extra_name in src_wb.sheetnames[1:]:
                         try:
-                            unique_title = make_unique_sheet_name(extra_name, out_wb.sheetnames)
+                            raw_extra_title = f"{company_name}_{extra_name}"
+                            unique_title = make_unique_sheet_name(raw_extra_title, out_wb.sheetnames)
                             copy_sheet_to_workbook(src_wb[extra_name], out_wb, unique_title)
                             extra_tabs_copied += 1
                         except Exception as tab_err:
