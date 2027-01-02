@@ -240,7 +240,8 @@ def face_login(payload: FaceRequest, request: Request):
         }
     try:
         trust = jwt.decode(payload.face_trust_token, JWT_SECRET, algorithms=["HS256"])
-        if trust.get("purpose") != "invoice_face_device_trust" or not trust.get("username"):
+        expected_purpose = "invoice_admin_face_device_trust" if payload.require_admin else "invoice_face_device_trust"
+        if trust.get("purpose") != expected_purpose or not trust.get("username"):
             raise ValueError("Invalid trust token")
         trusted_username = trust["username"]
     except Exception:

@@ -5,10 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Financial Operations Intelligence</title>
         <script src="/scripts/live_hub.js?v=1"></script>
-        <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-            rel="stylesheet"
-        />
+        <link rel="stylesheet" href="/webfonts/fonts.css" />
         <!-- 🟢 Localized Script -->
         <script src="../node_xlsx_scripts/xlsx.bundle.js"></script>
         <style>
@@ -41,11 +38,11 @@
                 position: fixed;
                 inset: 0;
                 background:
-                    radial-gradient(circle at 50% 22%, rgba(212, 175, 55, 0.13), transparent 52%),
-                    radial-gradient(circle at 80% 85%, rgba(30, 58, 138, 0.18), transparent 48%),
-                    linear-gradient(160deg, #050912 0%, #09101d 55%, #060a14 100%);
-                backdrop-filter: blur(12px);
-                -webkit-backdrop-filter: blur(12px);
+                    radial-gradient(circle at 22% 18%, rgba(14, 165, 233, 0.16), transparent 46%),
+                    radial-gradient(circle at 80% 85%, rgba(2, 132, 199, 0.14), transparent 46%),
+                    linear-gradient(155deg, #060b14 0%, #0b1322 55%, #070d18 100%);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
                 display: flex;
                 justify-content: center;
                 align-items: center;
@@ -54,60 +51,157 @@
             }
             .login-box {
                 position: relative;
-                width: 390px;
+                width: 404px;
                 max-width: 92vw;
-                padding: 42px 36px 34px;
-                border-radius: 22px;
-                background: linear-gradient(160deg, #111827 0%, #0b1120 65%, #070b14 100%);
-                border: 1px solid rgba(212, 175, 55, 0.34);
+                min-height: 470px;
+                padding: 50px 38px 38px;
+                border-radius: 16px;
+                background: linear-gradient(165deg, #111c30 0%, #0c1424 65%, #09101d 100%);
+                border: 1px solid rgba(56, 189, 248, 0.24);
                 box-shadow:
-                    0 32px 72px rgba(0, 0, 0, 0.75),
-                    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
-                    0 1px 0 rgba(245, 224, 154, 0.26) inset;
+                    0 28px 64px rgba(0, 0, 0, 0.65),
+                    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
                 text-align: center;
                 color: #f8fafc;
                 overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                box-sizing: border-box;
             }
             .login-box::before {
                 content: '';
                 position: absolute;
                 top: 0;
-                left: 18%;
-                right: 18%;
-                height: 1px;
-                background: linear-gradient(90deg, transparent, #d4af37, #f6e29c, #d4af37, transparent);
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: linear-gradient(90deg, #0369a1 0%, #0ea5e9 50%, #38bdf8 100%);
+            }
+            .login-emblem {
+                width: 54px;
+                height: 54px;
+                margin: 0 auto 16px;
+                border-radius: 14px;
+                background: linear-gradient(145deg, rgba(14, 165, 233, 0.22), rgba(2, 132, 199, 0.08));
+                border: 1px solid rgba(56, 189, 248, 0.42);
+                color: #38bdf8;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 23px;
+                font-weight: 700;
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            }
+            .login-subtitle {
+                margin: -10px 0 28px;
+                font-size: 11.5px;
+                font-weight: 600;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #94a3b8;
+            }
+            .login-field {
+                text-align: left;
+                margin-bottom: 16px;
+            }
+            .login-field label {
+                display: block;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+                color: #cbd5e1;
+                margin-bottom: 6px;
+            }
+            .login-field input {
+                margin-bottom: 0 !important;
+            }
+            .login-footer-links {
+                margin-top: 24px !important;
+                padding-top: 18px;
+                border-top: 1px solid rgba(148, 163, 184, 0.18);
+                font-size: 13px !important;
+                color: #64748b;
             }
             .btn-face-corner {
                 position: absolute !important;
-                top: 16px;
-                right: 16px;
+                top: 18px;
+                right: 18px;
                 width: 38px !important;
                 height: 38px !important;
                 padding: 0 !important;
                 border-radius: 50% !important;
-                background: linear-gradient(145deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.05)) !important;
-                border: 1px solid rgba(212, 175, 55, 0.45) !important;
-                color: #f3d778 !important;
-                display: flex !important;
+                background: rgba(14, 165, 233, 0.14) !important;
+                border: 1px solid rgba(56, 189, 248, 0.42) !important;
+                color: #7dd3fc !important;
+                display: inline-flex !important;
                 align-items: center;
                 justify-content: center;
-                font-size: 16px !important;
+                font-size: 17px !important;
+                font-weight: 700 !important;
+                line-height: 1 !important;
                 box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35) !important;
                 cursor: pointer;
-                transition: all 0.2s ease;
+                transition: all 0.18s ease;
             }
             .btn-face-corner:hover {
-                background: rgba(212, 175, 55, 0.3) !important;
-                border-color: #f6e29c !important;
+                background: rgba(14, 165, 233, 0.28) !important;
+                border-color: #38bdf8 !important;
+                color: #ffffff !important;
                 transform: scale(1.06) !important;
             }
-            .login-box h2 {
-                margin: 4px 0 22px;
-                padding-bottom: 14px;
-                font-family: Georgia, 'Times New Roman', serif;
-                font-size: 27px;
+            .report-face-context-menu {
+                display: none;
+                position: fixed;
+                z-index: 10500;
+                min-width: 170px;
+                background: linear-gradient(165deg, #111c30 0%, #0b1322 100%);
+                border: 1px solid rgba(56, 189, 248, 0.35);
+                border-radius: 10px;
+                padding: 6px;
+                box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+            }
+            .report-face-menu-item {
+                width: 100%;
+                border: none;
+                background: transparent;
+                color: #f1f5f9;
+                font-family: inherit;
+                font-size: 12.5px;
                 font-weight: 600;
-                letter-spacing: 0.03em;
+                padding: 9px 12px;
+                border-radius: 7px;
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                cursor: pointer;
+                text-align: left;
+                transition: background 0.14s ease, color 0.14s ease;
+            }
+            .report-face-menu-item:hover {
+                background: rgba(14, 165, 233, 0.18);
+                color: #7dd3fc;
+            }
+            .report-face-menu-item.danger {
+                color: #fca5a5;
+            }
+            .report-face-menu-item.danger:hover {
+                background: rgba(220, 38, 38, 0.2);
+                color: #fecaca;
+            }
+            .report-face-menu-divider {
+                height: 1px;
+                background: rgba(148, 163, 184, 0.18);
+                margin: 4px 6px;
+            }
+            .login-box h2 {
+                margin: 0 0 18px;
+                padding-bottom: 12px;
+                font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+                font-size: 32px;
+                font-weight: 600;
+                letter-spacing: 0.01em;
                 color: #f8fafc;
                 position: relative;
             }
@@ -117,19 +211,21 @@
                 left: 50%;
                 bottom: 0;
                 transform: translateX(-50%);
-                width: 64px;
-                height: 1px;
-                background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.75), transparent);
+                width: 48px;
+                height: 2px;
+                border-radius: 2px;
+                background: #0ea5e9;
             }
             .login-box input {
                 width: 100%;
                 height: 46px;
                 padding: 0 14px;
-                margin-bottom: 14px;
-                background: rgba(15, 23, 42, 0.78);
-                border: 1px solid rgba(148, 163, 184, 0.22);
-                border-radius: 12px;
-                font-size: 14px;
+                margin-bottom: 15px;
+                background: rgba(15, 23, 42, 0.85);
+                border: 1px solid rgba(148, 163, 184, 0.24);
+                border-radius: 10px;
+                font-family: inherit;
+                font-size: 13.5px;
                 color: #f8fafc;
                 box-sizing: border-box;
                 outline: none;
@@ -142,42 +238,44 @@
                 color: #64748b;
             }
             .login-box input:focus {
-                border-color: rgba(212, 175, 55, 0.72);
-                background: rgba(15, 23, 42, 0.96);
-                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
+                border-color: #38bdf8;
+                background: rgba(15, 23, 42, 0.98);
+                box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
             }
             .login-box button:not(.btn-face-corner) {
                 width: 100%;
-                height: 46px;
-                margin-top: 4px;
-                background: linear-gradient(135deg, #c99a2e 0%, #e6c665 50%, #b88721 100%) !important;
-                color: #0b1120 !important;
-                border: 1px solid rgba(246, 226, 156, 0.48);
-                border-radius: 12px;
+                height: 48px;
+                margin-top: 8px;
+                background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
+                color: #ffffff !important;
+                border: 1px solid rgba(125, 211, 252, 0.35);
+                border-radius: 10px;
+                font-family: inherit;
                 font-size: 13.5px;
-                font-weight: 800;
-                letter-spacing: 0.08em;
+                font-weight: 700;
+                letter-spacing: 0.06em;
                 text-transform: uppercase;
                 cursor: pointer;
-                box-shadow: 0 12px 26px rgba(212, 175, 55, 0.24);
+                box-shadow: 0 10px 24px rgba(14, 165, 233, 0.28);
                 transition:
-                    transform 0.16s ease,
+                    transform 0.15s ease,
                     box-shadow 0.2s ease,
                     filter 0.2s ease;
             }
             .login-box button:not(.btn-face-corner):hover {
-                filter: brightness(1.06);
+                filter: brightness(1.08);
                 transform: translateY(-1px);
-                box-shadow: 0 16px 32px rgba(212, 175, 55, 0.34);
+                box-shadow: 0 14px 28px rgba(14, 165, 233, 0.38);
             }
             .login-box a {
-                color: #d4af37 !important;
-                font-size: 13px;
-                font-weight: 500;
-                transition: color 0.2s ease;
+                color: #38bdf8 !important;
+                font-size: 12.5px;
+                font-weight: 600;
+                text-decoration: none;
+                transition: color 0.18s ease;
             }
             .login-box a:hover {
-                color: #f6e29c !important;
+                color: #7dd3fc !important;
                 text-decoration: underline !important;
             }
 
@@ -1234,8 +1332,15 @@
 
         <div id="loginScreen">
             <div class="login-box" id="loginBox">
-                <button type="button" class="btn-face-corner" onclick="executeReportFaceLogin()" title="Face Login">
-                    📸
+                <button
+                    type="button"
+                    id="reportFaceCornerBtn"
+                    class="btn-face-corner"
+                    onclick="handleReportFaceCornerClick()"
+                    oncontextmenu="handleReportFaceCornerContext(event)"
+                    title="Setup Face Login"
+                >
+                    +
                 </button>
                 <h2>Invoice Report</h2>
                 <input
@@ -1292,8 +1397,8 @@
                                 height: 240px;
                                 object-fit: cover;
                                 border-radius: 50%;
-                                border: 3px solid #d4af37;
-                                box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+                                border: 3px solid #0284c7;
+                                box-shadow: 0 0 18px rgba(2, 132, 199, 0.28);
                                 margin: 0 auto;
                                 display: block;
                                 transform: scaleX(-1);
@@ -1318,14 +1423,93 @@
                     </div>
                 </div>
 
-                <div style="margin-top: 15px; font-size: 14px">
-                    <a href="#" onclick="toggleAuthView('signupBox')" style="color: #0ea5e9; text-decoration: none"
-                        >Create Account</a
-                    >
-                    |
-                    <a href="#" onclick="toggleAuthView('forgotBox')" style="color: #0ea5e9; text-decoration: none"
-                        >Forgot Password?</a
-                    >
+                <div class="login-footer-links">
+                    <a href="#" onclick="toggleAuthView('signupBox')">Create Account</a>
+                    &nbsp;|&nbsp;
+                    <a href="#" onclick="toggleAuthView('forgotBox')">Forgot Password?</a>
+                </div>
+            </div>
+
+            <!-- Right-Click Context Menu for Report Face Icon -->
+            <div id="reportFaceContextMenu" class="report-face-context-menu">
+                <button type="button" class="report-face-menu-item" onclick="openResyncReportFace()">
+                    <span>🔄</span>
+                    <span>Resync Face</span>
+                </button>
+                <div class="report-face-menu-divider"></div>
+                <button type="button" class="report-face-menu-item danger" onclick="openDeleteReportFaceModal()">
+                    <span>🗑</span>
+                    <span>Delete Face</span>
+                </button>
+            </div>
+
+            <!-- Custom Confirm Delete Face Modal -->
+            <div
+                id="confirmDeleteReportFaceModal"
+                style="
+                    display: none;
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(15, 23, 42, 0.55);
+                    backdrop-filter: blur(4px);
+                    z-index: 10600;
+                    justify-content: center;
+                    align-items: center;
+                    padding: 16px;
+                "
+            >
+                <div
+                    style="
+                        width: 100%;
+                        max-width: 380px;
+                        background: #ffffff;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 14px;
+                        padding: 24px 22px;
+                        text-align: center;
+                        box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+                    "
+                >
+                    <h3 style="margin: 0 0 8px; font-size: 18px; color: #0f2027">Delete Face Login</h3>
+                    <p style="margin: 0 0 18px; font-size: 13px; color: #64748b; line-height: 1.5">
+                        Remove Face Login from this browser for Invoice Report? Other ERP screens will not be affected.
+                    </p>
+                    <div style="display: flex; gap: 8px; justify-content: center">
+                        <button
+                            type="button"
+                            onclick="closeDeleteReportFaceModal()"
+                            style="
+                                height: 36px;
+                                padding: 0 16px;
+                                border-radius: 8px;
+                                border: 1px solid #cbd5e1;
+                                background: #f8fafc;
+                                color: #334155;
+                                font-weight: 600;
+                                font-size: 12.5px;
+                                cursor: pointer;
+                            "
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            onclick="confirmDeleteReportFace()"
+                            style="
+                                height: 36px;
+                                padding: 0 16px;
+                                border-radius: 8px;
+                                border: none;
+                                background: #dc2626;
+                                color: #ffffff;
+                                font-weight: 600;
+                                font-size: 12.5px;
+                                cursor: pointer;
+                            "
+                        >
+                            Delete
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -1371,8 +1555,8 @@
                                 height: 240px;
                                 object-fit: cover;
                                 border-radius: 50%;
-                                border: 3px solid #d4af37;
-                                box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+                                border: 3px solid #0284c7;
+                                box-shadow: 0 0 18px rgba(2, 132, 199, 0.28);
                                 margin: 0 auto;
                                 display: block;
                                 transform: scaleX(-1);
@@ -1571,8 +1755,8 @@
                         height: 240px;
                         object-fit: cover;
                         border-radius: 50%;
-                        border: 3px solid #d4af37;
-                        box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+                        border: 3px solid #0284c7;
+                        box-shadow: 0 0 18px rgba(2, 132, 199, 0.28);
                         margin: 0 auto;
                         display: block;
                         transform: scaleX(-1);
@@ -3133,22 +3317,32 @@
                 applyEditButtonRoleVisibility();
             }
 
-            function canUserEditReport() {
+            function getInvoiceReportRole() {
                 try {
                     const token = localStorage.getItem('invoiceToken') || localStorage.getItem('timesheetToken') || '';
-                    if (!token || token.split('.').length !== 3) return false;
+                    if (!token || token.split('.').length !== 3) return '';
                     const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-                    const role = String(payload.role || '')
+                    return String(payload.role || '')
                         .trim()
                         .toLowerCase();
-                    return ['super_admin', 'super admin', 'superadmin', 'admin', 'editor'].includes(role);
                 } catch (e) {
-                    return false;
+                    return '';
                 }
             }
 
+            function canUserEditReport() {
+                const role = getInvoiceReportRole();
+                return ['super_admin', 'super admin', 'superadmin', 'admin', 'editor'].includes(role);
+            }
+
+            function canUserMasterEditReport() {
+                const role = getInvoiceReportRole();
+                return ['super_admin', 'super admin', 'superadmin', 'admin'].includes(role);
+            }
+
             function applyEditButtonRoleVisibility() {
-                const allowed = canUserEditReport();
+                const allowedEdit = canUserEditReport();
+                const allowedMaster = canUserMasterEditReport();
                 const editBtnIds = [
                     'btnEditData',
                     'btnCancelEdit',
@@ -3158,16 +3352,23 @@
                     'btnMasterEditMode',
                     'btnMasterCancelEdit',
                 ];
-                if (!allowed) {
+                if (!allowedEdit) {
                     editBtnIds.forEach((id) => {
                         const el = document.getElementById(id);
                         if (el) el.style.setProperty('display', 'none', 'important');
                     });
+                    return;
+                }
+                const specialBtn = document.getElementById('btnSpecialEditMode');
+                if (specialBtn) specialBtn.style.removeProperty('display');
+
+                const masterBtn = document.getElementById('btnMasterEditMode');
+                const masterCancelBtn = document.getElementById('btnMasterCancelEdit');
+                if (allowedMaster) {
+                    if (masterBtn) masterBtn.style.removeProperty('display');
                 } else {
-                    ['btnSpecialEditMode', 'btnMasterEditMode'].forEach((id) => {
-                        const el = document.getElementById(id);
-                        if (el) el.style.removeProperty('display');
-                    });
+                    if (masterBtn) masterBtn.style.setProperty('display', 'none', 'important');
+                    if (masterCancelBtn) masterCancelBtn.style.setProperty('display', 'none', 'important');
                 }
             }
 
@@ -6896,6 +7097,10 @@
             }
 
             function toggleMasterEditMode() {
+                if (!canUserMasterEditReport()) {
+                    showToast('Access Denied: Master Edit is restricted to Super Admin.');
+                    return;
+                }
                 if (isMasterEditMode) {
                     saveMasterEdits();
                     return;
@@ -8046,6 +8251,82 @@
                 }
             }
 
+            // ---------- Report Face Corner Standard (+ / Camera + Right-click Menu) ----------
+            const REPORT_FACE_TOKEN_KEY = 'invoice_face_trust_token';
+
+            function hasReportFaceToken() {
+                return Boolean(localStorage.getItem(REPORT_FACE_TOKEN_KEY));
+            }
+
+            function updateReportFaceCornerButton() {
+                const btn = document.getElementById('reportFaceCornerBtn');
+                if (!btn) return;
+                if (hasReportFaceToken()) {
+                    btn.textContent = '📷';
+                    btn.title = 'Face Login (Right-click for Resync / Delete)';
+                } else {
+                    btn.textContent = '+';
+                    btn.title = 'Setup Face Login';
+                }
+            }
+
+            function hideReportFaceContextMenu() {
+                const menu = document.getElementById('reportFaceContextMenu');
+                if (menu) menu.style.display = 'none';
+            }
+
+            function handleReportFaceCornerClick() {
+                hideReportFaceContextMenu();
+                if (hasReportFaceToken()) {
+                    executeReportFaceLogin();
+                } else {
+                    openBillingResetFaceModal();
+                }
+            }
+
+            function handleReportFaceCornerContext(event) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!hasReportFaceToken()) return;
+                const menu = document.getElementById('reportFaceContextMenu');
+                if (!menu) return;
+                const menuWidth = 175;
+                const left = Math.min(event.clientX, window.innerWidth - menuWidth - 12);
+                const top = Math.min(event.clientY, window.innerHeight - 105);
+                menu.style.left = `${Math.max(8, left)}px`;
+                menu.style.top = `${Math.max(8, top)}px`;
+                menu.style.display = 'block';
+            }
+
+            function openResyncReportFace() {
+                hideReportFaceContextMenu();
+                openBillingResetFaceModal();
+            }
+
+            function openDeleteReportFaceModal() {
+                hideReportFaceContextMenu();
+                document.getElementById('confirmDeleteReportFaceModal').style.display = 'flex';
+            }
+
+            function closeDeleteReportFaceModal() {
+                document.getElementById('confirmDeleteReportFaceModal').style.display = 'none';
+            }
+
+            function confirmDeleteReportFace() {
+                localStorage.removeItem(REPORT_FACE_TOKEN_KEY);
+                closeDeleteReportFaceModal();
+                updateReportFaceCornerButton();
+                showToast('Face Login removed from this browser.');
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#reportFaceContextMenu') && !e.target.closest('#reportFaceCornerBtn')) {
+                    hideReportFaceContextMenu();
+                }
+            });
+
+            updateReportFaceCornerButton();
+
             // ---------- Billing Face Reset Logic ----------
             let billingRfTempCreds = null;
             let resetFaceStream = null;
@@ -8209,6 +8490,7 @@
                     if (resetData.success) {
                         if (resetData.faceTrustToken) {
                             localStorage.setItem('invoice_face_trust_token', resetData.faceTrustToken);
+                            updateReportFaceCornerButton();
                         }
                         toggleAuthView('loginBox');
                     }

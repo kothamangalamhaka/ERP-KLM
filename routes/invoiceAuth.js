@@ -99,7 +99,7 @@ router.post('/verify-credentials', async (req, res) => {
 
 router.post('/reset-face-data', async (req, res) => {
     try {
-        const { username, password, faceDescriptor } = req.body;
+        const { username, password, faceDescriptor, scope } = req.body;
         if (!username || !password || !faceDescriptor)
             return res.json({ success: false, message: 'All fields required.' });
         const result = await pool.query('SELECT * FROM invoicedatauser WHERE username = $1', [username]);
@@ -107,6 +107,10 @@ router.post('/reset-face-data', async (req, res) => {
         const user = result.rows[0];
         const isValid = await bcrypt.compare(password, user.password_hash);
         if (!isValid) return res.json({ success: false, message: 'Invalid credentials.' });
+        const isAdminScope = scope === 'admin';
+        if (isAdminScope && user.role !== 'Super Admin') {
+            return res.json({ success: false, message: 'Access Denied: Super Admin Only.' });
+        }
         await pool.query('UPDATE invoicedatauser SET face_descriptor = $1 WHERE id = $2', [
             JSON.stringify(faceDescriptor),
             user.id,
@@ -118,9 +122,10 @@ router.post('/reset-face-data', async (req, res) => {
         } catch (e) {
             console.warn('Billing cache invalidate failed:', e.message);
         }
+        const trustPurpose = isAdminScope ? 'invoice_admin_face_device_trust' : 'invoice_face_device_trust';
         const faceTrustToken =
             user.status === 'Approved'
-                ? jwt.sign({ username: user.username, purpose: 'invoice_face_device_trust' }, JWT_SECRET, {
+                ? jwt.sign({ username: user.username, purpose: trustPurpose }, JWT_SECRET, {
                       expiresIn: '30d',
                   })
                 : null;
