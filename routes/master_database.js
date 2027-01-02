@@ -1303,8 +1303,9 @@ module.exports = function (pool, middlewares, helpers) {
                 let currentData = recordRes.rows[0].record_data || {};
                 let recordSn = recordRes.rows[0].sn || currentData['SN'] || 'N/A';
 
-                // 🟢 FIX 1: Null/Undefined സുരക്ഷിതമായി സ്ട്രിങ്ങിലേക്ക് മാറ്റുന്നു
-                let rawOldVal = normalizeCompareVal(currentData[colName]);
+                // 🟢 FIX 1: Case-insensitive key lookup (no false conflict, no duplicate JSONB keys)
+                const dbKey = resolveDataKey(currentData, colName);
+                let rawOldVal = normalizeCompareVal(currentData[dbKey]);
                 let rawNewVal = normalizeCompareVal(newValue);
 
                 // 🟢 FIX 2: പ്ലേറ്റ് നമ്പർ കൃത്യമായി കിട്ടാൻ DB കോളവും ഒപ്പം ഫ്രണ്ട്-എൻഡിൽ നിന്ന് വരുന്ന പ്ലേറ്റ് നമ്പറും ചെക്ക് ചെയ്യുന്നു
@@ -1345,7 +1346,7 @@ module.exports = function (pool, middlewares, helpers) {
                     });
                 }
 
-                let payload = { [colName]: newValue };
+                let payload = { [dbKey]: newValue };
                 let simulatedRow = { ...currentData, ...payload };
 
                 const colNormEdit = String(colName || '')
@@ -1768,7 +1769,8 @@ module.exports = function (pool, middlewares, helpers) {
                     if (String(colName).trim().toUpperCase() === COLUMNS.PLATE_NUMBER) {
                         newValue = formatPlateNumber(newValue);
                     }
-                    let rawOldVal = normalizeCompareVal(currentData[colName]);
+                    const dbKey = resolveDataKey(currentData, colName);
+                    let rawOldVal = normalizeCompareVal(currentData[dbKey]);
                     let rawNewVal = normalizeCompareVal(newValue);
                     let plateNo =
                         plate ||
@@ -1794,8 +1796,8 @@ module.exports = function (pool, middlewares, helpers) {
                         }
                     }
 
-                    rowPatch[colName] = newValue;
-                    simulatedRow[colName] = newValue;
+                    rowPatch[dbKey] = newValue;
+                    simulatedRow[dbKey] = newValue;
                     updatedCells.push({ dbId, colName, newValue });
 
                     if (rawOldVal !== rawNewVal) {
@@ -1841,6 +1843,15 @@ module.exports = function (pool, middlewares, helpers) {
                 }
 
                 if (Object.keys(rowPatch).length === 0) continue;
+
+                // Sync Project Name / VAT No / CRN when Site or Owner is inline-edited
+                const editedNorms = Object.keys(rowPatch).map((k) => k.replace(/[^A-Z0-9]/gi, '').toUpperCase());
+                const syncSite = editedNorms.some((n) => ['SITE', 'SITENAME'].includes(n));
+                const syncOwner = editedNorms.some((n) => ['OWNER', 'OWNERNAME'].includes(n));
+                if (syncSite || syncOwner) {
+                    const syncedFields = await syncProjectAndOwnerFields(client, simulatedRow, { syncSite, syncOwner });
+                    Object.assign(rowPatch, syncedFields);
+                }
 
                 // Calculate dependent fields once against the merged non-conflicting row edits
                 let calculatedUpdates = calculateDependentFields(simulatedRow);
@@ -2819,41 +2830,46 @@ module.exports = function (pool, middlewares, helpers) {
 
             const recordsRes = await client.query(query, params);
             let updatedCount = 0;
+            const liveDeltaCells = [];
 
             for (const row of recordsRes.rows) {
                 const currentData = row.record_data || {};
                 const calculated = calculateDependentFields(currentData);
 
-                // calculated ഒബ്ജക്റ്റിൽ നിന്ന് (അത് 'DAYS WORKED' ആയാലും 'Days Worked' ആയാലും) വാല്യൂ എടുക്കുന്നു
                 const calcKey = Object.keys(calculated).find(
-                    (k) => k.replace(/\s+/g, '').toUpperCase() === 'DAYSWORKED',
+                    (k) => k.replace(/[^A-Z0-9]/gi, '').toUpperCase() === 'DAYSWORKED',
                 );
 
-                const existingKey = Object.keys(currentData).find(
-                    (k) => k.replace(/\s+/g, '').toUpperCase() === 'DAYSWORKED',
+                const allDaysKeys = Object.keys(currentData).filter(
+                    (k) => k.replace(/[^A-Z0-9]/gi, '').toUpperCase() === 'DAYSWORKED',
                 );
+                const duplicateKeysToRemove = allDaysKeys.filter((k) => k !== exactDaysHeader);
 
-                const oldDays = existingKey ? String(currentData[existingKey] || '').trim() : '';
+                const oldDays = normalizeCompareVal(
+                    Object.prototype.hasOwnProperty.call(currentData, exactDaysHeader)
+                        ? currentData[exactDaysHeader]
+                        : allDaysKeys.length > 0
+                          ? currentData[allDaysKeys[0]]
+                          : '',
+                );
                 const newDays =
-                    calcKey && calculated[calcKey] !== undefined ? String(calculated[calcKey]).trim() : oldDays;
+                    calcKey && calculated[calcKey] !== undefined ? normalizeCompareVal(calculated[calcKey]) : oldDays;
 
-                // പഴയ കീ 'DAYS WORKED' ആണെങ്കിൽ അത് മാറ്റി കൃത്യമായ 'Days Worked' ആക്കുന്നു
-                const needsKeyFix = existingKey && existingKey !== exactDaysHeader && newDays !== '';
-
-                if (oldDays !== newDays || needsKeyFix) {
-                    let updatedJson = { [exactDaysHeader]: newDays };
-                    const keyToRemove = existingKey && existingKey !== exactDaysHeader ? existingKey : '';
+                if (oldDays !== newDays || duplicateKeysToRemove.length > 0) {
+                    const updatedJson = { [exactDaysHeader]: newDays };
                     await client.query(
                         `UPDATE erp_records
-                         SET record_data = CASE
-                                 WHEN $3::text <> '' THEN (COALESCE(record_data, '{}'::jsonb) - $3::text) || $1::jsonb
-                                 ELSE COALESCE(record_data, '{}'::jsonb) || $1::jsonb
-                             END,
+                         SET record_data = (COALESCE(record_data, '{}'::jsonb) - $3::text[]) || $1::jsonb,
                              updated_at = CURRENT_TIMESTAMP
                          WHERE id = $2`,
-                        [JSON.stringify(updatedJson), row.id, keyToRemove],
+                        [JSON.stringify(updatedJson), row.id, duplicateKeysToRemove],
                     );
                     updatedCount++;
+                    liveDeltaCells.push({
+                        dbId: String(row.id),
+                        colName: exactDaysHeader,
+                        newValue: newDays,
+                    });
                 }
             }
 
@@ -2863,6 +2879,12 @@ module.exports = function (pool, middlewares, helpers) {
             );
 
             await client.query('COMMIT');
+            if (liveDeltaCells.length > 0) {
+                notifyMasterDbLive('cells_updated', {
+                    by: username,
+                    cells: liveDeltaCells,
+                });
+            }
 
             res.json({
                 success: true,

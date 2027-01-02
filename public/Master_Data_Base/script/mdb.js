@@ -4799,6 +4799,8 @@ function performRedo() {
 function applyHistoricalState(dbId, colName, value) {
     let rowIndex = erpDataTable.row(`[data-sheetrow="${dbId}"]`).index(),
         colIndex = cachedHeaders.indexOf(colName);
+    const prevCellVal =
+        rowIndex !== undefined && colIndex !== -1 ? String(erpDataTable.cell(rowIndex, colIndex).data() ?? '') : '';
     if (rowIndex !== undefined && colIndex !== -1) erpDataTable.cell(rowIndex, colIndex).data(value).draw(false);
     let colUpper = String(colName).replace(/\s+/g, ' ').trim().toUpperCase(),
         $row = $(`#erpTable tbody tr[data-sheetrow="${dbId}"]`);
@@ -4825,7 +4827,7 @@ function applyHistoricalState(dbId, colName, value) {
             }, 1500);
         }
     }
-    saveQueue.push({ dbId: dbId, colName: colName, newValue: value });
+    saveQueue.push({ dbId: dbId, colName: colName, newValue: value, expectedOldValue: prevCellVal });
     processQueue();
 }
 
@@ -4859,13 +4861,22 @@ function autoCalculateRow(dbId) {
             let plateIdx = cachedHeaders.findIndex((h) => h.replace(/\s+/g, '').toUpperCase().includes('PLATENUMBER'));
             let plateNo = plateIdx !== -1 ? $row.find('td').eq(plateIdx).text().trim() : 'N/A';
 
-            // Queue for instant backend sync
-            saveQueue.push({
-                dbId: dbId,
-                colName: colName,
-                newValue: targetVal,
-                plate: plateNo,
-            });
+            // Queue for instant backend sync (with conflict protection + deduplication)
+            const qIdx = saveQueue.findIndex(
+                (q) => String(q.dbId) === String(dbId) && q.colName === colName,
+            );
+            if (qIdx !== -1) {
+                saveQueue[qIdx].newValue = targetVal;
+                saveQueue[qIdx].plate = plateNo;
+            } else {
+                saveQueue.push({
+                    dbId: dbId,
+                    colName: colName,
+                    newValue: targetVal,
+                    expectedOldValue: oldVal,
+                    plate: plateNo,
+                });
+            }
         }
     };
 
@@ -5459,6 +5470,7 @@ function saveStatusDetailsModal() {
             dbId: sheetRow,
             colName: u.colName,
             newValue: nextVal,
+            expectedOldValue: prevVal,
             plate: plate,
         });
         changedCount++;
