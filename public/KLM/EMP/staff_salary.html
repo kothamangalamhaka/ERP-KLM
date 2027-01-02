@@ -563,28 +563,216 @@
             .dropdown-content {
                 display: none;
                 position: absolute;
-                background-color: #f9fafb;
-                min-width: 150px;
-                box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
-                z-index: 1000;
-                border-radius: 4px;
-                overflow: hidden;
+                top: calc(100% + 6px);
                 right: 0;
+                min-width: 188px;
+                padding: 6px;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                box-shadow:
+                    0 12px 28px rgba(15, 23, 42, 0.14),
+                    0 2px 6px rgba(15, 23, 42, 0.06);
+                z-index: 1200;
+            }
+            .dropdown::after {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 100%;
+                height: 8px;
             }
             .dropdown-content a {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                padding: 8px 10px;
+                border-radius: 7px;
                 color: #1e293b;
-                padding: 10px 14px;
+                font-size: 12.5px;
+                font-weight: 500;
                 text-decoration: none;
-                display: block;
-                font-size: 13.5px;
                 cursor: pointer;
-                border-bottom: 1px solid #e2e8f0;
+                border-bottom: none;
+                white-space: nowrap;
+                transition: background-color 0.15s ease, color 0.15s ease;
+            }
+            .dropdown-content a + a {
+                margin-top: 2px;
             }
             .dropdown-content a:hover {
-                background-color: #cbd5e1;
+                background-color: #f1f5f9;
+                color: #0f172a;
             }
-            .dropdown:hover .dropdown-content {
+            .dropdown-content .dd-sep {
+                height: 1px;
+                background: #e2e8f0;
+                margin: 5px 6px;
+            }
+            .dropdown-content .dd-ico {
+                width: 16px;
+                text-align: center;
+                font-size: 13px;
+                opacity: 0.85;
+            }
+            .dropdown:hover .dropdown-content,
+            .dropdown.open .dropdown-content {
                 display: block;
+            }
+
+            /* Custom 3x4 Month Grid & Minimal Year Dropdown */
+            .picker-wrap {
+                position: relative;
+                display: inline-flex;
+            }
+            .picker-trigger {
+                display: inline-flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                height: 32px;
+                padding: 0 10px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                background: #ffffff;
+                color: #0f172a;
+                font-size: 12.5px;
+                font-weight: 600;
+                cursor: pointer;
+                white-space: nowrap;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            }
+            .picker-trigger:hover {
+                border-color: #94a3b8;
+            }
+            .picker-trigger svg {
+                width: 12px;
+                height: 12px;
+                opacity: 0.65;
+            }
+            .month-grid-popover {
+                display: none;
+                position: absolute;
+                top: calc(100% + 6px);
+                left: 0;
+                width: 248px;
+                padding: 10px;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+                z-index: 1300;
+                box-sizing: border-box;
+            }
+            .month-grid-popover.open {
+                display: block;
+            }
+            .month-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+            }
+            .month-grid button {
+                padding: 7px 4px;
+                border: 1px solid #e2e8f0;
+                border-radius: 7px;
+                background: #f8fafc;
+                color: #334155;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+            .month-grid button:hover:not(:disabled) {
+                background: #e0f2fe;
+                border-color: #7dd3fc;
+                color: #0369a1;
+            }
+            .month-grid button.active {
+                background: #0f172a;
+                border-color: #0f172a;
+                color: #ffffff;
+            }
+            .month-grid button:disabled {
+                opacity: 0.38;
+                cursor: not-allowed;
+            }
+            .year-list-popover {
+                display: none;
+                position: absolute;
+                top: calc(100% + 6px);
+                left: 0;
+                width: 96px;
+                max-height: 196px;
+                overflow-y: auto;
+                padding: 5px;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+                z-index: 1300;
+                box-sizing: border-box;
+                scrollbar-width: thin;
+                scrollbar-color: #cbd5e1 transparent;
+            }
+            .year-list-popover.open {
+                display: block;
+            }
+            .year-list-popover::-webkit-scrollbar {
+                width: 4px;
+            }
+            .year-list-popover::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            .year-list-popover::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+                border-radius: 999px;
+            }
+            .year-list-popover button {
+                display: block;
+                width: 100%;
+                padding: 6px 8px;
+                border: none;
+                border-radius: 6px;
+                background: transparent;
+                color: #334155;
+                font-size: 12.5px;
+                font-weight: 600;
+                text-align: center;
+                cursor: pointer;
+                transition: background-color 0.12s ease, color 0.12s ease;
+            }
+            .year-list-popover button:hover {
+                background: #f1f5f9;
+                color: #0f172a;
+            }
+            .year-list-popover button.active {
+                background: #0f172a;
+                color: #ffffff;
+            }
+
+            /* Dedicated always-visible close button for Recurring Modal */
+            .rec-close-btn {
+                width: 30px;
+                height: 30px;
+                border-radius: 8px;
+                border: 1px solid #334155;
+                background: rgba(239, 68, 68, 0.14);
+                color: #f87171;
+                font-size: 18px;
+                line-height: 1;
+                font-weight: 700;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.15s ease;
+            }
+            .rec-close-btn:hover {
+                background: #ef4444;
+                border-color: #f87171;
+                color: #ffffff;
             }
 
             /* === Classic Luxury Executive Toolbar === */
@@ -857,8 +1045,24 @@
                                 <path d="m15 18-6-6 6-6"></path>
                             </svg>
                         </button>
-                        <select id="monthSelect"></select>
-                        <select id="yearSelect" onchange="updateMonthDropdown()"></select>
+                        <select id="monthSelect" style="display: none"></select>
+                        <select id="yearSelect" style="display: none" onchange="updateMonthDropdown()"></select>
+                        <div class="picker-wrap" id="monthPickerWrap">
+                            <button type="button" class="picker-trigger" id="monthTriggerBtn" onclick="toggleMonthPopover(event)">
+                                <span id="monthTriggerText">May</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+                            </button>
+                            <div class="month-grid-popover" id="monthGridPopover">
+                                <div class="month-grid" id="monthGrid"></div>
+                            </div>
+                        </div>
+                        <div class="picker-wrap" id="yearPickerWrap">
+                            <button type="button" class="picker-trigger" id="yearTriggerBtn" onclick="toggleYearPopover(event)">
+                                <span id="yearTriggerText">2026</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+                            </button>
+                            <div class="year-list-popover" id="yearListPopover"></div>
+                        </div>
                         <button class="btn btn-nav" onclick="changeMonth(1)" title="Next Month" aria-label="Next Month">
                             <svg
                                 viewBox="0 0 24 24"
@@ -976,8 +1180,10 @@
                                     </svg>
                                 </button>
                                 <div class="dropdown-content">
-                                    <a onclick="exportPDF('single')">Single PDF</a>
-                                    <a onclick="exportPDF('a4')">Page as A4</a>
+                                    <a onclick="exportPDF('single')"><span class="dd-ico">📄</span> Single PDF</a>
+                                    <a onclick="exportPDF('a4')"><span class="dd-ico">📑</span> Page as A4</a>
+                                    <div class="dd-sep"></div>
+                                    <a onclick="copyPayrollAsImage()"><span class="dd-ico">📋</span> Copy as Image</a>
                                 </div>
                             </div>
                             <div class="dropdown">
@@ -1006,8 +1212,8 @@
                                     </svg>
                                 </button>
                                 <div class="dropdown-content">
-                                    <a onclick="exportExcel('current')">Current Month</a>
-                                    <a onclick="openBatchModal()">Multiple Month</a>
+                                    <a onclick="exportExcel('current')"><span class="dd-ico">📊</span> Current Month</a>
+                                    <a onclick="openBatchModal()"><span class="dd-ico">🗂️</span> Multiple Month</a>
                                 </div>
                             </div>
                             <button
@@ -1134,8 +1340,8 @@
                             "
                         >
                             <h3 style="margin: 0; color: #38bdf8">⚙ Recurring Expenses Configuration</h3>
-                            <button class="del-btn" style="font-size: 18px" onclick="closeRecurringConfigModal()">
-                                ✖
+                            <button type="button" class="rec-close-btn" onclick="closeRecurringConfigModal()" title="Close" aria-label="Close">
+                                ×
                             </button>
                         </div>
 
@@ -1471,15 +1677,93 @@
                 { val: '12', name: 'December' },
             ];
 
+            function closeDatePickers() {
+                document.getElementById('monthGridPopover')?.classList.remove('open');
+                document.getElementById('yearListPopover')?.classList.remove('open');
+            }
+
+            function toggleMonthPopover(e) {
+                e.stopPropagation();
+                const pop = document.getElementById('monthGridPopover');
+                const isOpen = pop.classList.contains('open');
+                closeDatePickers();
+                if (!isOpen) pop.classList.add('open');
+            }
+
+            function toggleYearPopover(e) {
+                e.stopPropagation();
+                const pop = document.getElementById('yearListPopover');
+                const isOpen = pop.classList.contains('open');
+                closeDatePickers();
+                if (!isOpen) {
+                    pop.classList.add('open');
+                    pop.querySelector('button.active')?.scrollIntoView({ block: 'center' });
+                }
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.picker-wrap')) closeDatePickers();
+            });
+
+            function syncCustomDatePickers() {
+                const yearSelect = document.getElementById('yearSelect');
+                const monthSelect = document.getElementById('monthSelect');
+                const selectedYear = parseInt(yearSelect.value, 10);
+                const selectedMonth = monthSelect.value;
+
+                const moObj = allMonths.find((m) => m.val === selectedMonth) || allMonths[0];
+                const moText = document.getElementById('monthTriggerText');
+                const yrText = document.getElementById('yearTriggerText');
+                if (moText) moText.textContent = moObj.name;
+                if (yrText) yrText.textContent = String(selectedYear);
+
+                const grid = document.getElementById('monthGrid');
+                if (grid) {
+                    grid.innerHTML = allMonths
+                        .map((m) => {
+                            const disabled = selectedYear === 2026 && parseInt(m.val, 10) < 5;
+                            const active = m.val === selectedMonth ? 'active' : '';
+                            return `<button type="button" class="${active}" ${disabled ? 'disabled' : ''} onclick="selectCustomMonth('${m.val}')">${m.name.slice(0, 3)}</button>`;
+                        })
+                        .join('');
+                }
+
+                const yrPop = document.getElementById('yearListPopover');
+                if (yrPop) {
+                    let yrHtml = '';
+                    for (let i = 2026; i <= 2055; i++) {
+                        yrHtml += `<button type="button" class="${i === selectedYear ? 'active' : ''}" onclick="selectCustomYear(${i})">${i}</button>`;
+                    }
+                    yrPop.innerHTML = yrHtml;
+                }
+            }
+
+            function selectCustomMonth(val) {
+                const monthSelect = document.getElementById('monthSelect');
+                monthSelect.value = val;
+                syncCustomDatePickers();
+                closeDatePickers();
+                fetchPayrollData();
+            }
+
+            function selectCustomYear(yr) {
+                const yearSelect = document.getElementById('yearSelect');
+                yearSelect.value = String(yr);
+                updateMonthDropdown();
+                syncCustomDatePickers();
+                closeDatePickers();
+                fetchPayrollData();
+            }
+
             function updateMonthDropdown() {
                 const yearSelect = document.getElementById('yearSelect');
                 const monthSelect = document.getElementById('monthSelect');
-                const selectedYear = parseInt(yearSelect.value);
+                const selectedYear = parseInt(yearSelect.value, 10);
                 const currentVal = monthSelect.value;
 
                 monthSelect.innerHTML = '';
                 const availableMonths =
-                    selectedYear === 2026 ? allMonths.filter((m) => parseInt(m.val) >= 5) : allMonths;
+                    selectedYear === 2026 ? allMonths.filter((m) => parseInt(m.val, 10) >= 5) : allMonths;
 
                 availableMonths.forEach((m) => {
                     const opt = document.createElement('option');
@@ -1493,13 +1777,14 @@
                 } else {
                     monthSelect.value = availableMonths[0].val;
                 }
+                syncCustomDatePickers();
             }
 
             function changeMonth(delta) {
                 const yearSelect = document.getElementById('yearSelect');
                 const monthSelect = document.getElementById('monthSelect');
-                let y = parseInt(yearSelect.value);
-                let m = parseInt(monthSelect.value) + delta;
+                let y = parseInt(yearSelect.value, 10);
+                let m = parseInt(monthSelect.value, 10) + delta;
 
                 if (m < 1) {
                     m = 12;
@@ -1517,9 +1802,10 @@
                     return;
                 }
 
-                yearSelect.value = y;
+                yearSelect.value = String(y);
                 updateMonthDropdown();
                 monthSelect.value = String(m).padStart(2, '0');
+                syncCustomDatePickers();
                 fetchPayrollData();
             }
 
@@ -1530,12 +1816,15 @@
                 }
 
                 const currentDate = new Date();
-                const currentYear = currentDate.getFullYear().toString();
+                const currentYearNum = currentDate.getFullYear();
                 const currentMonth = String(currentDate.getMonth() + 1).padStart(2, '0');
+                const initYear = currentYearNum >= 2026 ? currentYearNum : 2026;
 
-                yearSelect.value = currentYear >= '2026' ? currentYear : '2026';
+                yearSelect.value = String(initYear);
                 updateMonthDropdown();
-                document.getElementById('monthSelect').value = currentMonth >= '05' ? currentMonth : '05';
+                document.getElementById('monthSelect').value =
+                    initYear === 2026 && currentMonth < '05' ? '05' : currentMonth;
+                syncCustomDatePickers();
 
                 const bFromM = document.getElementById('batchFromMonth');
                 const bFromY = document.getElementById('batchFromYear');
@@ -2234,6 +2523,75 @@
                 }
             }
 
+            async function copyPayrollAsImage() {
+                const table = document.getElementById('payrollTable');
+                Swal.fire({
+                    title: 'Preparing image...',
+                    text: 'Copying high-quality PNG to clipboard',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading(),
+                });
+
+                table.classList.add('pdf-exporting');
+                try {
+                    if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
+                        throw new Error('Clipboard image copy requires HTTPS or a supported browser.');
+                    }
+                    const cloneTable = table.cloneNode(true);
+                    cloneTable.classList.add('pdf-exporting');
+                    const liveInputs = table.querySelectorAll('input');
+                    cloneTable.querySelectorAll('input').forEach((inp, idx) => {
+                        const liveVal = liveInputs[idx] ? liveInputs[idx].value : inp.value;
+                        const span = document.createElement('span');
+                        span.textContent = liveVal ?? '';
+                        span.style.cssText = inp.style.cssText;
+                        span.style.display = 'inline-block';
+                        if (!span.style.width) span.style.width = '100%';
+                        if (!span.style.textAlign) span.style.textAlign = 'right';
+                        span.style.fontWeight = 'inherit';
+                        span.style.lineHeight = '1.3';
+                        inp.replaceWith(span);
+                    });
+
+                    const tempWrap = document.createElement('div');
+                    tempWrap.style.position = 'absolute';
+                    tempWrap.style.left = '-9999px';
+                    tempWrap.style.top = '0';
+                    tempWrap.style.width = `${table.offsetWidth}px`;
+                    tempWrap.style.background = '#ffffff';
+                    tempWrap.appendChild(cloneTable);
+                    document.body.appendChild(tempWrap);
+
+                    let canvas;
+                    try {
+                        canvas = await html2canvas(cloneTable, {
+                            scale: 3,
+                            useCORS: true,
+                            backgroundColor: '#ffffff',
+                            logging: false,
+                        });
+                    } finally {
+                        document.body.removeChild(tempWrap);
+                    }
+
+                    const blob = await new Promise((resolve, reject) => {
+                        canvas.toBlob(
+                            (b) => (b ? resolve(b) : reject(new Error('Failed to create PNG image'))),
+                            'image/png',
+                            1.0,
+                        );
+                    });
+                    await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+                    Swal.close();
+                    Toast.fire({ icon: 'success', title: 'High-quality image copied to clipboard!' });
+                } catch (err) {
+                    Swal.close();
+                    Toast.fire({ icon: 'error', title: err.message || 'Failed to copy image' });
+                } finally {
+                    table.classList.remove('pdf-exporting');
+                }
+            }
+
             async function exportPDF(format) {
                 const table = document.getElementById('payrollTable');
                 const monthStr = document.getElementById('sheetMonthHeader').innerText.replace(/\s+/g, '_');
@@ -2560,7 +2918,20 @@
             }
 
             async function deleteRecurringItem(id) {
-                if (!confirm('Are you sure you want to delete this recurring expense?')) return;
+                const confirmRes = await Swal.fire({
+                    title: 'Delete Recurring Expense?',
+                    text: 'This recurring item will be removed permanently.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Delete',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#334155',
+                    background: '#0f172a',
+                    color: '#f8fafc',
+                    reverseButtons: true,
+                });
+                if (!confirmRes.isConfirmed) return;
                 const token = sessionStorage.getItem('sal_token');
                 try {
                     const res = await fetch(`/api/payroll/recurring-expenses/${id}`, {
