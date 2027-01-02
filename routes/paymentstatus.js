@@ -10,6 +10,40 @@ function issuePaymentEditToken(scope, user) {
     return jwt.sign({ scope, username: user?.username || 'user' }, JWT_SECRET, { expiresIn: '12h' });
 }
 
+function recalcBillingRecordValues(prev, row) {
+    const billNrChanged = row.bill_nr !== undefined;
+    const billOtChanged = row.bill_ot !== undefined;
+    const effNhr = billNrChanged ? parseFloat(row.bill_nr) || 0 : parseFloat(prev.nhr) || 0;
+    const effOthr = billOtChanged ? parseFloat(row.bill_ot) || 0 : parseFloat(prev.othr) || 0;
+    const effNrate = parseFloat(prev.nrate) || 0;
+    const existingOtrate = parseFloat(prev.otrate) || 0;
+    const effOtrate =
+        existingOtrate > 0
+            ? existingOtrate
+            : effOthr > 0 && effNrate > 0
+              ? Number((effNrate * 0.7).toFixed(4))
+              : 0;
+    const effVatPct = parseFloat(prev.vat_percent) || 0;
+    const effAdjAmt = parseFloat(prev.adjusted_amount) || 0;
+    const shouldRecalc = (billNrChanged || billOtChanged) && (effNrate > 0 || effOtrate > 0);
+
+    if (!shouldRecalc) return { shouldRecalc: false };
+
+    const newRent = Number((effNhr * effNrate + effOthr * effOtrate).toFixed(2));
+    const newVatAmt = Number((newRent * (effVatPct / 100)).toFixed(2));
+    const newTotal = Number((newRent + newVatAmt).toFixed(2));
+    const newAfterAdj = Number((newTotal + effAdjAmt).toFixed(2));
+
+    return {
+        shouldRecalc: true,
+        otrate: effOtrate,
+        rent: newRent,
+        vat_amount: newVatAmt,
+        total: newTotal,
+        after_adjustment: newAfterAdj,
+    };
+}
+
 function requirePaymentEditScope(allowedScopes) {
     return (req, res, next) => {
         const editToken = String(req.headers['x-edit-token'] || req.body?.editToken || '').trim();
@@ -611,7 +645,7 @@ router.post('/save-bulk-vbill-notes', requireSpecialOrMasterEdit, async (req, re
                 await client.query(`SAVEPOINT ${spName}`);
 
                 const checkBill = await client.query(
-                    'SELECT id FROM billing_records WHERE plate_no=$1 AND billing_month=$2 AND site_name=$3',
+                    'SELECT id, nhr, nrate, othr, otrate, vat_percent, adjusted_amount FROM billing_records WHERE plate_no=$1 AND billing_month=$2 AND site_name=$3',
                     [row.plate_no, row.month, row.site_name],
                 );
 
@@ -624,13 +658,19 @@ router.post('/save-bulk-vbill-notes', requireSpecialOrMasterEdit, async (req, re
 
                 if (hasBillingChange) {
                     if (checkBill.rows.length > 0) {
+                        const recalc = recalcBillingRecordValues(checkBill.rows[0], row);
                         await client.query(
                             `UPDATE billing_records
                  SET remark = CASE WHEN $5 THEN $1 ELSE remark END,
                      nhr = CASE WHEN $6 THEN $7 ELSE nhr END,
                      othr = CASE WHEN $8 THEN $9 ELSE othr END,
                      driver_ot = CASE WHEN $10 THEN $11 ELSE driver_ot END,
-                     driver_amount = CASE WHEN $12 THEN $13 ELSE driver_amount END
+                     driver_amount = CASE WHEN $12 THEN $13 ELSE driver_amount END,
+                     otrate = CASE WHEN $14 THEN $15 ELSE otrate END,
+                     rent = CASE WHEN $14 THEN $16 ELSE rent END,
+                     vat_amount = CASE WHEN $14 THEN $17 ELSE vat_amount END,
+                     total = CASE WHEN $14 THEN $18 ELSE total END,
+                     after_adjustment = CASE WHEN $14 THEN $19 ELSE after_adjustment END
                  WHERE plate_no=$2 AND billing_month=$3 AND site_name=$4`,
                             [
                                 row.remark ?? '-',
@@ -646,6 +686,12 @@ router.post('/save-bulk-vbill-notes', requireSpecialOrMasterEdit, async (req, re
                                 row.driver_ot ?? null,
                                 row.driver_amount !== undefined,
                                 row.driver_amount ?? null,
+                                recalc.shouldRecalc,
+                                recalc.shouldRecalc ? recalc.otrate : null,
+                                recalc.shouldRecalc ? recalc.rent : null,
+                                recalc.shouldRecalc ? recalc.vat_amount : null,
+                                recalc.shouldRecalc ? recalc.total : null,
+                                recalc.shouldRecalc ? recalc.after_adjustment : null,
                             ],
                         );
                     } else {
@@ -950,18 +996,24 @@ router.post('/save-master-edits', requireMasterEdit, async (req, res) => {
         if (Array.isArray(billingRecords)) {
             for (let row of billingRecords) {
                 const checkBill = await client.query(
-                    'SELECT id FROM billing_records WHERE plate_no=$1 AND billing_month=$2 AND site_name=$3',
+                    'SELECT id, nhr, nrate, othr, otrate, vat_percent, adjusted_amount FROM billing_records WHERE plate_no=$1 AND billing_month=$2 AND site_name=$3',
                     [row.plate_no, row.month, row.site_name],
                 );
 
                 if (checkBill.rows.length > 0) {
+                    const recalc = recalcBillingRecordValues(checkBill.rows[0], row);
                     await client.query(
                         `UPDATE billing_records
              SET remark = CASE WHEN $5 THEN $1 ELSE remark END,
                  nhr = CASE WHEN $6 THEN $7 ELSE nhr END,
                  othr = CASE WHEN $8 THEN $9 ELSE othr END,
                  driver_ot = CASE WHEN $10 THEN $11 ELSE driver_ot END,
-                 driver_amount = CASE WHEN $12 THEN $13 ELSE driver_amount END
+                 driver_amount = CASE WHEN $12 THEN $13 ELSE driver_amount END,
+                 otrate = CASE WHEN $14 THEN $15 ELSE otrate END,
+                 rent = CASE WHEN $14 THEN $16 ELSE rent END,
+                 vat_amount = CASE WHEN $14 THEN $17 ELSE vat_amount END,
+                 total = CASE WHEN $14 THEN $18 ELSE total END,
+                 after_adjustment = CASE WHEN $14 THEN $19 ELSE after_adjustment END
              WHERE plate_no=$2 AND billing_month=$3 AND site_name=$4`,
                         [
                             row.remark ?? '-',
@@ -977,6 +1029,12 @@ router.post('/save-master-edits', requireMasterEdit, async (req, res) => {
                             row.driver_ot ?? null,
                             row.driver_amount !== undefined,
                             row.driver_amount ?? null,
+                            recalc.shouldRecalc,
+                            recalc.shouldRecalc ? recalc.otrate : null,
+                            recalc.shouldRecalc ? recalc.rent : null,
+                            recalc.shouldRecalc ? recalc.vat_amount : null,
+                            recalc.shouldRecalc ? recalc.total : null,
+                            recalc.shouldRecalc ? recalc.after_adjustment : null,
                         ],
                     );
                 } else {
