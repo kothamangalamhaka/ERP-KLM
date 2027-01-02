@@ -9,7 +9,33 @@ let currentSort = { col: '', dir: '' };
 // Virtual Scrolling Config
 const VIRTUAL_ROW_HEIGHT = 38;
 const VIRTUAL_OVERSCAN = 12;
+const FULL_RENDER_LIMIT = 500;
 let _vsRafId = null;
+
+// Excel-style Column Resizing Config
+const COL_WIDTHS_STORAGE_KEY = 'klm_expense_col_widths_v1';
+const DEFAULT_COL_WIDTHS = {
+    date: 108,
+    particulars: 340,
+    category: 170,
+    source: 155,
+    debit: 120,
+    credit: 120,
+    actions: 76,
+};
+const MIN_COL_WIDTHS = {
+    date: 82,
+    particulars: 120,
+    category: 82,
+    source: 82,
+    debit: 82,
+    credit: 82,
+    actions: 68,
+};
+const MAX_AUTOFIT_WIDTH = 600;
+let _colWidths = { ...DEFAULT_COL_WIDTHS };
+let _suppressFilterClick = false;
+let _resizeGuideEl = null;
 
 // Categories & Prefixes
 const DEFAULT_CATEGORIES = [
@@ -587,6 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tableWrap.addEventListener(
             'scroll',
             () => {
+                if (currentRenderedRows.length <= FULL_RENDER_LIMIT) return;
                 if (_vsRafId) return;
                 _vsRafId = requestAnimationFrame(() => {
                     _vsRafId = null;
@@ -597,8 +624,11 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
     window.addEventListener('resize', () => {
-        if (currentRenderedRows.length) renderVirtualSlice();
+        if (currentRenderedRows.length > FULL_RENDER_LIMIT) renderVirtualSlice();
     });
+
+    // Initialize Excel-style column resizing
+    initColumnResizers();
 
     if (sessionStorage.getItem('expense_token')) {
         loadApp();
@@ -889,7 +919,7 @@ function buildRowHtml(e) {
     return `
         <tr class="data-row">
             <td title="${fmtDate}">${fmtDate}</td>
-            <td style="font-weight:500;" title="${safePart}">${safePart}</td>
+            <td class="col-particulars" style="font-weight:500;" title="${safePart}">${safePart}</td>
             <td title="${safeCat}">${safeCat}</td>
             <td title="${safeSrc}">${safeSrc}</td>
             <td style="text-align: right; font-weight: 600; color: ${!isCr ? '#dc2626' : '#94a3b8'};" title="${debitCell}">${debitCell}</td>
@@ -901,7 +931,7 @@ function buildRowHtml(e) {
         </tr>`;
 }
 
-// 🟢 Virtual Scrolling Renderer
+// 🟢 Virtual Scrolling Renderer (renders directly for <= FULL_RENDER_LIMIT so wrapped rows scroll smoothly)
 function renderVirtualSlice() {
     const tbody = document.getElementById('gridBody');
     const wrap = document.getElementById('tableWrap');
@@ -910,6 +940,11 @@ function renderVirtualSlice() {
     const total = currentRenderedRows.length;
     if (total === 0) {
         tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No matching transactions found.</td></tr>`;
+        return;
+    }
+
+    if (total <= FULL_RENDER_LIMIT) {
+        tbody.innerHTML = currentRenderedRows.map(buildRowHtml).join('');
         return;
     }
 
@@ -1087,6 +1122,186 @@ function calculateDashboard(data) {
         </div>`;
 }
 
+// 🟢 Excel-Style Column Resizing (Smooth Drag, Vertical Guide, Double-Click Auto-Fit & Persistence)
+function loadColumnWidths() {
+    try {
+        const raw = localStorage.getItem(COL_WIDTHS_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_COL_WIDTHS };
+        const parsed = JSON.parse(raw);
+        const result = { ...DEFAULT_COL_WIDTHS };
+        Object.keys(DEFAULT_COL_WIDTHS).forEach((col) => {
+            const val = Number(parsed?.[col]);
+            if (Number.isFinite(val) && val >= (MIN_COL_WIDTHS[col] || 68)) {
+                result[col] = Math.round(val);
+            }
+        });
+        return result;
+    } catch (_) {
+        return { ...DEFAULT_COL_WIDTHS };
+    }
+}
+
+function saveColumnWidths() {
+    try {
+        localStorage.setItem(COL_WIDTHS_STORAGE_KEY, JSON.stringify(_colWidths));
+    } catch (_) {}
+}
+
+function applyColumnWidths() {
+    const table = document.getElementById('ledgerTable');
+    if (!table) return;
+    let total = 0;
+    Object.keys(DEFAULT_COL_WIDTHS).forEach((col) => {
+        const w = Math.max(MIN_COL_WIDTHS[col] || 68, Math.round(_colWidths[col] || DEFAULT_COL_WIDTHS[col]));
+        _colWidths[col] = w;
+        const colEl = table.querySelector(`colgroup col[data-col="${col}"]`);
+        if (colEl) colEl.style.width = `${w}px`;
+        total += w;
+    });
+    table.style.width = `${total}px`;
+}
+
+function ensureResizeGuide() {
+    if (!_resizeGuideEl) {
+        _resizeGuideEl = document.createElement('div');
+        _resizeGuideEl.className = 'col-resize-guide';
+        document.body.appendChild(_resizeGuideEl);
+    }
+    return _resizeGuideEl;
+}
+
+function positionResizeGuide(clientX) {
+    const wrap = document.getElementById('tableWrap');
+    const guide = ensureResizeGuide();
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    guide.style.top = `${rect.top}px`;
+    guide.style.height = `${rect.height}px`;
+    guide.style.left = `${clientX}px`;
+    guide.style.display = 'block';
+}
+
+function hideResizeGuide() {
+    if (_resizeGuideEl) _resizeGuideEl.style.display = 'none';
+}
+
+function autoFitColumn(col) {
+    const table = document.getElementById('ledgerTable');
+    if (!table || col === 'actions') return;
+    const th = table.querySelector(`thead th[data-col="${col}"]`);
+    if (!th) return;
+
+    const measurer = document.createElement('canvas').getContext('2d');
+    const computedHeader = window.getComputedStyle(th);
+    measurer.font = `${computedHeader.fontWeight} ${computedHeader.fontSize} ${computedHeader.fontFamily}`;
+    let maxW = measurer.measureText(th.textContent.replace('▼', '').trim()).width + 44;
+
+    const bodyCell = table.querySelector('tbody tr.data-row td');
+    const bodyStyle = bodyCell ? window.getComputedStyle(bodyCell) : null;
+    const bodyFont = bodyStyle
+        ? `${col === 'particulars' ? '500' : bodyStyle.fontWeight} ${bodyStyle.fontSize} ${bodyStyle.fontFamily}`
+        : '500 12.5px Inter, sans-serif';
+    measurer.font = bodyFont;
+
+    const sampleLimit = Math.min(currentRenderedRows.length, 300);
+    for (let i = 0; i < sampleLimit; i++) {
+        const text = getFormattedValue(currentRenderedRows[i], col);
+        const w = measurer.measureText(String(text || '')).width + 28;
+        if (w > maxW) maxW = w;
+    }
+
+    const minW = MIN_COL_WIDTHS[col] || 68;
+    _colWidths[col] = Math.round(Math.max(minW, Math.min(MAX_AUTOFIT_WIDTH, maxW)));
+    applyColumnWidths();
+    saveColumnWidths();
+}
+
+function initColumnResizers() {
+    const table = document.getElementById('ledgerTable');
+    if (!table) return;
+
+    _colWidths = loadColumnWidths();
+    applyColumnWidths();
+
+    const headers = table.querySelectorAll('thead th[data-col]');
+    headers.forEach((th) => {
+        const col = th.dataset.col;
+        if (!col || th.querySelector('.col-resizer')) return;
+
+        const handle = document.createElement('span');
+        handle.className = 'col-resizer no-export';
+        handle.dataset.col = col;
+        handle.title = col === 'actions' ? 'Drag to resize column' : 'Drag to resize • Double-click to auto-fit';
+        th.appendChild(handle);
+
+        handle.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        handle.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            autoFitColumn(col);
+        });
+
+        handle.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            const startX = e.clientX;
+            const startWidth = th.getBoundingClientRect().width;
+            const minW = MIN_COL_WIDTHS[col] || 68;
+            let moved = false;
+
+            try {
+                handle.setPointerCapture(e.pointerId);
+            } catch (_) {}
+
+            document.body.classList.add('is-col-resizing');
+            th.classList.add('resizing');
+            handle.classList.add('active');
+            positionResizeGuide(th.getBoundingClientRect().right);
+
+            const onPointerMove = (moveEvent) => {
+                const dx = moveEvent.clientX - startX;
+                if (Math.abs(dx) > 1) moved = true;
+                const nextWidth = Math.max(minW, Math.round(startWidth + dx));
+                _colWidths[col] = nextWidth;
+                applyColumnWidths();
+                positionResizeGuide(th.getBoundingClientRect().right);
+            };
+
+            const onPointerUp = (upEvent) => {
+                try {
+                    handle.releasePointerCapture(upEvent.pointerId);
+                } catch (_) {}
+                handle.removeEventListener('pointermove', onPointerMove);
+                handle.removeEventListener('pointerup', onPointerUp);
+                handle.removeEventListener('pointercancel', onPointerUp);
+
+                document.body.classList.remove('is-col-resizing');
+                th.classList.remove('resizing');
+                handle.classList.remove('active');
+                hideResizeGuide();
+
+                if (moved) {
+                    _suppressFilterClick = true;
+                    setTimeout(() => {
+                        _suppressFilterClick = false;
+                    }, 0);
+                    saveColumnWidths();
+                }
+            };
+
+            handle.addEventListener('pointermove', onPointerMove);
+            handle.addEventListener('pointerup', onPointerUp);
+            handle.addEventListener('pointercancel', onPointerUp);
+        });
+    });
+}
+
 // 🟢 Excel Style Filter Logic (Responsive, Resizable & Sortable)
 function updateSortButtonStates(col) {
     const ascBtn = document.getElementById('sortAscBtn');
@@ -1096,6 +1311,11 @@ function updateSortButtonStates(col) {
 }
 
 function openFilterMenu(e, col) {
+    if (_suppressFilterClick) {
+        _suppressFilterClick = false;
+        e.stopPropagation();
+        return;
+    }
     e.stopPropagation();
     currentFilterCol = col;
     const menu = document.getElementById('filterMenu');

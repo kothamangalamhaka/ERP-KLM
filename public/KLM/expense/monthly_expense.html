@@ -218,44 +218,49 @@
 
                     <div class="table-wrap" id="tableWrap">
                         <table id="ledgerTable">
+                            <colgroup>
+                                <col data-col="date" style="width: 108px" />
+                                <col data-col="particulars" style="width: 340px" />
+                                <col data-col="category" style="width: 170px" />
+                                <col data-col="source" style="width: 155px" />
+                                <col data-col="debit" style="width: 120px" />
+                                <col data-col="credit" style="width: 120px" />
+                                <col data-col="actions" style="width: 76px" />
+                            </colgroup>
                             <thead>
                                 <!-- 🟢 Excel Filter Headers -->
                                 <tr>
-                                    <th data-col="date" style="width: 108px" onclick="openFilterMenu(event, 'date')">
+                                    <th data-col="date" onclick="openFilterMenu(event, 'date')">
                                         Date <span class="filter-icon">▼</span>
                                     </th>
                                     <th data-col="particulars" onclick="openFilterMenu(event, 'particulars')">
                                         Particulars <span class="filter-icon">▼</span>
                                     </th>
-                                    <th
-                                        data-col="category"
-                                        style="width: 170px"
-                                        onclick="openFilterMenu(event, 'category')"
-                                    >
+                                    <th data-col="category" onclick="openFilterMenu(event, 'category')">
                                         Category <span class="filter-icon">▼</span>
                                     </th>
-                                    <th
-                                        data-col="source"
-                                        style="width: 155px"
-                                        onclick="openFilterMenu(event, 'source')"
-                                    >
+                                    <th data-col="source" onclick="openFilterMenu(event, 'source')">
                                         Source <span class="filter-icon">▼</span>
                                     </th>
                                     <th
                                         data-col="debit"
-                                        style="width: 120px; text-align: right"
+                                        style="text-align: right"
                                         onclick="openFilterMenu(event, 'debit')"
                                     >
                                         Debit <span class="filter-icon">▼</span>
                                     </th>
                                     <th
                                         data-col="credit"
-                                        style="width: 120px; text-align: right"
+                                        style="text-align: right"
                                         onclick="openFilterMenu(event, 'credit')"
                                     >
                                         Credit <span class="filter-icon">▼</span>
                                     </th>
-                                    <th style="width: 76px; text-align: center" class="action-col no-export">
+                                    <th
+                                        data-col="actions"
+                                        style="text-align: center"
+                                        class="action-col no-export"
+                                    >
                                         Actions
                                     </th>
                                 </tr>

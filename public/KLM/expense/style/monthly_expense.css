@@ -390,6 +390,13 @@ h2.main-title {
     background: #94a3b8;
 }
 
+table#ledgerTable {
+    width: 100%;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+}
 table {
     width: 100%;
     min-width: 820px;
@@ -414,14 +421,77 @@ thead th {
     border-right: 1px solid #1e293b;
     border-bottom: 2px solid #0284c7;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
     transition: background-color 0.15s ease;
 }
 thead th:hover {
     background: #1e293b;
 }
+thead th.resizing {
+    background: #1e293b;
+    border-right-color: #38bdf8;
+}
 thead th:last-child {
     border-right: none;
 }
+
+/* Excel-style Column Resizer Handle */
+.col-resizer {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 12;
+    user-select: none;
+    touch-action: none;
+}
+thead th:last-child .col-resizer {
+    right: 0;
+    width: 6px;
+}
+.col-resizer::after {
+    content: '';
+    position: absolute;
+    top: 22%;
+    bottom: 22%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background-color 0.15s ease, top 0.15s ease, bottom 0.15s ease;
+}
+thead th:hover .col-resizer::after {
+    background: rgba(148, 163, 184, 0.45);
+}
+.col-resizer:hover::after,
+.col-resizer.active::after {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #38bdf8;
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.65);
+}
+body.is-col-resizing,
+body.is-col-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
+.col-resize-guide {
+    position: fixed;
+    top: 0;
+    width: 2px;
+    background: #0284c7;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+    z-index: 1999;
+    display: none;
+}
+
 .filter-icon {
     font-size: 9px;
     margin-left: 4px;
@@ -429,20 +499,31 @@ thead th:last-child {
     transition: color 0.15s;
 }
 tbody tr.data-row {
-    height: 38px;
+    height: auto;
 }
 tbody tr.data-row td {
-    height: 38px;
+    height: auto;
+    min-height: 38px;
     box-sizing: border-box;
     border-bottom: 1px solid #e2e8f0;
     border-right: 1px solid #f1f5f9;
-    padding: 0 12px;
+    padding: 8px 12px;
     color: #334155;
     font-size: 12.5px;
+    line-height: 1.4;
+    vertical-align: middle;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     background-color: #ffffff;
+}
+/* Wrap Particulars cleanly like Excel Wrap Text */
+tbody tr.data-row td:nth-child(2),
+tbody tr.data-row td.col-particulars {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    text-overflow: clip;
 }
 tbody tr.data-row:nth-child(even) td {
     background-color: #f8fafc;
@@ -1115,6 +1196,9 @@ input.no-spin[type='number'] {
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
+}
+.capture-mode .col-resizer {
+    display: none !important;
 }
 .capture-mode tbody tr.data-row td {
     white-space: normal !important;
