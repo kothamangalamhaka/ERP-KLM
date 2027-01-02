@@ -582,25 +582,66 @@ module.exports = function (pool, middlewares, helpers) {
             .join(' ');
     }
 
+    function resolveDataKey(obj, targetCol) {
+        if (!obj || typeof obj !== 'object' || !targetCol) return targetCol;
+        if (Object.prototype.hasOwnProperty.call(obj, targetCol)) return targetCol;
+        const norm = (s) => String(s || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+        const targetNorm = norm(targetCol);
+        return Object.keys(obj).find((k) => norm(k) === targetNorm) || targetCol;
+    }
+
+    function parseDateSafeLocal(dStr) {
+        if (!dStr) return null;
+        const str = String(dStr).trim();
+        if (!str || str === '-' || str.toUpperCase() === 'N/A') return null;
+
+        const mNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+        const p = str.split(/[\/\- \.]+/);
+        if (p.length === 3) {
+            let d, m, y;
+            if (/^\d{4}$/.test(p[0])) {
+                // YYYY-MM-DD / YYYY/MM/DD
+                y = parseInt(p[0], 10);
+                m = isNaN(parseInt(p[1], 10)) ? mNames.indexOf(p[1].toUpperCase().substring(0, 3)) : parseInt(p[1], 10) - 1;
+                d = parseInt(p[2], 10);
+            } else {
+                // DD-MMM-YYYY / DD-MM-YYYY / DD/MM/YY
+                d = parseInt(p[0], 10);
+                m = isNaN(parseInt(p[1], 10)) ? mNames.indexOf(p[1].toUpperCase().substring(0, 3)) : parseInt(p[1], 10) - 1;
+                y = p[2].length === 2 ? 2000 + parseInt(p[2], 10) : parseInt(p[2], 10);
+            }
+            if (!isNaN(d) && m >= 0 && m <= 11 && !isNaN(y) && y >= 1900 && y <= 2100 && d >= 1 && d <= 31) {
+                return new Date(y, m, d, 12, 0, 0).getTime(); // Pure local noon (no UTC shift, no DST bug)
+            }
+        }
+        const fallback = new Date(str);
+        if (!isNaN(fallback.getTime())) {
+            return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate(), 12, 0, 0).getTime();
+        }
+        return null;
+    }
+
     function calculateDependentFields(rowData) {
         const updates = {};
-        const getCol = (matchStr) =>
-            Object.keys(rowData).find((k) =>
-                k.replace(/\s+/g, '').toUpperCase().includes(matchStr.replace(/\s+/g, '').toUpperCase()),
-            ) || matchStr;
+        const normKey = (s) => String(s || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+        const getExactCol = (aliases, fallback) => {
+            const keys = Object.keys(rowData || {});
+            const found = keys.find((k) => aliases.includes(normKey(k)));
+            return found || fallback;
+        };
 
-        const mobCol = getCol(COLUMNS.MOBILIZATION);
-        const wsCol = getCol(COLUMNS.WORK_START);
-        const lwdCol = getCol(COLUMNS.LAST_WORKING_DAY);
-        const daysCol = getCol(COLUMNS.DAYS_WORKED);
-        const statusCol = Object.keys(rowData).find((k) => k.toUpperCase() === COLUMNS.STATUS);
-        const relCol = getCol('RELEASEDATE') || getCol('RELEASEDDATE');
-        const repCol = getCol('REPLACEDDATE') || getCol('REPLACEDATE');
+        const mobCol = getExactCol(['EQUIPMENTREACHEDATSITE', 'MOBILIZATIONDATE'], COLUMNS.MOBILIZATION);
+        const wsCol = getExactCol(['WORKSTART', 'WORKSTARTDATE'], COLUMNS.WORK_START);
+        const lwdCol = getExactCol(['LASTWORKINGDAY'], COLUMNS.LAST_WORKING_DAY);
+        const daysCol = getExactCol(['DAYSWORKED'], COLUMNS.DAYS_WORKED);
+        const statusCol = getExactCol(['STATUS'], COLUMNS.STATUS);
+        const relCol = getExactCol(['RELEASEDATE', 'RELEASEDDATE'], COLUMNS.RELEASE_DATE);
+        const repCol = getExactCol(['REPLACEDDATE', 'REPLACEDATE'], COLUMNS.REPLACED_DATE);
 
         let mobVal = mobCol ? rowData[mobCol] : '';
         let wsVal = wsCol ? rowData[wsCol] : '';
         let lwdVal = lwdCol ? rowData[lwdCol] : '';
-        let statusVal = statusCol ? String(rowData[statusCol] || '').toLowerCase() : '';
+        let statusVal = statusCol ? String(rowData[statusCol] || '').trim().toLowerCase() : '';
 
         if (mobVal && (!wsVal || String(wsVal).trim() === '') && wsCol) {
             updates[wsCol] = mobVal;
@@ -609,45 +650,16 @@ module.exports = function (pool, middlewares, helpers) {
 
         if (daysCol) {
             if (wsVal && lwdVal && String(lwdVal).trim() !== '') {
-                const parseDate = (dStr) => {
-                    if (!dStr) return null;
-                    let parsedDate = new Date(dStr);
-                    if (!isNaN(parsedDate.getTime())) return parsedDate;
+                const t1 = parseDateSafeLocal(wsVal);
+                const t2 = parseDateSafeLocal(lwdVal);
 
-                    const p = String(dStr)
-                        .trim()
-                        .split(/[\/\- \.]/);
-                    const mNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-
-                    if (p.length === 3) {
-                        let d = parseInt(p[0], 10);
-                        let m = isNaN(parseInt(p[1], 10))
-                            ? mNames.indexOf(p[1].toUpperCase().substring(0, 3))
-                            : parseInt(p[1], 10) - 1;
-                        let y = p[2].length === 2 ? 2000 + parseInt(p[2], 10) : parseInt(p[2], 10);
-
-                        if (!isNaN(d) && m !== -1 && !isNaN(y)) {
-                            return new Date(y, m, d);
-                        }
-                    }
-                    return null;
-                };
-
-                const d1 = parseDate(wsVal);
-                const d2 = parseDate(lwdVal);
-
-                if (d1 && d2 && !isNaN(d1) && !isNaN(d2)) {
-                    const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
-                    if (diffDays > 0) {
-                        updates[daysCol] = String(diffDays);
-                    } else {
-                        updates[daysCol] = '';
-                    }
+                if (t1 !== null && t2 !== null) {
+                    const diffDays = Math.round((t2 - t1) / 86400000) + 1;
+                    updates[daysCol] = diffDays > 0 ? String(diffDays) : '';
                 } else {
                     updates[daysCol] = '';
                 }
             } else {
-                // Last Working Day അല്ലെങ്കിൽ Work Start ബ്ലാങ്ക് ആയാൽ Days Worked ബ്ലാങ്ക് ആക്കുന്നു
                 if (rowData[daysCol] && String(rowData[daysCol]).trim() !== '') {
                     updates[daysCol] = '';
                 }
@@ -2059,7 +2071,9 @@ module.exports = function (pool, middlewares, helpers) {
             } = req.body;
 
             await client.query('BEGIN');
-            const recordRes = await client.query('SELECT record_data FROM erp_records WHERE id = $1 FOR UPDATE', [dbId]);
+            const recordRes = await client.query('SELECT record_data FROM erp_records WHERE id = $1 FOR UPDATE', [
+                dbId,
+            ]);
             if (recordRes.rows.length === 0) {
                 await client.query('ROLLBACK');
                 return res.json({ success: false, message: 'Record not found.' });
@@ -2483,10 +2497,10 @@ module.exports = function (pool, middlewares, helpers) {
             );
             if (result.rowCount === 0) return res.json({ success: false, message: 'Owner not found.' });
 
-            await pool.query(
-                "INSERT INTO activity_logs (username, action, details) VALUES ($1, 'RENAME_OWNER', $2)",
-                [req.user.username, JSON.stringify({ oldName, newName, rows: result.rowCount })],
-            );
+            await pool.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'RENAME_OWNER', $2)", [
+                req.user.username,
+                JSON.stringify({ oldName, newName, rows: result.rowCount }),
+            ]);
             notifyCustomerDirectoryRename([{ type: 'owner', old_val: oldName, new_val: newName }]);
             res.json({ success: true, message: `Owner name updated in ${result.rowCount} record(s).` });
         } catch (error) {
