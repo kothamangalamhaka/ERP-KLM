@@ -43,6 +43,7 @@
     function getActiveToken() {
         const localKeys = [
             'token',
+            'erpToken',
             'erp_token',
             'timesheetToken',
             'eq_token',
