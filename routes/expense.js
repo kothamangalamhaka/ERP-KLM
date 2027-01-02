@@ -74,7 +74,7 @@ router.post('/login', (req, res) => {
     if (_safeEqual(passcode, validPasscode)) {
         _attemptStore.delete(`login:${clientIp}`);
         const token = jwt.sign({ module: 'expense', role: 'expense_admin' }, JWT_SECRET, {
-            expiresIn: '30m',
+            expiresIn: '12h',
         });
         res.json({ success: true, token });
     } else {

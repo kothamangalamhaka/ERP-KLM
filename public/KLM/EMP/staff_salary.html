@@ -342,13 +342,12 @@
                 width: 100%;
                 max-width: 390px;
                 padding: 34px 30px 28px;
-                border-radius: 22px;
-                background: linear-gradient(160deg, rgba(17, 24, 39, 0.94) 0%, rgba(9, 13, 24, 0.97) 100%) !important;
-                border: 1px solid rgba(212, 175, 55, 0.34);
+                border-radius: 20px;
+                background: linear-gradient(160deg, rgba(17, 28, 48, 0.96) 0%, rgba(9, 15, 29, 0.98) 100%) !important;
+                border: 1px solid rgba(56, 189, 248, 0.28);
                 box-shadow:
                     0 30px 80px rgba(0, 0, 0, 0.72),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-                    0 0 40px rgba(212, 175, 55, 0.08);
+                    inset 0 1px 0 rgba(255, 255, 255, 0.06);
                 text-align: center;
                 overflow: hidden;
                 box-sizing: border-box;
@@ -357,10 +356,10 @@
                 content: '';
                 position: absolute;
                 top: 0;
-                left: 15%;
-                right: 15%;
-                height: 2px;
-                background: linear-gradient(90deg, transparent, #f3d27a, #d4af37, #f3d27a, transparent);
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, #0369a1, #0ea5e9, #38bdf8);
             }
             .vault-close {
                 position: absolute;
@@ -391,9 +390,9 @@
                 display: inline-block;
                 padding: 4px 12px;
                 border-radius: 999px;
-                background: rgba(212, 175, 55, 0.1);
-                border: 1px solid rgba(212, 175, 55, 0.32);
-                color: #f3d27a;
+                background: rgba(14, 165, 233, 0.14);
+                border: 1px solid rgba(56, 189, 248, 0.35);
+                color: #7dd3fc;
                 font-size: 10px;
                 font-weight: 700;
                 letter-spacing: 0.16em;
@@ -404,10 +403,10 @@
                 width: 58px;
                 height: 58px;
                 margin: 0 auto 14px;
-                border-radius: 18px;
-                background: linear-gradient(145deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.05));
-                border: 1px solid rgba(243, 210, 122, 0.42);
-                box-shadow: 0 8px 24px rgba(212, 175, 55, 0.18);
+                border-radius: 16px;
+                background: linear-gradient(145deg, rgba(14, 165, 233, 0.24), rgba(2, 132, 199, 0.08));
+                border: 1px solid rgba(56, 189, 248, 0.42);
+                box-shadow: 0 8px 24px rgba(14, 165, 233, 0.18);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -419,10 +418,7 @@
                 font-weight: 700;
                 margin: 0;
                 letter-spacing: -0.01em;
-                background: linear-gradient(135deg, #fff9e6 0%, #f3d27a 55%, #c9a227 100%);
-                -webkit-background-clip: text;
-                background-clip: text;
-                color: transparent;
+                color: #f8fafc;
             }
             .vault-sub {
                 margin: 8px 0 22px;
@@ -452,8 +448,8 @@
                 color: #64748b;
             }
             .pin-input:focus {
-                border-color: #d4af37;
-                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+                border-color: #38bdf8;
+                box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
             }
             .modal-btns {
                 margin-top: 16px;
@@ -464,15 +460,15 @@
                 padding: 0 16px;
                 border: none;
                 border-radius: 12px;
-                background: linear-gradient(135deg, #f3d27a 0%, #d4af37 52%, #b58d1f 100%);
-                color: #111827;
+                background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+                color: #ffffff;
                 font-family: 'Montserrat', 'Inter', sans-serif;
                 font-size: 13px;
                 font-weight: 700;
                 letter-spacing: 0.06em;
                 text-transform: uppercase;
                 cursor: pointer;
-                box-shadow: 0 10px 24px rgba(212, 175, 55, 0.28);
+                box-shadow: 0 10px 24px rgba(14, 165, 233, 0.28);
                 transition:
                     transform 0.16s ease,
                     box-shadow 0.16s ease,
@@ -480,8 +476,62 @@
             }
             .vault-btn:hover {
                 transform: translateY(-1px);
-                filter: brightness(1.06);
-                box-shadow: 0 14px 28px rgba(212, 175, 55, 0.36);
+                filter: brightness(1.08);
+                box-shadow: 0 14px 28px rgba(14, 165, 233, 0.38);
+            }
+            .sal-classic-popup {
+                background: linear-gradient(165deg, #111c30 0%, #0b1322 100%) !important;
+                border: 1px solid rgba(56, 189, 248, 0.34) !important;
+                border-radius: 18px !important;
+                color: #f8fafc !important;
+                box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68) !important;
+                padding: 26px 24px !important;
+            }
+            .sal-classic-popup .swal2-title {
+                color: #f8fafc !important;
+                font-family: 'Montserrat', 'Inter', sans-serif !important;
+                font-size: 1.25rem !important;
+                font-weight: 700 !important;
+            }
+            .sal-classic-popup .swal2-html-container {
+                color: #cbd5e1 !important;
+                font-size: 13px !important;
+            }
+            .sal-classic-popup .swal2-validation-message {
+                background: rgba(239, 68, 68, 0.16) !important;
+                color: #fca5a5 !important;
+                border: 1px solid rgba(248, 113, 113, 0.35) !important;
+                border-radius: 8px !important;
+            }
+            .sal-classic-popup .swal2-confirm {
+                background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
+                color: #ffffff !important;
+                border-radius: 9px !important;
+                font-weight: 700 !important;
+                padding: 9px 22px !important;
+                box-shadow: 0 8px 18px rgba(14, 165, 233, 0.28) !important;
+            }
+            .sal-classic-popup .swal2-cancel {
+                background: rgba(148, 163, 184, 0.14) !important;
+                color: #e2e8f0 !important;
+                border: 1px solid rgba(148, 163, 184, 0.28) !important;
+                border-radius: 9px !important;
+                font-weight: 600 !important;
+                padding: 9px 18px !important;
+            }
+            .sal-face-circle {
+                width: 210px;
+                height: 210px;
+                border-radius: 50%;
+                object-fit: cover;
+                transform: scaleX(-1);
+                border: 3px solid #0ea5e9;
+                box-shadow:
+                    0 0 0 5px rgba(14, 165, 233, 0.14),
+                    0 12px 28px rgba(0, 0, 0, 0.5);
+                background: #020617;
+                display: block;
+                margin: 0 auto;
             }
 
             #saveIndicator {
@@ -713,12 +763,12 @@
                         position: absolute;
                         top: 14px;
                         left: 14px;
-                        background: rgba(212, 175, 55, 0.14);
-                        border: 1px solid rgba(243, 210, 122, 0.42);
-                        color: #f3d27a;
+                        background: rgba(14, 165, 233, 0.16);
+                        border: 1px solid rgba(56, 189, 248, 0.45);
+                        color: #38bdf8;
                         border-radius: 50%;
-                        width: 32px;
-                        height: 32px;
+                        width: 34px;
+                        height: 34px;
                         font-size: 15px;
                         cursor: pointer;
                         display: none;
@@ -749,17 +799,16 @@
                 <div class="modal-btns">
                     <button type="button" class="vault-btn" onclick="verifyPin()">Verify &amp; Unlock</button>
                 </div>
-                <div id="salFaceCamBox" style="display: none; margin-top: 14px">
+                <div id="salFaceCamBox" style="display: none; margin-top: 16px">
                     <video
                         id="salFaceVideo"
-                        width="240"
-                        height="180"
+                        class="sal-face-circle"
                         autoplay
                         playsinline
-                        style="border-radius: 10px; border: 2px solid #38bdf8; background: #000"
+                        muted
                     ></video>
                     <canvas id="salFaceCanvas" width="320" height="240" style="display: none"></canvas>
-                    <div id="salFaceStatus" style="font-size: 12px; color: #38bdf8; margin-top: 6px">
+                    <div id="salFaceStatus" style="font-size: 12px; font-weight: 600; color: #38bdf8; margin-top: 10px">
                         Looking for face...
                     </div>
                     <button
@@ -1558,14 +1607,18 @@
                         Swal.fire({
                             icon: 'error',
                             title: 'Access Denied',
-                            text: 'Invalid Security PIN',
+                            text: 'Invalid Security PIN. Please check your code and try again.',
+                            confirmButtonText: 'Try Again',
+                            customClass: { popup: 'sal-classic-popup' },
                         });
                     }
                 } catch (e) {
                     Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: 'Server connection failed',
+                        icon: 'warning',
+                        title: 'Connection Error',
+                        text: 'Unable to reach the server. Please try again.',
+                        confirmButtonText: 'OK',
+                        customClass: { popup: 'sal-classic-popup' },
                     });
                 }
             }
@@ -2562,13 +2615,14 @@
 
                 // Enroll ONLY this user's face via webcam
                 const result = await Swal.fire({
-                    title: '📷 Enroll Your Face',
+                    title: 'Enroll Your Face',
                     html: `
-            <p style="font-size:12.5px;color:#64748b;margin-bottom:10px;">Look at the camera and click Scan to lock Face Unlock to your face only.</p>
-            <video id="enrollFaceVid" width="260" height="195" autoplay playsinline style="border-radius:10px;border:2px solid #0284c7;background:#000;"></video>
+            <p style="font-size:12.5px;color:#94a3b8;margin-bottom:14px;">Position your face inside the circle and click Scan &amp; Enable.</p>
+            <video id="enrollFaceVid" class="sal-face-circle" autoplay playsinline muted></video>
           `,
                     showCancelButton: true,
                     confirmButtonText: 'Scan & Enable',
+                    customClass: { popup: 'sal-classic-popup' },
                     didOpen: async () => {
                         try {
                             const s = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -2645,6 +2699,7 @@
                 const video = document.getElementById('salFaceVideo');
                 const statusEl = document.getElementById('salFaceStatus');
                 box.style.display = 'block';
+                statusEl.style.color = '#38bdf8';
                 statusEl.textContent = 'Starting camera...';
 
                 try {
@@ -2665,6 +2720,7 @@
                         });
                         const encData = await encRes.json();
                         if (!encData.success || !encData.descriptor) {
+                            statusEl.style.color = '#f87171';
                             statusEl.textContent = encData.message || 'Face not detected. Try again.';
                             return;
                         }
@@ -2685,10 +2741,12 @@
                             document.getElementById('mainContainer').style.display = 'block';
                             fetchPayrollData();
                         } else {
+                            statusEl.style.color = '#f87171';
                             statusEl.textContent = uData.message || 'Face mismatch! Access denied.';
                         }
                     }, 1200);
                 } catch (err) {
+                    statusEl.style.color = '#f87171';
                     statusEl.textContent = 'Camera access denied.';
                 }
             }

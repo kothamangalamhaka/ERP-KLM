@@ -72,28 +72,58 @@ async function executeLogin() {
     }
 }
 
-function executeLogout() {
+const INACTIVITY_LIMIT_MS = 60 * 60 * 1000; // 1 hour inactivity
+const ACTIVITY_EVENTS = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart'];
+let autoLogoutTimer;
+let _lastActivityReset = 0;
+
+function resetInactivityTimer() {
     clearTimeout(autoLogoutTimer);
+    autoLogoutTimer = setTimeout(() => {
+        showToast('Inactive for 1 hour. Auto logging out...', '#ef4444');
+        setTimeout(() => {
+            executeLogout();
+        }, 2000);
+    }, INACTIVITY_LIMIT_MS);
+}
+
+function _handleUserActivity() {
+    const now = Date.now();
+    if (now - _lastActivityReset < 5000) return; // Throttle resets (every 5s)
+    _lastActivityReset = now;
+    resetInactivityTimer();
+}
+
+function startInactivityWatcher() {
+    ACTIVITY_EVENTS.forEach((evt) => {
+        document.addEventListener(evt, _handleUserActivity, { passive: true });
+    });
+    _lastActivityReset = Date.now();
+    resetInactivityTimer();
+}
+
+function stopInactivityWatcher() {
+    ACTIVITY_EVENTS.forEach((evt) => {
+        document.removeEventListener(evt, _handleUserActivity);
+    });
+    clearTimeout(autoLogoutTimer);
+}
+
+function executeLogout() {
+    stopInactivityWatcher();
     activeTableFilters = {};
     sessionStorage.removeItem('expense_token');
     window.location.reload();
 }
-
-let autoLogoutTimer; // ടൈമർ സൂക്ഷിക്കാൻ ഒരു വേരിയബിൾ
 
 async function loadApp() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appMain').style.display = 'block';
     await loadDataFromServer();
 
-    // 🟢 30 മിനിറ്റ് ടൈമർ സെറ്റ് ചെയ്യുന്നു (30 * 60 * 1000 = 1,800,000 milliseconds)
-    clearTimeout(autoLogoutTimer);
-    autoLogoutTimer = setTimeout(() => {
-        showToast('Session Expired. Auto logging out...', '#ef4444');
-        setTimeout(() => {
-            executeLogout();
-        }, 2000);
-    }, 1800000);
+    // 🟢 1 മണിക്കൂർ Inactivity ടൈമർ (യൂസർ വർക്ക് ചെയ്യുമ്പോൾ റീസെറ്റ് ആകും)
+    stopInactivityWatcher();
+    startInactivityWatcher();
 }
 
 // 🟢 API Logic
@@ -192,6 +222,11 @@ async function handleEntrySave() {
         });
 
         const resData = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+            showToast('Session Expired. Please login again.', '#ef4444');
+            setTimeout(() => executeLogout(), 1200);
+            return;
+        }
         if (res.ok && resData.success !== false) {
             showToast(editId ? 'Updated Successfully!' : 'Saved Successfully!');
             closeModal('entryModal');
