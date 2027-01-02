@@ -687,7 +687,7 @@ async function fetchData(isSilent = false) {
             JSON.stringify(data.colWidths);
 
         if (isSilent) {
-            if (currentHash !== lastDataHash) {
+            if (currentHash !== lastDataHash || JSON.stringify(data.headers) !== JSON.stringify(serverHeaders)) {
                 lastDataHash = currentHash;
                 renderTable(data, true);
             } else {
@@ -2445,16 +2445,76 @@ function updateActiveUsersUI(users) {
     });
 }
 
-function renderTable(response, preserveState = true) {
-    if ($('.edit-input').length > 0 || saveQueue.length > 0) return;
+// ===== USER COLUMN ORDER (drag & drop) =====
+let serverHeaders = []; // order in which the server sends row values
+const COL_ORDER_KEY = 'erpColOrder_' + currentUser.username;
+let userColOrder = JSON.parse(localStorage.getItem(COL_ORDER_KEY) || '[]');
+
+function applyColOrder(response) {
+    serverHeaders = [...response.headers];
+    const headers = userColOrder.filter((h) => serverHeaders.includes(h));
+    serverHeaders.forEach((h) => {
+        if (!headers.includes(h)) headers.push(h);
+    });
+    const idx = headers.map((h) => serverHeaders.indexOf(h));
+    const rows = response.rows.map((r) => [...idx.map((i) => r[i]), r[r.length - 1]]);
+    return { ...response, headers, rows };
+}
+
+function handleColumnReorder() {
+    $('.edit-input').blur(); // save any open cell first
+
+    const newHeaders = erpDataTable
+        .columns()
+        .header()
+        .toArray()
+        .map((th) => cachedHeaders[Number(th.getAttribute('data-colidx'))]);
+
+    // Table data is already in the new order; convert back to server order
+    const rows = erpDataTable
+        .rows({ order: 'index' })
+        .data()
+        .toArray()
+        .map((r) => [...serverHeaders.map((h) => r[newHeaders.indexOf(h)]), r._dbId]);
+
+    // destroy() also fires this event: nothing to do if the order is unchanged
+    if (newHeaders.join('|') === cachedHeaders.join('|')) return;
+
+    userColOrder = newHeaders;
+    localStorage.setItem(COL_ORDER_KEY, JSON.stringify(userColOrder));
+
+    // Rebuild so that every column index matches the screen again
+    renderTable(
+        {
+            success: true,
+            headers: [...serverHeaders],
+            rows,
+            alignments: cachedAlignments,
+            colTypes: cachedColTypes,
+            colWidths: cachedColWidths,
+            nextSN: globalNextSN,
+            lockedCols: globalLockedCols,
+        },
+        true,
+        true,
+    );
+}
+
+function renderTable(response, preserveState = true, force = false) {
+    if (!force && ($('.edit-input').length > 0 || saveQueue.length > 0)) return;
     let scrollWrapper = document.querySelector('.table-scroll-wrapper'),
         preserveScrollTop = scrollWrapper ? scrollWrapper.scrollTop : 0,
         preserveScrollLeft = scrollWrapper ? scrollWrapper.scrollLeft : 0;
     let currentPage = 0;
     let currentOrder = [];
     let currentSearch = '';
+    let hiddenCols = [];
+    const searchText = $('.dataTables_filter input').val() || '';
     if ($.fn.DataTable.isDataTable('#erpTable')) {
         const existingDt = $('#erpTable').DataTable();
+        existingDt.columns().every(function () {
+            if (!this.visible()) hiddenCols.push(cachedHeaders[Number(this.header().getAttribute('data-colidx'))]);
+        });
         currentPage = existingDt.page();
         currentOrder = existingDt.order();
         currentSearch = existingDt.search();
@@ -2492,6 +2552,7 @@ function renderTable(response, preserveState = true) {
     if (headerWrapPref === 'wrap') $(tableEl).addClass('header-wrap');
     else $(tableEl).removeClass('header-wrap');
 
+    response = applyColOrder(response);
     cachedHeaders = response.headers;
     cachedAlignments = response.alignments || [];
     cachedColTypes = response.colTypes || [];
@@ -2995,6 +3056,7 @@ function renderTable(response, preserveState = true) {
                     document.querySelector('.dt-buttons').classList.remove('show');
                     localStorage.removeItem('erpColWidths_' + currentUser.username);
                     localStorage.removeItem('erpColAligns_' + currentUser.username);
+                    localStorage.removeItem(COL_ORDER_KEY);
                     showToast('Resetting...', 'info');
                     location.reload();
                 },
@@ -3128,14 +3190,25 @@ function renderTable(response, preserveState = true) {
         },
     });
 
+    hiddenCols.forEach((name) => {
+        const i = cachedHeaders.indexOf(name);
+        if (i !== -1) erpDataTable.column(i).visible(false);
+    });
+
+    erpDataTable.on('column-reorder.dt', () => setTimeout(handleColumnReorder, 0));
+
     erpDataTable.on('order.dt', function () {
         let i = 1;
-        erpDataTable.cells(null, 0, { search: 'none', order: 'applied' }).every(function (cell) {
+        const snCol = cachedHeaders.findIndex((h) => String(h).trim().toUpperCase() === 'SN');
+        if (snCol === -1) return;
+        erpDataTable.cells(null, snCol, { search: 'none', order: 'applied' }).every(function (cell) {
             this.data(i++);
         });
     });
 
-    if (preserveState && currentSearch) {
+    if (preserveState && searchText) {
+        $('.dataTables_filter input').val(searchText).trigger('input');
+    } else if (preserveState && currentSearch) {
         erpDataTable.search(currentSearch);
     }
     if (preserveState && currentPage > 0) {
@@ -3143,6 +3216,8 @@ function renderTable(response, preserveState = true) {
     } else {
         erpDataTable.draw(false);
     }
+    if (preserveState && searchText) $('.dataTables_filter input').val(searchText);
+    updateUndoRedoUI();
     attachEditListeners();
 }
 
@@ -5733,8 +5808,7 @@ function updateTableDataSmoothly(newRows) {
 
     newRows.forEach((newRow) => {
         let dbId = String(newRow[newRow.length - 1]);
-        let rowDataForTable = [...newRow];
-        rowDataForTable.pop();
+        const rowDataForTable = cachedHeaders.map((h) => newRow[serverHeaders.indexOf(h)]);
         rowDataForTable._dbId = dbId;
 
         if (existingRows.hasOwnProperty(dbId)) {
