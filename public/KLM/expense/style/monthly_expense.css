@@ -463,7 +463,10 @@ thead th:last-child .col-resizer {
     width: 2px;
     border-radius: 2px;
     background: transparent;
-    transition: background-color 0.15s ease, top 0.15s ease, bottom 0.15s ease;
+    transition:
+        background-color 0.15s ease,
+        top 0.15s ease,
+        bottom 0.15s ease;
 }
 thead th:hover .col-resizer::after {
     background: rgba(148, 163, 184, 0.45);
@@ -1265,7 +1268,9 @@ input.no-spin[type='number'] {
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background-color 0.12s, border-color 0.12s;
+    transition:
+        background-color 0.12s,
+        border-color 0.12s;
 }
 .dt-toggle:hover {
     background: #e0f2fe;

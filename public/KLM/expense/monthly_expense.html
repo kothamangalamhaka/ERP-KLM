@@ -76,7 +76,14 @@
                 <div class="modal-box modal-box-wide">
                     <div class="modal-head">
                         <h3 id="modalTitle">New Transaction</h3>
-                        <button type="button" class="modal-close-x" onclick="closeModal('entryModal')" aria-label="Close">×</button>
+                        <button
+                            type="button"
+                            class="modal-close-x"
+                            onclick="closeModal('entryModal')"
+                            aria-label="Close"
+                        >
+                            ×
+                        </button>
                     </div>
                     <input type="hidden" id="editId" />
                     <div class="form-row-2">
@@ -84,7 +91,15 @@
                             <label for="popDate">Date</label><input type="date" id="popDate" />
                         </div>
                         <div class="form-group">
-                            <label for="popAmount">Amount (₹)</label><input type="number" id="popAmount" class="no-spin" step="0.01" inputmode="decimal" placeholder="0.00" />
+                            <label for="popAmount">Amount (₹)</label
+                            ><input
+                                type="number"
+                                id="popAmount"
+                                class="no-spin"
+                                step="0.01"
+                                inputmode="decimal"
+                                placeholder="0.00"
+                            />
                         </div>
                     </div>
                     <div class="form-row-2">
@@ -92,7 +107,12 @@
                             <label for="popCategorySearch">Category</label>
                             <input type="hidden" id="popCategory" />
                             <div class="suggest-wrap">
-                                <input type="text" id="popCategorySearch" autocomplete="off" placeholder="Type to search category..." />
+                                <input
+                                    type="text"
+                                    id="popCategorySearch"
+                                    autocomplete="off"
+                                    placeholder="Type to search category..."
+                                />
                                 <div id="categorySuggestList" class="suggest-dropdown"></div>
                             </div>
                         </div>
@@ -109,7 +129,12 @@
                     <div class="form-group" style="margin-bottom: 6px">
                         <label for="popParticulars">Particulars</label>
                         <div class="suggest-wrap">
-                            <input type="text" id="popParticulars" autocomplete="off" placeholder="Type particulars or pick a suggestion..." />
+                            <input
+                                type="text"
+                                id="popParticulars"
+                                autocomplete="off"
+                                placeholder="Type particulars or pick a suggestion..."
+                            />
                             <div id="particularsSuggestList" class="suggest-dropdown"></div>
                         </div>
                     </div>
@@ -127,10 +152,18 @@
                 <div class="modal-box modal-box-catmgr">
                     <div class="modal-head">
                         <h3>Manage Categories &amp; Prefixes</h3>
-                        <button type="button" class="modal-close-x" onclick="closeCategoryManagerModal()" aria-label="Close">×</button>
+                        <button
+                            type="button"
+                            class="modal-close-x"
+                            onclick="closeCategoryManagerModal()"
+                            aria-label="Close"
+                        >
+                            ×
+                        </button>
                     </div>
                     <p class="catmgr-note">
-                        Saving updates the category name across all ledger rows and prepends the prefix to existing particulars that don't already have it.
+                        Saving updates the category name across all ledger rows and prepends the prefix to existing
+                        particulars that don't already have it.
                     </p>
                     <div class="catmgr-table-wrap">
                         <table class="catmgr-table">
@@ -145,8 +178,17 @@
                         </table>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline" onclick="openCategoryModal()">+ Add New Category</button>
-                        <button type="button" class="btn btn-primary" id="catMgrDoneBtn" onclick="saveAllManagedCategories()">Done</button>
+                        <button type="button" class="btn btn-outline" onclick="openCategoryModal()">
+                            + Add New Category
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            id="catMgrDoneBtn"
+                            onclick="saveAllManagedCategories()"
+                        >
+                            Done
+                        </button>
                     </div>
                 </div>
             </div>
@@ -156,15 +198,29 @@
                 <div class="modal-box" style="width: min(420px, 92vw)">
                     <div class="modal-head">
                         <h3>Add New Category</h3>
-                        <button type="button" class="modal-close-x" onclick="closeCategoryModal()" aria-label="Close">×</button>
+                        <button type="button" class="modal-close-x" onclick="closeCategoryModal()" aria-label="Close">
+                            ×
+                        </button>
                     </div>
                     <div class="form-group">
                         <label for="newCatName">Category Name</label>
-                        <input type="text" id="newCatName" maxlength="100" placeholder="e.g. Office Rent, Internet &amp; Phone" autocomplete="off" />
+                        <input
+                            type="text"
+                            id="newCatName"
+                            maxlength="100"
+                            placeholder="e.g. Office Rent, Internet &amp; Phone"
+                            autocomplete="off"
+                        />
                     </div>
                     <div class="form-group" style="margin-bottom: 8px">
                         <label for="newCatPrefix">Particulars Prefix (Optional)</label>
-                        <input type="text" id="newCatPrefix" maxlength="160" placeholder="e.g. Room Rent :: " autocomplete="off" />
+                        <input
+                            type="text"
+                            id="newCatPrefix"
+                            maxlength="160"
+                            placeholder="e.g. Room Rent :: "
+                            autocomplete="off"
+                        />
                         <div class="prefix-preview" id="catPrefixPreview">
                             Preview: <span id="catPrefixPreviewText">Note will appear as typed</span>
                         </div>
@@ -182,25 +238,42 @@
             <div class="modal-overlay" id="findReplaceModal" style="z-index: 1190">
                 <div class="modal-box modal-box-wide">
                     <div class="modal-head">
-                        <h3><i class="fas fa-exchange-alt" style="color:#0284c7; margin-right:6px"></i>Find &amp; Replace</h3>
-                        <button type="button" class="modal-close-x" onclick="closeFindReplaceModal()" aria-label="Close">×</button>
+                        <h3>
+                            <i class="fas fa-exchange-alt" style="color: #0284c7; margin-right: 6px"></i>Find &amp;
+                            Replace
+                        </h3>
+                        <button
+                            type="button"
+                            class="modal-close-x"
+                            onclick="closeFindReplaceModal()"
+                            aria-label="Close"
+                        >
+                            ×
+                        </button>
                     </div>
-                    <div class="form-group">
-                        <label for="frField">Column</label>
-                        <select id="frField" onchange="updateFindReplacePreview()">
-                            <option value="particulars">Particulars</option>
-                            <option value="category">Category</option>
-                            <option value="source">Source</option>
-                        </select>
-                    </div>
+                    <input type="hidden" id="frField" value="particulars" />
                     <div class="form-row-2">
                         <div class="form-group">
                             <label for="frFindInput">Find</label>
-                            <input type="text" id="frFindInput" maxlength="255" placeholder="Text to find..." autocomplete="off" oninput="updateFindReplacePreview()" />
+                            <input
+                                type="text"
+                                id="frFindInput"
+                                maxlength="255"
+                                placeholder="Text to find..."
+                                autocomplete="off"
+                                oninput="updateFindReplacePreview()"
+                            />
                         </div>
                         <div class="form-group">
                             <label for="frReplaceInput">Replace with</label>
-                            <input type="text" id="frReplaceInput" maxlength="255" placeholder="Replacement text..." autocomplete="off" oninput="updateFindReplacePreview()" />
+                            <input
+                                type="text"
+                                id="frReplaceInput"
+                                maxlength="255"
+                                placeholder="Replacement text..."
+                                autocomplete="off"
+                                oninput="updateFindReplacePreview()"
+                            />
                         </div>
                     </div>
                     <div class="fr-options-row">
@@ -219,7 +292,13 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline" onclick="closeFindReplaceModal()">Cancel</button>
-                        <button type="button" class="btn btn-primary" id="frApplyBtn" onclick="executeFindReplace()" disabled>
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            id="frApplyBtn"
+                            onclick="executeFindReplace()"
+                            disabled
+                        >
                             Replace All
                         </button>
                     </div>
@@ -230,7 +309,13 @@
                 <div class="card">
                     <div class="flex-header">
                         <div class="title-cluster">
-                            <h2 class="main-title" id="dashboardTitle" title="Right-click to manage categories & prefixes">KLM ERP Dashboard</h2>
+                            <h2
+                                class="main-title"
+                                id="dashboardTitle"
+                                title="Right-click to manage categories & prefixes"
+                            >
+                                KLM ERP Dashboard
+                            </h2>
                             <span class="row-count-pill" id="rowCountPill">0 rows</span>
                             <button type="button" class="logout-btn no-export" onclick="executeLogout()">Logout</button>
                         </div>
@@ -245,8 +330,15 @@
                                 </button>
                             </div>
                             <div class="action-group">
-                                <button type="button" class="btn btn-primary btn-sm" onclick="openEntryModal()">+ Add New</button>
-                                <button type="button" class="btn btn-outline btn-sm" onclick="openFindReplaceModal()" title="Find & Replace (Ctrl+H)">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="openEntryModal()">
+                                    + Add New
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline btn-sm"
+                                    onclick="openFindReplaceModal()"
+                                    title="Find & Replace (Ctrl+H)"
+                                >
                                     <i class="fas fa-exchange-alt"></i> Find &amp; Replace
                                 </button>
                                 <button type="button" class="btn btn-excel btn-sm" onclick="exportToExcel()">
@@ -255,7 +347,14 @@
                                 <button type="button" class="btn btn-export btn-sm" onclick="downloadImage()">
                                     <i class="fas fa-image"></i> Image
                                 </button>
-                                <button type="button" class="btn btn-copy-img btn-sm" id="copyImgBtn" onclick="copyImageToClipboard()" title="Copy High Quality Image to Clipboard" aria-label="Copy Image">
+                                <button
+                                    type="button"
+                                    class="btn btn-copy-img btn-sm"
+                                    id="copyImgBtn"
+                                    onclick="copyImageToClipboard()"
+                                    title="Copy High Quality Image to Clipboard"
+                                    aria-label="Copy Image"
+                                >
                                     <i class="fas fa-clipboard"></i>
                                 </button>
                             </div>
@@ -307,11 +406,7 @@
                                     >
                                         Credit <span class="filter-icon">▼</span>
                                     </th>
-                                    <th
-                                        data-col="actions"
-                                        style="text-align: center"
-                                        class="action-col no-export"
-                                    >
+                                    <th data-col="actions" style="text-align: center" class="action-col no-export">
                                         Actions
                                     </th>
                                 </tr>

@@ -110,9 +110,7 @@ async function ensureCategoriesTable() {
 router.get('/categories', async (req, res) => {
     try {
         await ensureCategoriesTable();
-        const result = await pool.query(
-            'SELECT id, name, prefix FROM expense_categories ORDER BY LOWER(name) ASC',
-        );
+        const result = await pool.query('SELECT id, name, prefix FROM expense_categories ORDER BY LOWER(name) ASC');
         res.json({ success: true, categories: result.rows });
     } catch (err) {
         console.error('Categories Fetch Error:', err);
@@ -196,10 +194,10 @@ router.post('/categories/rename-apply', async (req, res) => {
 
         let renamedCount = 0;
         if (oldName !== newName) {
-            const renRes = await client.query(
-                `UPDATE journal_entries SET entry_type = $1 WHERE entry_type = $2`,
-                [newName, oldName],
-            );
+            const renRes = await client.query(`UPDATE journal_entries SET entry_type = $1 WHERE entry_type = $2`, [
+                newName,
+                oldName,
+            ]);
             renamedCount = renRes.rowCount || 0;
         }
 
@@ -268,7 +266,9 @@ router.post('/find-replace', async (req, res) => {
         return res.status(400).json({ success: false, message: `Find text must be 1 to ${spec.maxLen} characters` });
     }
     if (replaceText.length > spec.maxLen) {
-        return res.status(400).json({ success: false, message: `Replace text must be ${spec.maxLen} characters or fewer` });
+        return res
+            .status(400)
+            .json({ success: false, message: `Replace text must be ${spec.maxLen} characters or fewer` });
     }
 
     let filterIds = null;

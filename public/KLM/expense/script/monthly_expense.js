@@ -106,13 +106,17 @@ function getAllCategories() {
 }
 
 function getCategoryPrefix(catValue) {
-    const key = String(catValue || '').trim().toLowerCase();
+    const key = String(catValue || '')
+        .trim()
+        .toLowerCase();
     const match = getAllCategories().find((c) => c.value.toLowerCase() === key);
     return match ? String(match.prefix || '') : '';
 }
 
 function getCategoryLabel(catValue) {
-    const key = String(catValue || '').trim().toLowerCase();
+    const key = String(catValue || '')
+        .trim()
+        .toLowerCase();
     const match = getAllCategories().find((c) => c.value.toLowerCase() === key);
     return match ? match.label : String(catValue || '');
 }
@@ -144,7 +148,12 @@ function selectCategoryOption(catVal) {
         const typed = search ? search.value.trim() : '';
         hideCategorySuggestions();
         openCategoryModal();
-        if (typed && !getAllCategories().some((c) => c.label.toLowerCase() === typed.toLowerCase() || c.value.toLowerCase() === typed.toLowerCase())) {
+        if (
+            typed &&
+            !getAllCategories().some(
+                (c) => c.label.toLowerCase() === typed.toLowerCase() || c.value.toLowerCase() === typed.toLowerCase(),
+            )
+        ) {
             document.getElementById('newCatName').value = typed;
         }
         return;
@@ -163,9 +172,7 @@ function renderCategorySuggestions(showAll = false) {
 
     const q = showAll ? '' : search.value.trim().toLowerCase();
     const allCats = getAllCategories();
-    const matched = allCats.filter(
-        (c) => !q || c.label.toLowerCase().includes(q) || c.value.toLowerCase().includes(q),
-    );
+    const matched = allCats.filter((c) => !q || c.label.toLowerCase().includes(q) || c.value.toLowerCase().includes(q));
     _currentCatSuggestions = [...matched.map((c) => c.value), '__ADD_NEW__'];
     _catSuggestActiveIdx = -1;
 
@@ -179,9 +186,7 @@ function renderCategorySuggestions(showAll = false) {
     const hasExact =
         !rawTyped ||
         allCats.some(
-            (c) =>
-                c.label.toLowerCase() === rawTyped.toLowerCase() ||
-                c.value.toLowerCase() === rawTyped.toLowerCase(),
+            (c) => c.label.toLowerCase() === rawTyped.toLowerCase() || c.value.toLowerCase() === rawTyped.toLowerCase(),
         );
     const addLabel = !hasExact ? `+ Add "${_escHtml(rawTyped)}"` : '+ Add New Category...';
     html += `<div class="suggest-item suggest-add-new" data-idx="${matched.length}">${addLabel}</div>`;
@@ -448,7 +453,9 @@ function getUniqueParticularsSuggestions(query) {
         if (!p) continue;
         counts.set(p, (counts.get(p) || 0) + 1);
     }
-    const q = String(query || '').trim().toLowerCase();
+    const q = String(query || '')
+        .trim()
+        .toLowerCase();
     return Array.from(counts.entries())
         .filter(([text]) => !q || text.toLowerCase().includes(q))
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -1453,8 +1460,7 @@ function buildDateTreeHtml(rows, selectedValues) {
                 .join('');
 
             const yearAllSelected =
-                months.length > 0 &&
-                months.every((m) => mMap.get(m).every((d) => selectedSet.has(d.val)));
+                months.length > 0 && months.every((m) => mMap.get(m).every((d) => selectedSet.has(d.val)));
             const expandYear = yearHasSelected && !yearAllSelected;
 
             return `
@@ -1685,7 +1691,9 @@ function filterCheckboxes() {
 }
 
 function applyTableFilters() {
-    const selected = Array.from(document.querySelectorAll('#filterOptions input.filter-cb:checked')).map((cb) => cb.value);
+    const selected = Array.from(document.querySelectorAll('#filterOptions input.filter-cb:checked')).map(
+        (cb) => cb.value,
+    );
     activeTableFilters[currentFilterCol] = selected;
 
     const th = document.querySelector(`th[data-col="${currentFilterCol}"] .filter-icon`);
@@ -1872,7 +1880,9 @@ function _computeFindReplaceMatches() {
         const orig = String(row[field] ?? '');
         const hasMatch = matchCase ? orig.includes(findText) : orig.toLowerCase().includes(findText.toLowerCase());
         if (!hasMatch) continue;
-        const nextVal = (matchCase ? orig.split(findText).join(replaceText) : orig.replace(re, () => replaceText)).trim();
+        const nextVal = (
+            matchCase ? orig.split(findText).join(replaceText) : orig.replace(re, () => replaceText)
+        ).trim();
         if (nextVal === orig) continue;
         if (!nextVal || nextVal.length > maxLen) continue;
         matches.push({ id: row.id, before: orig, after: nextVal });
@@ -1968,4 +1978,3 @@ async function executeFindReplace() {
         updateFindReplacePreview();
     }
 }
-
