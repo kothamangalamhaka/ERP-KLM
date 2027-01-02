@@ -109,6 +109,28 @@ router.put('/:id', async (req, res) => {
     }
 });
 
+// ================= MONTHLY LOCK ================= //
+// Lock set on the staff salary sheet (monthly_payroll_summary.is_locked)
+async function isMonthLocked(date) {
+    const r = await pool.query('SELECT 1 FROM monthly_payroll_summary WHERE month_year = $1 AND is_locked = true', [
+        String(date).slice(0, 7),
+    ]);
+    return r.rows.length > 0;
+}
+
+const sendLocked = (res) =>
+    res.status(423).json({ success: false, message: 'This month is locked and cannot be edited.' });
+
+router.get('/locked-months', async (req, res) => {
+    try {
+        const r = await pool.query('SELECT month_year FROM monthly_payroll_summary WHERE is_locked = true');
+        res.json(r.rows.map((x) => x.month_year));
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+});
+
 // 4. Get attendance logs
 router.get('/logs', async (req, res) => {
     try {
@@ -145,6 +167,8 @@ router.post('/logs/save', async (req, res) => {
             normal_hr,
             ot_hr,
         } = req.body;
+
+        if (await isMonthLocked(log_date)) return sendLocked(res);
 
         const query = `
             INSERT INTO attendance_logs (emp_id, log_date, day_name, shift_start, shift_end, absent, break_start, break_end, remarks, break_hr, shift_hr, worked_hr, normal_hr, ot_hr) 
@@ -211,6 +235,7 @@ router.get('/expenses', async (req, res) => {
 router.post('/expenses/save', async (req, res) => {
     try {
         const { emp_id, exp_date, description, amount } = req.body;
+        if (await isMonthLocked(exp_date)) return sendLocked(res);
         const newExp = await pool.query(
             `INSERT INTO employee_expenses (emp_id, exp_date, description, amount) 
              VALUES ($1, $2, $3, $4) RETURNING *`,
@@ -227,6 +252,8 @@ router.post('/expenses/save', async (req, res) => {
 router.delete('/expenses/:id', async (req, res) => {
     try {
         const { id } = req.params;
+        const cur = await pool.query('SELECT exp_date::text AS d FROM employee_expenses WHERE id = $1', [id]);
+        if (cur.rows.length && (await isMonthLocked(cur.rows[0].d))) return sendLocked(res);
         await pool.query('DELETE FROM employee_expenses WHERE id = $1', [id]);
         res.json({ success: true });
     } catch (err) {
@@ -240,6 +267,8 @@ router.put('/expenses/:id', async (req, res) => {
     try {
         const { id } = req.params;
         const { description, amount } = req.body;
+        const cur = await pool.query('SELECT exp_date::text AS d FROM employee_expenses WHERE id = $1', [id]);
+        if (cur.rows.length && (await isMonthLocked(cur.rows[0].d))) return sendLocked(res);
         await pool.query('UPDATE employee_expenses SET description = $1, amount = $2 WHERE id = $3', [
             description,
             amount,

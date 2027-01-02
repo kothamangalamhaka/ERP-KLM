@@ -2,6 +2,11 @@ let isEditMode = false;
 let empDataMap = {};
 let autoLogoutTimer;
 let expensesData = [];
+let lockedMonths = null; // null = lock status unknown, treated as locked
+
+function isDateLocked(date) {
+    return !lockedMonths || lockedMonths.has(String(date).slice(0, 7));
+}
 
 // Custom Alert & Confirm Logic (Replaces native browser popups)
 function showCustomAlert(message, isConfirm = false, onConfirm = null) {
@@ -418,7 +423,7 @@ async function fetchData() {
         `${new Date(dateFrom).toLocaleDateString('en-GB', fmt)} - ${new Date(dateTo).toLocaleDateString('en-GB', fmt)}`;
 
     try {
-        const [res, expRes] = await Promise.all([
+        const [res, expRes, lockRes] = await Promise.all([
             fetch(`/api/employees/logs?empId=${empId}&from=${dateFrom}&to=${dateTo}`, {
                 headers: { Authorization: `Bearer ${token}` },
                 signal: empFetchAbortController.signal,
@@ -427,10 +432,15 @@ async function fetchData() {
                 headers: { Authorization: `Bearer ${token}` },
                 signal: empFetchAbortController.signal,
             }),
+            fetch('/api/employees/locked-months', {
+                headers: { Authorization: `Bearer ${token}` },
+                signal: empFetchAbortController.signal,
+            }),
         ]);
         if (currentGen !== fetchGeneration) return;
         if (!res.ok) throw new Error('Fetch failed');
         const logs = await res.json();
+        lockedMonths = lockRes.ok ? new Set(await lockRes.json()) : null;
 
         if (expRes.ok) {
             expensesData = await expRes.json();
@@ -467,11 +477,14 @@ async function fetchData() {
             const isAllOvertime = isFriday || is31stDay;
 
             const rowCls = isFriday ? 'class="friday-row"' : '';
-            const editableState = isEditMode
-                ? 'contenteditable="true" class="editable active"'
-                : 'contenteditable="false" class="editable"';
+            const isLocked = isDateLocked(dateStrDB);
+            const editableState = isLocked
+                ? 'contenteditable="false"'
+                : isEditMode
+                  ? 'contenteditable="true" class="editable active"'
+                  : 'contenteditable="false" class="editable"';
 
-            tbody.innerHTML += `<tr ${rowCls} data-emp-id="${empId}" data-date="${dateStrDB}" data-day="${dayNameFull}" data-all-ot="${isAllOvertime}">
+            tbody.innerHTML += `<tr ${rowCls} data-emp-id="${empId}" data-date="${dateStrDB}" data-day="${dayNameFull}" data-all-ot="${isAllOvertime}" data-locked="${isLocked}">
                         <td style="white-space: nowrap;">${logDateUI}</td>
                         <td>${dayNameShort}</td>
                         <td ${editableState} data-field="shift_start">${formatVal(log.shift_start)}</td>
@@ -487,6 +500,9 @@ async function fetchData() {
                         <td class="ot-col" data-calc="ot_hr">${formatVal(log.ot_hr)}</td>
                     </tr>`;
         });
+
+        const hasLocked = dates.some((d) => isDateLocked(d.toLocaleDateString('en-CA')));
+        if (hasLocked) showCardToast('🔒 Locked month: read only', true);
 
         attachEditListeners();
         document.querySelectorAll('#tableBody tr').forEach((row) => calculateAndSaveRow(row, true));
@@ -514,13 +530,15 @@ function renderExpenses() {
             month: 'short',
             year: 'numeric',
         });
+        const locked = isDateLocked(exp.exp_date);
+        const attr = locked ? 'contenteditable="false"' : editableAttr;
         tbody.innerHTML += `
             <tr data-exp-id="${exp.id}">
                 <td>${dStr}</td>
-                <td ${editableAttr} data-field="description" style="white-space: pre-wrap; font-weight: normal;">${exp.description}</td>
-                <td ${editableAttr} data-field="amount" style="text-align: right; font-weight: bold;">${parseFloat(exp.amount).toFixed(2)}</td>
+                <td ${attr} data-field="description" style="white-space: pre-wrap; font-weight: normal;">${exp.description}</td>
+                <td ${attr} data-field="amount" style="text-align: right; font-weight: bold;">${parseFloat(exp.amount).toFixed(2)}</td>
                 <td class="edit-only table-cell no-export" style="text-align: center;">
-                    <button style="background: #dc3545; color: white; border: none; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-weight:bold;" onclick="deleteExpense(${exp.id})">✖</button>
+                    <button style="background: #dc3545; color: white; border: none; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-weight:bold;" onclick="deleteExpense(${exp.id})" ${locked ? 'hidden' : ''}>✖</button>
                 </td>
             </tr>
         `;
@@ -620,7 +638,7 @@ async function saveNewExpense() {
             document.getElementById('newExpAmt').value = '';
             renderExpenses();
         } else {
-            alert('Failed to add expense');
+            alert(data.message || 'Failed to add expense');
         }
     } catch (e) {
         document.getElementById('saveIndicator').style.display = 'none';
@@ -643,6 +661,9 @@ function deleteExpense(id) {
             if (res.ok) {
                 expensesData = expensesData.filter((e) => e.id !== id);
                 renderExpenses();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                alert(data.message || 'Error deleting expense');
             }
         } catch (e) {
             document.getElementById('saveIndicator').style.display = 'none';
@@ -709,6 +730,12 @@ async function calculateAndSaveRow(row, isInitialLoad = false) {
     const empId = row.dataset.empId;
     if (!empId) {
         console.warn('Save aborted: No employee ID bound to this row.');
+        return;
+    }
+
+    // Locked month: keep the stored values, never recalculate or save
+    if (row.dataset.locked === 'true') {
+        updateSummary();
         return;
     }
 
@@ -826,6 +853,7 @@ async function calculateAndSaveRow(row, isInitialLoad = false) {
                 body: JSON.stringify(payload),
             });
 
+            if (res.status === 423) alert('This month is locked. Change not saved.');
             if (!res.ok) throw new Error('Save Failed');
 
             setTimeout(() => (document.getElementById('saveIndicator').style.display = 'none'), 500);
