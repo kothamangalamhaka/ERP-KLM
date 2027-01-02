@@ -666,8 +666,8 @@ async function fetchData(isSilent = false) {
         });
         if (res.status === 401 || res.status === 403) return performLogout();
         const data = await res.json();
-        if (data.success && data.rows && data.headers) {
-            currentDbVersionSignature = `${data.rows.length}_${data.headers.length}`;
+        if (data.success && data.version) {
+            currentDbVersionSignature = data.version;
         }
         if (
             !data.success &&
@@ -707,60 +707,64 @@ async function fetchData(isSilent = false) {
 
 let currentDbVersionSignature = null;
 let previousActiveUsersList = [];
+let isVersionPollInFlight = false;
 
-// 🟢 LIGHTWEIGHT POLLING: 30 seconds-il version-um active users-um audio alert-um sync cheyyunnu
+// 🟢 LIVE POLLING: 4 seconds-il version-um active users-um sync cheyyunnu
 setInterval(async () => {
     if (
-        $('.edit-input').length === 0 &&
-        saveQueue.length === 0 &&
-        $('.modal-overlay:visible').length === 0 &&
-        $('#excelFilterMenu').css('display') === 'none' &&
-        document.visibilityState === 'visible' &&
-        !isProcessingQueue
+        isVersionPollInFlight ||
+        document.visibilityState !== 'visible' ||
+        isProcessingQueue
     ) {
-        try {
-            const res = await fetch('/api/master-data-version', {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            const data = await res.json();
+        return;
+    }
+    isVersionPollInFlight = true;
+    try {
+        const res = await fetch('/api/master-data-version', {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
 
-            if (data.success) {
-                // 🟢 Live Active User Badge Update & Sound Alert Logic
-                if (data.activeUsers && Array.isArray(data.activeUsers)) {
-                    if (previousActiveUsersList.length > 0) {
-                        // Puthiyathaayi login cheytha aalkkaare kandupidikkunnu (current user allathavar)
-                        let newlyJoinedUsers = data.activeUsers.filter(
-                            (u) => !previousActiveUsersList.includes(u) && u !== currentUser.username,
-                        );
+        if (data.success) {
+            // 🟢 Live Active User Badge Update & Sound Alert Logic
+            if (data.activeUsers && Array.isArray(data.activeUsers)) {
+                if (previousActiveUsersList.length > 0) {
+                    let newlyJoinedUsers = data.activeUsers.filter(
+                        (u) => !previousActiveUsersList.includes(u) && u !== currentUser.username,
+                    );
 
-                        if (newlyJoinedUsers.length > 0) {
-                            playUserJoinedSound();
-                            showToast(`👤 ${newlyJoinedUsers.join(', ')} joined online!`, 'info');
-                        }
-                    }
-
-                    previousActiveUsersList = [...data.activeUsers];
-
-                    if (typeof updateActiveUsersUI === 'function') {
-                        updateActiveUsersUI(data.activeUsers);
+                    if (newlyJoinedUsers.length > 0) {
+                        playUserJoinedSound();
+                        showToast(`👤 ${newlyJoinedUsers.join(', ')} joined online!`, 'info');
                     }
                 }
 
-                if (data.version) {
-                    if (currentDbVersionSignature === null) {
-                        currentDbVersionSignature = data.version;
-                    } else if (currentDbVersionSignature !== data.version) {
-                        // Data change undenkil maathram full table refresh cheyyunnu
-                        currentDbVersionSignature = data.version;
-                        fetchData(true);
-                    }
+                previousActiveUsersList = [...data.activeUsers];
+
+                if (typeof updateActiveUsersUI === 'function') {
+                    updateActiveUsersUI(data.activeUsers);
                 }
             }
-        } catch (e) {
-            console.warn('Version check silent bypass:', e);
+
+            if (
+                data.version &&
+                $('.modal-overlay:visible').length === 0 &&
+                $('#excelFilterMenu').css('display') === 'none'
+            ) {
+                if (currentDbVersionSignature === null) {
+                    currentDbVersionSignature = data.version;
+                } else if (currentDbVersionSignature !== data.version) {
+                    currentDbVersionSignature = data.version;
+                    await fetchData(true);
+                }
+            }
         }
+    } catch (e) {
+        console.warn('Version check silent bypass:', e);
+    } finally {
+        isVersionPollInFlight = false;
     }
-}, 30000);
+}, 4000);
 fetchData();
 
 // 🟢 Instant Silent Refresh (Preserves Active Filters, Search & Custom Views)
@@ -3586,6 +3590,8 @@ function filterColVis(keyword) {
 
 let editingRowDbId = null;
 let isCloneMode = false;
+let editingRowOriginalValues = {};
+let isSubmittingEntry = false;
 function openAddEntryModal(dbId = null, clone = false) {
     if (typeof dbId === 'object') dbId = null; // Click object block
     document.getElementById('userDropdownMenu').classList.remove('show');
@@ -4267,6 +4273,29 @@ function openAddEntryModal(dbId = null, clone = false) {
     // Run once on open (useful when Editing or Cloning a row)
     refreshDependentSuggestions();
 
+    // Snapshot initial modal values so Edit mode only sends changed columns (prevents overwriting other users)
+    editingRowOriginalValues = {};
+    if (editingRowDbId) {
+        $('.entry-input').each(function () {
+            const cName = String($(this).data('colname') || '').trim();
+            if (!cName) return;
+            let val = ($(this).val() || '').trim();
+            const colTypeObj = cachedColTypes.find((c) => c.name === cName);
+            const cType = colTypeObj ? colTypeObj.type : 'varchar';
+            const colUpper = cName.toUpperCase();
+            const isDateCol =
+                cType === 'date' ||
+                colUpper.includes('DATE') ||
+                colUpper.includes('EXPIRE') ||
+                colUpper.includes('EQUIPMENT REACHED') ||
+                colUpper === 'LAST WORKING DAY' ||
+                colUpper === 'WORK START';
+            if (isDateCol && val) val = formatToDDMMMYYYY(val);
+            else if (isPersonNameColumn(cName) && val) val = formatPersonName(val);
+            editingRowOriginalValues[cName] = val;
+        });
+    }
+
     $('#entryModalOverlay').css('display', 'flex');
 }
 
@@ -4284,6 +4313,9 @@ function toggleModalDualDriver(forceState) {
 }
 
 async function submitNewEntry(keepOpen = false) {
+    if (isSubmittingEntry) return;
+    isSubmittingEntry = true;
+    $('#entryModalOverlay .btn').prop('disabled', true);
     let rowDataObj = {};
     $('.entry-input').each(function () {
         let val = $(this).val().trim(),
@@ -4369,11 +4401,20 @@ async function submitNewEntry(keepOpen = false) {
             let edits = [];
             for (let col in rowDataObj) {
                 if (col.toUpperCase() === 'SN') continue;
-                edits.push({
-                    dbId: editingRowDbId,
-                    colName: col,
-                    newValue: rowDataObj[col],
-                });
+                const oldVal = editingRowOriginalValues[col] !== undefined ? editingRowOriginalValues[col] : '';
+                if (String(rowDataObj[col] || '').trim() !== String(oldVal).trim()) {
+                    edits.push({
+                        dbId: editingRowDbId,
+                        colName: col,
+                        newValue: rowDataObj[col],
+                        expectedOldValue: oldVal,
+                    });
+                }
+            }
+            if (edits.length === 0) {
+                showToast('No changes detected.', 'info');
+                updateSyncUI('live');
+                return;
             }
             res = await fetch('/api/update-cells-batch', {
                 method: 'POST',
@@ -4385,22 +4426,36 @@ async function submitNewEntry(keepOpen = false) {
             });
             data = await res.json();
         } else {
+            const clientRequestId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
             res = await fetch('/api/add-row', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ rowDataObj: rowDataObj }),
+                body: JSON.stringify({ rowDataObj: rowDataObj, clientRequestId }),
             });
             data = await res.json();
         }
 
         if (data.success) {
-            showToast(editingRowDbId ? 'Record Updated!' : 'Added!', 'success');
-            if (!editingRowDbId) globalNextSN++;
+            if (Array.isArray(data.conflicts) && data.conflicts.length > 0) {
+                const lines = data.conflicts
+                    .map(
+                        (c) =>
+                            `• <b>${c.colName}</b>: DB has "<b>${c.currentDbValue || '(Blank)'}</b>" (updated by another user)`,
+                    )
+                    .join('<br>');
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Live Conflict Prevented',
+                    html: `Some cells were already updated by another user, so your old value did not overwrite them:<br><br>${lines}`,
+                });
+            } else {
+                showToast(editingRowDbId ? 'Record Updated!' : `Added! (SN: ${data.sn || ''})`, 'success');
+            }
+            if (!editingRowDbId) globalNextSN = data.sn ? data.sn + 1 : globalNextSN + 1;
 
-            // 🟢 30s delay ozhivaakki instant silent full refresh nalkunnu
             await fetchMasterDataInstant();
 
             if (keepOpen && !editingRowDbId) {
@@ -4414,9 +4469,8 @@ async function submitNewEntry(keepOpen = false) {
         updateSyncUI('error');
         showToast('Network Error', 'error');
     } finally {
-        if (keepOpen) {
-            $('#entryModalOverlay .btn').prop('disabled', false);
-        }
+        isSubmittingEntry = false;
+        $('#entryModalOverlay .btn').prop('disabled', false);
     }
 }
 
@@ -4568,6 +4622,20 @@ async function processQueue() {
         isProcessingQueue = false;
         if (data.success) {
             persistSaveQueue(saveQueue);
+            if (Array.isArray(data.conflicts) && data.conflicts.length > 0) {
+                const lines = data.conflicts
+                    .map(
+                        (c) =>
+                            `• <b>${c.plate || c.dbId}</b> / <b>${c.colName}</b>: latest value is "<b>${c.currentDbValue || '(Blank)'}</b>"`,
+                    )
+                    .join('<br>');
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Conflict Prevented (Live Sync)',
+                    html: `Another user updated the same cell first. Your edit was not saved over theirs:<br><br>${lines}`,
+                });
+                fetchData(true);
+            }
             if (saveQueue.length > 0) processQueue();
             else updateSyncUI('live');
         } else {
@@ -5042,12 +5110,22 @@ function attachEditListeners() {
                                 ? $cell.closest('tr').find('td').eq(plateIdxInTable).text().trim()
                                 : 'N/A';
 
-                        saveQueue.push({
-                            dbId: sheetRow,
-                            colName: colName,
-                            newValue: newVal,
-                            plate: rowPlateNo,
-                        });
+                        const existingIdx = saveQueue.findIndex(
+                            (q) => String(q.dbId) === String(sheetRow) && q.colName === colName,
+                        );
+                        if (existingIdx !== -1) {
+                            // Keep original expectedOldValue so conflict detection stays accurate
+                            saveQueue[existingIdx].newValue = newVal;
+                            saveQueue[existingIdx].plate = rowPlateNo;
+                        } else {
+                            saveQueue.push({
+                                dbId: sheetRow,
+                                colName: colName,
+                                newValue: newVal,
+                                expectedOldValue: oldVal,
+                                plate: rowPlateNo,
+                            });
+                        }
 
                         autoCalculateRow(sheetRow);
 
@@ -5497,8 +5575,10 @@ document.addEventListener('visibilitychange', function () {
 function updateTableDataSmoothly(newRows) {
     if (!erpDataTable) return;
 
-    // യൂസർ എന്തെങ്കിലും എഡിറ്റ് ചെയ്തുകൊണ്ടിരിക്കുകയാണെങ്കിൽ ബാക്ക്ഗ്രൗണ്ട് അപ്ഡേറ്റ് ഒഴിവാക്കുന്നു
-    if ($('.edit-input').length > 0 || saveQueue.length > 0) return;
+    const editingDbId = $('.edit-input').length > 0 ? String($('.edit-input').closest('tr').attr('data-sheetrow') || '') : '';
+    const queuedDbIds = new Set(saveQueue.map((q) => String(q.dbId)));
+    const protectedDbIds = new Set([...queuedDbIds]);
+    if (editingDbId) protectedDbIds.add(editingDbId);
 
     let existingRows = {};
     let hasChanges = false;
@@ -5518,6 +5598,11 @@ function updateTableDataSmoothly(newRows) {
         rowDataForTable._dbId = dbId;
 
         if (existingRows.hasOwnProperty(dbId)) {
+            // Skip only the row currently being edited/queued by this user; update all other rows live
+            if (protectedDbIds.has(dbId)) {
+                delete existingRows[dbId];
+                return;
+            }
             let rowIndex = existingRows[dbId];
             let oldRowData = erpDataTable.row(rowIndex).data();
 

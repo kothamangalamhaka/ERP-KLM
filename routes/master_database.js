@@ -777,6 +777,27 @@ module.exports = function (pool, middlewares, helpers) {
         }
     }
 
+    // Atomic server-side SN generator (prevents duplicate SN when 2+ users add at the same time)
+    const ADD_ROW_SN_LOCK_KEY = 98451234;
+    async function getNextGlobalSN(dbClient) {
+        await dbClient.query('SELECT pg_advisory_xact_lock($1)', [ADD_ROW_SN_LOCK_KEY]);
+        const snRes = await dbClient.query('SELECT COALESCE(MAX(sn), 0) + 1 AS next_sn FROM erp_records');
+        return parseInt(snRes.rows[0].next_sn, 10) || 1;
+    }
+
+    function normalizeCompareVal(val) {
+        return val !== undefined && val !== null ? String(val).trim() : '';
+    }
+
+    // Prevents double entry if the same request is sent twice (double-click / network retry)
+    const recentAddRequestIds = new Map();
+    setInterval(() => {
+        const cutoff = Date.now() - 5 * 60 * 1000;
+        for (const [reqId, entry] of recentAddRequestIds.entries()) {
+            if (entry.time < cutoff) recentAddRequestIds.delete(reqId);
+        }
+    }, 60000);
+
     function handleError(res, error, role, context = 'Error') {
         console.error(`[${context}]`, error);
         const message =
@@ -1029,6 +1050,26 @@ module.exports = function (pool, middlewares, helpers) {
             const snResult = await pool.query('SELECT MAX(sn) as max_sn FROM erp_records');
             let globalNextSN = (snResult.rows[0].max_sn || 0) + 1;
 
+            // Match /master-data-version signature exactly so live polling stays in sync
+            let verFilter = 'deleted_at IS NULL';
+            let verParams = [];
+            if (role !== 'Admin' && role !== 'Super Admin' && role !== 'Viewer') {
+                verFilter += " AND TRIM(LOWER(COALESCE(record_data->>'Site', site, ''))) = TRIM(LOWER($1))";
+                verParams = [site];
+            }
+            const verRes = await pool.query(
+                `SELECT
+                   COUNT(*) as row_count,
+                   COALESCE(TO_CHAR(MAX(updated_at), 'YYYY-MM-DD"T"HH24:MI:SS.US'), '0') as last_row_update,
+                   (SELECT COALESCE(TO_CHAR(MAX(updated_at), 'YYYY-MM-DD"T"HH24:MI:SS.US'), '0') FROM erp_headers WHERE deleted_at IS NULL) as last_hdr_update,
+                   (SELECT COUNT(*) FROM erp_headers WHERE deleted_at IS NULL) as hdr_count
+                 FROM erp_records
+                 WHERE ${verFilter}`,
+                verParams,
+            );
+            const vr = verRes.rows[0];
+            const versionSignature = `${vr.row_count}_${vr.last_row_update}_${vr.hdr_count}_${vr.last_hdr_update}`;
+
             res.json({
                 success: true,
                 headers,
@@ -1038,6 +1079,7 @@ module.exports = function (pool, middlewares, helpers) {
                 colWidths,
                 rows,
                 nextSN: globalNextSN,
+                version: versionSignature,
                 activeUsers: activeUsersList,
             });
         } catch (error) {
@@ -1201,15 +1243,17 @@ module.exports = function (pool, middlewares, helpers) {
 
             let changeLogs = [];
             let dirRenameChanges = [];
+            let conflicts = [];
+            let updatedCells = [];
 
             for (let edit of edits) {
-                let { dbId, colName, newValue } = edit;
+                let { dbId, colName, newValue, expectedOldValue } = edit;
                 if (String(colName).trim().toUpperCase() === COLUMNS.PLATE_NUMBER) {
                     newValue = formatPlateNumber(newValue);
                 }
 
                 const recordRes = await client.query(
-                    'SELECT sn, plate_number, record_data FROM erp_records WHERE id = $1',
+                    'SELECT sn, plate_number, record_data FROM erp_records WHERE id = $1 AND deleted_at IS NULL FOR UPDATE',
                     [dbId],
                 );
                 if (recordRes.rows.length === 0) continue;
@@ -1218,11 +1262,8 @@ module.exports = function (pool, middlewares, helpers) {
                 let recordSn = recordRes.rows[0].sn || currentData['SN'] || 'N/A';
 
                 // 🟢 FIX 1: Null/Undefined സുരക്ഷിതമായി സ്ട്രിങ്ങിലേക്ക് മാറ്റുന്നു
-                let rawOldVal =
-                    currentData[colName] !== undefined && currentData[colName] !== null
-                        ? String(currentData[colName]).trim()
-                        : '';
-                let rawNewVal = newValue !== undefined && newValue !== null ? String(newValue).trim() : '';
+                let rawOldVal = normalizeCompareVal(currentData[colName]);
+                let rawNewVal = normalizeCompareVal(newValue);
 
                 // 🟢 FIX 2: പ്ലേറ്റ് നമ്പർ കൃത്യമായി കിട്ടാൻ DB കോളവും ഒപ്പം ഫ്രണ്ട്-എൻഡിൽ നിന്ന് വരുന്ന പ്ലേറ്റ് നമ്പറും ചെക്ക് ചെയ്യുന്നു
                 let plateNo =
@@ -1232,6 +1273,23 @@ module.exports = function (pool, middlewares, helpers) {
                     currentData['PLATE NUMBER'] ||
                     currentData['Plate Number'] ||
                     'N/A';
+
+                // Optimistic Concurrency Control: never silently overwrite another user's newer edit
+                if (expectedOldValue !== undefined) {
+                    const expectedNorm = normalizeCompareVal(expectedOldValue);
+                    if (rawOldVal !== expectedNorm && rawOldVal !== rawNewVal) {
+                        conflicts.push({
+                            dbId,
+                            sn: recordSn,
+                            plate: plateNo,
+                            colName,
+                            expectedOldValue: expectedNorm,
+                            currentDbValue: rawOldVal,
+                            attemptedValue: rawNewVal,
+                        });
+                        continue;
+                    }
+                }
 
                 // 🟢 FIX 3: കൃത്യമായ മാറ്റം ഉണ്ടെങ്കിൽ മാത്രം ലോഗിൽ ചേർക്കുന്നു
                 if (rawOldVal !== rawNewVal) {
@@ -1291,18 +1349,21 @@ module.exports = function (pool, middlewares, helpers) {
                 Object.assign(payload, calculatedUpdates);
 
                 await client.query(
-                    `UPDATE erp_records SET record_data = record_data || $1::jsonb, plate_number = COALESCE(($1::jsonb->>'${COLUMNS.PLATE_NUMBER}'), plate_number), site = COALESCE(($1::jsonb->>'${COLUMNS.SITE}'), ($1::jsonb->>'Site'), site), updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+                    `UPDATE erp_records SET record_data = COALESCE(record_data, '{}'::jsonb) || $1::jsonb, plate_number = COALESCE(($1::jsonb->>'${COLUMNS.PLATE_NUMBER}'), ($1::jsonb->>'Plate Number'), plate_number), site = COALESCE(($1::jsonb->>'${COLUMNS.SITE}'), ($1::jsonb->>'Site'), site), updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND deleted_at IS NULL`,
                     [JSON.stringify(payload), dbId],
+                );
+                updatedCells.push({ dbId, colName, newValue });
+            }
+
+            if (changeLogs.length > 0) {
+                await client.query(
+                    "INSERT INTO activity_logs (username, action, details) VALUES ($1, 'BATCH_UPDATE', $2)",
+                    [req.user.username, JSON.stringify({ count: updatedCells.length, changes: changeLogs })],
                 );
             }
 
-            await client.query(
-                "INSERT INTO activity_logs (username, action, details) VALUES ($1, 'BATCH_UPDATE', $2)",
-                [req.user.username, JSON.stringify({ count: edits.length, changes: changeLogs })],
-            );
-
             await client.query('COMMIT');
-            notifyCustomerDirectoryRename(dirRenameChanges);
+            if (dirRenameChanges.length > 0) notifyCustomerDirectoryRename(dirRenameChanges);
 
             // 🟢 ISOLATED CHECK: Batch Timer ON aanenkil buffer-lekk, allengil Fire-and-forget live alert (Zero UI Lag)
             if (changeLogs.length > 0) {
@@ -1315,7 +1376,7 @@ module.exports = function (pool, middlewares, helpers) {
                 }
             }
 
-            res.json({ success: true });
+            res.json({ success: true, updatedCells, conflicts });
         } catch (error) {
             await client.query('ROLLBACK');
             handleError(res, error, req.user.role, 'BATCH_UPDATE');
@@ -1353,20 +1414,38 @@ module.exports = function (pool, middlewares, helpers) {
     });
 
     router.post('/add-row', verifyToken, async (req, res) => {
+        const client = await pool.connect();
         try {
             if (req.user.role === 'Viewer') throw new Error('Viewers cannot add rows.');
-            let { rowDataObj } = req.body;
+            let { rowDataObj, clientRequestId } = req.body;
+            if (!rowDataObj || typeof rowDataObj !== 'object') {
+                throw new Error('Invalid row data.');
+            }
+
+            // Idempotency check: ignore duplicate submission from double-click / retry
+            if (clientRequestId) {
+                const reqKey = `${req.user.username}:${clientRequestId}`;
+                const prev = recentAddRequestIds.get(reqKey);
+                if (prev) {
+                    return res.json({ success: true, duplicate: true, id: prev.id, sn: prev.sn });
+                }
+            }
+
+            await client.query('BEGIN');
 
             const getColName = (matchStr) =>
                 Object.keys(rowDataObj).find((k) =>
                     k.replace(/\s+/g, '').toUpperCase().includes(matchStr.replace(/\s+/g, '').toUpperCase()),
                 );
 
-            let snCol = getColName('SN');
+            let snCol = getColName('SN') || COLUMNS.SN;
             let plateCol = getColName('PLATENUMBER') || getColName('PLATENO');
             let siteCol = getColName('SITE');
 
-            let sn = parseInt((snCol ? rowDataObj[snCol] : rowDataObj[COLUMNS.SN]) || 1, 10);
+            // Always assign unique SN atomically on the server (never trust client SN)
+            let sn = await getNextGlobalSN(client);
+            rowDataObj[snCol] = String(sn);
+
             let plate = formatPlateNumber((plateCol ? rowDataObj[plateCol] : rowDataObj[COLUMNS.PLATE_NUMBER]) || '');
             let site = (siteCol ? rowDataObj[siteCol] : rowDataObj[COLUMNS.SITE]) || '';
 
@@ -1386,24 +1465,35 @@ module.exports = function (pool, middlewares, helpers) {
                 }
             }
 
-            await autoClosePreviousRecord(pool, plate, wsValNew);
+            await autoClosePreviousRecord(client, plate, wsValNew);
 
-            await syncProjectAndOwnerFields(pool, rowDataObj, {
+            await syncProjectAndOwnerFields(client, rowDataObj, {
                 syncSite: true,
                 syncOwner: true,
             });
 
-            await pool.query('INSERT INTO erp_records (sn, plate_number, site, record_data) VALUES ($1, $2, $3, $4)', [
-                sn,
-                plate,
-                site,
-                rowDataObj,
-            ]);
-            notifyCustomerDirectorySync();
-            await pool.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'ADD_ROW', $2)", [
+            const insertRes = await client.query(
+                'INSERT INTO erp_records (sn, plate_number, site, record_data) VALUES ($1, $2, $3, $4) RETURNING id',
+                [sn, plate, site, rowDataObj],
+            );
+            const insertedId = insertRes.rows[0].id;
+
+            await client.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'ADD_ROW', $2)", [
                 req.user.username,
-                JSON.stringify({ plate: plate, site: site }),
+                JSON.stringify({ id: insertedId, sn: sn, plate: plate, site: site }),
             ]);
+
+            await client.query('COMMIT');
+
+            if (clientRequestId) {
+                recentAddRequestIds.set(`${req.user.username}:${clientRequestId}`, {
+                    id: insertedId,
+                    sn,
+                    time: Date.now(),
+                });
+            }
+
+            notifyCustomerDirectorySync();
 
             // 🟢 തീയതികളും എക്സ്പയറി അലർട്ടുകളും ഉൾപ്പെടുത്തിക്കൊണ്ടുള്ള ടെലിഗ്രാം മെസ്സേജ് നിർമ്മാണം
             const timeStr = new Date().toLocaleTimeString('en-IN', {
@@ -1476,9 +1566,12 @@ module.exports = function (pool, middlewares, helpers) {
 
             await sendActivityTelegramMessage(telegramMsg).catch((e) => console.error('Telegram Error:', e));
 
-            res.json({ success: true });
+            res.json({ success: true, id: insertedId, sn });
         } catch (error) {
+            await client.query('ROLLBACK').catch(() => {});
             handleError(res, error, req.user.role, 'ADD_ROW');
+        } finally {
+            client.release();
         }
     });
 
@@ -1495,8 +1588,10 @@ module.exports = function (pool, middlewares, helpers) {
                 throw new Error('No rows provided.');
             }
 
+            let nextBatchSN = await getNextGlobalSN(client);
             for (let rowObj of newRows) {
-                let sn = parseInt(rowObj[COLUMNS.SN] || 1, 10);
+                let sn = nextBatchSN++;
+                rowObj[COLUMNS.SN] = String(sn);
                 let plate = formatPlateNumber(rowObj[COLUMNS.PLATE_NUMBER] || '');
                 let site = rowObj[COLUMNS.SITE] || '';
 
@@ -1584,8 +1679,9 @@ module.exports = function (pool, middlewares, helpers) {
             }
 
             let changeLogs = [];
-            let additionalEdits = [];
             let dirRenameChanges = [];
+            let conflicts = [];
+            let updatedCells = [];
             const editsByRow = new Map();
 
             for (let edit of edits) {
@@ -1594,9 +1690,11 @@ module.exports = function (pool, middlewares, helpers) {
                 editsByRow.get(dbId).push(edit);
             }
 
+            await client.query('BEGIN');
+
             for (const [dbId, rowEdits] of editsByRow.entries()) {
                 const recordRes = await client.query(
-                    'SELECT sn, plate_number, record_data FROM erp_records WHERE id = $1',
+                    'SELECT sn, plate_number, record_data FROM erp_records WHERE id = $1 AND deleted_at IS NULL FOR UPDATE',
                     [dbId],
                 );
                 if (recordRes.rows.length === 0) continue;
@@ -1604,14 +1702,15 @@ module.exports = function (pool, middlewares, helpers) {
                 let currentData = recordRes.rows[0].record_data || {};
                 let recordSn = recordRes.rows[0].sn || currentData['SN'] || 'N/A';
                 let simulatedRow = { ...currentData };
+                let rowPatch = {};
 
                 for (const edit of rowEdits) {
-                    let { colName, newValue, plate } = edit;
-                    let rawOldVal =
-                        currentData[colName] !== undefined && currentData[colName] !== null
-                            ? String(currentData[colName]).trim()
-                            : '';
-                    let rawNewVal = newValue !== undefined && newValue !== null ? String(newValue).trim() : '';
+                    let { colName, newValue, plate, expectedOldValue } = edit;
+                    if (String(colName).trim().toUpperCase() === COLUMNS.PLATE_NUMBER) {
+                        newValue = formatPlateNumber(newValue);
+                    }
+                    let rawOldVal = normalizeCompareVal(currentData[colName]);
+                    let rawNewVal = normalizeCompareVal(newValue);
                     let plateNo =
                         plate ||
                         recordRes.rows[0].plate_number ||
@@ -1619,7 +1718,26 @@ module.exports = function (pool, middlewares, helpers) {
                         currentData['Plate Number'] ||
                         'N/A';
 
+                    // Optimistic Concurrency Control: do not overwrite another user's newer value
+                    if (expectedOldValue !== undefined) {
+                        const expectedNorm = normalizeCompareVal(expectedOldValue);
+                        if (rawOldVal !== expectedNorm && rawOldVal !== rawNewVal) {
+                            conflicts.push({
+                                dbId,
+                                sn: recordSn,
+                                plate: plateNo,
+                                colName,
+                                expectedOldValue: expectedNorm,
+                                currentDbValue: rawOldVal,
+                                attemptedValue: rawNewVal,
+                            });
+                            continue;
+                        }
+                    }
+
+                    rowPatch[colName] = newValue;
                     simulatedRow[colName] = newValue;
+                    updatedCells.push({ dbId, colName, newValue });
 
                     if (rawOldVal !== rawNewVal) {
                         changeLogs.push({
@@ -1663,40 +1781,35 @@ module.exports = function (pool, middlewares, helpers) {
                     }
                 }
 
-                // Calculate dependent fields once against the merged row edits
+                if (Object.keys(rowPatch).length === 0) continue;
+
+                // Calculate dependent fields once against the merged non-conflicting row edits
                 let calculatedUpdates = calculateDependentFields(simulatedRow);
                 for (let calcCol in calculatedUpdates) {
                     if (calculatedUpdates[calcCol] !== currentData[calcCol]) {
-                        additionalEdits.push({
-                            dbId: dbId,
-                            colName: calcCol,
-                            newValue: calculatedUpdates[calcCol],
-                        });
+                        rowPatch[calcCol] = calculatedUpdates[calcCol];
                     }
                 }
+
+                await client.query(
+                    `UPDATE erp_records
+                     SET record_data = COALESCE(record_data, '{}'::jsonb) || $1::jsonb,
+                         plate_number = COALESCE(($1::jsonb->>'PLATE NUMBER'), ($1::jsonb->>'Plate Number'), plate_number),
+                         site = COALESCE(($1::jsonb->>'SITE'), ($1::jsonb->>'Site'), site),
+                         updated_at = CURRENT_TIMESTAMP
+                     WHERE id = $2 AND deleted_at IS NULL`,
+                    [JSON.stringify(rowPatch), dbId],
+                );
             }
 
-            edits.push(...additionalEdits);
+            if (changeLogs.length > 0) {
+                await client.query(
+                    "INSERT INTO activity_logs (username, action, details) VALUES ($1, 'BATCH_UPDATE_PY', $2)",
+                    [req.user.username, JSON.stringify({ count: updatedCells.length, changes: changeLogs })],
+                );
+            }
 
-            // Forwarding batch edits to Python Engine (Port 8001)
-            const pyResponse = await axios.post(
-                'http://127.0.0.1:8001/py/bulk-update-cells',
-                {
-                    edits: edits,
-                    username: req.user.username,
-                },
-                {
-                    headers: {
-                        ...(req.headers.authorization ? { Authorization: req.headers.authorization } : {}),
-                    },
-                },
-            );
-
-            // Log activity in background
-            pool.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'BATCH_UPDATE_PY', $2)", [
-                req.user.username,
-                JSON.stringify({ count: edits.length, changes: changeLogs }),
-            ]).catch((err) => console.error('Log error:', err.message));
+            await client.query('COMMIT');
 
             // 🟢 ISOLATED CHECK: Batch Timer ON aanenkil buffer-lekk, allengil Fire-and-forget live alert (Zero UI Lag)
             if (changeLogs.length > 0) {
@@ -1709,9 +1822,15 @@ module.exports = function (pool, middlewares, helpers) {
                 }
             }
 
-            notifyCustomerDirectoryRename(dirRenameChanges);
-            res.json(pyResponse.data);
+            if (dirRenameChanges.length > 0) notifyCustomerDirectoryRename(dirRenameChanges);
+            res.json({
+                success: true,
+                message: `Updated ${updatedCells.length} cell(s).`,
+                updatedCells,
+                conflicts,
+            });
         } catch (error) {
+            await client.query('ROLLBACK').catch(() => {});
             handleError(res, error, req.user.role, 'PYTHON_BATCH_UPDATE');
         } finally {
             client.release();
