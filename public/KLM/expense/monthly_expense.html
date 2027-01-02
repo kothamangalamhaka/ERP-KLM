@@ -89,8 +89,12 @@
                     </div>
                     <div class="form-row-2">
                         <div class="form-group">
-                            <label for="popCategory">Category</label>
-                            <select id="popCategory"></select>
+                            <label for="popCategorySearch">Category</label>
+                            <input type="hidden" id="popCategory" />
+                            <div class="suggest-wrap">
+                                <input type="text" id="popCategorySearch" autocomplete="off" placeholder="Type to search category..." />
+                                <div id="categorySuggestList" class="suggest-dropdown"></div>
+                            </div>
                         </div>
                         <div class="form-group">
                             <label for="popSource">Source / Paid By</label>
@@ -114,6 +118,36 @@
                         <button type="button" class="btn btn-primary" id="saveBtnAction" onclick="handleEntrySave()">
                             Save to DB
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right-Click Category Manager Modal (Rename & Bulk Prefix) -->
+            <div class="modal-overlay" id="catManagerModal" style="z-index: 1180">
+                <div class="modal-box modal-box-catmgr">
+                    <div class="modal-head">
+                        <h3>Manage Categories &amp; Prefixes</h3>
+                        <button type="button" class="modal-close-x" onclick="closeCategoryManagerModal()" aria-label="Close">×</button>
+                    </div>
+                    <p class="catmgr-note">
+                        Saving updates the category name across all ledger rows and prepends the prefix to existing particulars that don't already have it.
+                    </p>
+                    <div class="catmgr-table-wrap">
+                        <table class="catmgr-table">
+                            <thead>
+                                <tr>
+                                    <th>Category Name</th>
+                                    <th>Prefix (prepended to particulars)</th>
+                                    <th style="width: 60px; text-align: center">Rows</th>
+                                    <th style="width: 82px; text-align: center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="catManagerBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="openCategoryModal()">+ Add New Category</button>
+                        <button type="button" class="btn btn-primary" onclick="closeCategoryManagerModal()">Done</button>
                     </div>
                 </div>
             </div>
@@ -149,7 +183,7 @@
                 <div class="card">
                     <div class="flex-header">
                         <div class="title-cluster">
-                            <h2 class="main-title">KLM ERP Dashboard</h2>
+                            <h2 class="main-title" id="dashboardTitle" title="Right-click to manage categories & prefixes">KLM ERP Dashboard</h2>
                             <span class="row-count-pill" id="rowCountPill">0 rows</span>
                             <button type="button" class="logout-btn no-export" onclick="executeLogout()">Logout</button>
                         </div>

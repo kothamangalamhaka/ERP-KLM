@@ -27,6 +27,8 @@ let customCategories = [];
 let _lastSelectedCategory = 'Expense';
 let _suggestActiveIdx = -1;
 let _currentSuggestions = [];
+let _catSuggestActiveIdx = -1;
+let _currentCatSuggestions = [];
 
 function _escHtml(str) {
     return String(str ?? '')
@@ -83,23 +85,177 @@ function getCategoryPrefix(catValue) {
     return match ? String(match.prefix || '') : '';
 }
 
-function populateCategoryDropdown(selectedVal = '') {
-    const sel = document.getElementById('popCategory');
-    if (!sel) return;
-    const cats = getAllCategories();
-    const targetVal = selectedVal || _lastSelectedCategory || 'Expense';
-    const hasMatch = cats.some((c) => c.value === targetVal);
+function getCategoryLabel(catValue) {
+    const key = String(catValue || '').trim().toLowerCase();
+    const match = getAllCategories().find((c) => c.value.toLowerCase() === key);
+    return match ? match.label : String(catValue || '');
+}
 
-    let html = cats
-        .map((c) => `<option value="${_escHtml(c.value)}">${_escHtml(c.label)}</option>`)
-        .join('');
-    if (targetVal && !hasMatch && targetVal !== '__ADD_NEW__') {
-        html += `<option value="${_escHtml(targetVal)}">${_escHtml(targetVal)}</option>`;
+function populateCategoryDropdown(selectedVal = '') {
+    const hidden = document.getElementById('popCategory');
+    const search = document.getElementById('popCategorySearch');
+    if (!hidden) return;
+    const cats = getAllCategories();
+    const targetVal = selectedVal || _lastSelectedCategory || cats[0]?.value || 'Expense';
+    const finalVal = targetVal && targetVal !== '__ADD_NEW__' ? targetVal : cats[0]?.value || 'Expense';
+    hidden.value = finalVal;
+    if (search) search.value = getCategoryLabel(finalVal);
+    _lastSelectedCategory = finalVal;
+}
+
+function hideCategorySuggestions() {
+    const list = document.getElementById('categorySuggestList');
+    if (list) list.classList.remove('open');
+    _catSuggestActiveIdx = -1;
+}
+
+function selectCategoryOption(catVal) {
+    const hidden = document.getElementById('popCategory');
+    const search = document.getElementById('popCategorySearch');
+    if (catVal === '__ADD_NEW__') {
+        const typed = search ? search.value.trim() : '';
+        hideCategorySuggestions();
+        openCategoryModal();
+        if (typed && !getAllCategories().some((c) => c.label.toLowerCase() === typed.toLowerCase() || c.value.toLowerCase() === typed.toLowerCase())) {
+            document.getElementById('newCatName').value = typed;
+        }
+        return;
     }
-    html += `<option value="__ADD_NEW__">+ Add New Category...</option>`;
-    sel.innerHTML = html;
-    sel.value = targetVal && targetVal !== '__ADD_NEW__' ? targetVal : cats[0]?.value || 'Expense';
-    _lastSelectedCategory = sel.value;
+    if (hidden) hidden.value = catVal;
+    if (search) search.value = getCategoryLabel(catVal);
+    _lastSelectedCategory = catVal;
+    hideCategorySuggestions();
+    applyPrefixIfAppropriate(catVal, false);
+}
+
+function renderCategorySuggestions(showAll = false) {
+    const search = document.getElementById('popCategorySearch');
+    const list = document.getElementById('categorySuggestList');
+    if (!search || !list) return;
+
+    const q = showAll ? '' : search.value.trim().toLowerCase();
+    const allCats = getAllCategories();
+    const matched = allCats.filter(
+        (c) => !q || c.label.toLowerCase().includes(q) || c.value.toLowerCase().includes(q),
+    );
+    _currentCatSuggestions = [...matched.map((c) => c.value), '__ADD_NEW__'];
+    _catSuggestActiveIdx = -1;
+
+    let html = matched
+        .map(
+            (c, idx) =>
+                `<div class="suggest-item" data-idx="${idx}" title="${_escHtml(c.value)}">${_escHtml(c.label)}</div>`,
+        )
+        .join('');
+    html += `<div class="suggest-item suggest-add-new" data-idx="${matched.length}">+ Add New Category...</div>`;
+    list.innerHTML = html;
+    list.classList.add('open');
+
+    list.querySelectorAll('.suggest-item').forEach((el) => {
+        el.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const i = Number(el.dataset.idx);
+            const chosen = _currentCatSuggestions[i];
+            if (chosen !== undefined) selectCategoryOption(chosen);
+        });
+    });
+}
+
+// 🟢 Right-click Category Manager Modal (Rename & Bulk Prefix)
+function getManagerCategoriesList() {
+    const map = new Map();
+    getAllCategories().forEach((c) => {
+        map.set(c.value.toLowerCase(), {
+            name: c.value,
+            prefix: c.prefix || '',
+            count: 0,
+        });
+    });
+    journalEntries.forEach((e) => {
+        const name = String(e.category || '').trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        if (!map.has(key)) {
+            map.set(key, { name, prefix: '', count: 0 });
+        }
+        map.get(key).count += 1;
+    });
+    return Array.from(map.values()).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+}
+
+function openCategoryManagerModal() {
+    const body = document.getElementById('catManagerBody');
+    if (!body) return;
+    const rows = getManagerCategoriesList();
+    body.innerHTML = rows
+        .map(
+            (r, idx) => `
+            <tr data-old-name="${_escHtml(r.name)}">
+                <td><input type="text" class="catmgr-input catmgr-name" value="${_escHtml(r.name)}" maxlength="100" /></td>
+                <td><input type="text" class="catmgr-input catmgr-prefix" value="${_escHtml(r.prefix)}" maxlength="160" placeholder="e.g. Room Rent :: " /></td>
+                <td style="text-align:center"><span class="catmgr-count">${r.count}</span></td>
+                <td style="text-align:center">
+                    <button type="button" class="btn btn-primary btn-sm" id="catMgrBtn_${idx}" onclick="saveManagedCategory(this)">Save</button>
+                </td>
+            </tr>`,
+        )
+        .join('');
+    document.getElementById('catManagerModal').classList.add('active');
+}
+
+function closeCategoryManagerModal() {
+    document.getElementById('catManagerModal')?.classList.remove('active');
+}
+
+async function saveManagedCategory(btn) {
+    const tr = btn.closest('tr');
+    if (!tr) return;
+    const oldName = tr.dataset.oldName || '';
+    const newName = tr.querySelector('.catmgr-name').value.trim();
+    const prefix = tr.querySelector('.catmgr-prefix').value;
+
+    if (!newName) {
+        showToast('Category name cannot be empty', '#ef4444');
+        tr.querySelector('.catmgr-name').focus();
+        return;
+    }
+
+    const token = sessionStorage.getItem('expense_token');
+    btn.disabled = true;
+    const origText = btn.textContent;
+    btn.textContent = 'Saving...';
+
+    try {
+        const res = await fetch('/expenses/categories/rename-apply', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ oldName, newName, prefix }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+            showToast('Session Expired. Please login again.', '#ef4444');
+            setTimeout(() => executeLogout(), 1200);
+            return;
+        }
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Failed to update category');
+        }
+        await Promise.all([loadCategoriesFromServer(), loadDataFromServer()]);
+        tr.dataset.oldName = newName;
+        openCategoryManagerModal();
+        showToast(
+            `Updated! Renamed ${data.renamedCount || 0} row(s), prefixed ${data.prefixedCount || 0} row(s).`,
+            '#10b981',
+        );
+    } catch (err) {
+        showToast(err.message || 'Update failed', '#ef4444');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+    }
 }
 
 function applyPrefixIfAppropriate(catVal, forceApply = false) {
@@ -289,16 +445,48 @@ function renderParticularsSuggestions() {
 document.addEventListener('DOMContentLoaded', () => {
     populateCategoryDropdown('Expense');
 
-    const popCat = document.getElementById('popCategory');
-    if (popCat) {
-        popCat.addEventListener('change', (e) => {
-            const val = e.target.value;
-            if (val === '__ADD_NEW__') {
-                openCategoryModal();
-                return;
+    const popCatSearch = document.getElementById('popCategorySearch');
+    if (popCatSearch) {
+        popCatSearch.addEventListener('focus', () => renderCategorySuggestions(true));
+        popCatSearch.addEventListener('input', () => renderCategorySuggestions(false));
+        popCatSearch.addEventListener('blur', () => {
+            setTimeout(() => {
+                hideCategorySuggestions();
+                const hidden = document.getElementById('popCategory');
+                if (hidden && hidden.value) {
+                    popCatSearch.value = getCategoryLabel(hidden.value);
+                }
+            }, 130);
+        });
+        popCatSearch.addEventListener('keydown', (e) => {
+            const list = document.getElementById('categorySuggestList');
+            if (!list || !list.classList.contains('open')) return;
+            const items = list.querySelectorAll('.suggest-item');
+            if (!items.length) return;
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                _catSuggestActiveIdx = (_catSuggestActiveIdx + 1) % items.length;
+                items.forEach((it, idx) => it.classList.toggle('active', idx === _catSuggestActiveIdx));
+                items[_catSuggestActiveIdx].scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                _catSuggestActiveIdx = (_catSuggestActiveIdx - 1 + items.length) % items.length;
+                items.forEach((it, idx) => it.classList.toggle('active', idx === _catSuggestActiveIdx));
+                items[_catSuggestActiveIdx].scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter' && _catSuggestActiveIdx >= 0) {
+                e.preventDefault();
+                selectCategoryOption(_currentCatSuggestions[_catSuggestActiveIdx]);
+            } else if (e.key === 'Escape') {
+                hideCategorySuggestions();
             }
-            _lastSelectedCategory = val;
-            applyPrefixIfAppropriate(val, false);
+        });
+    }
+
+    const dashTitle = document.getElementById('dashboardTitle');
+    if (dashTitle) {
+        dashTitle.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            openCategoryManagerModal();
         });
     }
 

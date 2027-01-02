@@ -155,6 +155,83 @@ router.post('/categories', async (req, res) => {
     }
 });
 
+// 0c. Rename category & bulk-apply prefix across entire journal_entries table
+router.post('/categories/rename-apply', async (req, res) => {
+    const oldName = String(req.body?.oldName || '').trim();
+    const newName = String(req.body?.newName || '').trim();
+    const rawPrefix = String(req.body?.prefix || '');
+    const normalizedPrefix = rawPrefix ? (/\s$/.test(rawPrefix) ? rawPrefix : `${rawPrefix} `) : '';
+
+    if (!oldName || !newName || newName.length > 100) {
+        return res.status(400).json({
+            success: false,
+            message: 'Category name must be between 1 and 100 characters',
+        });
+    }
+    if (newName === '__ADD_NEW__') {
+        return res.status(400).json({ success: false, message: 'Invalid category name' });
+    }
+    if (normalizedPrefix.length > 160) {
+        return res.status(400).json({
+            success: false,
+            message: 'Prefix must be 160 characters or fewer',
+        });
+    }
+
+    const client = await pool.connect();
+    try {
+        await ensureCategoriesTable();
+        await client.query('BEGIN');
+
+        if (oldName !== newName) {
+            await client.query('DELETE FROM expense_categories WHERE name = $1', [oldName]);
+        }
+        const catRes = await client.query(
+            `INSERT INTO expense_categories (name, prefix)
+             VALUES ($1, $2)
+             ON CONFLICT (name) DO UPDATE SET prefix = EXCLUDED.prefix
+             RETURNING id, name, prefix`,
+            [newName, normalizedPrefix],
+        );
+
+        let renamedCount = 0;
+        if (oldName !== newName) {
+            const renRes = await client.query(
+                `UPDATE journal_entries SET entry_type = $1 WHERE entry_type = $2`,
+                [newName, oldName],
+            );
+            renamedCount = renRes.rowCount || 0;
+        }
+
+        let prefixedCount = 0;
+        if (normalizedPrefix) {
+            const prefTrim = normalizedPrefix.trim().toLowerCase();
+            const prefRes = await client.query(
+                `UPDATE journal_entries
+                 SET particulars = $1 || particulars
+                 WHERE entry_type = $2
+                   AND LEFT(LOWER(LTRIM(COALESCE(particulars, ''))), $3) <> $4`,
+                [normalizedPrefix, newName, prefTrim.length, prefTrim],
+            );
+            prefixedCount = prefRes.rowCount || 0;
+        }
+
+        await client.query('COMMIT');
+        res.json({
+            success: true,
+            category: catRes.rows[0],
+            renamedCount,
+            prefixedCount,
+        });
+    } catch (err) {
+        await client.query('ROLLBACK');
+        console.error('Category Rename/Apply Error:', err);
+        res.status(500).json({ success: false, message: 'Failed to update category and ledger entries' });
+    } finally {
+        client.release();
+    }
+});
+
 // 1. Get all entries
 router.get('/', async (req, res) => {
     try {

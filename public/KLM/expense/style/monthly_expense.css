@@ -835,6 +835,87 @@ input.no-spin[type='number'] {
     background: #e0f2fe;
     color: #0369a1;
 }
+.suggest-item.suggest-add-new {
+    color: #0284c7;
+    font-weight: 600;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* Category Manager Modal (Right-click on dashboard title) */
+#dashboardTitle {
+    cursor: context-menu;
+    user-select: none;
+}
+.modal-box-catmgr {
+    width: min(760px, 95vw);
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+}
+.catmgr-note {
+    margin: -6px 0 10px;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.4;
+}
+.catmgr-table-wrap {
+    overflow: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    max-height: 52vh;
+}
+.catmgr-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    table-layout: auto;
+}
+.catmgr-table thead th {
+    position: sticky;
+    top: 0;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 11px;
+    text-transform: uppercase;
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 2px solid #0284c7;
+    z-index: 2;
+}
+.catmgr-table tbody td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+}
+.catmgr-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+.catmgr-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: #0f172a;
+    box-sizing: border-box;
+}
+.catmgr-input:focus {
+    outline: none;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.14);
+}
+.catmgr-count {
+    display: inline-block;
+    min-width: 28px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 11px;
+    font-weight: 700;
+}
 
 .prefix-preview {
     margin-top: 6px;
