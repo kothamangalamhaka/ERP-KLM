@@ -7,6 +7,7 @@ import json
 import shutil
 import subprocess
 import threading
+from copy import copy
 from typing import Dict, List
 
 import pandas as pd
@@ -127,6 +128,55 @@ def detect_table_header(ws):
     return (1, 1, ws.max_column, ws.max_row)
 
 
+def make_unique_sheet_name(raw_name: str, existing_names: List[str]) -> str:
+    cleaned = re.sub(r'[\\/*?:\[\]]', '_', str(raw_name or 'Sheet')).strip() or 'Sheet'
+    base = cleaned[:31]
+    existing_lower = {name.lower() for name in existing_names}
+    if base.lower() not in existing_lower:
+        return base
+    idx = 2
+    while True:
+        suffix = f"_{idx}"
+        candidate = f"{cleaned[:31 - len(suffix)]}{suffix}"
+        if candidate.lower() not in existing_lower:
+            return candidate
+        idx += 1
+
+
+def copy_sheet_to_workbook(src_ws, dst_wb, sheet_title: str) -> None:
+    dst_ws = dst_wb.create_sheet(title=sheet_title)
+    for row in src_ws.iter_rows():
+        for cell in row:
+            dst_cell = dst_ws.cell(row=cell.row, column=cell.column, value=cell.value)
+            if cell.has_style:
+                try:
+                    dst_cell.font = copy(cell.font)
+                    dst_cell.fill = copy(cell.fill)
+                    dst_cell.border = copy(cell.border)
+                    dst_cell.alignment = copy(cell.alignment)
+                    dst_cell.number_format = cell.number_format
+                except Exception:
+                    if cell.number_format:
+                        dst_cell.number_format = cell.number_format
+    for merged_range in src_ws.merged_cells.ranges:
+        try:
+            dst_ws.merge_cells(str(merged_range))
+        except Exception:
+            pass
+    for col_letter, dim in src_ws.column_dimensions.items():
+        if dim.width is not None:
+            dst_ws.column_dimensions[col_letter].width = dim.width
+    for row_idx, dim in src_ws.row_dimensions.items():
+        if dim.height is not None:
+            dst_ws.row_dimensions[row_idx].height = dim.height
+    if src_ws.freeze_panes:
+        dst_ws.freeze_panes = src_ws.freeze_panes
+    try:
+        dst_ws.views.sheetView[0].zoomScale = 80
+    except Exception:
+        pass
+
+
 def run_single_merge_job(
     job_id: str,
     session_dir: str,
@@ -189,9 +239,18 @@ def run_single_merge_job(
                     warnings.append(f"Auto-reformatted file structure: {orig_name}")
                     src_wb = openpyxl.load_workbook(target_path, data_only=True)
 
-                sheet_names = src_wb.sheetnames if include_all_tabs else [src_wb.active.title]
+                if not src_wb.sheetnames:
+                    continue
 
-                for s_name in sheet_names:
+                first_sheet_name = src_wb.sheetnames[0]
+                extra_sheet_names = src_wb.sheetnames[1:] if include_all_tabs else []
+
+                if extra_sheet_names:
+                    for extra_name in extra_sheet_names:
+                        unique_title = make_unique_sheet_name(extra_name, out_wb.sheetnames)
+                        copy_sheet_to_workbook(src_wb[extra_name], out_wb, unique_title)
+
+                for s_name in [first_sheet_name]:
                     src_ws = src_wb[s_name]
                     bounds = detect_table_header(src_ws)
                     if not bounds:
