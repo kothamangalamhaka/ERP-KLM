@@ -138,8 +138,7 @@
                                 <tr>
                                     <th>Category Name</th>
                                     <th>Prefix (prepended to particulars)</th>
-                                    <th style="width: 60px; text-align: center">Rows</th>
-                                    <th style="width: 82px; text-align: center">Action</th>
+                                    <th style="width: 68px; text-align: center">Rows</th>
                                 </tr>
                             </thead>
                             <tbody id="catManagerBody"></tbody>
@@ -147,7 +146,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline" onclick="openCategoryModal()">+ Add New Category</button>
-                        <button type="button" class="btn btn-primary" onclick="closeCategoryManagerModal()">Done</button>
+                        <button type="button" class="btn btn-primary" id="catMgrDoneBtn" onclick="saveAllManagedCategories()">Done</button>
                     </div>
                 </div>
             </div>

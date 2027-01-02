@@ -147,7 +147,16 @@ function renderCategorySuggestions(showAll = false) {
                 `<div class="suggest-item" data-idx="${idx}" title="${_escHtml(c.value)}">${_escHtml(c.label)}</div>`,
         )
         .join('');
-    html += `<div class="suggest-item suggest-add-new" data-idx="${matched.length}">+ Add New Category...</div>`;
+    const rawTyped = search.value.trim();
+    const hasExact =
+        !rawTyped ||
+        allCats.some(
+            (c) =>
+                c.label.toLowerCase() === rawTyped.toLowerCase() ||
+                c.value.toLowerCase() === rawTyped.toLowerCase(),
+        );
+    const addLabel = !hasExact ? `+ Add "${_escHtml(rawTyped)}"` : '+ Add New Category...';
+    html += `<div class="suggest-item suggest-add-new" data-idx="${matched.length}">${addLabel}</div>`;
     list.innerHTML = html;
     list.classList.add('open');
 
@@ -189,14 +198,11 @@ function openCategoryManagerModal() {
     const rows = getManagerCategoriesList();
     body.innerHTML = rows
         .map(
-            (r, idx) => `
-            <tr data-old-name="${_escHtml(r.name)}">
+            (r) => `
+            <tr data-old-name="${_escHtml(r.name)}" data-old-prefix="${_escHtml(r.prefix)}">
                 <td><input type="text" class="catmgr-input catmgr-name" value="${_escHtml(r.name)}" maxlength="100" /></td>
                 <td><input type="text" class="catmgr-input catmgr-prefix" value="${_escHtml(r.prefix)}" maxlength="160" placeholder="e.g. Room Rent :: " /></td>
                 <td style="text-align:center"><span class="catmgr-count">${r.count}</span></td>
-                <td style="text-align:center">
-                    <button type="button" class="btn btn-primary btn-sm" id="catMgrBtn_${idx}" onclick="saveManagedCategory(this)">Save</button>
-                </td>
             </tr>`,
         )
         .join('');
@@ -207,54 +213,78 @@ function closeCategoryManagerModal() {
     document.getElementById('catManagerModal')?.classList.remove('active');
 }
 
-async function saveManagedCategory(btn) {
-    const tr = btn.closest('tr');
-    if (!tr) return;
-    const oldName = tr.dataset.oldName || '';
-    const newName = tr.querySelector('.catmgr-name').value.trim();
-    const prefix = tr.querySelector('.catmgr-prefix').value;
+async function saveAllManagedCategories() {
+    const trs = Array.from(document.querySelectorAll('#catManagerBody tr'));
+    const changes = [];
 
-    if (!newName) {
-        showToast('Category name cannot be empty', '#ef4444');
-        tr.querySelector('.catmgr-name').focus();
+    for (const tr of trs) {
+        const oldName = tr.dataset.oldName || '';
+        const oldPrefix = tr.dataset.oldPrefix || '';
+        const newName = tr.querySelector('.catmgr-name').value.trim();
+        const prefix = tr.querySelector('.catmgr-prefix').value;
+
+        if (!newName) {
+            showToast('Category name cannot be empty', '#ef4444');
+            tr.querySelector('.catmgr-name').focus();
+            return;
+        }
+        if (newName !== oldName || prefix !== oldPrefix) {
+            changes.push({ oldName, newName, prefix });
+        }
+    }
+
+    if (!changes.length) {
+        closeCategoryManagerModal();
         return;
     }
 
     const token = sessionStorage.getItem('expense_token');
-    btn.disabled = true;
-    const origText = btn.textContent;
-    btn.textContent = 'Saving...';
+    const doneBtn = document.getElementById('catMgrDoneBtn');
+    if (doneBtn) {
+        doneBtn.disabled = true;
+        doneBtn.textContent = 'Saving...';
+    }
+
+    let totalRenamed = 0;
+    let totalPrefixed = 0;
+    let savedCount = 0;
 
     try {
-        const res = await fetch('/expenses/categories/rename-apply', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ oldName, newName, prefix }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 401) {
-            showToast('Session Expired. Please login again.', '#ef4444');
-            setTimeout(() => executeLogout(), 1200);
-            return;
-        }
-        if (!res.ok || !data.success) {
-            throw new Error(data.message || 'Failed to update category');
+        for (const ch of changes) {
+            const res = await fetch('/expenses/categories/rename-apply', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(ch),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 401) {
+                showToast('Session Expired. Please login again.', '#ef4444');
+                setTimeout(() => executeLogout(), 1200);
+                return;
+            }
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || `Failed to update "${ch.oldName}"`);
+            }
+            savedCount += 1;
+            totalRenamed += data.renamedCount || 0;
+            totalPrefixed += data.prefixedCount || 0;
         }
         await Promise.all([loadCategoriesFromServer(), loadDataFromServer()]);
-        tr.dataset.oldName = newName;
-        openCategoryManagerModal();
+        closeCategoryManagerModal();
         showToast(
-            `Updated! Renamed ${data.renamedCount || 0} row(s), prefixed ${data.prefixedCount || 0} row(s).`,
+            `Saved ${savedCount} categor${savedCount === 1 ? 'y' : 'ies'} (renamed ${totalRenamed}, prefixed ${totalPrefixed} row(s))!`,
             '#10b981',
         );
     } catch (err) {
         showToast(err.message || 'Update failed', '#ef4444');
     } finally {
-        btn.disabled = false;
-        btn.textContent = origText;
+        if (doneBtn) {
+            doneBtn.disabled = false;
+            doneBtn.textContent = 'Done';
+        }
     }
 }
 
@@ -1089,17 +1119,27 @@ function openFilterMenu(e, col) {
         a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
     );
 
-    optionsContainer.innerHTML = uniqueValues
-        .map((val) => {
-            const isChecked = activeTableFilters[col] && activeTableFilters[col].includes(val);
-            const safeVal = _escHtml(val);
-            return `
-            <label class="filter-item">
-                <input type="checkbox" value="${safeVal}" ${isChecked ? 'checked' : ''}>
+    const selectAllHtml = uniqueValues.length
+        ? `<label class="filter-item filter-select-all">
+                <input type="checkbox" id="filterSelectAll" onchange="toggleFilterSelectAll(this.checked)">
+                <span>(Select All)</span>
+           </label>`
+        : '';
+
+    optionsContainer.innerHTML =
+        selectAllHtml +
+        uniqueValues
+            .map((val) => {
+                const isChecked = activeTableFilters[col] && activeTableFilters[col].includes(val);
+                const safeVal = _escHtml(val);
+                return `
+            <label class="filter-item filter-opt-item">
+                <input type="checkbox" class="filter-cb" value="${safeVal}" ${isChecked ? 'checked' : ''} onchange="syncFilterSelectAllState()">
                 <span>${safeVal}</span>
             </label>`;
-        })
-        .join('');
+            })
+            .join('');
+    syncFilterSelectAllState();
 
     updateSortButtonStates(col);
 
@@ -1132,16 +1172,38 @@ function applyColumnSort(dir) {
     renderTable();
 }
 
+function toggleFilterSelectAll(checked) {
+    document.querySelectorAll('#filterOptions .filter-opt-item').forEach((item) => {
+        if (item.style.display === 'none') return;
+        const cb = item.querySelector('.filter-cb');
+        if (cb) cb.checked = checked;
+    });
+    syncFilterSelectAllState();
+}
+
+function syncFilterSelectAllState() {
+    const master = document.getElementById('filterSelectAll');
+    if (!master) return;
+    const visibleCbs = Array.from(document.querySelectorAll('#filterOptions .filter-opt-item'))
+        .filter((item) => item.style.display !== 'none')
+        .map((item) => item.querySelector('.filter-cb'))
+        .filter(Boolean);
+    const checkedCount = visibleCbs.filter((cb) => cb.checked).length;
+    master.checked = visibleCbs.length > 0 && checkedCount === visibleCbs.length;
+    master.indeterminate = checkedCount > 0 && checkedCount < visibleCbs.length;
+}
+
 function filterCheckboxes() {
     const search = document.getElementById('filterSearch').value.toLowerCase();
-    document.querySelectorAll('.filter-item').forEach((item) => {
+    document.querySelectorAll('#filterOptions .filter-opt-item').forEach((item) => {
         const text = item.innerText.toLowerCase();
         item.style.display = text.includes(search) ? 'flex' : 'none';
     });
+    syncFilterSelectAllState();
 }
 
 function applyTableFilters() {
-    const selected = Array.from(document.querySelectorAll('#filterOptions input:checked')).map((cb) => cb.value);
+    const selected = Array.from(document.querySelectorAll('#filterOptions input.filter-cb:checked')).map((cb) => cb.value);
     activeTableFilters[currentFilterCol] = selected;
 
     const th = document.querySelector(`th[data-col="${currentFilterCol}"] .filter-icon`);
