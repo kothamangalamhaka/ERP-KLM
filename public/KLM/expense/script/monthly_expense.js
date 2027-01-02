@@ -792,69 +792,79 @@ function calculateDashboard(data) {
     let rentTotal = 0,
         electTotal = 0,
         generalTotal = 0,
-        assetTotal = 0;
+        assetTotal = 0,
+        otherTotal = 0;
 
     data.forEach((e) => {
-        const amt = e.amount;
+        const amt = Number(e.amount) || 0;
+        const cat = String(e.category || '');
 
-        // 1. Calculate Expenses & Asset Breakdown
-        if (e.category === 'Office Rent') rentTotal += amt;
-        else if (e.category === 'Office Electricity') electTotal += amt;
-        else if (e.category === 'Expense' || e.category === 'Purchase') generalTotal += amt;
-        else if (e.category === 'Fixed Assets') assetTotal += amt; // 🟢 Added Fixed Assets to total
+        // 1. Calculate Expenses & Asset Breakdown (includes custom categories)
+        if (cat === 'Office Rent') rentTotal += amt;
+        else if (cat === 'Office Electricity') electTotal += amt;
+        else if (cat === 'Expense' || cat === 'Purchase') generalTotal += amt;
+        else if (cat === 'Fixed Assets') assetTotal += amt;
+        else if (!isCreditEntry(e) && !cat.includes('Settlement')) otherTotal += amt;
 
-        // 2. Logic for Balances and Dues
-        if (e.category === 'Opening Balance' || e.category === 'Office Account') {
+        // 2. Logic for Balances and Dues (synced with isCreditEntry for custom categories)
+        if (isCreditEntry(e)) {
             officeBal += amt;
             if (e.source === 'Ajils Account') ajilsInvestment += amt;
             if (e.source === 'Office Staff') staffDue += amt;
-        } else if (
-            e.category === 'Expense' ||
-            e.category === 'Purchase' ||
-            e.category === 'Office Rent' ||
-            e.category === 'Office Electricity' ||
-            e.category === 'Fixed Assets' // 🟢 Deduct from office balance if fixed asset
-        ) {
+        } else if (cat.includes('Settlement')) {
+            if (e.source === 'Office Account') officeBal -= amt;
+            if (e.source === 'Ajils Account') ajilsInvestment += amt;
+            if (cat === 'Settlement - Staff') staffDue -= amt;
+            if (cat === 'Settlement - Credit') creditDue -= amt;
+        } else {
             if (e.source === 'Office Account') officeBal -= amt;
             if (e.source === 'Office Staff') staffDue += amt;
             if (e.source === 'Credit') creditDue += amt;
             if (e.source === 'Ajils Account') ajilsInvestment += amt;
-        } else if (e.category.includes('Settlement')) {
-            if (e.source === 'Office Account') officeBal -= amt;
-            if (e.source === 'Ajils Account') ajilsInvestment += amt;
-            if (e.category === 'Settlement - Staff') staffDue -= amt;
-            if (e.category === 'Settlement - Credit') creditDue -= amt;
         }
     });
 
-    let totalExp = rentTotal + electTotal + generalTotal + assetTotal; // 🟢 Total expenses including assets
+    const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+    officeBal = round2(officeBal);
+    staffDue = round2(staffDue);
+    creditDue = round2(creditDue);
+    ajilsInvestment = round2(ajilsInvestment);
+    rentTotal = round2(rentTotal);
+    electTotal = round2(electTotal);
+    generalTotal = round2(generalTotal);
+    assetTotal = round2(assetTotal);
+    otherTotal = round2(otherTotal);
+
+    const totalExp = round2(rentTotal + electTotal + generalTotal + assetTotal + otherTotal);
+    const fmt2 = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     // 🟢 4 Compact Cards
     document.getElementById('reportGrid').innerHTML = `
         <div class="dash-card border-blue">
-            <h4>🏢 Office A/c Balance</h4><p>₹ ${officeBal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+            <h4>🏢 Office A/c Balance</h4><p>₹ ${fmt2(officeBal)}</p>
         </div>
         <div class="dash-card border-orange">
-            <h4>👨‍💼 Staff Due</h4><p>₹ ${staffDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+            <h4>👨‍💼 Staff Due</h4><p>₹ ${fmt2(staffDue)}</p>
         </div>
         <div class="dash-card border-purple">
-            <h4>🛒 Credit Purchases</h4><p>₹ ${creditDue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+            <h4>🛒 Credit Purchases</h4><p>₹ ${fmt2(creditDue)}</p>
         </div>
         <div class="dash-card border-green">
-            <h4>💼 MD - Ajils K S</h4><p>₹ ${ajilsInvestment.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+            <h4>💼 MD - Ajils K S</h4><p>₹ ${fmt2(ajilsInvestment)}</p>
         </div>`;
 
     // 🟢 Single Line Total Expense Strip
     document.getElementById('totalStrip').innerHTML = `
         <div class="total-strip">
             <div class="strip-main">
-                <i class="fas fa-chart-line"></i> <b>TOTAL EXPENSE:</b> <span>₹ ${totalExp.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <i class="fas fa-chart-line"></i> <b>TOTAL EXPENSE:</b> <span>₹ ${fmt2(totalExp)}</span>
             </div>
             <div class="strip-breakdown">
                 <span>Office Rent: ₹ ${rentTotal.toLocaleString('en-IN')}</span>
                 <span>Office Electricity: ₹ ${electTotal.toLocaleString('en-IN')}</span>
                 <span>General Expenses: ₹ ${generalTotal.toLocaleString('en-IN')}</span>
-                <span>Fixed Assets: ₹ ${assetTotal.toLocaleString('en-IN')}</span> 
+                <span>Fixed Assets: ₹ ${assetTotal.toLocaleString('en-IN')}</span>
+                ${otherTotal > 0 ? `<span>Salary / Others: ₹ ${otherTotal.toLocaleString('en-IN')}</span>` : ''}
             </div>
         </div>`;
 }
