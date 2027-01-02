@@ -580,7 +580,7 @@
                         "
                     >
                         <label style="display: flex; align-items: center; gap: 7px; cursor: pointer">
-                            <input type="checkbox" id="optAllTabs" checked />
+                            <input type="checkbox" id="optAllTabs" />
                             <span>📑 Keep Extra Tabs as Separate Sheets (Merged Data as 1st tab)</span>
                         </label>
                     </div>
@@ -940,7 +940,9 @@
                                     );
                                 } else if (st.status === 'done') {
                                     clearInterval(poll);
-                                    updateProgress(100, `Completed! ${st.rows_merged} rows merged.`);
+                                    const extraCount = Number(st.extra_tabs_copied || 0);
+                                    const extraText = extraCount > 0 ? ` + ${extraCount} extra tab(s) added` : '';
+                                    updateProgress(100, `Completed! ${st.rows_merged} rows merged${extraText}.`);
                                     progressFill.classList.remove('animating');
                                     workingBadge.style.display = 'none';
                                     downloadBtn.style.display = 'inline-flex';

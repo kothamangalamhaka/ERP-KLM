@@ -144,20 +144,27 @@ def make_unique_sheet_name(raw_name: str, existing_names: List[str]) -> str:
 
 
 def copy_sheet_to_workbook(src_ws, dst_wb, sheet_title: str) -> None:
+    from openpyxl.cell.cell import MergedCell
+
     dst_ws = dst_wb.create_sheet(title=sheet_title)
-    for row in src_ws.iter_rows():
-        for cell in row:
-            dst_cell = dst_ws.cell(row=cell.row, column=cell.column, value=cell.value)
-            if cell.has_style:
-                try:
-                    dst_cell.font = copy(cell.font)
-                    dst_cell.fill = copy(cell.fill)
-                    dst_cell.border = copy(cell.border)
-                    dst_cell.alignment = copy(cell.alignment)
-                    dst_cell.number_format = cell.number_format
-                except Exception:
-                    if cell.number_format:
+    max_r = src_ws.max_row or 0
+    max_c = src_ws.max_column or 0
+    if max_r > 0 and max_c > 0:
+        for row in src_ws.iter_rows(min_row=1, max_row=max_r, min_col=1, max_col=max_c):
+            for cell in row:
+                if isinstance(cell, MergedCell):
+                    continue
+                dst_cell = dst_ws.cell(row=cell.row, column=cell.column, value=cell.value)
+                if cell.has_style:
+                    try:
+                        dst_cell.font = copy(cell.font)
+                        dst_cell.fill = copy(cell.fill)
+                        dst_cell.border = copy(cell.border)
+                        dst_cell.alignment = copy(cell.alignment)
                         dst_cell.number_format = cell.number_format
+                    except Exception:
+                        if cell.number_format:
+                            dst_cell.number_format = cell.number_format
     for merged_range in src_ws.merged_cells.ranges:
         try:
             dst_ws.merge_cells(str(merged_range))
@@ -172,6 +179,11 @@ def copy_sheet_to_workbook(src_ws, dst_wb, sheet_title: str) -> None:
     if src_ws.freeze_panes:
         dst_ws.freeze_panes = src_ws.freeze_panes
     try:
+        if src_ws.auto_filter and src_ws.auto_filter.ref:
+            dst_ws.auto_filter.ref = src_ws.auto_filter.ref
+    except Exception:
+        pass
+    try:
         dst_ws.views.sheetView[0].zoomScale = 80
     except Exception:
         pass
@@ -181,12 +193,13 @@ def run_single_merge_job(
     job_id: str,
     session_dir: str,
     manifest: List[dict],
-    include_all_tabs: bool = True,
+    include_all_tabs: bool = False,
 ):
     out_path = os.path.join(session_dir, "Merged_Single_Tab.xlsx")
     warnings: List[str] = []
     reformatted_count = 0
     rows_merged = 0
+    extra_tabs_copied = 0
 
     master_headers: List[str] = []
     master_header_map: Dict[str, int] = {}
@@ -247,8 +260,12 @@ def run_single_merge_job(
 
                 if extra_sheet_names:
                     for extra_name in extra_sheet_names:
-                        unique_title = make_unique_sheet_name(extra_name, out_wb.sheetnames)
-                        copy_sheet_to_workbook(src_wb[extra_name], out_wb, unique_title)
+                        try:
+                            unique_title = make_unique_sheet_name(extra_name, out_wb.sheetnames)
+                            copy_sheet_to_workbook(src_wb[extra_name], out_wb, unique_title)
+                            extra_tabs_copied += 1
+                        except Exception as tab_err:
+                            warnings.append(f"Could not copy extra tab '{extra_name}' from {orig_name}: {str(tab_err)}")
 
                 for s_name in [first_sheet_name]:
                     src_ws = src_wb[s_name]
@@ -376,6 +393,7 @@ def run_single_merge_job(
             JOBS[job_id]["status"] = "done"
             JOBS[job_id]["processed"] = total
             JOBS[job_id]["rows_merged"] = rows_merged
+            JOBS[job_id]["extra_tabs_copied"] = extra_tabs_copied
             JOBS[job_id]["reformatted_count"] = reformatted_count
             JOBS[job_id]["warnings"] = warnings[:100]
             JOBS[job_id]["output_path"] = out_path
@@ -439,8 +457,9 @@ async def upload_batch(
 
 
 @router.post("/start")
-async def start_merge(session_id: str, include_all_tabs: bool = True):
+async def start_merge(session_id: str, include_all_tabs: str = "false"):
     sid = validate_id(session_id)
+    keep_extra_tabs = str(include_all_tabs).strip().lower() in {"true", "1", "yes", "on"}
     session_dir = os.path.join(BASE_TMP_DIR, sid)
     uploads_dir = os.path.join(session_dir, "uploads")
 
@@ -465,6 +484,7 @@ async def start_merge(session_id: str, include_all_tabs: bool = True):
             "total": len(manifest),
             "processed": 0,
             "rows_merged": 0,
+            "extra_tabs_copied": 0,
             "reformatted_count": 0,
             "current_file": "Initializing...",
             "warnings": [],
@@ -474,12 +494,12 @@ async def start_merge(session_id: str, include_all_tabs: bool = True):
 
     t = threading.Thread(
         target=run_single_merge_job,
-        args=(job_id, session_dir, manifest, include_all_tabs),
+        args=(job_id, session_dir, manifest, keep_extra_tabs),
         daemon=True,
     )
     t.start()
 
-    return {"job_id": job_id, "total": len(manifest)}
+    return {"job_id": job_id, "total": len(manifest), "include_all_tabs": keep_extra_tabs}
 
 
 @router.get("/status/{job_id}")
@@ -494,6 +514,7 @@ async def get_status(job_id: str):
             "total": job["total"],
             "processed": job["processed"],
             "rows_merged": job["rows_merged"],
+            "extra_tabs_copied": job.get("extra_tabs_copied", 0),
             "reformatted_count": job["reformatted_count"],
             "current_file": job["current_file"],
             "warnings": job["warnings"],
