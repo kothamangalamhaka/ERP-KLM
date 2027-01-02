@@ -711,11 +711,7 @@ let isVersionPollInFlight = false;
 
 // 🟢 LIVE POLLING: 4 seconds-il version-um active users-um sync cheyyunnu
 setInterval(async () => {
-    if (
-        isVersionPollInFlight ||
-        document.visibilityState !== 'visible' ||
-        isProcessingQueue
-    ) {
+    if (isVersionPollInFlight || document.visibilityState !== 'visible' || isProcessingQueue) {
         return;
     }
     isVersionPollInFlight = true;
@@ -782,8 +778,15 @@ function findHeaderColIndex(colName) {
     if (!colName || !Array.isArray(cachedHeaders)) return -1;
     let idx = cachedHeaders.indexOf(colName);
     if (idx !== -1) return idx;
-    const targetNorm = String(colName).replace(/[^A-Z0-9]/gi, '').toUpperCase();
-    return cachedHeaders.findIndex((h) => String(h).replace(/[^A-Z0-9]/gi, '').toUpperCase() === targetNorm);
+    const targetNorm = String(colName)
+        .replace(/[^A-Z0-9]/gi, '')
+        .toUpperCase();
+    return cachedHeaders.findIndex(
+        (h) =>
+            String(h)
+                .replace(/[^A-Z0-9]/gi, '')
+                .toUpperCase() === targetNorm,
+    );
 }
 
 // 🟢 ZERO-LOAD CELL-LEVEL DELTA UPDATE (no full fetch, no freeze)
@@ -4862,9 +4865,7 @@ function autoCalculateRow(dbId) {
             let plateNo = plateIdx !== -1 ? $row.find('td').eq(plateIdx).text().trim() : 'N/A';
 
             // Queue for instant backend sync (with conflict protection + deduplication)
-            const qIdx = saveQueue.findIndex(
-                (q) => String(q.dbId) === String(dbId) && q.colName === colName,
-            );
+            const qIdx = saveQueue.findIndex((q) => String(q.dbId) === String(dbId) && q.colName === colName);
             if (qIdx !== -1) {
                 saveQueue[qIdx].newValue = targetVal;
                 saveQueue[qIdx].plate = plateNo;
@@ -5713,7 +5714,8 @@ document.addEventListener('visibilitychange', function () {
 function updateTableDataSmoothly(newRows) {
     if (!erpDataTable) return;
 
-    const editingDbId = $('.edit-input').length > 0 ? String($('.edit-input').closest('tr').attr('data-sheetrow') || '') : '';
+    const editingDbId =
+        $('.edit-input').length > 0 ? String($('.edit-input').closest('tr').attr('data-sheetrow') || '') : '';
     const queuedDbIds = new Set(saveQueue.map((q) => String(q.dbId)));
     const protectedDbIds = new Set([...queuedDbIds]);
     if (editingDbId) protectedDbIds.add(editingDbId);

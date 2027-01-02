@@ -585,7 +585,10 @@ module.exports = function (pool, middlewares, helpers) {
     function resolveDataKey(obj, targetCol) {
         if (!obj || typeof obj !== 'object' || !targetCol) return targetCol;
         if (Object.prototype.hasOwnProperty.call(obj, targetCol)) return targetCol;
-        const norm = (s) => String(s || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+        const norm = (s) =>
+            String(s || '')
+                .replace(/[^A-Z0-9]/gi, '')
+                .toUpperCase();
         const targetNorm = norm(targetCol);
         return Object.keys(obj).find((k) => norm(k) === targetNorm) || targetCol;
     }
@@ -602,12 +605,16 @@ module.exports = function (pool, middlewares, helpers) {
             if (/^\d{4}$/.test(p[0])) {
                 // YYYY-MM-DD / YYYY/MM/DD
                 y = parseInt(p[0], 10);
-                m = isNaN(parseInt(p[1], 10)) ? mNames.indexOf(p[1].toUpperCase().substring(0, 3)) : parseInt(p[1], 10) - 1;
+                m = isNaN(parseInt(p[1], 10))
+                    ? mNames.indexOf(p[1].toUpperCase().substring(0, 3))
+                    : parseInt(p[1], 10) - 1;
                 d = parseInt(p[2], 10);
             } else {
                 // DD-MMM-YYYY / DD-MM-YYYY / DD/MM/YY
                 d = parseInt(p[0], 10);
-                m = isNaN(parseInt(p[1], 10)) ? mNames.indexOf(p[1].toUpperCase().substring(0, 3)) : parseInt(p[1], 10) - 1;
+                m = isNaN(parseInt(p[1], 10))
+                    ? mNames.indexOf(p[1].toUpperCase().substring(0, 3))
+                    : parseInt(p[1], 10) - 1;
                 y = p[2].length === 2 ? 2000 + parseInt(p[2], 10) : parseInt(p[2], 10);
             }
             if (!isNaN(d) && m >= 0 && m <= 11 && !isNaN(y) && y >= 1900 && y <= 2100 && d >= 1 && d <= 31) {
@@ -623,7 +630,10 @@ module.exports = function (pool, middlewares, helpers) {
 
     function calculateDependentFields(rowData) {
         const updates = {};
-        const normKey = (s) => String(s || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+        const normKey = (s) =>
+            String(s || '')
+                .replace(/[^A-Z0-9]/gi, '')
+                .toUpperCase();
         const getExactCol = (aliases, fallback) => {
             const keys = Object.keys(rowData || {});
             const found = keys.find((k) => aliases.includes(normKey(k)));
@@ -641,7 +651,11 @@ module.exports = function (pool, middlewares, helpers) {
         let mobVal = mobCol ? rowData[mobCol] : '';
         let wsVal = wsCol ? rowData[wsCol] : '';
         let lwdVal = lwdCol ? rowData[lwdCol] : '';
-        let statusVal = statusCol ? String(rowData[statusCol] || '').trim().toLowerCase() : '';
+        let statusVal = statusCol
+            ? String(rowData[statusCol] || '')
+                  .trim()
+                  .toLowerCase()
+            : '';
 
         if (mobVal && (!wsVal || String(wsVal).trim() === '') && wsCol) {
             updates[wsCol] = mobVal;
