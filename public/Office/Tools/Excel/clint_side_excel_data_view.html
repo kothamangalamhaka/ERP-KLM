@@ -481,6 +481,20 @@
                 white-space: nowrap;
                 min-width: 0;
                 flex: 1;
+                cursor: grab;
+            }
+            .th-label:active {
+                cursor: grabbing;
+            }
+            .data-table th.col-dragging {
+                opacity: 0.48;
+                background: #0f172a;
+            }
+            .data-table th.col-drop-left {
+                box-shadow: inset 3px 0 0 #38bdf8, 0 2px 4px rgba(15, 23, 42, 0.18);
+            }
+            .data-table th.col-drop-right {
+                box-shadow: inset -3px 0 0 #38bdf8, 0 2px 4px rgba(15, 23, 42, 0.18);
             }
             .col-resizer {
                 position: absolute;
@@ -1566,10 +1580,11 @@
                 }
 
                 const selectedSet = getSelectedColSet();
-                const visibleColIndices = [];
+                let visibleColIndices = [];
                 headers.forEach((h, idx) => {
                     if (selectedSet.has(h)) visibleColIndices.push(idx);
                 });
+                visibleColIndices = applySavedColOrder(visibleColIndices, headers);
 
                 const wrap = document.getElementById('tableWrap');
                 if (visibleColIndices.length === 0) {
@@ -1635,7 +1650,7 @@
                     const headerText = headers[colIdx];
                     const safeHeader = escapeHTML(headerText);
                     const colKey = escapeHTML(getColWidthKey(headerText, colIdx));
-                    html += `<th data-col-idx="${colIdx}" data-col-key="${colKey}" title="Right-click to copy unique values joined with ' &amp; '" oncontextmenu="copyColumnUniqueValues(event, ${colIdx}, this)"><div class="th-inner"><span class="th-label">${safeHeader}</span><button type="button" class="filter-btn${isActive ? ' active' : ''}" title="Filter ${safeHeader}" onclick="openExcelFilter(event, ${colIdx})">▾</button></div><span class="col-resizer" data-col-idx="${colIdx}" data-col-key="${colKey}" title="Drag to resize • Double-click to auto-fit"></span></th>`;
+                    html += `<th draggable="true" data-col-idx="${colIdx}" data-col-key="${colKey}" title="Drag to reorder • Right-click to copy unique values joined with ' &amp; '" oncontextmenu="copyColumnUniqueValues(event, ${colIdx}, this)"><div class="th-inner"><span class="th-label">${safeHeader}</span><button type="button" class="filter-btn${isActive ? ' active' : ''}" title="Filter ${safeHeader}" onclick="openExcelFilter(event, ${colIdx})">▾</button></div><span class="col-resizer" data-col-idx="${colIdx}" data-col-key="${colKey}" title="Drag to resize • Double-click to auto-fit"></span></th>`;
                 });
                 html += '</tr></thead><tbody>';
 
@@ -1655,12 +1670,13 @@
                 html += '</tbody></table>';
                 wrap.innerHTML = html;
                 initExcelColResizers();
+                initExcelColReorder();
 
                 const showingText =
                     totalFiltered === 0 ? '0' : `${startIdx + 1}–${endIdx}`;
                 const dupNote = hiddenDupCount > 0 ? ` • ${hiddenDupCount.toLocaleString()} dup hidden` : '';
                 document.getElementById('footerInfo').textContent =
-                    `${state.fileName} • Showing ${showingText} of ${totalFiltered.toLocaleString()} rows (Total: ${rows.length.toLocaleString()}${dupNote}) • Right-click header to copy unique (&) • Right-click cell to copy`;
+                    `${state.fileName} • Showing ${showingText} of ${totalFiltered.toLocaleString()} rows (Total: ${rows.length.toLocaleString()}${dupNote}) • Drag header to reorder • Right-click header to copy unique (&)`;
                 document.getElementById('pageLabel').textContent = `Page ${totalFiltered === 0 ? 0 : currentPage} / ${totalFiltered === 0 ? 0 : totalPages}`;
                 document.getElementById('btnPrevPage').disabled = currentPage <= 1;
                 document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
@@ -1825,6 +1841,7 @@
 
                         document.body.classList.add('is-col-resizing');
                         th.classList.add('resizing');
+                        th.draggable = false;
                         handle.classList.add('active');
                         showColResizeGuide(th.getBoundingClientRect().right);
 
@@ -1854,6 +1871,7 @@
                             }
                             document.body.classList.remove('is-col-resizing');
                             th.classList.remove('resizing');
+                            th.draggable = true;
                             handle.classList.remove('active');
                             hideColResizeGuide();
 
@@ -1864,6 +1882,130 @@
                         handle.addEventListener('pointermove', onMove);
                         handle.addEventListener('pointerup', onUp);
                         handle.addEventListener('pointercancel', onUp);
+                    });
+                });
+            }
+
+            // --- Excel-Style Drag & Drop Column Reordering ---
+            const COL_ORDER_STORAGE_KEY = 'klm_cs_excel_col_order_v1';
+            let savedColOrders = loadSavedColOrders();
+
+            function loadSavedColOrders() {
+                try {
+                    const raw = localStorage.getItem(COL_ORDER_STORAGE_KEY);
+                    const parsed = raw ? JSON.parse(raw) : {};
+                    return parsed && typeof parsed === 'object' ? parsed : {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function persistColOrders() {
+                try {
+                    localStorage.setItem(COL_ORDER_STORAGE_KEY, JSON.stringify(savedColOrders));
+                } catch (e) {}
+            }
+
+            function getColOrderSheetKey() {
+                const fileName = state && state.fileName ? String(state.fileName) : 'default';
+                const sheetName = state && state.activeSheet ? String(state.activeSheet) : 'Sheet1';
+                return `${fileName}::${sheetName}`;
+            }
+
+            function applySavedColOrder(visibleIndices, headers) {
+                const order = savedColOrders[getColOrderSheetKey()];
+                if (!Array.isArray(order) || order.length === 0) return visibleIndices;
+                const posMap = new Map();
+                order.forEach((colIdx, pos) => {
+                    const n = Number(colIdx);
+                    if (Number.isInteger(n) && n >= 0 && n < headers.length && !posMap.has(n)) {
+                        posMap.set(n, pos);
+                    }
+                });
+                return visibleIndices.slice().sort((a, b) => {
+                    const pa = posMap.has(a) ? posMap.get(a) : 100000 + a;
+                    const pb = posMap.has(b) ? posMap.get(b) : 100000 + b;
+                    return pa - pb;
+                });
+            }
+
+            function initExcelColReorder() {
+                const table = document.getElementById('excelDataTable');
+                if (!table) return;
+
+                const headerCells = Array.from(table.querySelectorAll('thead th[data-col-idx]'));
+                let draggedColIdx = null;
+
+                const clearDropMarks = () => {
+                    headerCells.forEach((cell) => {
+                        cell.classList.remove('col-drop-left', 'col-drop-right');
+                    });
+                };
+
+                headerCells.forEach((th) => {
+                    const colIdx = Number(th.dataset.colIdx);
+
+                    th.addEventListener('dragstart', (e) => {
+                        if (e.target.closest('.col-resizer') || e.target.closest('.filter-btn')) {
+                            e.preventDefault();
+                            return;
+                        }
+                        draggedColIdx = colIdx;
+                        th.classList.add('col-dragging');
+                        if (e.dataTransfer) {
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', String(colIdx));
+                        }
+                    });
+
+                    th.addEventListener('dragover', (e) => {
+                        if (draggedColIdx === null || draggedColIdx === colIdx) return;
+                        e.preventDefault();
+                        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                        const rect = th.getBoundingClientRect();
+                        const isRight = e.clientX > rect.left + rect.width / 2;
+                        clearDropMarks();
+                        th.classList.add(isRight ? 'col-drop-right' : 'col-drop-left');
+                    });
+
+                    th.addEventListener('dragleave', () => {
+                        th.classList.remove('col-drop-left', 'col-drop-right');
+                    });
+
+                    th.addEventListener('drop', (e) => {
+                        if (draggedColIdx === null || draggedColIdx === colIdx) return;
+                        e.preventDefault();
+
+                        const rect = th.getBoundingClientRect();
+                        const insertAfter = e.clientX > rect.left + rect.width / 2;
+
+                        const { headers } = getCurrentSheetData();
+                        const fullOrder = applySavedColOrder(
+                            headers.map((_, i) => i),
+                            headers,
+                        );
+                        const fromPos = fullOrder.indexOf(draggedColIdx);
+                        if (fromPos === -1) return;
+                        fullOrder.splice(fromPos, 1);
+
+                        let targetPos = fullOrder.indexOf(colIdx);
+                        if (targetPos === -1) return;
+                        if (insertAfter) targetPos += 1;
+                        fullOrder.splice(targetPos, 0, draggedColIdx);
+
+                        savedColOrders[getColOrderSheetKey()] = fullOrder;
+                        persistColOrders();
+
+                        clearDropMarks();
+                        th.classList.remove('col-dragging');
+                        draggedColIdx = null;
+                        renderTable();
+                    });
+
+                    th.addEventListener('dragend', () => {
+                        clearDropMarks();
+                        th.classList.remove('col-dragging');
+                        draggedColIdx = null;
                     });
                 });
             }
