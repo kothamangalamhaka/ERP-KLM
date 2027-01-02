@@ -764,7 +764,133 @@ setInterval(async () => {
     } finally {
         isVersionPollInFlight = false;
     }
-}, 4000);
+}, 60000); // Calm 60s heartbeat (activeUsers + SSE reconnect safety net)
+
+// Fast in-memory dbId -> DataTables rowIndex map (zero DOM scan, safe at 10k+ rows)
+function buildDbIdRowIndexMap() {
+    const map = new Map();
+    if (!erpDataTable) return map;
+    erpDataTable.rows().every(function () {
+        const d = this.data();
+        const dbId = d && d._dbId ? String(d._dbId) : null;
+        if (dbId) map.set(dbId, this.index());
+    });
+    return map;
+}
+
+function findHeaderColIndex(colName) {
+    if (!colName || !Array.isArray(cachedHeaders)) return -1;
+    let idx = cachedHeaders.indexOf(colName);
+    if (idx !== -1) return idx;
+    const targetNorm = String(colName).replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    return cachedHeaders.findIndex((h) => String(h).replace(/[^A-Z0-9]/gi, '').toUpperCase() === targetNorm);
+}
+
+// 🟢 ZERO-LOAD CELL-LEVEL DELTA UPDATE (no full fetch, no freeze)
+function applyLiveCellDeltas(cells) {
+    if (!erpDataTable || !Array.isArray(cells) || cells.length === 0) return;
+
+    const editingCell = $('.edit-input').closest('td');
+    const editingDbId = editingCell.length ? String(editingCell.closest('tr').attr('data-sheetrow') || '') : '';
+    const editingCol = editingCell.length ? String(editingCell.attr('data-colname') || '') : '';
+    const queuedKeys = new Set(saveQueue.map((q) => `${String(q.dbId)}::${q.colName}`));
+
+    const rowMap = buildDbIdRowIndexMap();
+    const cellsToFlash = [];
+    let hasMissingRow = false;
+    let changedCount = 0;
+
+    for (const c of cells) {
+        const dbId = String(c.dbId || '');
+        const colIdx = findHeaderColIndex(c.colName);
+        if (!dbId || colIdx === -1) continue;
+
+        const actualColName = cachedHeaders[colIdx];
+        // Never overwrite the exact cell this user is currently typing in or has queued
+        if (dbId === editingDbId && actualColName === editingCol) continue;
+        if (queuedKeys.has(`${dbId}::${actualColName}`)) continue;
+
+        const rowIdx = rowMap.get(dbId);
+        if (rowIdx === undefined) {
+            hasMissingRow = true;
+            continue;
+        }
+
+        const dtCell = erpDataTable.cell(rowIdx, colIdx);
+        const oldVal = dtCell.data();
+        const newVal = c.newValue !== undefined && c.newValue !== null ? String(c.newValue) : '';
+        if (String(oldVal ?? '') === newVal) continue;
+
+        dtCell.data(newVal);
+        changedCount++;
+
+        const tdNode = dtCell.node();
+        if (tdNode) cellsToFlash.push(tdNode);
+    }
+
+    if (changedCount > 0) {
+        erpDataTable.draw(false);
+        cellsToFlash.forEach((td) => {
+            const $td = $(td);
+            $td.css({ transition: 'background-color 0.25s ease', 'background-color': '#bbf7d0' });
+            setTimeout(() => $td.css('background-color', ''), 1200);
+        });
+    }
+
+    if (hasMissingRow && !isProcessingQueue && $('.modal-overlay:visible').length === 0) {
+        clearTimeout(liveHubRefreshTimer);
+        liveHubRefreshTimer = setTimeout(() => fetchData(true), 600);
+    }
+}
+
+function applyLiveRowDelete(dbId) {
+    if (!erpDataTable || !dbId) return;
+    const rowMap = buildDbIdRowIndexMap();
+    const rowIdx = rowMap.get(String(dbId));
+    if (rowIdx === undefined) return;
+    erpDataTable.row(rowIdx).remove().draw(false);
+}
+
+// 🟢 INSTANT LIVE HUB (SSE) — Shared 1 connection even with 10+ tabs open
+let liveHubRefreshTimer = null;
+function initMasterDbLiveHub() {
+    if (!window.LiveHub || typeof window.LiveHub.subscribe !== 'function') return;
+    window.LiveHub.subscribe('master_db', (event) => {
+        if (!event || !event.action) return;
+
+        if (event.action === 'cells_updated' && Array.isArray(event.cells)) {
+            applyLiveCellDeltas(event.cells);
+            return;
+        }
+
+        if (event.action === 'row_deleted' && event.id) {
+            applyLiveRowDelete(event.id);
+            return;
+        }
+
+        // For row_added / rows_added / headers_updated / driver_updated: debounced silent sync
+        if (event.action === 'row_added') {
+            if (event.sn && event.sn >= globalNextSN) globalNextSN = event.sn + 1;
+            const role = currentUser?.role || '';
+            const isGlobalViewer = ['Admin', 'Super Admin', 'Viewer'].includes(role);
+            if (!isGlobalViewer && event.site && currentUser?.site) {
+                if (String(event.site).trim().toLowerCase() !== String(currentUser.site).trim().toLowerCase()) {
+                    return; // Row belongs to another site — skip wasted refresh
+                }
+            }
+        }
+
+        if (document.visibilityState !== 'visible') return;
+        clearTimeout(liveHubRefreshTimer);
+        liveHubRefreshTimer = setTimeout(() => {
+            if (!isProcessingQueue && $('.edit-input').length === 0 && $('.modal-overlay:visible').length === 0) {
+                fetchData(true);
+            }
+        }, 500);
+    });
+}
+initMasterDbLiveHub();
+
 fetchData();
 
 // 🟢 Instant Silent Refresh (Preserves Active Filters, Search & Custom Views)
@@ -5626,56 +5752,11 @@ function updateTableDataSmoothly(newRows) {
         hasChanges = true;
     }
 
-    // മാറ്റങ്ങൾ ഉണ്ടെങ്കിൽ മാത്രം ബ്രൗസർ റീ-ഡ്രോ ചെയ്യുക (CPU യൂസേജ് ഗണ്യമായി കുറയും)
+    // Only redraw the visible 50-row page (createdRow / createdCell / rowCallback already set attributes & alignment)
     if (hasChanges) {
         erpDataTable.draw(false);
-
-        // 🟢 FIX: പുതിയ വരികൾക്ക് attributes, alignment, listeners റീ-അറ്റാച്ച് ചെയ്യുന്നു
-        erpDataTable.rows().every(function () {
-            let rowNode = this.node();
-            let rowData = this.data();
-            if (!rowNode) return;
-
-            let dbId = rowData._dbId || $(rowNode).attr('data-sheetrow');
-            if (dbId) $(rowNode).attr('data-sheetrow', dbId);
-
-            cachedHeaders.forEach((h, colIdx) => {
-                let cellNode = erpDataTable.cell(rowNode, colIdx).node();
-                if (cellNode) {
-                    let $td = $(cellNode);
-                    $td.attr('data-colname', h);
-
-                    let colHead = String(h).replace(/\s+/g, ' ').trim().toUpperCase();
-                    let alignObj = cachedAlignments.find((a) => a.name === h);
-                    let alignVal = alignObj ? alignObj.align : 'left';
-                    let isCenter =
-                        [
-                            'PLATE NUMBER',
-                            'SITE',
-                            'IF SUB',
-                            'COMPANY',
-                            'CUSTOMER',
-                            'ASSET CODE',
-                            'VAT BILL OR NOT',
-                            'LAST WORKING DAY',
-                            'WORK START',
-                            'DAYS WORKED',
-                        ].includes(colHead) ||
-                        colHead.includes('DATE') ||
-                        colHead.includes('EXPIRE') ||
-                        alignVal === 'center';
-                    let isRight = alignVal === 'right';
-
-                    if (isCenter) $td.css('text-align', 'center');
-                    else if (isRight) $td.css('text-align', 'right');
-                    else $td.css('text-align', 'left');
-                }
-            });
-        });
-
         attachContextMenus();
         attachEditListeners();
-
         $('.table-scroll-wrapper').scrollTop(currentScroll);
     }
 }

@@ -2,6 +2,7 @@ const express = require('express');
 const excelJS = require('exceljs');
 const bcrypt = require('bcrypt');
 const axios = require('axios');
+const liveHub = require('../services/liveHub');
 
 module.exports = function (pool, middlewares, helpers) {
     const router = express.Router();
@@ -52,6 +53,18 @@ module.exports = function (pool, middlewares, helpers) {
         REPLACED: 'replaced',
         MOBILIZING: 'mobilizing',
     };
+
+    function notifyMasterDbLive(action, payload = {}) {
+        try {
+            liveHub.publish('master_db', {
+                action,
+                ...payload,
+                ts: Date.now(),
+            });
+        } catch (e) {
+            console.warn('MasterDB LiveHub publish error:', e.message);
+        }
+    }
 
     function notifyCustomerDirectorySync() {
         axios.post('http://127.0.0.1:8001/py/customer-directory/notify-sync').catch(() => {});
@@ -1273,6 +1286,7 @@ module.exports = function (pool, middlewares, helpers) {
             let dirRenameChanges = [];
             let conflicts = [];
             let updatedCells = [];
+            let liveDeltaCells = [];
 
             for (let edit of edits) {
                 let { dbId, colName, newValue, expectedOldValue } = edit;
@@ -1381,6 +1395,13 @@ module.exports = function (pool, middlewares, helpers) {
                     [JSON.stringify(payload), dbId],
                 );
                 updatedCells.push({ dbId, colName, newValue });
+                for (const [k, v] of Object.entries(payload)) {
+                    liveDeltaCells.push({
+                        dbId: String(dbId),
+                        colName: k,
+                        newValue: v !== undefined && v !== null ? String(v) : '',
+                    });
+                }
             }
 
             if (changeLogs.length > 0) {
@@ -1391,6 +1412,12 @@ module.exports = function (pool, middlewares, helpers) {
             }
 
             await client.query('COMMIT');
+            if (liveDeltaCells.length > 0) {
+                notifyMasterDbLive('cells_updated', {
+                    by: req.user.username,
+                    cells: liveDeltaCells,
+                });
+            }
             if (dirRenameChanges.length > 0) notifyCustomerDirectoryRename(dirRenameChanges);
 
             // 🟢 ISOLATED CHECK: Batch Timer ON aanenkil buffer-lekk, allengil Fire-and-forget live alert (Zero UI Lag)
@@ -1425,6 +1452,7 @@ module.exports = function (pool, middlewares, helpers) {
             let plate = recordRes.rows.length > 0 ? recordRes.rows[0].plate_number : 'Unknown';
 
             await pool.query('UPDATE erp_records SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1', [dbId]);
+            notifyMasterDbLive('row_deleted', { by: req.user.username, id: String(dbId) });
 
             await pool.query("INSERT INTO activity_logs (username, action, details) VALUES ($1, 'DELETE_ROW', $2)", [
                 req.user.username,
@@ -1512,6 +1540,7 @@ module.exports = function (pool, middlewares, helpers) {
             ]);
 
             await client.query('COMMIT');
+            notifyMasterDbLive('row_added', { by: req.user.username, id: insertedId, sn, site });
 
             if (clientRequestId) {
                 recentAddRequestIds.set(`${req.user.username}:${clientRequestId}`, {
@@ -1642,6 +1671,7 @@ module.exports = function (pool, middlewares, helpers) {
                 [req.user.username, JSON.stringify({ count: newRows.length })],
             );
             await client.query('COMMIT');
+            notifyMasterDbLive('rows_added', { by: req.user.username, count: newRows.length });
             notifyCustomerDirectorySync();
 
             await sendActivityTelegramMessage(
@@ -1710,6 +1740,7 @@ module.exports = function (pool, middlewares, helpers) {
             let dirRenameChanges = [];
             let conflicts = [];
             let updatedCells = [];
+            let liveDeltaCells = [];
             const editsByRow = new Map();
 
             for (let edit of edits) {
@@ -1828,6 +1859,13 @@ module.exports = function (pool, middlewares, helpers) {
                      WHERE id = $2 AND deleted_at IS NULL`,
                     [JSON.stringify(rowPatch), dbId],
                 );
+                for (const [k, v] of Object.entries(rowPatch)) {
+                    liveDeltaCells.push({
+                        dbId: String(dbId),
+                        colName: k,
+                        newValue: v !== undefined && v !== null ? String(v) : '',
+                    });
+                }
             }
 
             if (changeLogs.length > 0) {
@@ -1838,6 +1876,12 @@ module.exports = function (pool, middlewares, helpers) {
             }
 
             await client.query('COMMIT');
+            if (liveDeltaCells.length > 0) {
+                notifyMasterDbLive('cells_updated', {
+                    by: req.user.username,
+                    cells: liveDeltaCells,
+                });
+            }
 
             // 🟢 ISOLATED CHECK: Batch Timer ON aanenkil buffer-lekk, allengil Fire-and-forget live alert (Zero UI Lag)
             if (changeLogs.length > 0) {
