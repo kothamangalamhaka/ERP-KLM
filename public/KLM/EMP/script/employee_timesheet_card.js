@@ -243,7 +243,7 @@ async function shiftEmployee(delta) {
         await fetchData();
 
         // 3. Preserve Edit Mode cleanly on the newly loaded employee card
-        if (keepEditMode) {
+        if (keepEditMode && document.getElementById('editBtn').style.display !== 'none') {
             isEditMode = true;
             const btn = document.getElementById('editBtn');
             const printArea = document.getElementById('printArea');
@@ -441,6 +441,20 @@ async function fetchData() {
         if (!res.ok) throw new Error('Fetch failed');
         const logs = await res.json();
         lockedMonths = lockRes.ok ? new Set(await lockRes.json()) : null;
+        if (currentGen !== fetchGeneration) return;
+
+        // Hide the Edit button when every date in the period is locked
+        const allLocked = getDatesInRange(new Date(dateFrom), new Date(dateTo)).every((d) =>
+            isDateLocked(d.toLocaleDateString('en-CA')),
+        );
+        const editBtn = document.getElementById('editBtn');
+        editBtn.style.display = allLocked ? 'none' : '';
+        if (allLocked && isEditMode) {
+            isEditMode = false;
+            editBtn.innerText = '✏️ Edit';
+            editBtn.classList.remove('locked');
+            document.getElementById('printArea').classList.remove('edit-mode-active');
+        }
 
         if (expRes.ok) {
             expensesData = await expRes.json();
