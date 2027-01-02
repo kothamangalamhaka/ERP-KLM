@@ -1232,6 +1232,89 @@ input.no-spin[type='number'] {
     margin-bottom: 3px;
     padding-bottom: 6px;
 }
+
+/* Excel-style Hierarchical Date Tree Filter (Year -> Month -> Day) */
+.dt-node {
+    margin: 1px 0;
+}
+.dt-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    transition: background 0.15s;
+}
+.dt-row:hover {
+    background: #f1f5f9;
+}
+.dt-toggle {
+    width: 15px;
+    height: 15px;
+    padding: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.12s, border-color 0.12s;
+}
+.dt-toggle:hover {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+    color: #0369a1;
+}
+.dt-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    user-select: none;
+}
+.dt-label input[type='checkbox'] {
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    margin: 0;
+    flex-shrink: 0;
+}
+.dt-year-text {
+    font-weight: 600;
+    color: #0f172a;
+}
+.dt-month-text {
+    font-weight: 500;
+    color: #1e293b;
+}
+.dt-count {
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-left: auto;
+    padding-right: 2px;
+}
+.dt-children {
+    display: none;
+    margin-left: 16px;
+    border-left: 1px dashed #e2e8f0;
+    padding-left: 4px;
+}
+.dt-children.open {
+    display: block;
+}
+.dt-day-item {
+    padding: 3px 6px 3px 22px;
+}
+
 .filter-actions {
     display: flex;
     justify-content: space-between;

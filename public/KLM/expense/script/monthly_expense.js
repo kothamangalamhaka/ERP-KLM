@@ -924,9 +924,37 @@ function isCreditEntry(entry) {
     return cat === 'Opening Balance' || cat === 'Office Account';
 }
 
+const _DATE_MONTH_NAMES = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+];
+
+function _parseYmd(ymd) {
+    const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    return { year: m[1], month: m[2], day: m[3] };
+}
+
+function _formatDateGB(ymd) {
+    const p = _parseYmd(ymd);
+    if (p) return `${p.day}/${p.month}/${p.year}`;
+    const d = new Date(ymd);
+    return isNaN(d) ? String(ymd || '') : d.toLocaleDateString('en-GB');
+}
+
 // 🟢 Formatter for filtering
 function getFormattedValue(entry, col) {
-    if (col === 'date') return new Date(entry.date).toLocaleDateString('en-GB');
+    if (col === 'date') return _formatDateGB(entry.date);
     if (col === 'debit') {
         return !isCreditEntry(entry) ? entry.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '-';
     }
@@ -1335,12 +1363,172 @@ function initColumnResizers() {
     });
 }
 
-// 🟢 Excel Style Filter Logic (Responsive, Resizable & Sortable)
+// 🟢 Excel Style Filter Logic (Responsive, Resizable, Sortable & Hierarchical Date Tree)
 function updateSortButtonStates(col) {
     const ascBtn = document.getElementById('sortAscBtn');
     const descBtn = document.getElementById('sortDescBtn');
-    if (ascBtn) ascBtn.classList.toggle('active', currentSort.col === col && currentSort.dir === 'asc');
-    if (descBtn) descBtn.classList.toggle('active', currentSort.col === col && currentSort.dir === 'desc');
+    if (ascBtn) {
+        ascBtn.innerHTML =
+            col === 'date'
+                ? '<i class="fas fa-sort-numeric-down"></i> Oldest'
+                : '<i class="fas fa-sort-alpha-down"></i> A–Z';
+        ascBtn.classList.toggle('active', currentSort.col === col && currentSort.dir === 'asc');
+    }
+    if (descBtn) {
+        descBtn.innerHTML =
+            col === 'date'
+                ? '<i class="fas fa-sort-numeric-up"></i> Newest'
+                : '<i class="fas fa-sort-alpha-up"></i> Z–A';
+        descBtn.classList.toggle('active', currentSort.col === col && currentSort.dir === 'desc');
+    }
+}
+
+function buildDateTreeHtml(rows, selectedValues) {
+    // Group unique valid dates: Year (desc) -> Month (desc) -> Day (asc)
+    const tree = new Map();
+    const seenDates = new Set();
+
+    rows.forEach((row) => {
+        const p = _parseYmd(row.date);
+        if (!p) return;
+        const gbVal = `${p.day}/${p.month}/${p.year}`;
+        if (seenDates.has(gbVal)) return;
+        seenDates.add(gbVal);
+
+        if (!tree.has(p.year)) tree.set(p.year, new Map());
+        const mMap = tree.get(p.year);
+        if (!mMap.has(p.month)) mMap.set(p.month, []);
+        mMap.get(p.month).push({ day: p.day, val: gbVal });
+    });
+
+    const years = Array.from(tree.keys()).sort((a, b) => Number(b) - Number(a));
+    if (!years.length) return '';
+
+    const selectedSet = new Set(selectedValues || []);
+    return years
+        .map((year) => {
+            const mMap = tree.get(year);
+            const months = Array.from(mMap.keys()).sort((a, b) => Number(b) - Number(a));
+            let yearHasSelected = false;
+            let yearTotal = 0;
+
+            const monthsHtml = months
+                .map((month) => {
+                    const days = mMap.get(month).sort((a, b) => Number(a.day) - Number(b.day));
+                    yearTotal += days.length;
+                    const monthName = _DATE_MONTH_NAMES[Number(month) - 1] || month;
+                    const monthHasSelected = days.some((d) => selectedSet.has(d.val));
+                    const monthAllSelected = days.length > 0 && days.every((d) => selectedSet.has(d.val));
+                    if (monthHasSelected) yearHasSelected = true;
+
+                    const expandMonth = monthHasSelected && !monthAllSelected;
+                    const daysHtml = days
+                        .map((d) => {
+                            const isChecked = selectedSet.has(d.val);
+                            const safeVal = _escHtml(d.val);
+                            const searchBlob = _escHtml(
+                                `${year} ${monthName} ${monthName.slice(0, 3)} ${month} ${d.day} ${d.val}`.toLowerCase(),
+                            );
+                            return `
+                                <label class="filter-item filter-opt-item dt-day-item" data-search="${searchBlob}">
+                                    <input type="checkbox" class="filter-cb" value="${safeVal}" ${isChecked ? 'checked' : ''} onchange="syncDateTreeStates()">
+                                    <span title="${safeVal}">${_escHtml(d.day)}</span>
+                                </label>`;
+                        })
+                        .join('');
+
+                    return `
+                        <div class="dt-node dt-month-node" data-year="${_escHtml(year)}" data-month="${_escHtml(month)}" data-label="${_escHtml(monthName.toLowerCase())}">
+                            <div class="dt-row">
+                                <button type="button" class="dt-toggle" onclick="toggleDateTreeNode(this)" aria-label="Toggle ${monthName}">${expandMonth ? '−' : '+'}</button>
+                                <label class="dt-label">
+                                    <input type="checkbox" class="date-month-cb" onchange="onDateMonthToggle(this)">
+                                    <span class="dt-month-text">${_escHtml(monthName)}</span>
+                                    <span class="dt-count">(${days.length})</span>
+                                </label>
+                            </div>
+                            <div class="dt-children${expandMonth ? ' open' : ''}">${daysHtml}</div>
+                        </div>`;
+                })
+                .join('');
+
+            const yearAllSelected =
+                months.length > 0 &&
+                months.every((m) => mMap.get(m).every((d) => selectedSet.has(d.val)));
+            const expandYear = yearHasSelected && !yearAllSelected;
+
+            return `
+                <div class="dt-node dt-year-node" data-year="${_escHtml(year)}">
+                    <div class="dt-row">
+                        <button type="button" class="dt-toggle" onclick="toggleDateTreeNode(this)" aria-label="Toggle ${year}">${expandYear ? '−' : '+'}</button>
+                        <label class="dt-label">
+                            <input type="checkbox" class="date-year-cb" onchange="onDateYearToggle(this)">
+                            <span class="dt-year-text">${_escHtml(year)}</span>
+                            <span class="dt-count">(${yearTotal})</span>
+                        </label>
+                    </div>
+                    <div class="dt-children${expandYear ? ' open' : ''}">${monthsHtml}</div>
+                </div>`;
+        })
+        .join('');
+}
+
+function toggleDateTreeNode(btn) {
+    const node = btn.closest('.dt-node');
+    const children = node ? node.querySelector(':scope > .dt-children') : null;
+    if (!children) return;
+    const isOpen = children.classList.toggle('open');
+    btn.textContent = isOpen ? '−' : '+';
+}
+
+function onDateMonthToggle(cb) {
+    const monthNode = cb.closest('.dt-month-node');
+    if (!monthNode) return;
+    monthNode.querySelectorAll('.filter-opt-item').forEach((item) => {
+        if (item.style.display === 'none') return;
+        const dayCb = item.querySelector('.filter-cb');
+        if (dayCb) dayCb.checked = cb.checked;
+    });
+    syncDateTreeStates();
+}
+
+function onDateYearToggle(cb) {
+    const yearNode = cb.closest('.dt-year-node');
+    if (!yearNode) return;
+    yearNode.querySelectorAll('.filter-opt-item').forEach((item) => {
+        if (item.style.display === 'none') return;
+        const dayCb = item.querySelector('.filter-cb');
+        if (dayCb) dayCb.checked = cb.checked;
+    });
+    syncDateTreeStates();
+}
+
+function syncDateTreeStates() {
+    document.querySelectorAll('#filterOptions .dt-month-node').forEach((monthNode) => {
+        const monthCb = monthNode.querySelector('.date-month-cb');
+        if (!monthCb) return;
+        const visibleDays = Array.from(monthNode.querySelectorAll('.filter-opt-item'))
+            .filter((item) => item.style.display !== 'none')
+            .map((item) => item.querySelector('.filter-cb'))
+            .filter(Boolean);
+        const checked = visibleDays.filter((c) => c.checked).length;
+        monthCb.checked = visibleDays.length > 0 && checked === visibleDays.length;
+        monthCb.indeterminate = checked > 0 && checked < visibleDays.length;
+    });
+
+    document.querySelectorAll('#filterOptions .dt-year-node').forEach((yearNode) => {
+        const yearCb = yearNode.querySelector('.date-year-cb');
+        if (!yearCb) return;
+        const visibleDays = Array.from(yearNode.querySelectorAll('.filter-opt-item'))
+            .filter((item) => item.style.display !== 'none')
+            .map((item) => item.querySelector('.filter-cb'))
+            .filter(Boolean);
+        const checked = visibleDays.filter((c) => c.checked).length;
+        yearCb.checked = visibleDays.length > 0 && checked === visibleDays.length;
+        yearCb.indeterminate = checked > 0 && checked < visibleDays.length;
+    });
+
+    syncFilterSelectAllState();
 }
 
 function openFilterMenu(e, col) {
@@ -1379,20 +1567,25 @@ function openFilterMenu(e, col) {
            </label>`
         : '';
 
-    optionsContainer.innerHTML =
-        selectAllHtml +
-        uniqueValues
-            .map((val) => {
-                const isChecked = activeTableFilters[col] && activeTableFilters[col].includes(val);
-                const safeVal = _escHtml(val);
-                return `
-            <label class="filter-item filter-opt-item">
-                <input type="checkbox" class="filter-cb" value="${safeVal}" ${isChecked ? 'checked' : ''} onchange="syncFilterSelectAllState()">
-                <span>${safeVal}</span>
-            </label>`;
-            })
-            .join('');
-    syncFilterSelectAllState();
+    if (col === 'date') {
+        optionsContainer.innerHTML = selectAllHtml + buildDateTreeHtml(visibleOptionsData, activeTableFilters[col]);
+        syncDateTreeStates();
+    } else {
+        optionsContainer.innerHTML =
+            selectAllHtml +
+            uniqueValues
+                .map((val) => {
+                    const isChecked = activeTableFilters[col] && activeTableFilters[col].includes(val);
+                    const safeVal = _escHtml(val);
+                    return `
+                <label class="filter-item filter-opt-item">
+                    <input type="checkbox" class="filter-cb" value="${safeVal}" ${isChecked ? 'checked' : ''} onchange="syncFilterSelectAllState()">
+                    <span>${safeVal}</span>
+                </label>`;
+                })
+                .join('');
+        syncFilterSelectAllState();
+    }
 
     updateSortButtonStates(col);
 
@@ -1431,7 +1624,11 @@ function toggleFilterSelectAll(checked) {
         const cb = item.querySelector('.filter-cb');
         if (cb) cb.checked = checked;
     });
-    syncFilterSelectAllState();
+    if (currentFilterCol === 'date') {
+        syncDateTreeStates();
+    } else {
+        syncFilterSelectAllState();
+    }
 }
 
 function syncFilterSelectAllState() {
@@ -1447,7 +1644,39 @@ function syncFilterSelectAllState() {
 }
 
 function filterCheckboxes() {
-    const search = document.getElementById('filterSearch').value.toLowerCase();
+    const search = document.getElementById('filterSearch').value.trim().toLowerCase();
+    if (currentFilterCol === 'date') {
+        document.querySelectorAll('#filterOptions .filter-opt-item').forEach((item) => {
+            const hay = (item.dataset.search || item.innerText).toLowerCase();
+            item.style.display = !search || hay.includes(search) ? 'flex' : 'none';
+        });
+        document.querySelectorAll('#filterOptions .dt-month-node').forEach((mNode) => {
+            const hasVisible = Array.from(mNode.querySelectorAll('.filter-opt-item')).some(
+                (it) => it.style.display !== 'none',
+            );
+            mNode.style.display = hasVisible ? 'block' : 'none';
+            if (search && hasVisible) {
+                const ch = mNode.querySelector(':scope > .dt-children');
+                const btn = mNode.querySelector(':scope > .dt-row > .dt-toggle');
+                if (ch) ch.classList.add('open');
+                if (btn) btn.textContent = '−';
+            }
+        });
+        document.querySelectorAll('#filterOptions .dt-year-node').forEach((yNode) => {
+            const hasVisible = Array.from(yNode.querySelectorAll('.dt-month-node')).some(
+                (m) => m.style.display !== 'none',
+            );
+            yNode.style.display = hasVisible ? 'block' : 'none';
+            if (search && hasVisible) {
+                const ch = yNode.querySelector(':scope > .dt-children');
+                const btn = yNode.querySelector(':scope > .dt-row > .dt-toggle');
+                if (ch) ch.classList.add('open');
+                if (btn) btn.textContent = '−';
+            }
+        });
+        syncDateTreeStates();
+        return;
+    }
     document.querySelectorAll('#filterOptions .filter-opt-item').forEach((item) => {
         const text = item.innerText.toLowerCase();
         item.style.display = text.includes(search) ? 'flex' : 'none';
