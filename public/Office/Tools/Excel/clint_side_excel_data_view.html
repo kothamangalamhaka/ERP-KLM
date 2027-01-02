@@ -431,6 +431,7 @@
                 background: #ffffff;
                 border: 1px solid #cbd5e1;
                 border-top: none;
+                table-layout: fixed;
             }
             .data-table th,
             .data-table td {
@@ -440,8 +441,8 @@
                 font-size: 12px;
                 text-align: left;
                 vertical-align: middle;
-                max-width: 340px;
                 word-break: break-word;
+                overflow-wrap: break-word;
             }
             .data-table th {
                 background: #1e293b;
@@ -451,14 +452,83 @@
                 top: 0;
                 z-index: 20;
                 white-space: nowrap;
+                overflow: hidden;
                 box-shadow: 0 2px 4px rgba(15, 23, 42, 0.18);
+                cursor: context-menu;
+                user-select: none;
+            }
+            .data-table th.resizing {
+                background: #0f172a;
+                border-right-color: #38bdf8;
+            }
+            .data-table th.copied-flash {
+                background: #059669 !important;
+                color: #ffffff !important;
+                transition: background 0.18s ease;
             }
             .th-inner {
-                display: inline-flex;
+                display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 8px;
+                gap: 6px;
                 width: 100%;
+                min-width: 0;
+                padding-right: 4px;
+            }
+            .th-label {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                min-width: 0;
+                flex: 1;
+            }
+            .col-resizer {
+                position: absolute;
+                top: 0;
+                right: 0;
+                width: 8px;
+                height: 100%;
+                cursor: col-resize;
+                z-index: 25;
+                user-select: none;
+                touch-action: none;
+            }
+            .col-resizer::after {
+                content: '';
+                position: absolute;
+                top: 20%;
+                bottom: 20%;
+                right: 0;
+                width: 2px;
+                border-radius: 2px;
+                background: transparent;
+                transition: background-color 0.14s ease, top 0.14s ease, bottom 0.14s ease;
+            }
+            .data-table th:hover .col-resizer::after {
+                background: rgba(148, 163, 184, 0.45);
+            }
+            .col-resizer:hover::after,
+            .col-resizer.active::after {
+                top: 0;
+                bottom: 0;
+                width: 3px;
+                background: #38bdf8;
+                box-shadow: 0 0 6px rgba(56, 189, 248, 0.7);
+            }
+            body.is-col-resizing,
+            body.is-col-resizing * {
+                cursor: col-resize !important;
+                user-select: none !important;
+            }
+            .col-resize-guide {
+                position: fixed;
+                top: 0;
+                width: 2px;
+                background: #0284c7;
+                box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+                pointer-events: none;
+                z-index: 9998;
+                display: none;
             }
             .filter-btn {
                 background: rgba(255, 255, 255, 0.12);
@@ -1538,6 +1608,7 @@
                 }
 
                 const totalFiltered = displayRows.length;
+                currentDisplayRows = displayRows;
                 const totalPages = pageSize > 0 ? Math.max(1, Math.ceil(totalFiltered / pageSize)) : 1;
                 if (currentPage < 1) currentPage = 1;
                 if (currentPage > totalPages) currentPage = totalPages;
@@ -1546,10 +1617,25 @@
                 const endIdx = pageSize > 0 ? Math.min(totalFiltered, startIdx + pageSize) : totalFiltered;
                 const slice = displayRows.slice(startIdx, endIdx);
 
-                let html = '<table class="data-table"><thead><tr><th class="sl-col">SL</th>';
+                ensureColumnWidthsForVisible(visibleColIndices, headers, slice);
+
+                let tableTotalWidth = SL_COL_WIDTH;
+                let colgroupHtml = `<colgroup><col data-col-key="__sl__" style="width:${SL_COL_WIDTH}px">`;
+                visibleColIndices.forEach((colIdx) => {
+                    const colKey = getColWidthKey(headers[colIdx], colIdx);
+                    const w = getEffectiveColWidth(colKey);
+                    tableTotalWidth += w;
+                    colgroupHtml += `<col data-col-key="${escapeHTML(colKey)}" style="width:${w}px">`;
+                });
+                colgroupHtml += '</colgroup>';
+
+                let html = `<table class="data-table" id="excelDataTable" style="width:${tableTotalWidth}px">${colgroupHtml}<thead><tr><th class="sl-col">SL</th>`;
                 visibleColIndices.forEach((colIdx) => {
                     const isActive = columnFilters[colIdx] && columnFilters[colIdx].size > 0;
-                    html += `<th><div class="th-inner"><span>${escapeHTML(headers[colIdx])}</span><button type="button" class="filter-btn${isActive ? ' active' : ''}" title="Filter ${escapeHTML(headers[colIdx])}" onclick="openExcelFilter(event, ${colIdx})">▾</button></div></th>`;
+                    const headerText = headers[colIdx];
+                    const safeHeader = escapeHTML(headerText);
+                    const colKey = escapeHTML(getColWidthKey(headerText, colIdx));
+                    html += `<th data-col-idx="${colIdx}" data-col-key="${colKey}" title="Right-click to copy unique values joined with ' &amp; '" oncontextmenu="copyColumnUniqueValues(event, ${colIdx}, this)"><div class="th-inner"><span class="th-label">${safeHeader}</span><button type="button" class="filter-btn${isActive ? ' active' : ''}" title="Filter ${safeHeader}" onclick="openExcelFilter(event, ${colIdx})">▾</button></div><span class="col-resizer" data-col-idx="${colIdx}" data-col-key="${colKey}" title="Drag to resize • Double-click to auto-fit"></span></th>`;
                 });
                 html += '</tr></thead><tbody>';
 
@@ -1568,26 +1654,222 @@
 
                 html += '</tbody></table>';
                 wrap.innerHTML = html;
+                initExcelColResizers();
 
                 const showingText =
                     totalFiltered === 0 ? '0' : `${startIdx + 1}–${endIdx}`;
                 const dupNote = hiddenDupCount > 0 ? ` • ${hiddenDupCount.toLocaleString()} dup hidden` : '';
                 document.getElementById('footerInfo').textContent =
-                    `${state.fileName} • Showing ${showingText} of ${totalFiltered.toLocaleString()} rows (Total: ${rows.length.toLocaleString()}${dupNote}) • Right-click cell to copy`;
+                    `${state.fileName} • Showing ${showingText} of ${totalFiltered.toLocaleString()} rows (Total: ${rows.length.toLocaleString()}${dupNote}) • Right-click header to copy unique (&) • Right-click cell to copy`;
                 document.getElementById('pageLabel').textContent = `Page ${totalFiltered === 0 ? 0 : currentPage} / ${totalFiltered === 0 ? 0 : totalPages}`;
                 document.getElementById('btnPrevPage').disabled = currentPage <= 1;
                 document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
             }
 
-            // --- Right-Click Cell Copy ---
-            async function copyCellText(event, tdEl) {
-                event.preventDefault();
-                const text = tdEl.textContent || '';
-                if (!text) {
-                    showToast('Cell is empty');
-                    return;
+            // --- Smooth Excel-Style Column Resizing ---
+            const COL_WIDTH_STORAGE_KEY = 'klm_cs_excel_col_widths_v1';
+            const SL_COL_WIDTH = 52;
+            const MIN_COL_WIDTH = 58;
+            const MAX_AUTOFIT_WIDTH = 600;
+            let currentDisplayRows = [];
+            let savedColWidths = loadSavedColWidths();
+            let _colResizeGuideEl = null;
+
+            function loadSavedColWidths() {
+                try {
+                    const raw = localStorage.getItem(COL_WIDTH_STORAGE_KEY);
+                    const parsed = raw ? JSON.parse(raw) : {};
+                    return parsed && typeof parsed === 'object' ? parsed : {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function persistColWidths() {
+                try {
+                    localStorage.setItem(COL_WIDTH_STORAGE_KEY, JSON.stringify(savedColWidths));
+                } catch (e) {}
+            }
+
+            function getColWidthKey(headerName, colIdx) {
+                const sheetName = state && state.activeSheet ? String(state.activeSheet) : 'Sheet1';
+                return `${sheetName}::${colIdx}::${String(headerName || '')}`;
+            }
+
+            function getEffectiveColWidth(colKey) {
+                const w = Number(savedColWidths[colKey]);
+                if (Number.isFinite(w) && w >= MIN_COL_WIDTH) return Math.round(w);
+                return 140;
+            }
+
+            function ensureColumnWidthsForVisible(visibleColIndices, headers, sampleRows) {
+                const ctx = document.createElement('canvas').getContext('2d');
+                visibleColIndices.forEach((colIdx) => {
+                    const headerText = String(headers[colIdx] || '');
+                    const colKey = getColWidthKey(headerText, colIdx);
+                    if (Number.isFinite(Number(savedColWidths[colKey])) && Number(savedColWidths[colKey]) >= MIN_COL_WIDTH) {
+                        return;
+                    }
+                    ctx.font = '600 12px Inter, sans-serif';
+                    let maxW = ctx.measureText(headerText).width + 54;
+                    ctx.font = '400 12px Inter, sans-serif';
+                    const limit = Math.min(sampleRows.length, 50);
+                    for (let i = 0; i < limit; i++) {
+                        const cellText = formatCellDisplay(sampleRows[i][colIdx], headerText);
+                        const w = ctx.measureText(cellText).width + 26;
+                        if (w > maxW) maxW = w;
+                    }
+                    savedColWidths[colKey] = Math.round(Math.max(88, Math.min(260, maxW)));
+                });
+            }
+
+            function updateExcelTableWidth() {
+                const table = document.getElementById('excelDataTable');
+                if (!table) return;
+                let total = 0;
+                table.querySelectorAll('colgroup col').forEach((colEl) => {
+                    total += parseFloat(colEl.style.width) || MIN_COL_WIDTH;
+                });
+                table.style.width = `${Math.round(total)}px`;
+            }
+
+            function ensureColResizeGuide() {
+                if (!_colResizeGuideEl) {
+                    _colResizeGuideEl = document.createElement('div');
+                    _colResizeGuideEl.className = 'col-resize-guide';
+                    document.body.appendChild(_colResizeGuideEl);
+                }
+                return _colResizeGuideEl;
+            }
+
+            function showColResizeGuide(clientX) {
+                const wrap = document.getElementById('tableWrap');
+                if (!wrap) return;
+                const rect = wrap.getBoundingClientRect();
+                const guide = ensureColResizeGuide();
+                guide.style.top = `${rect.top}px`;
+                guide.style.height = `${rect.height}px`;
+                guide.style.left = `${clientX}px`;
+                guide.style.display = 'block';
+            }
+
+            function hideColResizeGuide() {
+                if (_colResizeGuideEl) _colResizeGuideEl.style.display = 'none';
+            }
+
+            function autoFitExcelColumn(colIdx, colKey) {
+                const { headers } = getCurrentSheetData();
+                const headerText = String(headers[colIdx] || '');
+                const ctx = document.createElement('canvas').getContext('2d');
+                ctx.font = '600 12px Inter, sans-serif';
+                let maxW = ctx.measureText(headerText).width + 56;
+                ctx.font = '400 12px Inter, sans-serif';
+
+                const limit = Math.min(currentDisplayRows.length, 300);
+                for (let i = 0; i < limit; i++) {
+                    const text = formatCellDisplay(currentDisplayRows[i][colIdx], headerText);
+                    const w = ctx.measureText(text).width + 26;
+                    if (w > maxW) maxW = w;
                 }
 
+                const nextW = Math.round(Math.max(MIN_COL_WIDTH, Math.min(MAX_AUTOFIT_WIDTH, maxW)));
+                savedColWidths[colKey] = nextW;
+                persistColWidths();
+
+                const table = document.getElementById('excelDataTable');
+                if (table) {
+                    const colEl = table.querySelector(`colgroup col[data-col-key="${CSS.escape(colKey)}"]`);
+                    if (colEl) colEl.style.width = `${nextW}px`;
+                    updateExcelTableWidth();
+                }
+            }
+
+            function initExcelColResizers() {
+                const table = document.getElementById('excelDataTable');
+                if (!table) return;
+
+                table.querySelectorAll('.col-resizer').forEach((handle) => {
+                    const colIdx = Number(handle.dataset.colIdx);
+                    const colKey = handle.dataset.colKey;
+                    const th = handle.closest('th');
+                    if (!th || !colKey) return;
+
+                    handle.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    });
+                    handle.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    });
+                    handle.addEventListener('dblclick', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        autoFitExcelColumn(colIdx, colKey);
+                    });
+
+                    handle.addEventListener('pointerdown', (e) => {
+                        if (e.button !== 0 && e.pointerType === 'mouse') return;
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        const startX = e.clientX;
+                        const startW = th.getBoundingClientRect().width;
+                        const colEl = table.querySelector(`colgroup col[data-col-key="${CSS.escape(colKey)}"]`);
+                        let rafId = null;
+                        let latestW = Math.round(startW);
+
+                        try {
+                            handle.setPointerCapture(e.pointerId);
+                        } catch (err) {}
+
+                        document.body.classList.add('is-col-resizing');
+                        th.classList.add('resizing');
+                        handle.classList.add('active');
+                        showColResizeGuide(th.getBoundingClientRect().right);
+
+                        const applyFrame = () => {
+                            rafId = null;
+                            if (colEl) colEl.style.width = `${latestW}px`;
+                            updateExcelTableWidth();
+                            showColResizeGuide(th.getBoundingClientRect().right);
+                        };
+
+                        const onMove = (moveEvent) => {
+                            const dx = moveEvent.clientX - startX;
+                            latestW = Math.max(MIN_COL_WIDTH, Math.round(startW + dx));
+                            if (!rafId) rafId = requestAnimationFrame(applyFrame);
+                        };
+
+                        const onUp = (upEvent) => {
+                            try {
+                                handle.releasePointerCapture(upEvent.pointerId);
+                            } catch (err) {}
+                            handle.removeEventListener('pointermove', onMove);
+                            handle.removeEventListener('pointerup', onUp);
+                            handle.removeEventListener('pointercancel', onUp);
+                            if (rafId) {
+                                cancelAnimationFrame(rafId);
+                                applyFrame();
+                            }
+                            document.body.classList.remove('is-col-resizing');
+                            th.classList.remove('resizing');
+                            handle.classList.remove('active');
+                            hideColResizeGuide();
+
+                            savedColWidths[colKey] = latestW;
+                            persistColWidths();
+                        };
+
+                        handle.addEventListener('pointermove', onMove);
+                        handle.addEventListener('pointerup', onUp);
+                        handle.addEventListener('pointercancel', onUp);
+                    });
+                });
+            }
+
+            // --- Clipboard Helper ---
+            async function writeClipboardText(text) {
                 let copied = false;
                 if (navigator.clipboard && window.isSecureContext) {
                     try {
@@ -1611,7 +1893,58 @@
                     }
                     tmp.remove();
                 }
+                return copied;
+            }
 
+            // --- Right-Click Column Header: Copy ALL Unique Non-Empty Values Joined with " & " ---
+            async function copyColumnUniqueValues(event, colIdx, thEl) {
+                if (event.target.closest('.filter-btn') || event.target.closest('.col-resizer')) return;
+                event.preventDefault();
+
+                const { headers } = getCurrentSheetData();
+                const colHeader = headers[colIdx] || '';
+                const seen = new Set();
+                const uniqueValues = [];
+
+                for (let i = 0; i < currentDisplayRows.length; i++) {
+                    const raw = formatCellDisplay(currentDisplayRows[i][colIdx], colHeader);
+                    const clean = String(raw || '').trim();
+                    if (!clean) continue;
+                    const dedupeKey = clean.toLowerCase();
+                    if (seen.has(dedupeKey)) continue;
+                    seen.add(dedupeKey);
+                    uniqueValues.push(clean);
+                }
+
+                if (uniqueValues.length === 0) {
+                    showToast(`No values to copy in "${colHeader}"`);
+                    return;
+                }
+
+                const joined = uniqueValues.join(' & ');
+                const copied = await writeClipboardText(joined);
+                if (copied) {
+                    if (thEl) {
+                        thEl.classList.add('copied-flash');
+                        setTimeout(() => thEl.classList.remove('copied-flash'), 450);
+                    }
+                    const preview = joined.length > 48 ? joined.slice(0, 48) + '...' : joined;
+                    showToast(`Copied ${uniqueValues.length} unique: ${preview}`);
+                } else {
+                    showToast('Copy failed');
+                }
+            }
+
+            // --- Right-Click Cell Copy ---
+            async function copyCellText(event, tdEl) {
+                event.preventDefault();
+                const text = tdEl.textContent || '';
+                if (!text) {
+                    showToast('Cell is empty');
+                    return;
+                }
+
+                const copied = await writeClipboardText(text);
                 if (copied) {
                     tdEl.classList.add('copied-flash');
                     setTimeout(() => tdEl.classList.remove('copied-flash'), 450);
