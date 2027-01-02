@@ -949,20 +949,34 @@ module.exports = function (pool, middlewares, helpers) {
                 params.push(site);
             }
 
-            // 3. Fast version aggregation query
-            const verRes = await pool.query(
-                `SELECT 
-           COUNT(*) as row_count, 
-           COALESCE(TO_CHAR(MAX(updated_at), 'YYYY-MM-DD"T"HH24:MI:SS.US'), '0') as last_row_update,
-           (SELECT COALESCE(TO_CHAR(MAX(updated_at), 'YYYY-MM-DD"T"HH24:MI:SS.US'), '0') FROM erp_headers WHERE deleted_at IS NULL) as last_hdr_update,
-           (SELECT COUNT(*) FROM erp_headers WHERE deleted_at IS NULL) as hdr_count
-         FROM erp_records 
-         WHERE ${filterQuery}`,
-                params,
-            );
+            // 3. Fast, safe version aggregation (separate queries — zero correlated subquery bug)
+            const [verRes, hdrVerRes] = await Promise.all([
+                pool.query(
+                    `SELECT
+                       COUNT(*) AS row_count,
+                       COALESCE(TO_CHAR(MAX(updated_at), 'YYYY-MM-DD"T"HH24:MI:SS.US'), '0') AS last_row_update
+                     FROM erp_records
+                     WHERE ${filterQuery}`,
+                    params,
+                ),
+                pool.query(
+                    `SELECT
+                       COUNT(*) AS hdr_count,
+                       COALESCE(
+                         MD5(STRING_AGG(
+                           CONCAT_WS('|', header_name, COALESCE(col_order::text, ''), COALESCE(is_locked::text, ''), COALESCE(alignment, ''), COALESCE(col_type, ''), COALESCE(col_width, '')),
+                           ',' ORDER BY col_order ASC, header_name ASC
+                         )),
+                         '0'
+                       ) AS hdr_hash
+                     FROM erp_headers
+                     WHERE deleted_at IS NULL`,
+                ),
+            ]);
 
             const r = verRes.rows[0];
-            const versionSignature = `${r.row_count}_${r.last_row_update}_${r.hdr_count}_${r.last_hdr_update}`;
+            const h = hdrVerRes.rows[0];
+            const versionSignature = `${r.row_count}_${r.last_row_update}_${h.hdr_count}_${h.hdr_hash}`;
 
             res.json({
                 success: true,
@@ -1050,25 +1064,39 @@ module.exports = function (pool, middlewares, helpers) {
             const snResult = await pool.query('SELECT MAX(sn) as max_sn FROM erp_records');
             let globalNextSN = (snResult.rows[0].max_sn || 0) + 1;
 
-            // Match /master-data-version signature exactly so live polling stays in sync
+            // Match /master-data-version signature exactly (separate queries — no subquery error)
             let verFilter = 'deleted_at IS NULL';
             let verParams = [];
             if (role !== 'Admin' && role !== 'Super Admin' && role !== 'Viewer') {
                 verFilter += " AND TRIM(LOWER(COALESCE(record_data->>'Site', site, ''))) = TRIM(LOWER($1))";
                 verParams = [site];
             }
-            const verRes = await pool.query(
-                `SELECT
-                   COUNT(*) as row_count,
-                   COALESCE(TO_CHAR(MAX(updated_at), 'YYYY-MM-DD"T"HH24:MI:SS.US'), '0') as last_row_update,
-                   (SELECT COALESCE(TO_CHAR(MAX(updated_at), 'YYYY-MM-DD"T"HH24:MI:SS.US'), '0') FROM erp_headers WHERE deleted_at IS NULL) as last_hdr_update,
-                   (SELECT COUNT(*) FROM erp_headers WHERE deleted_at IS NULL) as hdr_count
-                 FROM erp_records
-                 WHERE ${verFilter}`,
-                verParams,
-            );
+            const [verRes, hdrVerRes] = await Promise.all([
+                pool.query(
+                    `SELECT
+                       COUNT(*) AS row_count,
+                       COALESCE(TO_CHAR(MAX(updated_at), 'YYYY-MM-DD"T"HH24:MI:SS.US'), '0') AS last_row_update
+                     FROM erp_records
+                     WHERE ${verFilter}`,
+                    verParams,
+                ),
+                pool.query(
+                    `SELECT
+                       COUNT(*) AS hdr_count,
+                       COALESCE(
+                         MD5(STRING_AGG(
+                           CONCAT_WS('|', header_name, COALESCE(col_order::text, ''), COALESCE(is_locked::text, ''), COALESCE(alignment, ''), COALESCE(col_type, ''), COALESCE(col_width, '')),
+                           ',' ORDER BY col_order ASC, header_name ASC
+                         )),
+                         '0'
+                       ) AS hdr_hash
+                     FROM erp_headers
+                     WHERE deleted_at IS NULL`,
+                ),
+            ]);
             const vr = verRes.rows[0];
-            const versionSignature = `${vr.row_count}_${vr.last_row_update}_${vr.hdr_count}_${vr.last_hdr_update}`;
+            const vh = hdrVerRes.rows[0];
+            const versionSignature = `${vr.row_count}_${vr.last_row_update}_${vh.hdr_count}_${vh.hdr_hash}`;
 
             res.json({
                 success: true,
