@@ -1,8 +1,32 @@
 let journalEntries = [];
+let currentRenderedRows = [];
 
-// Filter System Variables
+// Filter & Sort System Variables
 let activeTableFilters = {};
 let currentFilterCol = '';
+let currentSort = { col: '', dir: '' };
+
+// Virtual Scrolling Config
+const VIRTUAL_ROW_HEIGHT = 38;
+const VIRTUAL_OVERSCAN = 12;
+let _vsRafId = null;
+
+// Categories & Prefixes
+const DEFAULT_CATEGORIES = [
+    { value: 'Expense', label: 'General Expense', prefix: '' },
+    { value: 'Purchase', label: 'Purchase', prefix: '' },
+    { value: 'Fixed Assets', label: 'Fixed Assets', prefix: '' },
+    { value: 'Office Rent', label: 'Office Rent', prefix: 'Room Rent :: ' },
+    { value: 'Office Electricity', label: 'Office Electricity', prefix: '' },
+    { value: 'Office Account', label: 'Office Account', prefix: '' },
+    { value: 'Settlement - Staff', label: 'Settlement - Pay to Staff', prefix: '' },
+    { value: 'Settlement - Credit', label: 'Settlement - Pay Vendor', prefix: '' },
+];
+const CAT_CACHE_KEY = 'klm_expense_custom_categories_v1';
+let customCategories = [];
+let _lastSelectedCategory = 'Expense';
+let _suggestActiveIdx = -1;
+let _currentSuggestions = [];
 
 function _escHtml(str) {
     return String(str ?? '')
@@ -27,8 +51,337 @@ function showToast(msg, bg = '#10b981') {
     }, 3000);
 }
 
-// 🟢 Login Logic
+// 🟢 Category Helpers
+function getAllCategories() {
+    const map = new Map();
+    DEFAULT_CATEGORIES.forEach((c) => {
+        map.set(c.value.toLowerCase(), { ...c });
+    });
+    customCategories.forEach((c) => {
+        const name = String(c.name || c.value || '').trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        if (map.has(key)) {
+            const existing = map.get(key);
+            if (c.prefix !== undefined && c.prefix !== null && c.prefix !== '') {
+                existing.prefix = String(c.prefix);
+            }
+        } else {
+            map.set(key, {
+                value: name,
+                label: name,
+                prefix: String(c.prefix || ''),
+            });
+        }
+    });
+    return Array.from(map.values());
+}
+
+function getCategoryPrefix(catValue) {
+    const key = String(catValue || '').trim().toLowerCase();
+    const match = getAllCategories().find((c) => c.value.toLowerCase() === key);
+    return match ? String(match.prefix || '') : '';
+}
+
+function populateCategoryDropdown(selectedVal = '') {
+    const sel = document.getElementById('popCategory');
+    if (!sel) return;
+    const cats = getAllCategories();
+    const targetVal = selectedVal || _lastSelectedCategory || 'Expense';
+    const hasMatch = cats.some((c) => c.value === targetVal);
+
+    let html = cats
+        .map((c) => `<option value="${_escHtml(c.value)}">${_escHtml(c.label)}</option>`)
+        .join('');
+    if (targetVal && !hasMatch && targetVal !== '__ADD_NEW__') {
+        html += `<option value="${_escHtml(targetVal)}">${_escHtml(targetVal)}</option>`;
+    }
+    html += `<option value="__ADD_NEW__">+ Add New Category...</option>`;
+    sel.innerHTML = html;
+    sel.value = targetVal && targetVal !== '__ADD_NEW__' ? targetVal : cats[0]?.value || 'Expense';
+    _lastSelectedCategory = sel.value;
+}
+
+function applyPrefixIfAppropriate(catVal, forceApply = false) {
+    const input = document.getElementById('popParticulars');
+    if (!input) return;
+    const editId = document.getElementById('editId').value;
+    if (editId && !forceApply) return;
+
+    const newPrefix = getCategoryPrefix(catVal);
+    const current = input.value;
+    const allPrefixes = getAllCategories()
+        .map((c) => c.prefix)
+        .filter(Boolean);
+    const isOnlyOldPrefix = !current.trim() || allPrefixes.some((p) => current === p || current.trim() === p.trim());
+
+    if (forceApply || isOnlyOldPrefix) {
+        input.value = newPrefix;
+        input.focus();
+        try {
+            input.setSelectionRange(newPrefix.length, newPrefix.length);
+        } catch (_) {}
+    }
+}
+
+async function loadCategoriesFromServer() {
+    try {
+        const cached = localStorage.getItem(CAT_CACHE_KEY);
+        if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed)) customCategories = parsed;
+        }
+    } catch (_) {}
+    populateCategoryDropdown();
+
+    const token = sessionStorage.getItem('expense_token');
+    if (!token) return;
+    try {
+        const res = await fetch('/expenses/categories', {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.success && Array.isArray(data.categories)) {
+            customCategories = data.categories;
+            localStorage.setItem(CAT_CACHE_KEY, JSON.stringify(customCategories));
+            populateCategoryDropdown(document.getElementById('popCategory')?.value || _lastSelectedCategory);
+        }
+    } catch (_) {}
+}
+
+function openCategoryModal() {
+    document.getElementById('newCatName').value = '';
+    document.getElementById('newCatPrefix').value = '';
+    updateCatPrefixPreview();
+    document.getElementById('categoryModal').classList.add('active');
+    setTimeout(() => document.getElementById('newCatName').focus(), 60);
+}
+
+function closeCategoryModal() {
+    document.getElementById('categoryModal').classList.remove('active');
+    const sel = document.getElementById('popCategory');
+    if (sel && sel.value === '__ADD_NEW__') {
+        sel.value = _lastSelectedCategory || 'Expense';
+    }
+}
+
+function updateCatPrefixPreview() {
+    const p = document.getElementById('newCatPrefix')?.value || '';
+    const el = document.getElementById('catPrefixPreviewText');
+    if (!el) return;
+    el.textContent = p ? `${p}<your note>` : 'Note will appear as typed';
+}
+
+async function saveNewCategory() {
+    const name = document.getElementById('newCatName').value.trim();
+    const rawPrefix = document.getElementById('newCatPrefix').value;
+    if (!name) {
+        showToast('Enter category name', '#ef4444');
+        document.getElementById('newCatName').focus();
+        return;
+    }
+    const token = sessionStorage.getItem('expense_token');
+    const btn = document.getElementById('saveCatBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const normalizedPrefix = rawPrefix ? (/\s$/.test(rawPrefix) ? rawPrefix : `${rawPrefix} `) : '';
+
+    try {
+        const res = await fetch('/expenses/categories', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ name, prefix: normalizedPrefix }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+            showToast('Session Expired. Please login again.', '#ef4444');
+            setTimeout(() => executeLogout(), 1200);
+            return;
+        }
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Failed to save category');
+        }
+        const saved = data.category || { name, prefix: normalizedPrefix };
+        const existingIdx = customCategories.findIndex(
+            (c) => String(c.name || '').toLowerCase() === saved.name.toLowerCase(),
+        );
+        if (existingIdx >= 0) customCategories[existingIdx] = saved;
+        else customCategories.push(saved);
+        localStorage.setItem(CAT_CACHE_KEY, JSON.stringify(customCategories));
+
+        populateCategoryDropdown(saved.name);
+        document.getElementById('categoryModal').classList.remove('active');
+        applyPrefixIfAppropriate(saved.name, true);
+        showToast(`Category "${saved.name}" saved!`, '#10b981');
+    } catch (err) {
+        showToast(err.message || 'Failed to save category', '#ef4444');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Category';
+    }
+}
+
+// 🟢 Particulars Autocomplete Suggestions
+function getUniqueParticularsSuggestions(query) {
+    const counts = new Map();
+    for (let i = 0; i < journalEntries.length; i++) {
+        const p = String(journalEntries[i].particulars || '').trim();
+        if (!p) continue;
+        counts.set(p, (counts.get(p) || 0) + 1);
+    }
+    const q = String(query || '').trim().toLowerCase();
+    return Array.from(counts.entries())
+        .filter(([text]) => !q || text.toLowerCase().includes(q))
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 12)
+        .map(([text]) => text);
+}
+
+function hideParticularsSuggestions() {
+    const list = document.getElementById('particularsSuggestList');
+    if (list) list.classList.remove('open');
+    _suggestActiveIdx = -1;
+}
+
+function renderParticularsSuggestions() {
+    const input = document.getElementById('popParticulars');
+    const list = document.getElementById('particularsSuggestList');
+    if (!input || !list) return;
+
+    const val = input.value;
+    _currentSuggestions = getUniqueParticularsSuggestions(val).filter(
+        (item) => item.toLowerCase() !== val.trim().toLowerCase(),
+    );
+    _suggestActiveIdx = -1;
+
+    if (!_currentSuggestions.length) {
+        hideParticularsSuggestions();
+        return;
+    }
+
+    list.innerHTML = _currentSuggestions
+        .map(
+            (text, idx) =>
+                `<div class="suggest-item" data-idx="${idx}" title="${_escHtml(text)}">${_escHtml(text)}</div>`,
+        )
+        .join('');
+    list.classList.add('open');
+
+    list.querySelectorAll('.suggest-item').forEach((el) => {
+        el.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const i = Number(el.dataset.idx);
+            if (_currentSuggestions[i] !== undefined) {
+                input.value = _currentSuggestions[i];
+                hideParticularsSuggestions();
+                input.focus();
+            }
+        });
+    });
+}
+
+// 🟢 Login & Event Initialization
 document.addEventListener('DOMContentLoaded', () => {
+    populateCategoryDropdown('Expense');
+
+    const popCat = document.getElementById('popCategory');
+    if (popCat) {
+        popCat.addEventListener('change', (e) => {
+            const val = e.target.value;
+            if (val === '__ADD_NEW__') {
+                openCategoryModal();
+                return;
+            }
+            _lastSelectedCategory = val;
+            applyPrefixIfAppropriate(val, false);
+        });
+    }
+
+    const newCatPrefix = document.getElementById('newCatPrefix');
+    if (newCatPrefix) newCatPrefix.addEventListener('input', updateCatPrefixPreview);
+
+    const newCatName = document.getElementById('newCatName');
+    if (newCatName) {
+        newCatName.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') document.getElementById('newCatPrefix').focus();
+        });
+    }
+    if (newCatPrefix) {
+        newCatPrefix.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveNewCategory();
+        });
+    }
+
+    // Prevent mouse wheel from changing number input value
+    const popAmt = document.getElementById('popAmount');
+    if (popAmt) {
+        popAmt.addEventListener(
+            'wheel',
+            (e) => {
+                if (document.activeElement === popAmt) {
+                    e.preventDefault();
+                    popAmt.blur();
+                }
+            },
+            { passive: false },
+        );
+    }
+
+    // Particulars autocomplete bindings
+    const popPart = document.getElementById('popParticulars');
+    if (popPart) {
+        popPart.addEventListener('input', renderParticularsSuggestions);
+        popPart.addEventListener('focus', renderParticularsSuggestions);
+        popPart.addEventListener('blur', () => setTimeout(hideParticularsSuggestions, 120));
+        popPart.addEventListener('keydown', (e) => {
+            const list = document.getElementById('particularsSuggestList');
+            if (!list || !list.classList.contains('open')) return;
+            const items = list.querySelectorAll('.suggest-item');
+            if (!items.length) return;
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                _suggestActiveIdx = (_suggestActiveIdx + 1) % items.length;
+                items.forEach((it, idx) => it.classList.toggle('active', idx === _suggestActiveIdx));
+                items[_suggestActiveIdx].scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                _suggestActiveIdx = (_suggestActiveIdx - 1 + items.length) % items.length;
+                items.forEach((it, idx) => it.classList.toggle('active', idx === _suggestActiveIdx));
+                items[_suggestActiveIdx].scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter' && _suggestActiveIdx >= 0) {
+                e.preventDefault();
+                popPart.value = _currentSuggestions[_suggestActiveIdx];
+                hideParticularsSuggestions();
+            } else if (e.key === 'Escape') {
+                hideParticularsSuggestions();
+            }
+        });
+    }
+
+    // Virtual scrolling listeners
+    const tableWrap = document.getElementById('tableWrap');
+    if (tableWrap) {
+        tableWrap.addEventListener(
+            'scroll',
+            () => {
+                if (_vsRafId) return;
+                _vsRafId = requestAnimationFrame(() => {
+                    _vsRafId = null;
+                    renderVirtualSlice();
+                });
+            },
+            { passive: true },
+        );
+    }
+    window.addEventListener('resize', () => {
+        if (currentRenderedRows.length) renderVirtualSlice();
+    });
+
     if (sessionStorage.getItem('expense_token')) {
         loadApp();
     } else {
@@ -118,8 +471,8 @@ function executeLogout() {
 
 async function loadApp() {
     document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('appMain').style.display = 'block';
-    await loadDataFromServer();
+    document.getElementById('appMain').style.display = 'flex';
+    await Promise.all([loadCategoriesFromServer(), loadDataFromServer()]);
 
     // 🟢 1 മണിക്കൂർ Inactivity ടൈമർ (യൂസർ വർക്ക് ചെയ്യുമ്പോൾ റീസെറ്റ് ആകും)
     stopInactivityWatcher();
@@ -160,12 +513,13 @@ function openEntryModalById(id) {
 }
 
 function openEntryModal(editData = null) {
+    hideParticularsSuggestions();
     if (editData) {
         document.getElementById('modalTitle').innerText = 'Edit Transaction';
         document.getElementById('editId').value = editData.id;
         document.getElementById('popDate').value = editData.date;
         document.getElementById('popAmount').value = editData.amount;
-        document.getElementById('popCategory').value = editData.category;
+        populateCategoryDropdown(editData.category);
         document.getElementById('popSource').value = editData.source;
         document.getElementById('popParticulars').value = editData.particulars;
     } else {
@@ -175,7 +529,9 @@ function openEntryModal(editData = null) {
         document.getElementById('editId').value = '';
         document.getElementById('popDate').value = localYmd;
         document.getElementById('popAmount').value = '';
-        document.getElementById('popParticulars').value = '';
+        populateCategoryDropdown('Expense');
+        const defaultPrefix = getCategoryPrefix('Expense');
+        document.getElementById('popParticulars').value = defaultPrefix;
     }
     document.getElementById('entryModal').classList.add('active');
 }
@@ -187,6 +543,7 @@ function openDeleteConfirm(id) {
 }
 
 function closeModal(id) {
+    if (id === 'entryModal') hideParticularsSuggestions();
     document.getElementById(id).classList.remove('active');
 }
 
@@ -298,7 +655,101 @@ function getFormattedValue(entry, col) {
     return String(entry[col] || '');
 }
 
-// 🟢 Unified Filter & Render Logic
+function buildRowHtml(e) {
+    const safeCat = _escHtml(e.category);
+    const safeSrc = _escHtml(e.source);
+    const safePart = _escHtml(e.particulars);
+    const safeId = _escHtml(e.id);
+    const isCr = isCreditEntry(e);
+    const fmtDate = _escHtml(new Date(e.date).toLocaleDateString('en-GB'));
+    const fmtAmt = e.amount.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+    });
+    const debitCell = !isCr ? fmtAmt : '-';
+    const creditCell = isCr ? fmtAmt : '-';
+
+    return `
+        <tr class="data-row">
+            <td title="${fmtDate}">${fmtDate}</td>
+            <td style="font-weight:500;" title="${safePart}">${safePart}</td>
+            <td title="${safeCat}">${safeCat}</td>
+            <td title="${safeSrc}">${safeSrc}</td>
+            <td style="text-align: right; font-weight: 600; color: ${!isCr ? '#dc2626' : '#94a3b8'};" title="${debitCell}">${debitCell}</td>
+            <td style="text-align: right; font-weight: 600; color: ${isCr ? '#16a34a' : '#94a3b8'};" title="${creditCell}">${creditCell}</td>
+            <td style="text-align: center;" class="action-col no-export">
+                <button type="button" class="edit-btn" title="Edit" onclick="openEntryModalById('${safeId}')"><i class="fas fa-pencil-alt"></i></button>
+                <button type="button" class="del-btn" title="Delete" onclick="openDeleteConfirm('${safeId}')"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>`;
+}
+
+// 🟢 Virtual Scrolling Renderer
+function renderVirtualSlice() {
+    const tbody = document.getElementById('gridBody');
+    const wrap = document.getElementById('tableWrap');
+    if (!tbody || !wrap) return;
+
+    const total = currentRenderedRows.length;
+    if (total === 0) {
+        tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No matching transactions found.</td></tr>`;
+        return;
+    }
+
+    const scrollTop = wrap.scrollTop || 0;
+    const viewportH = wrap.clientHeight || 500;
+    const startIdx = Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - VIRTUAL_OVERSCAN);
+    const endIdx = Math.min(total, Math.ceil((scrollTop + viewportH) / VIRTUAL_ROW_HEIGHT) + VIRTUAL_OVERSCAN);
+
+    const topPad = startIdx * VIRTUAL_ROW_HEIGHT;
+    const bottomPad = Math.max(0, (total - endIdx) * VIRTUAL_ROW_HEIGHT);
+
+    let html = '';
+    if (topPad > 0) {
+        html += `<tr class="vs-spacer"><td colspan="7" style="height:${topPad}px;"></td></tr>`;
+    }
+    for (let i = startIdx; i < endIdx; i++) {
+        html += buildRowHtml(currentRenderedRows[i]);
+    }
+    if (bottomPad > 0) {
+        html += `<tr class="vs-spacer"><td colspan="7" style="height:${bottomPad}px;"></td></tr>`;
+    }
+    tbody.innerHTML = html;
+}
+
+function renderAllRowsForCapture() {
+    const tbody = document.getElementById('gridBody');
+    if (!tbody) return;
+    if (!currentRenderedRows.length) {
+        tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No matching transactions found.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = currentRenderedRows.map(buildRowHtml).join('');
+}
+
+function sortRows(rows, col, dir) {
+    if (!col || !dir) return rows;
+    const mult = dir === 'desc' ? -1 : 1;
+    return rows.slice().sort((a, b) => {
+        if (col === 'date') {
+            return String(a.date || '').localeCompare(String(b.date || '')) * mult || (a.id - b.id) * mult;
+        }
+        if (col === 'debit') {
+            const va = !isCreditEntry(a) ? a.amount : -1;
+            const vb = !isCreditEntry(b) ? b.amount : -1;
+            return (va - vb) * mult;
+        }
+        if (col === 'credit') {
+            const va = isCreditEntry(a) ? a.amount : -1;
+            const vb = isCreditEntry(b) ? b.amount : -1;
+            return (va - vb) * mult;
+        }
+        const sa = String(a[col] || '');
+        const sb = String(b[col] || '');
+        return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' }) * mult;
+    });
+}
+
+// 🟢 Unified Filter, Sort & Virtual Render Logic
 function renderTable() {
     // 1. Filter by Date Range
     const from = document.getElementById('filterFrom').value;
@@ -316,44 +767,19 @@ function renderTable() {
         return true;
     });
 
-    // 3. Render Table (Single-pass DOM update + XSS safe)
-    const tbody = document.getElementById('gridBody');
-    const dataToRender = filtered.slice().reverse();
+    // 3. Default latest-first, or apply active column sort
+    let dataToRender = filtered.slice().reverse();
+    if (currentSort.col && currentSort.dir) {
+        dataToRender = sortRows(dataToRender, currentSort.col, currentSort.dir);
+    }
 
-    const rowsHtml = dataToRender.map((e) => {
-        let badgeClass = 'bg-orange';
-        if (e.category === 'Office Account' || e.category === 'Opening Balance') badgeClass = 'bg-green';
-        else if (e.category.includes('Settlement')) badgeClass = 'bg-blue';
-        else if (e.category === 'Expense' || e.category === 'Office Rent' || e.category === 'Office Electricity')
-            badgeClass = 'bg-red';
-        else if (e.category === 'Fixed Assets') badgeClass = 'bg-purple';
+    currentRenderedRows = dataToRender;
+    const pill = document.getElementById('rowCountPill');
+    if (pill) pill.textContent = `${dataToRender.length.toLocaleString('en-IN')} rows`;
 
-        const safeCat = _escHtml(e.category);
-        const safeSrc = _escHtml(e.source);
-        const safePart = _escHtml(e.particulars);
-        const safeId = _escHtml(e.id);
-        const isCr = isCreditEntry(e);
-        const fmtAmt = e.amount.toLocaleString('en-IN', {
-            minimumFractionDigits: 2,
-        });
-        const debitCell = !isCr ? fmtAmt : '-';
-        const creditCell = isCr ? fmtAmt : '-';
-
-        return `
-            <tr>
-                <td>${_escHtml(new Date(e.date).toLocaleDateString('en-GB'))}</td>
-                <td style="font-weight:500;">${safePart}</td>
-                <td>${safeCat}</td>
-                <td>${safeSrc}</td>
-                <td style="text-align: right; font-weight: 600; color: ${!isCr ? '#dc2626' : '#94a3b8'};">${debitCell}</td>
-                <td style="text-align: right; font-weight: 600; color: ${isCr ? '#16a34a' : '#94a3b8'};">${creditCell}</td>
-                <td style="text-align: center;" class="action-col no-export">
-                    <button class="edit-btn" onclick="openEntryModalById('${safeId}')"><i class="fas fa-pencil-alt"></i></button>
-                    <button class="del-btn" onclick="openDeleteConfirm('${safeId}')"><i class="fas fa-trash"></i></button>
-                </td>
-            </tr>`;
-    });
-    tbody.innerHTML = rowsHtml.join('');
+    const wrap = document.getElementById('tableWrap');
+    if (wrap) wrap.scrollTop = 0;
+    renderVirtualSlice();
     calculateDashboard(dataToRender);
 }
 
@@ -433,7 +859,14 @@ function calculateDashboard(data) {
         </div>`;
 }
 
-// 🟢 Excel Style Filter Logic
+// 🟢 Excel Style Filter Logic (Responsive, Resizable & Sortable)
+function updateSortButtonStates(col) {
+    const ascBtn = document.getElementById('sortAscBtn');
+    const descBtn = document.getElementById('sortDescBtn');
+    if (ascBtn) ascBtn.classList.toggle('active', currentSort.col === col && currentSort.dir === 'asc');
+    if (descBtn) descBtn.classList.toggle('active', currentSort.col === col && currentSort.dir === 'desc');
+}
+
 function openFilterMenu(e, col) {
     e.stopPropagation();
     currentFilterCol = col;
@@ -454,7 +887,9 @@ function openFilterMenu(e, col) {
         return true;
     });
 
-    const uniqueValues = [...new Set(visibleOptionsData.map((row) => getFormattedValue(row, col)))].sort();
+    const uniqueValues = [...new Set(visibleOptionsData.map((row) => getFormattedValue(row, col)))].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
+    );
 
     optionsContainer.innerHTML = uniqueValues
         .map((val) => {
@@ -468,11 +903,35 @@ function openFilterMenu(e, col) {
         })
         .join('');
 
-    menu.style.display = 'block';
-    let leftPos = e.pageX;
-    if (leftPos + 220 > window.innerWidth) leftPos = window.innerWidth - 240;
-    menu.style.top = e.pageY + 15 + 'px';
+    updateSortButtonStates(col);
+
+    menu.classList.add('open');
+    const menuW = menu.offsetWidth || 245;
+    const menuH = menu.offsetHeight || 330;
+    const thRect = e.currentTarget.getBoundingClientRect();
+
+    let leftPos = thRect.left;
+    let topPos = thRect.bottom + 4;
+    if (leftPos + menuW > window.innerWidth - 10) leftPos = Math.max(8, window.innerWidth - menuW - 10);
+    if (topPos + menuH > window.innerHeight - 10) topPos = Math.max(8, window.innerHeight - menuH - 10);
+
+    menu.style.top = topPos + 'px';
     menu.style.left = leftPos + 'px';
+}
+
+function applyColumnSort(dir) {
+    if (!currentFilterCol) return;
+    currentSort = { col: currentFilterCol, dir };
+    updateSortButtonStates(currentFilterCol);
+
+    document.querySelectorAll('thead th .filter-icon').forEach((icon) => {
+        const thCol = icon.closest('th')?.dataset?.col;
+        const hasFilter = activeTableFilters[thCol] && activeTableFilters[thCol].length > 0;
+        icon.style.color = hasFilter || thCol === currentFilterCol ? '#38bdf8' : '#94a3b8';
+    });
+
+    document.getElementById('filterMenu').classList.remove('open');
+    renderTable();
 }
 
 function filterCheckboxes() {
@@ -488,40 +947,95 @@ function applyTableFilters() {
     activeTableFilters[currentFilterCol] = selected;
 
     const th = document.querySelector(`th[data-col="${currentFilterCol}"] .filter-icon`);
-    if (th) th.style.color = selected.length > 0 ? '#2563eb' : '#cbd5e1';
+    if (th) th.style.color = selected.length > 0 || currentSort.col === currentFilterCol ? '#38bdf8' : '#94a3b8';
 
-    document.getElementById('filterMenu').style.display = 'none';
+    document.getElementById('filterMenu').classList.remove('open');
     renderTable();
 }
 
 function clearTableFilters() {
     activeTableFilters[currentFilterCol] = [];
+    if (currentSort.col === currentFilterCol) currentSort = { col: '', dir: '' };
     const th = document.querySelector(`th[data-col="${currentFilterCol}"] .filter-icon`);
-    if (th) th.style.color = '#cbd5e1';
-    document.getElementById('filterMenu').style.display = 'none';
+    if (th) th.style.color = '#94a3b8';
+    document.getElementById('filterMenu').classList.remove('open');
     renderTable();
 }
 
-window.onclick = () => (document.getElementById('filterMenu').style.display = 'none');
-document.getElementById('filterMenu').onclick = (e) => e.stopPropagation();
+window.addEventListener('click', () => {
+    const fm = document.getElementById('filterMenu');
+    if (fm) fm.classList.remove('open');
+});
+const _fmEl = document.getElementById('filterMenu');
+if (_fmEl) _fmEl.addEventListener('click', (e) => e.stopPropagation());
 
-// 🟢 Download Methods (Image & Excel)
-async function downloadImage() {
-    document.querySelectorAll('.no-export').forEach((el) => (el.style.display = 'none'));
-    document.getElementById('toolbarArea').style.display = 'none';
+// 🟢 Shared High-Quality Capture Helper (renders all rows temporarily)
+async function captureLedgerCanvas(scale = 2) {
+    const ledger = document.getElementById('ledgerContent');
+    const appMain = document.getElementById('appMain');
+    const hiddenEls = Array.from(document.querySelectorAll('.no-export'));
+    hiddenEls.forEach((el) => (el.style.display = 'none'));
+
+    appMain.classList.add('capture-mode');
+    ledger.classList.add('capture-mode');
+    renderAllRowsForCapture();
+
+    // Allow layout to settle before html2canvas captures
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
     try {
-        const canvas = await html2canvas(document.getElementById('ledgerContent'), {
-            scale: 2,
+        return await html2canvas(ledger, {
+            scale,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            logging: false,
         });
+    } finally {
+        appMain.classList.remove('capture-mode');
+        ledger.classList.remove('capture-mode');
+        hiddenEls.forEach((el) => (el.style.display = ''));
+        renderVirtualSlice();
+    }
+}
+
+// 🟢 Download Methods (Image, Copy High-Quality Image, & Excel)
+async function downloadImage() {
+    try {
+        const canvas = await captureLedgerCanvas(2);
         const link = document.createElement('a');
         link.download = 'KLM_Report.png';
-        link.href = canvas.toDataURL();
+        link.href = canvas.toDataURL('image/png', 1.0);
         link.click();
+        showToast('Image downloaded!', '#10b981');
     } catch (err) {
         showToast('Image export failed.', '#ef4444');
+    }
+}
+
+async function copyImageToClipboard() {
+    const btn = document.getElementById('copyImgBtn');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    }
+    try {
+        if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
+            throw new Error('Clipboard image copy requires HTTPS or supported browser.');
+        }
+        const canvas = await captureLedgerCanvas(3);
+        const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Failed to create PNG image'))), 'image/png', 1.0);
+        });
+        await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+        showToast('High-quality image copied to clipboard!', '#10b981');
+    } catch (err) {
+        showToast(err.message || 'Clipboard copy failed. Use Image button to download.', '#ef4444');
     } finally {
-        document.querySelectorAll('.no-export').forEach((el) => (el.style.display = ''));
-        document.getElementById('toolbarArea').style.display = 'flex';
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
     }
 }
 

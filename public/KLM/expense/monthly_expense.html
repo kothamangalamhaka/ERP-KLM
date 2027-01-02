@@ -73,45 +73,73 @@
 
             <!-- Add/Edit Entry Modal -->
             <div class="modal-overlay" id="entryModal">
-                <div class="modal-box">
-                    <h3 id="modalTitle">New Transaction</h3>
+                <div class="modal-box modal-box-wide">
+                    <div class="modal-head">
+                        <h3 id="modalTitle">New Transaction</h3>
+                        <button type="button" class="modal-close-x" onclick="closeModal('entryModal')" aria-label="Close">×</button>
+                    </div>
                     <input type="hidden" id="editId" />
-                    <div style="display: flex; gap: 15px">
-                        <div class="form-group" style="flex: 1">
-                            <label>Date</label><input type="date" id="popDate" />
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="popDate">Date</label><input type="date" id="popDate" />
                         </div>
-                        <div class="form-group" style="flex: 1">
-                            <label>Amount (₹)</label><input type="number" id="popAmount" step="0.01" />
+                        <div class="form-group">
+                            <label for="popAmount">Amount (₹)</label><input type="number" id="popAmount" class="no-spin" step="0.01" inputmode="decimal" placeholder="0.00" />
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label>Category</label>
-                        <select id="popCategory">
-                            <option value="Expense">General Expense</option>
-                            <option value="Purchase">Purchase</option>
-                            <!-- 🟢 Fixed Assets added here -->
-                            <option value="Fixed Assets">Fixed Assets</option>
-                            <option value="Office Rent">Office Rent</option>
-                            <option value="Office Electricity">Office Electricity</option>
-                            <option value="Office Account">Office Account</option>
-                            <option value="Settlement - Staff">Settlement - Pay to Staff</option>
-                            <option value="Settlement - Credit">Settlement - Pay Vendor</option>
-                        </select>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="popCategory">Category</label>
+                            <select id="popCategory"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="popSource">Source / Paid By</label>
+                            <select id="popSource">
+                                <option value="Office Account">Office Account</option>
+                                <option value="Office Staff">Office Staff</option>
+                                <option value="Ajils Account">Ajils Account</option>
+                                <option value="Credit">Credit / Unpaid</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Source / Paid By</label>
-                        <select id="popSource">
-                            <option value="Office Account">Office Account</option>
-                            <option value="Office Staff">Office Staff</option>
-                            <option value="Ajils Account">Ajils Account</option>
-                            <option value="Credit">Credit / Unpaid</option>
-                        </select>
+                    <div class="form-group" style="margin-bottom: 6px">
+                        <label for="popParticulars">Particulars</label>
+                        <div class="suggest-wrap">
+                            <input type="text" id="popParticulars" autocomplete="off" placeholder="Type particulars or pick a suggestion..." />
+                            <div id="particularsSuggestList" class="suggest-dropdown"></div>
+                        </div>
                     </div>
-                    <div class="form-group"><label>Particulars</label><input type="text" id="popParticulars" /></div>
-                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px">
-                        <button class="btn btn-outline" onclick="closeModal('entryModal')">Cancel</button>
-                        <button class="btn btn-primary" id="saveBtnAction" onclick="handleEntrySave()">
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('entryModal')">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="saveBtnAction" onclick="handleEntrySave()">
                             Save to DB
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add New Category Modal -->
+            <div class="modal-overlay" id="categoryModal" style="z-index: 1200">
+                <div class="modal-box" style="width: min(420px, 92vw)">
+                    <div class="modal-head">
+                        <h3>Add New Category</h3>
+                        <button type="button" class="modal-close-x" onclick="closeCategoryModal()" aria-label="Close">×</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="newCatName">Category Name</label>
+                        <input type="text" id="newCatName" maxlength="100" placeholder="e.g. Office Rent, Internet &amp; Phone" autocomplete="off" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 8px">
+                        <label for="newCatPrefix">Particulars Prefix (Optional)</label>
+                        <input type="text" id="newCatPrefix" maxlength="160" placeholder="e.g. Room Rent :: " autocomplete="off" />
+                        <div class="prefix-preview" id="catPrefixPreview">
+                            Preview: <span id="catPrefixPreviewText">Note will appear as typed</span>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline" onclick="closeCategoryModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="saveCatBtn" onclick="saveNewCategory()">
+                            Save Category
                         </button>
                     </div>
                 </div>
@@ -120,28 +148,31 @@
             <div class="container" id="ledgerContent">
                 <div class="card">
                     <div class="flex-header">
-                        <h2 class="main-title">
-                            KLM ERP Dashboard
-                            <button class="logout-btn" onclick="executeLogout()">Logout</button>
-                        </h2>
+                        <div class="title-cluster">
+                            <h2 class="main-title">KLM ERP Dashboard</h2>
+                            <span class="row-count-pill" id="rowCountPill">0 rows</span>
+                            <button type="button" class="logout-btn no-export" onclick="executeLogout()">Logout</button>
+                        </div>
 
-                        <div class="top-toolbar" id="toolbarArea">
+                        <div class="top-toolbar no-export" id="toolbarArea">
                             <div class="filter-group">
-                                <input type="date" id="filterFrom" /><span style="color: #94a3b8; font-size: 11px"
+                                <input type="date" id="filterFrom" /><span style="color: #94a3b8; font-size: 10px"
                                     >TO</span
                                 ><input type="date" id="filterTo" />
-                                <button class="btn btn-primary" style="padding: 6px 12px" onclick="renderTable()">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="renderTable()">
                                     Filter
                                 </button>
                             </div>
                             <div class="action-group">
-                                <button class="btn btn-primary" onclick="openEntryModal()">+ Add New</button>
-                                <!-- 🟢 Excel Download Button -->
-                                <button class="btn btn-excel" onclick="exportToExcel()">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="openEntryModal()">+ Add New</button>
+                                <button type="button" class="btn btn-excel btn-sm" onclick="exportToExcel()">
                                     <i class="fas fa-file-excel"></i> Excel
                                 </button>
-                                <button class="btn btn-export" onclick="downloadImage()">
+                                <button type="button" class="btn btn-export btn-sm" onclick="downloadImage()">
                                     <i class="fas fa-image"></i> Image
+                                </button>
+                                <button type="button" class="btn btn-copy-img btn-sm" id="copyImgBtn" onclick="copyImageToClipboard()" title="Copy High Quality Image to Clipboard" aria-label="Copy Image">
+                                    <i class="fas fa-clipboard"></i>
                                 </button>
                             </div>
                         </div>
@@ -152,12 +183,12 @@
                     <!-- 🟢 Total Expense Single Line Strip -->
                     <div id="totalStrip"></div>
 
-                    <div class="table-wrap">
-                        <table>
+                    <div class="table-wrap" id="tableWrap">
+                        <table id="ledgerTable">
                             <thead>
                                 <!-- 🟢 Excel Filter Headers -->
                                 <tr>
-                                    <th data-col="date" style="width: 110px" onclick="openFilterMenu(event, 'date')">
+                                    <th data-col="date" style="width: 105px" onclick="openFilterMenu(event, 'date')">
                                         Date <span class="filter-icon">▼</span>
                                     </th>
                                     <th data-col="particulars" onclick="openFilterMenu(event, 'particulars')">
@@ -165,33 +196,33 @@
                                     </th>
                                     <th
                                         data-col="category"
-                                        style="width: 180px"
+                                        style="width: 165px"
                                         onclick="openFilterMenu(event, 'category')"
                                     >
                                         Category <span class="filter-icon">▼</span>
                                     </th>
                                     <th
                                         data-col="source"
-                                        style="width: 180px"
+                                        style="width: 155px"
                                         onclick="openFilterMenu(event, 'source')"
                                     >
                                         Source <span class="filter-icon">▼</span>
                                     </th>
                                     <th
                                         data-col="debit"
-                                        style="width: 120px; text-align: right"
+                                        style="width: 115px; text-align: right"
                                         onclick="openFilterMenu(event, 'debit')"
                                     >
                                         Debit <span class="filter-icon">▼</span>
                                     </th>
                                     <th
                                         data-col="credit"
-                                        style="width: 120px; text-align: right"
+                                        style="width: 115px; text-align: right"
                                         onclick="openFilterMenu(event, 'credit')"
                                     >
                                         Credit <span class="filter-icon">▼</span>
                                     </th>
-                                    <th style="width: 80px; text-align: center" class="action-col no-export">
+                                    <th style="width: 72px; text-align: center" class="action-col no-export">
                                         Actions
                                     </th>
                                 </tr>
@@ -203,13 +234,21 @@
             </div>
         </div>
 
-        <!-- 🟢 Excel Style Filter Menu -->
+        <!-- 🟢 Excel Style Filter Menu (Responsive, Resizable & Sortable) -->
         <div id="filterMenu" class="filter-popup">
             <input type="text" id="filterSearch" placeholder="Search..." onkeyup="filterCheckboxes()" />
+            <div class="filter-sort-row">
+                <button type="button" class="sort-btn" id="sortAscBtn" onclick="applyColumnSort('asc')">
+                    <i class="fas fa-sort-alpha-down"></i> A–Z
+                </button>
+                <button type="button" class="sort-btn" id="sortDescBtn" onclick="applyColumnSort('desc')">
+                    <i class="fas fa-sort-alpha-up"></i> Z–A
+                </button>
+            </div>
             <div class="filter-options" id="filterOptions"></div>
             <div class="filter-actions">
-                <button class="apply-btn" onclick="applyTableFilters()">Apply</button>
-                <button class="clear-btn" onclick="clearTableFilters()">Clear</button>
+                <button type="button" class="apply-btn" onclick="applyTableFilters()">Apply</button>
+                <button type="button" class="clear-btn" onclick="clearTableFilters()">Clear</button>
             </div>
         </div>
 
